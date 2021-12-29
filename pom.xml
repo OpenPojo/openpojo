@@ -99,7 +99,7 @@
     <maven-release-plugin.version>2.5.3</maven-release-plugin.version>
     <maven-source-plugin.version>3.0.1</maven-source-plugin.version>
     <skipTests>false</skipTests>
-    <slf4j.version>1.7.26</slf4j.version>
+    <slf4j.version>2.0.0-alpha5</slf4j.version>
     <surefire.version>2.22.2</surefire.version>
     <testng.version>6.14.3</testng.version>
   </properties>
