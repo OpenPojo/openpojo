@@ -1,4 +1,4 @@
-# OpenPojo [![Build Status](https://travis-ci.com/OpenPojo/openpojo.svg?branch=master)](https://travis-ci.com/OpenPojo/openpojo) [![Coverage Status](https://coveralls.io/repos/OpenPojo/openpojo/badge.svg?branch=master)](https://coveralls.io/r/OpenPojo/openpojo?branch=master) [![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.openpojo/openpojo/badge.svg)](https://maven-badges.herokuapp.com/maven-central/com.openpojo/openpojo)
+# OpenPojo [![CI](https://github.com/OpenPojo/openpojo/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OpenPojo/openpojo/actions/workflows/ci.yml) [![Coverage Status](https://coveralls.io/repos/github/OpenPojo/openpojo/badge.svg?branch=master)](https://coveralls.io/github/OpenPojo/openpojo?branch=master) [![Maven Central](https://img.shields.io/maven-central/v/com.openpojo/openpojo)](https://central.sonatype.com/artifact/com.openpojo/openpojo)
 POJO Testing &amp; Identity Management Made Trivial 
 
 Maven Group Plugin | Latest Version

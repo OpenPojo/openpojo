@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [8, 11, 17, 21, 25, 27]
+        mode: [standard]
+        include:
+          # The quality leg: JaCoCo report and the Coveralls upload.
+          - java: 21
+            mode: standard
+            quality: true
+          # Proves OpenPojo never writes a final field through reflection (JEP 500).
+          - java: 27
+            mode: deny
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 21 compiles (the pom's compiler toolchain, release 8); the JDK listed last runs Maven and the tests.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: |
+            21
+            ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and test
+        shell: bash
+        env:
+          EXTRA_ARGS: ${{ matrix.mode == 'deny' && '--illegal-final-field-mutation=deny' || '' }}
+          REPORT: ${{ matrix.quality && 'jacoco:report' || '' }}
+        run: ./mvnw -B -ntp verify $REPORT "-Dsurefire.extraArgs=$EXTRA_ARGS"
+
+      - name: Upload coverage to Coveralls
+        if: matrix.quality
+        uses: coverallsapp/github-action@v2
+        with:
+          file: target/site/jacoco/jacoco.xml
+          # Coverage is informational for now; a Coveralls outage must not fail CI.
+          fail-on-error: false
+
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports-jdk${{ matrix.java }}-${{ matrix.mode }}
+          path: target/surefire-reports
+          if-no-files-found: ignore
+          retention-days: 14
