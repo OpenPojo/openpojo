@@ -31,7 +31,6 @@ import org.junit.Test;
 
 public class ServiceRegistrarTest {
 
-  private String javaVersion = System.getProperty("java.version");
   private final String[] expectedDefaultTypeNames = new String[] {
       // @formatter:off
             "java.awt.image.BufferedImage"
@@ -158,22 +157,14 @@ public class ServiceRegistrarTest {
 
     ServiceRegistrar.getInstance().initializeRandomGeneratorService();
     randomGeneratorService = ServiceRegistrar.getInstance().getRandomGeneratorService();
-
-    if (!(javaVersion.startsWith("1.5")
-        || javaVersion.startsWith("1.6")
-        || javaVersion.startsWith("1.7")
-        || javaVersion.startsWith("1.8")
-        || javaVersion.startsWith("9.0")
-        || javaVersion.startsWith("11.0")))
-      throw new UnsupportedOperationException("Unknown java version found " + javaVersion + " please check " +
-          "the correct number of expected registered classes and register type here - (found " + randomGeneratorService
-          .getRegisteredTypes().size() + ")");
   }
 
   @Test
   public void defaultRandomGeneratorServicePrePopulated() {
     reportDifferences();
-    Affirm.affirmEquals("Types added / removed?", expectedDefaultTypes.size(), randomGeneratorService.getRegisteredTypes().size());
+    // Each runtime tier registers the types it has: Class.forName above drops the ones this JDK lacks.
+    Affirm.affirmEquals("Types added / removed?", expectedDefaultTypes,
+        new HashSet<Class<?>>(randomGeneratorService.getRegisteredTypes()));
   }
 
   private void reportDifferences() {

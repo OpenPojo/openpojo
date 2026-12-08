@@ -51,9 +51,11 @@ public class URLToFileSystemAdapterTest {
     new URLToFileSystemAdapter(null);
   }
 
+  // java.net.URL accepts an underscore in the host on every JDK; java.net.URI rejects it as a server authority.
+  // (A host with spaces stopped working here on JDK 21, where URL itself rejects it.)
   @Test
   public void invalidURLShouldThrowException() throws MalformedURLException {
-    URLToFileSystemAdapter urlToFileSystemAdapter = new URLToFileSystemAdapter(new URL("file://Not A Parse-able URI"));
+    URLToFileSystemAdapter urlToFileSystemAdapter = new URLToFileSystemAdapter(new URL("file://bad_host/path"));
     try {
       urlToFileSystemAdapter.getAsURI();
       Assert.fail("Invalid URL should've failed to transfer to URI");

@@ -295,14 +295,6 @@
           --add-opens java.base/java.lang=ALL-UNNAMED
           --add-opens java.base/java.util=ALL-UNNAMED
           --add-opens java.base/java.util.concurrent=ALL-UNNAMED
-          --add-opens java.desktop/java.awt.image=ALL-UNNAMED
-          --add-opens java.desktop/javax.print.attribute=ALL-UNNAMED
-          --add-opens java.desktop/javax.print.attribute.standard=ALL-UNNAMED
-          --add-opens java.logging/java.util.logging=ALL-UNNAMED
-          --add-opens java.management/javax.management=ALL-UNNAMED
-          --add-opens java.management/javax.management.relation=ALL-UNNAMED
-          --add-opens java.security.jgss/sun.security.krb5=ALL-UNNAMED
-          --add-opens java.security.jgss/sun.security.krb5.internal=ALL-UNNAMED
         </surefire.moduleArgs>
       </properties>
     </profile>
@@ -324,6 +316,36 @@
       <properties>
         <surefire.quarantine>${project.basedir}/src/test/quarantine/jdk21.txt</surefire.quarantine>
       </properties>
+    </profile>
+    <profile>
+      <!-- Record, sealed and hidden-class samples (src/test/java17) need release 17, so only JDK 17+ compiles them. -->
+      <id>java17-tests</id>
+      <activation>
+        <jdk>[17,)</jdk>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>java17-testCompile</id>
+                <phase>test-compile</phase>
+                <goals>
+                  <goal>testCompile</goal>
+                </goals>
+                <configuration>
+                  <release>17</release>
+                  <compileSourceRoots>
+                    <compileSourceRoot>${project.basedir}/src/test/java17</compileSourceRoot>
+                  </compileSourceRoots>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
     <profile>
       <id>openpojo-release</id>
