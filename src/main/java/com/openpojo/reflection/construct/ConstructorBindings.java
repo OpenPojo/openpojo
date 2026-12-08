@@ -1,0 +1,51 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.construct;
+
+import java.util.Collections;
+import java.util.Map;
+
+import com.openpojo.reflection.PojoField;
+
+/**
+ * The constructor arguments that a class's final fields are assigned from, as found by {@link ConstructorBinder}.
+ *
+ * @author oshoukry
+ */
+public final class ConstructorBindings {
+  private final Map<String, ConstructorBinding> bindingsByFieldName;
+
+  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByFieldName) {
+    this.bindingsByFieldName = Collections.unmodifiableMap(bindingsByFieldName);
+  }
+
+  /**
+   * @param pojoField
+   *     a field of the class these bindings were made for.
+   * @return the binding for that field, or null when no constructor argument is assigned straight to it.
+   */
+  public ConstructorBinding get(final PojoField pojoField) {
+    return bindingsByFieldName.get(pojoField.getName());
+  }
+
+  @Override
+  public String toString() {
+    return "ConstructorBindings " + bindingsByFieldName;
+  }
+}

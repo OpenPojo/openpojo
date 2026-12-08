@@ -21,6 +21,7 @@ package com.openpojo.random.generator.security;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
+import com.openpojo.reflection.exception.ReflectionException;
 
 import java.util.*;
 
@@ -58,6 +59,10 @@ public class CredentialsRandomGenerator implements RandomGenerator {
     Object var2 = getRandomValue(loadClass("sun.security.krb5.PrincipalName"));
     Object var3 = getRandomValue(loadClass("sun.security.krb5.PrincipalName"));
 
+    // Two additional Parameters added between JDK Versions.
+    Object var31 = getRandomValue(loadClass("sun.security.krb5.PrincipalName"));
+    Object var32 = getRandomValue(loadClass("sun.security.krb5.PrincipalName"));
+
     Object var4 = getRandomValue(loadClass("sun.security.krb5.EncryptionKey"));
 
     Object var5 = getRandomValue(loadClass("sun.security.krb5.internal.TicketFlags"));
@@ -70,6 +75,14 @@ public class CredentialsRandomGenerator implements RandomGenerator {
     Object var10 = getRandomValue(loadClass("sun.security.krb5.internal.HostAddresses"));
 
     PojoClass pojoClass = getPojoClass(credentialsClass);
-    return InstanceFactory.getInstance(pojoClass, var1, var2, var3, var4, var5, var6, var7, var8, var9, var10);
+    Object instance;
+    try {
+      // Old style construction
+      instance = InstanceFactory.getInstance(pojoClass, var1, var2, var3, var4, var5, var6, var7, var8, var9, var10);
+    } catch (ReflectionException re) {
+      // Updated
+      instance = InstanceFactory.getInstance(pojoClass, var1, var2, var3, var31, var32, var4, var5, var6, var7, var8, var9, var10);
+    }
+    return instance;
   }
 }

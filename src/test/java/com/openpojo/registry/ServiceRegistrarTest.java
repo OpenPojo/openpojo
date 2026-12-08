@@ -163,7 +163,8 @@ public class ServiceRegistrarTest {
         || javaVersion.startsWith("1.6")
         || javaVersion.startsWith("1.7")
         || javaVersion.startsWith("1.8")
-        || javaVersion.startsWith("9.0")))
+        || javaVersion.startsWith("9.0")
+        || javaVersion.startsWith("11.0")))
       throw new UnsupportedOperationException("Unknown java version found " + javaVersion + " please check " +
           "the correct number of expected registered classes and register type here - (found " + randomGeneratorService
           .getRegisteredTypes().size() + ")");

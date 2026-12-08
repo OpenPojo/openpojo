@@ -20,21 +20,30 @@ package com.openpojo.validation.utils;
 
 import java.util.List;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.LogHelper;
-import com.openpojo.utils.log.MockAppenderLog4J;
+import com.openpojo.utils.log.MockAppenderLog4J2;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.test.Tester;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 
 public class ValidationHelperTest {
+
+  @Before
+  public void setup() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+  }
+
   @Test
   public void testIsStaticFinal() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(StaticFinalData.class);
@@ -77,9 +86,9 @@ public class ValidationHelperTest {
           }
         }).build();
 
-    LogHelper.initialize(MockAppenderLog4J.class);
+    LogHelper.initialize(MockAppenderLog4J2.class);
     validator.validate(PojoClassFactory.getPojoClass(this.getClass()));
-    List<LogEvent> warnEvents = LogHelper.getWarnEvents(MockAppenderLog4J.class, DefaultValidator.class.getName());
+    List<LogEvent> warnEvents = LogHelper.getWarnEvents(MockAppenderLog4J2.class, DefaultValidator.class.getName());
     Assert.assertEquals(1, warnEvents.size());
     String expectedMessage = "ASM not loaded while attempting to execute behavioural tests on non-constructable class["
         + this.getClass() + "], either filter abstract classes or add asm to your classpath.";

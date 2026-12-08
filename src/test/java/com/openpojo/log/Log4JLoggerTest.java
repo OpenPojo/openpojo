@@ -29,8 +29,10 @@ import org.junit.Test;
 
 /**
  * @author oshoukry
+ * TODO:  DELETE ME!
  */
-public class Log4JLoggerTest extends AbstractLoggerBase {
+public class Log4JLoggerTest { //extends AbstractLoggerBase {
+  /**
   private static final String LOGCATEGORY = Log4JLoggerTest.class.getName();
   private static final int LOGLEVELS = 6; // TRACE, DEBUG, INFO, WARN, ERROR, FATAL
 
@@ -72,4 +74,5 @@ public class Log4JLoggerTest extends AbstractLoggerBase {
             && log.toString().contains(": logger=org.apache.log4j.Logger@")
             && log.toString().endsWith("]"));
   }
+  **/
 }

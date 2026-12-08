@@ -1,0 +1,116 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.construct;
+
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedCrosswise;
+import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedFromConstructor;
+import com.openpojo.reflection.construct.sampleclasses.FinalFieldsNotFromArguments;
+import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrites;
+import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
+import org.junit.Test;
+
+import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.nullValue;
+import static org.junit.Assert.assertThat;
+
+public class ConstructorBinderTest {
+
+  @Test
+  public void shouldBindEachFinalFieldToTheArgumentAssignedToIt() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedFromConstructor.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+
+    assertThat(parameterIndexOf(bindings, pojoClass, "name"), is(0));
+    assertThat(parameterIndexOf(bindings, pojoClass, "age"), is(1));
+    assertThat(parameterIndexOf(bindings, pojoClass, "active"), is(2));
+  }
+
+  @Test
+  public void shouldBindFieldsThatHoldAnEqualCopyOfTheArgument() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedFromConstructor.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+
+    assertThat(parameterIndexOf(bindings, pojoClass, "tags"), is(3));
+  }
+
+  @Test
+  public void shouldBindByObservedValueNotByName() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+
+    assertThat(parameterIndexOf(bindings, pojoClass, "first"), is(1));
+    assertThat(parameterIndexOf(bindings, pojoClass, "second"), is(0));
+  }
+
+  @Test
+  public void shouldNotBindFieldsThatAreDerivedConstantOrCombined() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsNotFromArguments.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+
+    assertThat(parameterIndexOf(bindings, pojoClass, "name"), is(0));
+    assertThat(bindings.get(field(pojoClass, "upperName")), nullValue());
+    assertThat(bindings.get(field(pojoClass, "alwaysTrue")), nullValue());
+    assertThat(bindings.get(field(pojoClass, "joined")), nullValue());
+  }
+
+  @Test
+  public void shouldSkipConstructorsThatRejectRandomArguments() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsWithRejectingConstructor.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+
+    assertThat(bindings.get(field(pojoClass, "name")), nullValue());
+  }
+
+  @Test
+  public void shouldCreateInstancesWithTheBoundArgument() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
+
+    Object[] arguments = binding.newArguments();
+    FinalFieldsAssignedCrosswise instance = (FinalFieldsAssignedCrosswise) binding.newInstance(arguments);
+
+    assertThat(binding.getBoundArgument(arguments), notNullValue());
+    assertThat(field(pojoClass, "first").get(instance), is(binding.getBoundArgument(arguments)));
+  }
+
+  @Test
+  public void shouldNeverWriteFinalFieldsWhileBinding() {
+    FinalFieldsWatchedForWrites.reset();
+    ConstructorBinder.bindFinalFields(getPojoClass(FinalFieldsWatchedForWrites.class));
+
+    assertThat(FinalFieldsWatchedForWrites.instancesWrittenAfterConstruction(), is(0));
+  }
+
+  private static int parameterIndexOf(ConstructorBindings bindings, PojoClass pojoClass, String fieldName) {
+    ConstructorBinding binding = bindings.get(field(pojoClass, fieldName));
+    assertThat("No binding for field " + fieldName, binding, notNullValue());
+    return binding.getParameterIndex();
+  }
+
+  private static PojoField field(PojoClass pojoClass, String name) {
+    for (PojoField pojoField : pojoClass.getPojoFields())
+      if (pojoField.getName().equals(name))
+        return pojoField;
+    throw new AssertionError("No field named " + name);
+  }
+}

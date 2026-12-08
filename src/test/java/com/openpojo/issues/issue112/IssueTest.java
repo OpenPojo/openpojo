@@ -20,10 +20,12 @@ package com.openpojo.issues.issue112;
 
 import com.openpojo.issues.issue112.sample.AClassWithXMLGregorianCalendar;
 import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.log.impl.Log4JLogger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
@@ -50,7 +52,7 @@ public class IssueTest {
     appender = new SpyAppender();
     appender.startCaptureForLogger(GetterTester.class);
     appender.startCaptureForLogger(SetterTester.class);
-    LoggerFactory.setActiveLogger(Log4JLogger.class);
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
   }
 
   @After
@@ -81,8 +83,8 @@ public class IssueTest {
   }
 
   private void validateLogMessages(SpyAppender appender, Class<?> testerClassName, String message) {
-    Assert.assertThat(appender.getEventsForLogger(testerClassName).get(0).getRenderedMessage(), containsString(message));
-    Assert.assertThat(appender.getEventsForLogger(testerClassName).get(0).getLevel(), is(Level.DEBUG));
-    Assert.assertThat(appender.getEventsForLogger(testerClassName).get(0).getLoggerName(), is(testerClassName.getName()));
+    Assert.assertThat(appender.getEventsForLogger(testerClassName).get(0).getMessage(), containsString(message));
+    Assert.assertThat(appender.getEventsForLogger(testerClassName).get(0).getPriority(), is(LogEvent.Priority.DEBUG));
+    Assert.assertThat(appender.getEventsForLogger(testerClassName).get(0).getSource(), is(testerClassName.getName()));
   }
 }

@@ -22,6 +22,9 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.ConstructorBinder;
+import com.openpojo.reflection.construct.ConstructorBinding;
+import com.openpojo.reflection.construct.ConstructorBindings;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.SameInstanceIdentityHandlerStub;
@@ -38,24 +41,62 @@ public class GetterTester implements Tester {
 
   public void run(final PojoClass pojoClass) {
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
+    ConstructorBindings constructorBindings = null;
+
     for (final PojoField fieldEntry : pojoClass.getPojoFields()) {
-      if (fieldEntry.hasGetter()) {
-        Object value = fieldEntry.get(classInstance);
-
-        if (!fieldEntry.isFinal()) {
-          value = RandomFactory.getRandomValue(fieldEntry);
-          fieldEntry.set(classInstance, value);
-        }
-
-        SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
-
-        LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]", fieldEntry, safeToString(value));
-
-        Affirm.affirmEquals("Getter returned non equal value for field=[" + fieldEntry + "]", value, fieldEntry.invokeGetter(classInstance));
-        SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
-      } else {
+      if (!fieldEntry.hasGetter()) {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no getter skipping", fieldEntry);
+        continue;
       }
+
+      if (fieldEntry.isFinal() && !fieldEntry.isStatic()) {
+        if (constructorBindings == null)
+          constructorBindings = ConstructorBinder.bindFinalFields(pojoClass);
+
+        final ConstructorBinding binding = constructorBindings.get(fieldEntry);
+        if (binding != null) {
+          testThroughConstructor(fieldEntry, binding);
+          continue;
+        }
+      }
+      testOnInstance(classInstance, fieldEntry);
     }
+  }
+
+  /**
+   * A final field gets its value through the constructor argument it is assigned from, never a reflective write.
+   */
+  private void testThroughConstructor(final PojoField fieldEntry, final ConstructorBinding binding) {
+    final Object[] arguments = binding.newArguments();
+    final Object value = binding.getBoundArgument(arguments);
+    final Object classInstance = binding.newInstance(arguments);
+
+    SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
+    LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] passed as {2}", fieldEntry,
+        safeToString(value), binding);
+
+    Affirm.affirmEquals("Getter returned non equal value for field=[" + fieldEntry + "] passed as " + binding, value,
+        fieldEntry.invokeGetter(classInstance));
+    SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+  }
+
+  /**
+   * A non-final field gets a random value written to it; a final field no constructor argument is assigned to keeps
+   * the value it was constructed with.
+   */
+  private void testOnInstance(final Object classInstance, final PojoField fieldEntry) {
+    Object value = fieldEntry.get(classInstance);
+
+    if (!fieldEntry.isFinal()) {
+      value = RandomFactory.getRandomValue(fieldEntry);
+      fieldEntry.set(classInstance, value);
+    }
+
+    SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
+
+    LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]", fieldEntry, safeToString(value));
+
+    Affirm.affirmEquals("Getter returned non equal value for field=[" + fieldEntry + "]", value, fieldEntry.invokeGetter(classInstance));
+    SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
   }
 }

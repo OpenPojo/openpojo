@@ -23,6 +23,7 @@ import java.util.List;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.test.Tester;
@@ -74,10 +75,10 @@ public class SerializableTesterTest {
     final Class<?> nonSerializableClassClass = SerializableTest_NonSerializableClass.class;
     CommonCode.shouldPassTesterValidation(serializableTester, nonSerializableClassClass);
 
-    final List<LoggingEvent> eventsForLogger = spyAppender.getEventsForLogger(testerClass);
+    final List<LogEvent> eventsForLogger = spyAppender.getEventsForLogger(testerClass);
 
     assertThat(eventsForLogger.size(), is(1));
-    assertThat(eventsForLogger.get(0).getMessage().toString(),
+    assertThat(eventsForLogger.get(0).getMessage(),
         is("Class [" + nonSerializableClassClass + "] is not serializable, skipping validation"));
   }
 

@@ -25,6 +25,10 @@ import java.util.Properties;
 import com.openpojo.utils.log.LogEvent.Priority;
 import org.apache.log4j.BasicConfigurator;
 import org.apache.log4j.PropertyConfigurator;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.config.Configuration;
 
 /**
  * @author oshoukry
@@ -45,6 +49,15 @@ public final class LogHelper {
     }
     PropertyConfigurator.configure(props);
   }
+
+  public static void initializeLog4J2() {
+    EventLogger.resetEvents(MockAppenderLog4J2.class);
+    final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
+    Configuration configuration = ctx.getConfiguration();
+    configuration.getRootLogger().addAppender(new MockAppenderLog4J2(), Level.ALL, null);
+    configuration.getRootLogger().setLevel(Level.ALL);
+  }
+
 
   public static void initializeJavaLogger() {
     EventLogger.resetEvents(MockAppenderJavaLogger.class);
@@ -209,6 +222,9 @@ public final class LogHelper {
   }
 
   public static void initialize(final Class<?> mockAppender) {
+    if (mockAppender.getName().equals(MockAppenderLog4J2.class.getCanonicalName())) {
+      initializeLog4J2();
+    }
     if (mockAppender.getName().equals(MockAppenderLog4J.class.getCanonicalName())) {
       initializeLog4J();
     }

@@ -174,6 +174,14 @@ public class InstanceFactoryTest {
   }
 
   @Test
+  public void shouldNotWriteFinalBusinessKeys() {
+    FinalFieldsWatchedForWrites.reset();
+    InstanceFactory.getLeastCompleteInstance(getPojoClass(FinalFieldsWatchedForWrites.class));
+    assertThat("A final business key was written after construction",
+        FinalFieldsWatchedForWrites.instancesWrittenAfterConstruction(), is(0));
+  }
+
+  @Test
   public void shouldSetPrimitiveBusinessKeys() {
     final PojoClass pojoClass = getPojoClass(AClassWithPrimitiveBusinessKey.class);
     AClassWithPrimitiveBusinessKey instance = (AClassWithPrimitiveBusinessKey) InstanceFactory.getLeastCompleteInstance(pojoClass);
