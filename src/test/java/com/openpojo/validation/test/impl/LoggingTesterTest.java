@@ -20,9 +20,12 @@ package com.openpojo.validation.test.impl;
 
 import java.util.List;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
@@ -55,6 +58,7 @@ public abstract class LoggingTesterTest {
         .create()
         .with(tester)
         .build();
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
   }
 
   protected abstract Tester getTester();
@@ -63,11 +67,11 @@ public abstract class LoggingTesterTest {
   public void shouldSuccessfullyValidateEvenIfLoggingFails() {
     validator.validate(PojoClassFactory.getPojoClass(sampleClass));
 
-    final List<LoggingEvent> eventsForLogger = spyAppender.getEventsForLogger(tester.getClass());
+    final List<LogEvent> eventsForLogger = spyAppender.getEventsForLogger(tester.getClass());
     assertThat(eventsForLogger.size(), is(1));
 
     String expectedLog = getExpectedLogMessage();
-    assertThat(eventsForLogger.get(0).getMessage().toString(), is(expectedLog));
+    assertThat(eventsForLogger.get(0).getMessage(), is(expectedLog));
   }
 
   private String getExpectedLogMessage() {

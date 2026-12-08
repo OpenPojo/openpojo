@@ -125,7 +125,7 @@ public final class MessageFormatter {
 
   public static String format(final Object message) {
     if (message == null) {
-      return null;
+      return "null";
     }
 
     String formattedMessage = message.toString();
