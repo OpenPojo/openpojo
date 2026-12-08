@@ -127,6 +127,10 @@ public class InstanceFactory {
 
   private static void initializeBusinessKeys(PojoClass pojoClass, Object instance) {
     for (PojoField field : pojoClass.getPojoFieldsAnnotatedWith(BusinessKey.class)) {
+      if (field.isFinal()) {
+        // A final key keeps what its constructor assigned: writing it needs --enable-final-field-mutation (JEP 500).
+        continue;
+      }
       if (field.get(instance) == null || field.isPrimitive())
         field.set(instance, RandomFactory.getRandomValue(field));
     }
@@ -195,7 +199,7 @@ public class InstanceFactory {
     return types;
   }
 
-  private static Object[] generateRandomValuesForParameters(final PojoClass pojoClass, final PojoMethod constructor) {
+  static Object[] generateRandomValuesForParameters(final PojoClass pojoClass, final PojoMethod constructor) {
     try {
       List<PojoParameter> pojoParameterTypes = constructor.getPojoParameters();
 

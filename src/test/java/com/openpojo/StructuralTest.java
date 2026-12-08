@@ -56,6 +56,7 @@ public class StructuralTest {
       ,com.openpojo.reflection.impl.PojoClassFactory.class
       ,com.openpojo.reflection.impl.PojoPackageFactory.class
       ,com.openpojo.reflection.cache.PojoCache.class
+      ,com.openpojo.reflection.construct.ConstructorBinder.class
       ,com.openpojo.reflection.construct.InstanceFactory.class
       ,com.openpojo.reflection.utils.ObjectToString.class
       ,com.openpojo.reflection.utils.AttributeHelper.class

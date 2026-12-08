@@ -35,6 +35,7 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.CloseableHelper;
+import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This tester ensures that you are able to serialize and deserialize objects without any errors.
@@ -61,21 +62,49 @@ public class SerializableTester implements Tester {
 
     if (Serializable.class.isAssignableFrom(clazz)) {
       Object instance = RandomFactory.getRandomValue(clazz);
-      ensureNoFieldsAreNull(pojoClass, instance);
+      boolean finalFieldsLeftNull = ensureNoFieldsAreNull(pojoClass, instance);
+      verifyRoundTrip(pojoClass, instance);
 
-      try {
-        byte[] serializedObject = serialize(pojoClass, instance);
-        Object instance2 = deSerialize(serializedObject, instance.getClass());
-        Affirm.affirmNotNull("Failed to load serialized object [" + instance + "]", instance2);
-      } catch (Exception e) {
-        Affirm.fail("Failed to run " + this.getClass().getName() + " - Got exception [" + e + "] on PojoClass " + pojoClass);
+      if (finalFieldsLeftNull) {
+        // Final fields are never written, so give them values through the constructor with the most arguments.
+        Object mostCompleteInstance = getMostCompleteInstance(pojoClass);
+        if (mostCompleteInstance != null) {
+          ensureNoFieldsAreNull(pojoClass, mostCompleteInstance);
+          verifyRoundTrip(pojoClass, mostCompleteInstance);
+        }
       }
     } else {
       logger.warn("Class [" + clazz + "] is not serializable, skipping validation");
     }
   }
 
-  private void ensureNoFieldsAreNull(PojoClass pojoClass, Object instance) {
+  private void verifyRoundTrip(PojoClass pojoClass, Object instance) {
+    try {
+      byte[] serializedObject = serialize(pojoClass, instance);
+      Object instance2 = deSerialize(serializedObject, instance.getClass());
+      Affirm.affirmNotNull("Failed to load serialized object [" + instance + "]", instance2);
+    } catch (Exception e) {
+      Affirm.fail("Failed to run " + this.getClass().getName() + " - Got exception [" + e + "] on PojoClass " + pojoClass);
+    }
+  }
+
+  private Object getMostCompleteInstance(PojoClass pojoClass) {
+    try {
+      return ValidationHelper.getMostCompleteInstance(pojoClass);
+    } catch (RuntimeException e) {
+      logger.warn("Could not construct [" + pojoClass.getClazz() + "] with its most complete constructor, final fields left "
+          + "null were not checked for serialization [" + e + "]");
+      return null;
+    }
+  }
+
+  /**
+   * Fills every null non-final field with a random value.
+   *
+   * @return true if a final instance field was left null, since final fields are never written.
+   */
+  private boolean ensureNoFieldsAreNull(PojoClass pojoClass, Object instance) {
+    boolean finalFieldsLeftNull = false;
     PojoClass currentPojo = pojoClass;
     while (currentPojo != null) {
       for (PojoField field : currentPojo.getPojoFields()) {
@@ -88,11 +117,16 @@ public class SerializableTester implements Tester {
                   + "]"
               );
         }
-        if (field.get(instance) == null)
-          field.set(instance, RandomFactory.getRandomValue(field));
+        if (field.get(instance) == null) {
+          if (!field.isFinal())
+            field.set(instance, RandomFactory.getRandomValue(field));
+          else if (!field.isStatic())
+            finalFieldsLeftNull = true;
+        }
       }
       currentPojo = currentPojo.getSuperClass();
     }
+    return finalFieldsLeftNull;
   }
 
   private byte[] serialize(PojoClass pojoClass, Object object) {
