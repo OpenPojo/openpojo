@@ -1,10 +1,4 @@
 # Tests that fail on JDK 17 to 20 for reasons already tracked. Surefire skips them so the CI leg stays a real gate:
 # any other failure breaks the build. Delete a line in the pull request that fixes the test.
 #
-# M3 #158: classpath scanning of the runtime image (jrt:/) on Java 9+
-com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#canGetAllClassNamesInBootClassPath
-com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#canLoadAllClassesInJavaUtilConcurrentAtomic
-com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#end2endLoadAllClassesInTheVM
-com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#end2end_shouldLoadAllClassesInJavaLang
-com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#willReturnTrueForJavaPackageExists
-com/openpojo/reflection/java/packageloader/reader/JarFileReaderTest.java#canReadEntries
+# Nothing is skipped on this JDK range.

@@ -30,6 +30,9 @@ import com.openpojo.reflection.java.packageloader.reader.JarFileReader;
 import com.openpojo.reflection.java.packageloader.utils.Helper;
 
 /**
+ * Lists the classes OpenPojo can find without a class loader resource: the jars on the class path and, for the default
+ * instance on Java 9+, the runtime image (jrt:/), which replaced rt.jar.
+ *
  * @author oshoukry
  */
 public class JavaClassPathClassLoader {
@@ -40,35 +43,51 @@ public class JavaClassPathClassLoader {
   private static final JavaClassPathClassLoader INSTANCE = new JavaClassPathClassLoader();
 
   private final Set<String> classPathPropertyNames = new HashSet<String>();
-  private Set<String> classNames = new HashSet<String>();
+  private final Set<String> classNames = new HashSet<String>();
+  private final boolean includeRuntimeImage;
 
-  private JavaClassPathClassLoader(String... propertyNames) {
+  private JavaClassPathClassLoader(boolean includeRuntimeImage, String... propertyNames) {
+    this.includeRuntimeImage = includeRuntimeImage;
     classPathPropertyNames.addAll(Arrays.asList(propertyNames));
     loadClassNames();
   }
 
   private JavaClassPathClassLoader() {
-    this(DEFAULT_CLASS_PATH_PROPERTY_NAMES);
+    this(true, DEFAULT_CLASS_PATH_PROPERTY_NAMES);
   }
 
   public static JavaClassPathClassLoader getInstance() {
     return INSTANCE;
   }
 
+  /**
+   * @param propertyNames the system properties holding class paths to scan.
+   * @return a loader for those class paths only, without the runtime image.
+   */
   public static JavaClassPathClassLoader getInstance(String... propertyNames) {
-    return new JavaClassPathClassLoader(propertyNames);
+    return new JavaClassPathClassLoader(false, propertyNames);
   }
 
   public Set<Type> getTypesInPackage(String packageName) {
-    return Helper.loadClassesFromGivenPackage(classNames, packageName);
+    Set<Type> types = Helper.loadClassesFromGivenPackage(classNames, packageName);
+    if (includeRuntimeImage && packageName != null)
+      types.addAll(Helper.loadClassesFromGivenPackage(RuntimeImage.getInstance().getClassNames(packageName), packageName));
+    return types;
   }
 
   public Set<String> getClassPathKeys() {
     return Collections.unmodifiableSet(classPathPropertyNames);
   }
 
+  /**
+   * @return every class name found. On Java 9+ this reads the whole runtime image, about 25,000 classes.
+   */
   public Set<String> getClassNames() {
-    return Collections.unmodifiableSet(classNames);
+    if (!includeRuntimeImage)
+      return Collections.unmodifiableSet(classNames);
+    Set<String> all = new HashSet<String>(classNames);
+    all.addAll(RuntimeImage.getInstance().getAllClassNames());
+    return Collections.unmodifiableSet(all);
   }
 
   private void loadClassNames() {
@@ -91,13 +110,25 @@ public class JavaClassPathClassLoader {
   }
 
   public boolean hasPackage(String packageName) {
+    String prefix = packageName + Java.PACKAGE_DELIMITER;
     for (String entry : classNames)
-      if (entry.startsWith(packageName + Java.PACKAGE_DELIMITER))
+      if (entry.startsWith(prefix))
         return true;
+    if (includeRuntimeImage)
+      for (String runtimePackage : RuntimeImage.getInstance().getPackageNames())
+        if (runtimePackage.equals(packageName) || runtimePackage.startsWith(prefix))
+          return true;
     return false;
   }
 
   public Set<String> getSubPackagesFor(String packageName) {
-    return Helper.getSubPackagesOfPackage(classNames, packageName);
+    Set<String> subPackages = Helper.getSubPackagesOfPackage(classNames, packageName);
+    if (includeRuntimeImage)
+      for (String runtimePackage : RuntimeImage.getInstance().getPackageNames()) {
+        String subPackage = Helper.getDirectSubPackageName(packageName, runtimePackage);
+        if (subPackage != null)
+          subPackages.add(subPackage);
+      }
+    return subPackages;
   }
 }
