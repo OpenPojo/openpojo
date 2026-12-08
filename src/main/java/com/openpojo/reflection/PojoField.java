@@ -31,6 +31,8 @@ public interface PojoField extends PojoElement, Parameterizable, Accessible {
    * @param instance
    *     The instance to extract the value out of.
    * @return The value of the field.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     if the field is not {@link #isAccessible() accessible}.
    */
   Object get(final Object instance);
 
@@ -41,8 +43,17 @@ public interface PojoField extends PojoElement, Parameterizable, Accessible {
    *     The instance to set the value on.
    * @param value
    *     The value to set it to.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     if the field is not {@link #isAccessible() accessible}, or it is final and the JVM denies writing it.
    */
   void set(final Object instance, final Object value);
+
+  /**
+   * @return false when the JDK refused to make this field accessible. Since JDK 16, strong encapsulation refuses
+   * fields in packages their module does not open, for example java.time. {@link #get} and {@link #set} then throw a
+   * ReflectionException naming the --add-opens flag that would open the package.
+   */
+  boolean isAccessible();
 
   /**
    * Returns true if this field has a getter method.

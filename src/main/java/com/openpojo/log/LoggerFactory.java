@@ -22,6 +22,7 @@ import java.lang.reflect.Constructor;
 
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.facade.FacadeFactory;
+import com.openpojo.reflection.java.runtime.Accessibility;
 
 /**
  * This Factory will create and return a logger based on the current availability of the underlying logger.
@@ -114,7 +115,7 @@ public final class LoggerFactory {
   private static Constructor<? extends Logger> getConstructorAndMakeAccessible(Class<? extends Logger> activeLoggerClass) {
     try {
       Constructor<? extends Logger> constructor = activeLoggerClass.getDeclaredConstructor(String.class);
-      constructor.setAccessible(true);
+      Accessibility.trySetAccessible(constructor);
       return constructor;
     } catch (NoSuchMethodException ignored) {
       throw ReflectionException.getInstance("Unable to retrieve logger constructor for class [" + activeLoggerClass + "]");

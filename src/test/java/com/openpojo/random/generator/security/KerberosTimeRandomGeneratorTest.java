@@ -43,4 +43,9 @@ public class KerberosTimeRandomGeneratorTest extends AbstractGeneratorTest {
   protected RandomGenerator getRandomGenerator() {
     return KerberosTimeRandomGenerator.getInstance();
   }
+
+  @Override
+  protected String getAddOpensFlag() {
+    return "--add-opens java.security.jgss/sun.security.krb5";
+  }
 }

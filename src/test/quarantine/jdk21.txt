@@ -8,33 +8,3 @@ com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java
 com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#end2end_shouldLoadAllClassesInJavaLang
 com/openpojo/reflection/java/packageloader/env/JavaClassPathClassLoaderTest.java#willReturnTrueForJavaPackageExists
 com/openpojo/reflection/java/packageloader/reader/JarFileReaderTest.java#canReadEntries
-#
-# M3 #158: setAccessible on a field of a jdk.proxy2 proxy class (strong encapsulation)
-com/openpojo/random/dynamic/RandomInstanceFromInterfaceRandomGeneratorTest.java#shouldReturnProperGenericsValue
-#
-# M3 #158: PojoFieldImpl calls setAccessible on every field it sees, so OpenPojo fails on any type that extends or
-# holds a type from a package the JDK does not open (javax.management, javax.print, java.awt.image,
-# sun.security.krb5). Each test below proves OpenPojo handles one such type; M3 turns it into a test that OpenPojo
-# degrades cleanly on that type, without --add-opens.
-com/openpojo/StructuralTest.java#allTestsMustEndWithTest
-com/openpojo/issues/issue84/IssueTest.java#canGenerateCredentials
-com/openpojo/issues/issue84/IssueTest.java#end2endTest
-com/openpojo/issues/issue113/IssueTest.java#testGetterAndSetter
-com/openpojo/random/awt/BufferedImageRandomGeneratorTest.java#end2end
-com/openpojo/random/awt/BufferedImageRandomGeneratorTest.java#whenDoGenerateReturnsDifferentInstances
-com/openpojo/random/collection/list/AttributeListRandomGeneratorTest.java#endToEnd
-com/openpojo/random/collection/list/AttributeListRandomGeneratorTest.java#generatedTypeShouldBeAssignableToDeclaredType
-com/openpojo/random/collection/list/AttributeListRandomGeneratorTest.java#shouldGenerateCorrectTypeCollectionForRequestedCollection
-com/openpojo/random/collection/set/JobStateReasonsRandomGeneratorTest.java#endToEnd
-com/openpojo/random/collection/set/JobStateReasonsRandomGeneratorTest.java#endToEndWithGenerics
-com/openpojo/random/collection/set/JobStateReasonsRandomGeneratorTest.java#generatedTypeShouldBeAssignableToDeclaredType
-com/openpojo/random/collection/set/JobStateReasonsRandomGeneratorTest.java#shouldGenerateCorrectTypeCollectionForRequestedCollection
-com/openpojo/random/collection/set/JobStateReasonsRandomGeneratorTest.java#shouldGenerateParametrizableCorrectCollectionForRequest
-com/openpojo/random/generator/security/CredentialsRandomGeneratorTest.java#end2end
-com/openpojo/random/generator/security/CredentialsRandomGeneratorTest.java#whenDoGenerateReturnsDifferentInstances
-com/openpojo/random/generator/security/EncryptionKeyRandomGeneratorTest.java#end2end
-com/openpojo/random/generator/security/EncryptionKeyRandomGeneratorTest.java#whenDoGenerateReturnsDifferentInstances
-com/openpojo/random/generator/security/KerberosTimeRandomGeneratorTest.java#end2end
-com/openpojo/random/generator/security/KerberosTimeRandomGeneratorTest.java#whenDoGenerateReturnsDifferentInstances
-com/openpojo/random/generator/security/PrincipalNameRandomGeneratorTest.java#end2end
-com/openpojo/random/generator/security/PrincipalNameRandomGeneratorTest.java#whenDoGenerateReturnsDifferentInstances

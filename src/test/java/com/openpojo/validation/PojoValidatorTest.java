@@ -161,6 +161,7 @@ public class PojoValidatorTest {
       if (method.getName().equals("isSynthetic")) return methodValueReturn.isSynthetic;
 
       if (method.getName().equals("getClazz")) return this.getClass();
+      if (method.getName().equals("getPojoFields")) return java.util.Collections.emptyList();
 
       throw new RuntimeException("UnImplemented!!");
     }
