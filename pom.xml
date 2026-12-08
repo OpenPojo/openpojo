@@ -87,21 +87,26 @@
     <asm.version>7.1</asm.version>
     <coveralls-maven-plugin.version>4.3.0</coveralls-maven-plugin.version>
     <hamcrest-all.version>1.3</hamcrest-all.version>
-    <jacoco-maven-plugin.version>0.8.4</jacoco-maven-plugin.version>
+    <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <jdk.sourceEncoding>UTF-8</jdk.sourceEncoding>
-    <jdk.target>1.8</jdk.target>
     <junit.version>4.13.2</junit.version>
     <log4j.version>1.2.17</log4j.version>
     <log4j2.version>2.17.1</log4j2.version>
-    <maven.compiler.source>${jdk.target}</maven.compiler.source>
-    <maven.compiler.target>${jdk.target}</maven.compiler.target>
+    <!-- Compiled for Java 8 everywhere: the jdk8 profile sets source/target, jdk9plus sets release. -->
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+    <junit5.version>5.14.5</junit5.version>
+    <junit-platform.version>1.14.5</junit-platform.version>
+    <!-- Filled by the JaCoCo agent; empty when JaCoCo is skipped. -->
+    <argLine/>
+    <!-- JDK 9+ module openings the tests need; set by the jdk9plus profile. -->
+    <surefire.moduleArgs/>
     <maven-deploy-plugin.version>2.8</maven-deploy-plugin.version>
     <maven-javadoc-plugin.version>3.1.1</maven-javadoc-plugin.version>
     <maven-release-plugin.version>2.5.3</maven-release-plugin.version>
     <maven-source-plugin.version>3.0.1</maven-source-plugin.version>
     <skipTests>false</skipTests>
     <slf4j.version>2.0.0-alpha5</slf4j.version>
-    <surefire.version>2.22.2</surefire.version>
+    <surefire.version>3.5.6</surefire.version>
     <testng.version>7.5</testng.version>
   </properties>
 
@@ -171,32 +176,25 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
-      <version>RELEASE</version>
+      <version>${junit5.version}</version>
       <scope>test</scope>
     </dependency>
 
     <dependency>
-      <!-- this is needed or IntelliJ gives junit.jar or junit-platform-launcher:1.3.2 not found errors -->
+      <!-- this is needed or IntelliJ gives junit.jar or junit-platform-launcher not found errors -->
       <groupId>org.junit.platform</groupId>
       <artifactId>junit-platform-launcher</artifactId>
-      <version>1.12.0-RC2</version>
+      <version>${junit-platform.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.vintage</groupId>
       <artifactId>junit-vintage-engine</artifactId>
-      <version>5.12.0-RC2</version>
+      <version>${junit5.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
 
-  <repositories>
-    <repository>
-      <id>JBOSS</id>
-      <name>JBoss Repository</name>
-      <url>https://repository.jboss.org/nexus/content/repositories/public/</url>
-    </repository>
-  </repositories>
 
   <build>
     <testResources>
@@ -218,11 +216,27 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>${maven-compiler-plugin.version}</version>
+        <configuration>
+          <!-- Compile with JDK 21 when ~/.m2/toolchains.xml lists one (CI does), so newer JDKs dropping release 8
+               cannot break the build. Without a toolchain the running JDK compiles. -->
+          <jdkToolchain>
+            <version>21</version>
+          </jdkToolchain>
+          <compilerArgs>
+            <!-- javac 21+ warns that release 8 is obsolete; that is expected here. -->
+            <arg>-Xlint:-options</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>${surefire.version}</version>
         <configuration>
           <testNGArtifactName>none:none</testNGArtifactName>
-          <argLine>@{argLine} -Xms1024m -Xmx1024m</argLine>
+          <argLine>@{argLine} ${surefire.moduleArgs} -Xms1024m -Xmx1024m</argLine>
         </configuration>
       </plugin>
       <plugin>
@@ -259,6 +273,39 @@
   </build>
 
   <profiles>
+    <profile>
+      <!-- javac 8 has no release flag; compile with source/target and run the tests without module flags. -->
+      <id>jdk8</id>
+      <activation>
+        <jdk>1.8</jdk>
+      </activation>
+      <properties>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+      </properties>
+    </profile>
+    <profile>
+      <id>jdk9plus</id>
+      <activation>
+        <jdk>[9,)</jdk>
+      </activation>
+      <properties>
+        <maven.compiler.release>8</maven.compiler.release>
+        <surefire.moduleArgs>
+          --add-opens java.base/java.lang=ALL-UNNAMED
+          --add-opens java.base/java.util=ALL-UNNAMED
+          --add-opens java.base/java.util.concurrent=ALL-UNNAMED
+          --add-opens java.desktop/java.awt.image=ALL-UNNAMED
+          --add-opens java.desktop/javax.print.attribute=ALL-UNNAMED
+          --add-opens java.desktop/javax.print.attribute.standard=ALL-UNNAMED
+          --add-opens java.logging/java.util.logging=ALL-UNNAMED
+          --add-opens java.management/javax.management=ALL-UNNAMED
+          --add-opens java.management/javax.management.relation=ALL-UNNAMED
+          --add-opens java.security.jgss/sun.security.krb5=ALL-UNNAMED
+          --add-opens java.security.jgss/sun.security.krb5.internal=ALL-UNNAMED
+        </surefire.moduleArgs>
+      </properties>
+    </profile>
     <profile>
       <id>openpojo-release</id>
       <build>
