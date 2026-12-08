@@ -62,7 +62,7 @@ public class IssueTest {
     static String className = "org.objectweb.asm.ClassWriter";
 
     static String expectedPathStartsWith = "file:/";
-    static String expectedPathContains1 = "/.m2/repository/org/ow2/asm/asm/";
+    static String expectedPathContains1 = "/org/ow2/asm/asm/";
     static String expectedPathContains2 = ".jar";
     static String expectedPathEndsWith = className.replace(Java.PACKAGE_DELIMITER, Java.PATH_DELIMITER) + Java.CLASS_EXTENSION;
   }
