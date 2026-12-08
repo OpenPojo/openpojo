@@ -1,0 +1,1 @@
+# JDK 8 runs the whole suite; nothing is skipped.

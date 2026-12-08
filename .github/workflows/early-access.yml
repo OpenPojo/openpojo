@@ -1,0 +1,44 @@
+name: Early access JDK
+
+# Weekly early warning: the suite on the next JDK's early-access build. It never blocks a pull request.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: JDK 28-ea
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 21 for the compiler toolchain.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+
+      # The early-access JDK runs Maven and the tests.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 28-ea
+
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
+
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports-jdk28-ea
+          path: target/surefire-reports
+          if-no-files-found: ignore
+          retention-days: 14
