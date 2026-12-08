@@ -32,6 +32,7 @@ import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.filters.FilterNestedClasses;
 import com.openpojo.reflection.filters.FilterNonConcrete;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.jdk.JdkEncapsulation;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -64,6 +65,10 @@ public class CollectionAndMapPackageRandomGeneratorsTest {
       final RandomGenerator randomGenerator = (RandomGenerator) InstanceFactory.getInstance(randomGeneratorPojoClass);
       final Collection<Class<?>> generatorTypes = randomGenerator.getTypes();
       for (final Class<?> type : generatorTypes) {
+        if (!JdkEncapsulation.isOpen(type)) {
+          LoggerFactory.getLogger(this.getClass()).info("Skipping [" + type + "]: this JDK does not open it to reflection");
+          continue;
+        }
         LoggerFactory.getLogger(this.getClass()).debug("Generating Type [" + type + "]");
         Object firstInstance = randomGenerator.doGenerate(type);
         Affirm.affirmNotNull(MessageFormatter.format("[{0}] returned null for type [{1}]",

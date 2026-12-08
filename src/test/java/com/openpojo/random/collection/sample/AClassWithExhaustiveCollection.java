@@ -20,8 +20,6 @@ package com.openpojo.random.collection.sample;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
-import javax.management.Attribute;
-import javax.management.AttributeList;
 
 import com.openpojo.random.util.SerializableComparableObject;
 import org.junit.Assert;
@@ -46,7 +44,7 @@ public class AClassWithExhaustiveCollection {
   private AbstractList<AbstractSequentialList<ArrayList<SomeGeneric>>> abstractListOfAbstractSequentialListOfArrayList;
   private ArrayList<CopyOnWriteArrayList<LinkedList<SomeGeneric>>> arrayListOfCopyOnWriteArrayListOfLinkedList;
   private LinkedList<List<Stack<SomeGeneric>>> linkedListOfListOfStack;
-  private Stack<Vector<AttributeList>> stackOfVectorOfAttributeList;
+  private Stack<Vector<CopyOnWriteArrayList<SomeGeneric>>> stackOfVectorOfCopyOnWriteArrayList;
 
   public void setCollectionUndefined(Collection collectionUndefined) {
     assertThatCollectionIsOf(collectionUndefined, SerializableComparableObject.class);
@@ -126,9 +124,10 @@ public class AClassWithExhaustiveCollection {
     this.linkedListOfListOfStack = linkedListOfListOfStack;
   }
 
-  public void setStackOfVectorOfAttributeList(Stack<Vector<AttributeList>> stackOfVectorOfAttributeList) {
-    assertThatCollectionIsOf(stackOfVectorOfAttributeList, Vector.class, AttributeList.class, Attribute.class);
-    this.stackOfVectorOfAttributeList = stackOfVectorOfAttributeList;
+  public void setStackOfVectorOfCopyOnWriteArrayList(
+      Stack<Vector<CopyOnWriteArrayList<SomeGeneric>>> stackOfVectorOfCopyOnWriteArrayList) {
+    assertThatCollectionIsOf(stackOfVectorOfCopyOnWriteArrayList, Vector.class, CopyOnWriteArrayList.class, SomeGeneric.class);
+    this.stackOfVectorOfCopyOnWriteArrayList = stackOfVectorOfCopyOnWriteArrayList;
   }
 
   private void assertThatCollectionIsOf(Collection collection, Class<?>... type) {
@@ -200,8 +199,8 @@ public class AClassWithExhaustiveCollection {
     return linkedListOfListOfStack;
   }
 
-  public Stack<Vector<AttributeList>> getStackOfVectorOfAttributeList() {
-    return stackOfVectorOfAttributeList;
+  public Stack<Vector<CopyOnWriteArrayList<SomeGeneric>>> getStackOfVectorOfCopyOnWriteArrayList() {
+    return stackOfVectorOfCopyOnWriteArrayList;
   }
 
   private static class SomeGeneric {
