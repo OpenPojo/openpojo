@@ -50,6 +50,11 @@ import com.openpojo.reflection.PojoParameter;
  */
 public final class ConstructorBinder {
   private static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
+  /**
+   * Extra random values a binding must hold for. Two random probes can both survive a transformation, for example two
+   * digit-only strings through toUpperCase, and make a derived field look assigned from the argument.
+   */
+  private static final int CONFIRMING_PROBES = 3;
   private static final Logger LOGGER = LoggerFactory.getLogger(ConstructorBinder.class);
 
   /**
@@ -106,7 +111,7 @@ public final class ConstructorBinder {
     for (final Iterator<PojoField> iterator = unbound.iterator(); iterator.hasNext(); ) {
       final PojoField field = iterator.next();
       final int index = findBoundIndex(field, baselineArguments, baselineValues, changedArguments, valuesWithArgumentChanged);
-      if (index >= 0) {
+      if (index >= 0 && holdsForOtherValues(pojoClass, field, parameters.get(index), baselineArguments, index)) {
         bindings.put(field.getName(), new ConstructorBinding(pojoClass, constructor, index));
         iterator.remove();
       }
@@ -138,6 +143,29 @@ public final class ConstructorBinder {
       }
     }
     return boundIndex;
+  }
+
+  /**
+   * @return true when the field equals the argument at index for each of several more random values of that argument.
+   */
+  private static boolean holdsForOtherValues(final PojoClass pojoClass,
+                                             final PojoField field,
+                                             final PojoParameter parameter,
+                                             final Object[] baselineArguments,
+                                             final int index) {
+    for (int probe = 0; probe < CONFIRMING_PROBES; probe++) {
+      final Object[] arguments = baselineArguments.clone();
+      arguments[index] = getDifferentRandomValue(parameter, baselineArguments[index]);
+      if (arguments[index] == null)
+        continue;
+      try {
+        if (!areEqual(field.get(InstanceFactory.getInstance(pojoClass, arguments)), arguments[index]))
+          return false;
+      } catch (RuntimeException e) {
+        LOGGER.debug("Constructor failed while confirming [{0}] with argument [{1}] [{2}]", field, index, String.valueOf(e));
+      }
+    }
+    return true;
   }
 
   private static Object getDifferentRandomValue(final PojoParameter parameter, final Object current) {
