@@ -27,11 +27,14 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.reflection.java.type.Resolver;
 import com.openpojo.reflection.utils.ToStringHelper;
 
@@ -44,18 +47,31 @@ import com.openpojo.reflection.utils.ToStringHelper;
  */
 class PojoFieldImpl implements PojoField {
 
+  private static final AtomicBoolean FINAL_FIELD_WRITE_REPORTED = new AtomicBoolean();
+
   private final Field field;
+  private final boolean accessible;
   private final PojoMethod fieldGetter;
   private final PojoMethod fieldSetter;
 
   PojoFieldImpl(final Field field) {
     this.field = field;
-    this.field.setAccessible(true);
+    this.accessible = Accessibility.trySetAccessible(field);
     fieldGetter = PojoMethodFactory.getFieldGetter(field);
     fieldSetter = PojoMethodFactory.getFieldSetter(field);
   }
 
+  public boolean isAccessible() {
+    return accessible;
+  }
+
+  private void ensureAccessible() {
+    if (!accessible)
+      throw ReflectionException.getInstance(Accessibility.inaccessibleMessage(field));
+  }
+
   public Object get(final Object instance) {
+    ensureAccessible();
     try {
       return field.get(instance);
     } catch (IllegalArgumentException e) {
@@ -72,15 +88,27 @@ class PojoFieldImpl implements PojoField {
   }
 
   public void set(final Object instance, final Object value) {
+    ensureAccessible();
+    if (isFinal() && !isStatic())
+      reportFirstFinalFieldWrite();
     try {
       field.set(instance, value);
     } catch (IllegalArgumentException e) {
       throw ReflectionException.getInstance(e.getMessage(), e);
     } catch (IllegalAccessException e) {
+      if (isFinal())
+        throw ReflectionException.getInstance(Accessibility.finalFieldWriteMessage(field), e);
       throw ReflectionException.getInstance(e.getMessage(), e);
     } catch (NullPointerException e) {
       throw ReflectionException.getInstance(e.getMessage(), e);
     }
+  }
+
+  private void reportFirstFinalFieldWrite() {
+    if (FINAL_FIELD_WRITE_REPORTED.compareAndSet(false, true))
+      LoggerFactory.getLogger(PojoField.class).warn("Writing final field [{0}] through reflection. JDK 26 warns about"
+          + " this and a later JDK denies it (JEP 500); set final fields through the constructor instead. Reported once"
+          + " per JVM.", field);
   }
 
   public boolean hasGetter() {

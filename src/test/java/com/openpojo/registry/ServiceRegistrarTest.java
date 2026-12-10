@@ -52,7 +52,18 @@ public class ServiceRegistrarTest {
 
             ,"java.sql.Timestamp"
 
+            ,"java.time.Duration"
             ,"java.time.Instant" // jdk8
+            ,"java.time.LocalDate"
+            ,"java.time.LocalDateTime"
+            ,"java.time.LocalTime"
+            ,"java.time.MonthDay"
+            ,"java.time.OffsetDateTime"
+            ,"java.time.OffsetTime"
+            ,"java.time.Period"
+            ,"java.time.Year"
+            ,"java.time.YearMonth"
+            ,"java.time.ZoneOffset"
             ,"java.time.ZonedDateTime" // jdk8
             ,"java.time.ZoneId" // jdk8
 
@@ -118,6 +129,7 @@ public class ServiceRegistrarTest {
             ,"javax.management.relation.RoleList"
             ,"javax.management.relation.RoleUnresolvedList"
 
+            ,"javax.print.attribute.standard.JobStateReason"
             ,"javax.print.attribute.standard.JobStateReasons"
 
             ,"javax.xml.datatype.XMLGregorianCalendar"

@@ -85,6 +85,8 @@ public class StructuralTest {
       ,com.openpojo.reflection.java.packageloader.utils.Helper.class
       ,com.openpojo.random.generator.time.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class
+      ,com.openpojo.reflection.java.runtime.Accessibility.class
+      ,com.openpojo.reflection.java.runtime.JavaRuntime.class
   };
 
   private Validator validator;

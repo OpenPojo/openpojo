@@ -73,6 +73,18 @@ public class ConstructorBinderTest {
     assertThat(bindings.get(field(pojoClass, "joined")), nullValue());
   }
 
+  /**
+   * A random string can survive toUpperCase (digits only, or already upper case); two such probes once bound upperName
+   * to the name argument on CI. Repeat enough times that a single unconfirmed probe pair would show up here.
+   */
+  @Test
+  public void shouldNeverBindADerivedFieldWhateverTheRandomValues() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsNotFromArguments.class);
+    PojoField upperName = field(pojoClass, "upperName");
+    for (int run = 0; run < 500; run++)
+      assertThat("Run " + run, ConstructorBinder.bindFinalFields(pojoClass).get(upperName), nullValue());
+  }
+
   @Test
   public void shouldSkipConstructorsThatRejectRandomArguments() {
     PojoClass pojoClass = getPojoClass(FinalFieldsWithRejectingConstructor.class);

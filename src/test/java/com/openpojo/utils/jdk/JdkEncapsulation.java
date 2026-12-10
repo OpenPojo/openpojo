@@ -49,4 +49,24 @@ public final class JdkEncapsulation {
     }
     return true;
   }
+
+  /**
+   * Runs an action that needs a package the JDK does not open, and checks it fails with a message naming the
+   * --add-opens flag that would open it.
+   *
+   * @param flag   the start of the expected flag, for example "--add-opens java.security.jgss/sun.security.krb5".
+   * @param action the action to run.
+   */
+  public static void assertRefusedNaming(String flag, Runnable action) {
+    try {
+      action.run();
+    } catch (RuntimeException refused) {
+      for (Throwable cause = refused; cause != null; cause = cause.getCause()) {
+        if (cause.getMessage() != null && cause.getMessage().contains(flag))
+          return;
+      }
+      throw new AssertionError("Expected a failure naming [" + flag + "], got: " + refused, refused);
+    }
+    throw new AssertionError("Expected a failure naming [" + flag + "], but the action succeeded");
+  }
 }

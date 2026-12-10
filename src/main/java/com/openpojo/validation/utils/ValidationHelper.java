@@ -26,6 +26,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -86,6 +87,12 @@ public final class ValidationHelper {
       logger.warn("Attempt to validate synthetic class=[{0}] ignored, consider using FilterSyntheticClasses filter when " +
           "calling PojoClassFactory", pojoClass.getClazz());
       return;
+    }
+
+    for (final PojoField field : pojoClass.getPojoFields()) {
+      if (!field.isAccessible())
+        logger.warn("{0} Validation skips it; add NoInaccessibleFieldsRule to fail instead.",
+            Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(), pojoClass.getClazz()));
     }
 
     for (final Rule rule : rules) {
