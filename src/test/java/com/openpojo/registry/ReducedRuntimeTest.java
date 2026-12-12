@@ -18,10 +18,10 @@
 
 package com.openpojo.registry;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.nio.file.Files;
+import java.util.concurrent.TimeUnit;
 
 import com.openpojo.reflection.java.runtime.JavaRuntime;
 import org.junit.Assert;
@@ -32,6 +32,7 @@ import org.junit.Test;
  * Starts OpenPojo on a JDK with optional modules left out, the way a jlink image would ship it.
  */
 public class ReducedRuntimeTest {
+  private static final int PROBE_TIMEOUT_MINUTES = 2;
 
   @Test
   public void startsAndGeneratesWithOnlyTheBaseModules() throws Exception {
@@ -46,19 +47,23 @@ public class ReducedRuntimeTest {
   private static void assertProbeSucceedsWith(String modules) throws IOException, InterruptedException {
     Assume.assumeTrue("--limit-modules needs Java 9+", JavaRuntime.featureVersion() >= 9);
     String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
+    File log = File.createTempFile("reduced-runtime", ".log");
+    log.deleteOnExit();
     Process probe = new ProcessBuilder(java, "--limit-modules", modules,
         "-cp", System.getProperty("java.class.path"), ReducedRuntimeProbe.class.getName())
         .redirectErrorStream(true)
+        .redirectOutput(log)
         .start();
 
-    StringBuilder output = new StringBuilder();
-    BufferedReader reader = new BufferedReader(new InputStreamReader(probe.getInputStream(), "UTF-8"));
-    try {
-      for (String line = reader.readLine(); line != null; line = reader.readLine())
-        output.append(line).append('\n');
-    } finally {
-      reader.close();
+    if (!probe.waitFor(PROBE_TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
+      probe.destroyForcibly();
+      Assert.fail("With only [" + modules + "] the probe did not finish in " + PROBE_TIMEOUT_MINUTES + " minutes:\n"
+          + read(log));
     }
-    Assert.assertEquals("With only [" + modules + "]:\n" + output, 0, probe.waitFor());
+    Assert.assertEquals("With only [" + modules + "]:\n" + read(log), 0, probe.exitValue());
+  }
+
+  private static String read(File log) throws IOException {
+    return new String(Files.readAllBytes(log.toPath()), "UTF-8");
   }
 }
