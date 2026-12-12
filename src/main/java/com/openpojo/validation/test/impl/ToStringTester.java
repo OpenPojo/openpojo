@@ -49,7 +49,8 @@ public class ToStringTester implements Tester {
   }
 
   /**
-   * A record's toString, generated or written to match, names every component with its value: Point[x=1, y=2].
+   * A record's toString, generated or written to match, names every component with its field value:
+   * Point[x=1, y=2]. The generated form reads the fields, not the accessors, so a defensive copy is not expected here.
    */
   private static void affirmRecordToString(PojoClass pojoClass, Object instance, String toString) {
     for (String component : JavaTypes.getRecordComponentNames(pojoClass.getClazz())) {
@@ -62,7 +63,7 @@ public class ToStringTester implements Tester {
   private static String valueOf(PojoClass pojoClass, String component, Object instance) {
     for (PojoField field : pojoClass.getPojoFields())
       if (field.getName().equals(component))
-        return String.valueOf(field.invokeGetter(instance));
+        return String.valueOf(field.get(instance));
     throw new IllegalStateException("No field for record component [" + component + "] in " + pojoClass);
   }
 }

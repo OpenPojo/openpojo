@@ -83,6 +83,12 @@ public class RecordsTest {
   }
 
   @Test
+  public void passesAGeneratedToStringWhenAnAccessorReturnsACopy() {
+    ValidatorBuilder.create().with(new ToStringTester()).build()
+        .validate(PojoClassFactory.getPojoClass(ARecordWithADefensiveCopy.class));
+  }
+
+  @Test
   public void generatesARandomRecordThroughTheCanonicalConstructor() {
     ARecord first = RandomFactory.getRandomValue(ARecord.class);
     Assert.assertNotNull(first);
