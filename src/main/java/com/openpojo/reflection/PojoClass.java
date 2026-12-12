@@ -58,6 +58,20 @@ public interface PojoClass extends PojoElement, Accessible {
   boolean isEnum();
 
   /**
+   * Check if PojoClass wraps a record (Java 16+).
+   *
+   * @return true if this PojoClass wraps a record; always false on Java 8 to 15.
+   */
+  boolean isRecord();
+
+  /**
+   * Check if PojoClass wraps a sealed class or interface (Java 17+).
+   *
+   * @return true if this PojoClass wraps a sealed type; always false on Java 8 to 16.
+   */
+  boolean isSealed();
+
+  /**
    * Check if PojoClass wraps an array.
    *
    * @return true if this PojoClass wraps an array class.

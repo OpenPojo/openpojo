@@ -18,7 +18,10 @@
 
 package com.openpojo.registry;
 
+import java.util.function.Supplier;
+
 import com.openpojo.business.BusinessIdentity;
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.awt.BufferedImageRandomGenerator;
 import com.openpojo.random.collection.AbstractCollectionRandomGenerator;
 import com.openpojo.random.collection.CollectionRandomGenerator;
@@ -42,6 +45,7 @@ import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterServiceFactory;
+import com.openpojo.reflection.java.load.ClassUtil;
 import com.openpojo.reflection.service.PojoClassLookupService;
 import com.openpojo.reflection.service.impl.DefaultPojoClassLookupService;
 
@@ -63,6 +67,23 @@ public class ServiceRegistrar {
     setPojoCoverageFilterService(PojoCoverageFilterServiceFactory.configureAndGetPojoCoverageFilterService());
   }
 
+  /**
+   * Registers a generator only when the JDK has the module its type lives in. A jlink image can leave out java.sql,
+   * java.xml, java.desktop or java.management, and touching a generator for a missing type fails with
+   * NoClassDefFoundError.
+   *
+   * @param service   the service to register with.
+   * @param typeName  a class in the module the generator needs.
+   * @param generator supplies the generator; only called when the type is present.
+   * @return true if the generator was registered.
+   */
+  static boolean registerWhenPresent(RandomGeneratorService service, String typeName, Supplier<RandomGenerator> generator) {
+    if (!ClassUtil.isClassLoaded(typeName))
+      return false;
+    service.registerRandomGenerator(generator.get());
+    return true;
+  }
+
   public void initializeRandomGeneratorService() {
 
     final RandomGeneratorService newRandomGeneratorService = new DefaultRandomGeneratorService();
@@ -76,15 +97,18 @@ public class ServiceRegistrar {
     newRandomGeneratorService.registerRandomGenerator(ObjectRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(ClassRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(BasicRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(TimestampRandomGenerator.getInstance());
+    registerWhenPresent(newRandomGeneratorService, "java.sql.Timestamp", TimestampRandomGenerator::getInstance);
     newRandomGeneratorService.registerRandomGenerator(EnumRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(UUIDRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(URLRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(URIRandomGenerator.getInstance());
 
-    // AWT
-    newRandomGeneratorService.registerRandomGenerator(BufferedImageRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(JobStateReasonRandomGenerator.getInstance());
+    // java.desktop
+    registerWhenPresent(newRandomGeneratorService, "java.awt.image.BufferedImage", BufferedImageRandomGenerator::getInstance);
+    registerWhenPresent(newRandomGeneratorService, "javax.print.attribute.standard.JobStateReason",
+        JobStateReasonRandomGenerator::getInstance);
+    registerWhenPresent(newRandomGeneratorService, "javax.print.attribute.standard.JobStateReasons",
+        JobStateReasonsRandomGenerator::getInstance);
 
     // Time
     newRandomGeneratorService.registerRandomGenerator(ZonedDateTimeRandomGenerator.getInstance());
@@ -92,7 +116,8 @@ public class ServiceRegistrar {
     newRandomGeneratorService.registerRandomGenerator(InstantRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(JavaTimeRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(TimeZoneRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(XMLGregorianCalendarRandomGenerator.getInstance());
+    registerWhenPresent(newRandomGeneratorService, "javax.xml.datatype.XMLGregorianCalendar",
+        XMLGregorianCalendarRandomGenerator::getInstance);
 
     // Security
     newRandomGeneratorService.registerRandomGenerator(CredentialsRandomGenerator.getInstance());
@@ -107,13 +132,14 @@ public class ServiceRegistrar {
     // Lists
     newRandomGeneratorService.registerRandomGenerator(AbstractListRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(AbstractSequentialListRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(AttributeListRandomGenerator.getInstance());
+    registerWhenPresent(newRandomGeneratorService, "javax.management.AttributeList", AttributeListRandomGenerator::getInstance);
     newRandomGeneratorService.registerRandomGenerator(ArrayListRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(CopyOnWriteArrayListRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(LinkedListRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(ListRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(RoleListRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(RoleUnresolvedListRandomGenerator.getInstance());
+    registerWhenPresent(newRandomGeneratorService, "javax.management.relation.RoleList", RoleListRandomGenerator::getInstance);
+    registerWhenPresent(newRandomGeneratorService, "javax.management.relation.RoleUnresolvedList",
+        RoleUnresolvedListRandomGenerator::getInstance);
     newRandomGeneratorService.registerRandomGenerator(StackRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(VectorRandomGenerator.getInstance());
 
@@ -123,7 +149,6 @@ public class ServiceRegistrar {
     newRandomGeneratorService.registerRandomGenerator(CopyOnWriteArraySetRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(EnumSetRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(HashSetRandomGenerator.getInstance());
-    newRandomGeneratorService.registerRandomGenerator(JobStateReasonsRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(LinkedHashSetRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(NavigableSetRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(SetRandomGenerator.getInstance());

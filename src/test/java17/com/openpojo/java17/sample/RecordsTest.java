@@ -1,0 +1,96 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.java17.sample;
+
+import com.openpojo.random.RandomFactory;
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.validation.Validator;
+import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.rule.impl.GetterMustExistRule;
+import com.openpojo.validation.rule.impl.SetterMustExistRule;
+import com.openpojo.validation.test.impl.GetterTester;
+import com.openpojo.validation.test.impl.SetterTester;
+import com.openpojo.validation.test.impl.ToStringTester;
+import org.junit.Assert;
+import org.junit.Test;
+
+/**
+ * Records (#151): accessors count as getters, components are set only through the canonical constructor.
+ */
+public class RecordsTest {
+
+  @Test
+  public void pojoClassKnowsARecordAndASealedType() {
+    Assert.assertTrue(PojoClassFactory.getPojoClass(ARecord.class).isRecord());
+    Assert.assertFalse(PojoClassFactory.getPojoClass(ACircle.class).isRecord());
+    Assert.assertTrue(PojoClassFactory.getPojoClass(ASealedShape.class).isSealed());
+    Assert.assertFalse(PojoClassFactory.getPojoClass(AnAbstractJava17Pojo.class).isSealed());
+  }
+
+  @Test
+  public void recordComponentsAreFieldsWithTheirAccessorsAsGetters() {
+    PojoClass record = PojoClassFactory.getPojoClass(ARecord.class);
+    Assert.assertEquals(2, record.getPojoFields().size());
+    for (PojoField field : record.getPojoFields()) {
+      Assert.assertTrue(field + " should have a getter", field.hasGetter());
+      Assert.assertEquals(field.getName(), field.getGetter().getName());
+      Assert.assertFalse(field + " should have no setter", field.hasSetter());
+    }
+  }
+
+  @Test
+  public void validatesARecordWithTheValidatorFromIssue151() {
+    Validator validator = ValidatorBuilder.create()
+        .with(new GetterMustExistRule())
+        .with(new SetterMustExistRule())
+        .with(new SetterTester())
+        .with(new GetterTester())
+        .with(new ToStringTester())
+        .build();
+    validator.validate(PojoClassFactory.getPojoClass(ARecordWithAList.class));
+    validator.validate(PojoClassFactory.getPojoClass(ARecord.class));
+    validator.validate(PojoClassFactory.getPojoClass(ASquare.class));
+  }
+
+  @Test
+  public void failsARecordWhoseToStringHidesAComponent() {
+    Validator validator = ValidatorBuilder.create().with(new ToStringTester()).build();
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(ARecordWithABrokenToString.class));
+    } catch (AssertionError expected) {
+      Assert.assertTrue(expected.getMessage(), expected.getMessage().contains("secret="));
+      return;
+    }
+    Assert.fail("ToStringTester should fail a record whose toString hides a component");
+  }
+
+  @Test
+  public void generatesARandomRecordThroughTheCanonicalConstructor() {
+    ARecord first = RandomFactory.getRandomValue(ARecord.class);
+    Assert.assertNotNull(first);
+    Assert.assertNotNull(first.name());
+
+    boolean varied = false;
+    for (int attempt = 0; attempt < 10 && !varied; attempt++)
+      varied = !first.equals(RandomFactory.getRandomValue(ARecord.class));
+    Assert.assertTrue(varied);
+  }
+}

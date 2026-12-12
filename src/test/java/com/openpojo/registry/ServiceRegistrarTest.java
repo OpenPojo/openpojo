@@ -20,11 +20,15 @@ package com.openpojo.registry;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.impl.UUIDRandomGenerator;
 import com.openpojo.random.service.RandomGeneratorService;
+import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Before;
 import org.junit.Test;
@@ -192,6 +196,24 @@ public class ServiceRegistrarTest {
       if (!expectedDefaultTypes.contains(foundEntry))
         logger.error("\"" + foundEntry.getName() + "\"");
     }
+  }
+
+  @Test
+  public void registersAGeneratorOnlyWhenItsTypeIsPresent() {
+    final RandomGeneratorService service = new DefaultRandomGeneratorService();
+    final boolean[] supplied = { false };
+    Supplier<RandomGenerator> generator = new Supplier<RandomGenerator>() {
+      public RandomGenerator get() {
+        supplied[0] = true;
+        return UUIDRandomGenerator.getInstance();
+      }
+    };
+
+    Affirm.affirmFalse("Missing type registered", ServiceRegistrar.registerWhenPresent(service, "not.a.module.Type", generator));
+    Affirm.affirmFalse("Supplier called for a missing type", supplied[0]);
+
+    Affirm.affirmTrue("Present type not registered", ServiceRegistrar.registerWhenPresent(service, "java.util.UUID", generator));
+    Affirm.affirmTrue("UUID not registered", service.getRegisteredTypes().contains(UUID.class));
   }
 
   @Test
