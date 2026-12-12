@@ -53,6 +53,9 @@ public class ToStringTester implements Tester {
    * Point[x=1, y=2]. The generated form reads the fields, not the accessors, so a defensive copy is not expected here.
    */
   private static void affirmRecordToString(PojoClass pojoClass, Object instance, String toString) {
+    String opening = pojoClass.getClazz().getSimpleName() + "[";
+    Affirm.affirmTrue("Record toString [" + toString + "] should read [" + opening + "...]",
+        toString.startsWith(opening) && toString.endsWith("]"));
     for (String component : JavaTypes.getRecordComponentNames(pojoClass.getClazz())) {
       String expected = component + "=" + valueOf(pojoClass, component, instance);
       Affirm.affirmTrue("Record toString [" + toString + "] should contain [" + expected + "]",

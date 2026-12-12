@@ -103,6 +103,18 @@ public class RecordsTest {
   }
 
   @Test
+  public void failsARecordToStringOutsideTheRecordForm() {
+    Validator validator = ValidatorBuilder.create().with(new ToStringTester()).build();
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(AnEmptyRecordWithAnyToString.class));
+    } catch (AssertionError expected) {
+      Assert.assertTrue(expected.getMessage(), expected.getMessage().contains("AnEmptyRecordWithAnyToString["));
+      return;
+    }
+    Assert.fail("ToStringTester should fail a record whose toString is not Name[...]");
+  }
+
+  @Test
   public void generatesARandomRecord() {
     ARecord first = RandomFactory.getRandomValue(ARecord.class);
     Assert.assertNotNull(first);
