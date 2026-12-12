@@ -38,6 +38,11 @@ public class ReducedRuntimeTest {
     assertProbeSucceedsWith("java.base,java.logging");
   }
 
+  @Test
+  public void startsAndGeneratesWithXmlButWithoutSql() throws Exception {
+    assertProbeSucceedsWith("java.base,java.logging,java.xml");
+  }
+
   private static void assertProbeSucceedsWith(String modules) throws IOException, InterruptedException {
     Assume.assumeTrue("--limit-modules needs Java 9+", JavaRuntime.featureVersion() >= 9);
     String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
