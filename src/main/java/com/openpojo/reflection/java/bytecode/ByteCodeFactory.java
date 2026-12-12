@@ -35,8 +35,10 @@ import com.openpojo.reflection.java.version.VersionFactory;
  */
 public class ByteCodeFactory {
   private static final Logger LOGGER = LoggerFactory.getLogger(ByteCodeFactory.class);
-  public static final Version ASM_MIN_VERSION = VersionFactory.getVersion("5.0.0");
-  public static final Version ASM_MAX_VERSION = VersionFactory.getVersion("7.1.0");
+  /** The oldest ASM OpenPojo accepts: the subclass generator uses the ASM9 API. */
+  public static final Version ASM_MIN_VERSION = VersionFactory.getVersion("9.0");
+  /** The newest ASM OpenPojo is tested with; it reads class files up to the JDKs CI covers. */
+  public static final Version ASM_MAX_VERSION = VersionFactory.getVersion("9.11.1");
 
   private static boolean asm_enabled = ASMDetector.getInstance().isASMLoaded();
   private static Version asm_version = ASMDetector.getInstance().getVersion();
@@ -46,6 +48,12 @@ public class ByteCodeFactory {
     if (isNull(clazz) || isAnInterface(clazz) || isAnEnum(clazz) || isPrimitive(clazz) || isAnArray(clazz) || isFinal(clazz)) {
       LOGGER.error("Invalid request to generate a subclass for [{0}], argument must be [not null, not an interface, not an" +
           " enum, not primitive, not an array or a final class", clazz);
+      return null;
+    }
+
+    if (isSealed(clazz)) {
+      LOGGER.error("Cannot generate a subclass for sealed class [{0}]: the JVM only loads the subclasses it permits."
+          + " Test one of its permitted subclasses instead.", clazz);
       return null;
     }
 
@@ -59,11 +67,11 @@ public class ByteCodeFactory {
     if (!asm_enabled)
       throw ASMNotLoadedException.getInstance();
 
-    if (ASM_MIN_VERSION.compareTo(asm_version) >= 0 || ASM_MAX_VERSION.compareTo(asm_version) < 0) {
+    if (ASM_MIN_VERSION.compareTo(asm_version) > 0 || ASM_MAX_VERSION.compareTo(asm_version) < 0) {
       throw ASMNotLoadedException.getInstance("Incorrect version of ASM found, "
-          + "expected versions between ["
+          + "expected versions from ["
           + ASM_MIN_VERSION.getVersion()
-          + " and not greater than "
+          + "] up to ["
           + ASM_MAX_VERSION.getVersion()
           + "] found [" + asm_version.getVersion() + "]");
     }
@@ -91,6 +99,17 @@ public class ByteCodeFactory {
 
   private static <T> boolean isFinal(Class<T> clazz) {
     return Modifier.isFinal(clazz.getModifiers());
+  }
+
+  /**
+   * Class.isSealed() exists from Java 17; it is called reflectively so this class still loads on Java 8.
+   */
+  private static <T> boolean isSealed(Class<T> clazz) {
+    try {
+      return (Boolean) Class.class.getMethod("isSealed").invoke(clazz);
+    } catch (Exception beforeJava17) {
+      return false;
+    }
   }
 
   private ByteCodeFactory() {

@@ -80,4 +80,9 @@ public class PrincipalNameRandomGeneratorTest extends AbstractGeneratorTest {
       throw new RuntimeException();
     }
   }
+
+  @Override
+  protected String getAddOpensFlag() {
+    return "--add-opens java.security.jgss/sun.security.krb5";
+  }
 }

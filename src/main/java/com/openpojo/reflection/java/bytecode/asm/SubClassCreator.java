@@ -42,7 +42,7 @@ class SubClassCreator extends ClassVisitor {
   private final String generateWithName;
 
   SubClassCreator(ClassWriter cw, String generateWithName) {
-    super(ASM5);
+    super(ASM9);
     this.cw = cw;
     this.generateWithName = generateWithName;
   }

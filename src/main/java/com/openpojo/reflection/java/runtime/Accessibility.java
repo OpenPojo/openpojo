@@ -1,0 +1,118 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.java.runtime;
+
+import java.lang.reflect.AccessibleObject;
+import java.lang.reflect.Member;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+
+/**
+ * Reflective access under strong encapsulation (JDK 16+): try to open a member instead of failing, and say how to
+ * open it when the JDK refuses.
+ * <p>
+ * The java.lang.Module API is reached reflectively so this class still loads on Java 8.
+ *
+ * @author oshoukry
+ */
+public final class Accessibility {
+
+  private Accessibility() {
+    throw new UnsupportedOperationException(Accessibility.class.getName() + " should not be constructed!");
+  }
+
+  /**
+   * Calls setAccessible(true) and reports whether it worked.
+   *
+   * @param accessibleObject the field, method or constructor to open.
+   * @return false when the JDK refused, for example with InaccessibleObjectException because the declaring module
+   * does not open the package.
+   */
+  public static boolean trySetAccessible(AccessibleObject accessibleObject) {
+    try {
+      accessibleObject.setAccessible(true);
+      return true;
+    } catch (RuntimeException refused) {
+      return false;
+    }
+  }
+
+  /**
+   * @param member a field, method or constructor.
+   * @return a message saying the member could not be opened and, when the JDK knows its module, the --add-opens flag
+   * that would open it.
+   */
+  public static String inaccessibleMessage(Member member) {
+    return inaccessibleMessage(member.toString(), member.getDeclaringClass());
+  }
+
+  /**
+   * @param what           what could not be reached, as it should read in the message.
+   * @param declaringClass the class declaring it.
+   * @return a message saying it could not be opened and, when the JDK knows the module, the --add-opens flag that
+   * would open it.
+   */
+  public static String inaccessibleMessage(String what, Class<?> declaringClass) {
+    String message = "OpenPojo cannot reach [" + what + "]: the JDK refused to make it accessible.";
+    String flag = addOpensFlag(declaringClass);
+    if (flag != null)
+      message += " To let OpenPojo reach it, start the test JVM with [" + flag + "].";
+    return message;
+  }
+
+  /**
+   * @param member a field that could not be written.
+   * @return why a final field cannot be written and what to do about it.
+   */
+  public static String finalFieldWriteMessage(Member member) {
+    if (Modifier.isStatic(member.getModifiers()))
+      return "Cannot write [" + member + "]: no JDK allows writing a static final field through reflection.";
+    return "Cannot write final field [" + member + "]: this JVM denies reflective writes to final fields (JEP 500)."
+        + " Set the field through the constructor instead, or start the test JVM with"
+        + " [--enable-final-field-mutation=ALL-UNNAMED].";
+  }
+
+  /**
+   * @param type a class.
+   * @return "--add-opens module/package=ALL-UNNAMED" for the type's package, or null on Java 8, for the unnamed module,
+   * or when the module cannot be read.
+   */
+  public static String addOpensFlag(Class<?> type) {
+    if (type == null || JavaRuntime.featureVersion() < 9)
+      return null;
+    String moduleName = moduleName(type);
+    if (moduleName == null)
+      return null;
+    String className = type.getName();
+    int lastDot = className.lastIndexOf('.');
+    if (lastDot < 0)
+      return null;
+    return "--add-opens " + moduleName + "/" + className.substring(0, lastDot) + "=ALL-UNNAMED";
+  }
+
+  private static String moduleName(Class<?> type) {
+    try {
+      Object module = Class.class.getMethod("getModule").invoke(type);
+      Method getName = module.getClass().getMethod("getName");
+      return (String) getName.invoke(module);
+    } catch (Exception unavailable) {
+      return null;
+    }
+  }
+}

@@ -43,4 +43,9 @@ public class CredentialsRandomGeneratorTest extends AbstractGeneratorTest {
   protected RandomGenerator getRandomGenerator() {
     return CredentialsRandomGenerator.getInstance();
   }
+
+  @Override
+  protected String getAddOpensFlag() {
+    return "--add-opens java.security.jgss/sun.security.krb5";
+  }
 }

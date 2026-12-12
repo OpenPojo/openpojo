@@ -26,6 +26,7 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.java.load.ClassUtil;
+import com.openpojo.utils.jdk.JdkEncapsulation;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
@@ -41,6 +42,19 @@ public abstract class AbstractGeneratorTest {
   protected abstract String getTypeName();
 
   protected abstract RandomGenerator getRandomGenerator();
+
+  /**
+   * Override for a type in a package the JDK may refuse to open (JDK 16+).
+   *
+   * @return the start of the --add-opens flag a refusal must name, or null when the type is always reachable.
+   */
+  protected String getAddOpensFlag() {
+    return null;
+  }
+
+  private boolean expectRefusal() {
+    return getAddOpensFlag() != null && !JdkEncapsulation.isOpen(ClassUtil.loadClass(getTypeName()));
+  }
 
   @Before
   public void before() {
@@ -75,6 +89,14 @@ public abstract class AbstractGeneratorTest {
   @Test
   public void whenDoGenerateReturnsDifferentInstances() {
     assumeClassIsLoaded();
+    if (expectRefusal()) {
+      JdkEncapsulation.assertRefusedNaming(getAddOpensFlag(), new Runnable() {
+        public void run() {
+          getRandomGenerator().doGenerate(null);
+        }
+      });
+      return;
+    }
 
     Object first = getRandomGenerator().doGenerate(null);
     Assert.assertNotNull("First should not be null", first);
@@ -98,7 +120,15 @@ public abstract class AbstractGeneratorTest {
   public void end2end() {
     assumeClassIsLoaded();
 
-    Class<?> type = ClassUtil.loadClass(getTypeName());
+    final Class<?> type = ClassUtil.loadClass(getTypeName());
+    if (expectRefusal()) {
+      JdkEncapsulation.assertRefusedNaming(getAddOpensFlag(), new Runnable() {
+        public void run() {
+          RandomFactory.getRandomValue(type);
+        }
+      });
+      return;
+    }
     Object instance = RandomFactory.getRandomValue(type);
     Assert.assertNotNull("Should not generated null", instance);
     Assert.assertTrue("Should generate compatible type", type.isAssignableFrom(instance.getClass()));

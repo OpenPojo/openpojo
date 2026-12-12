@@ -25,11 +25,13 @@ import com.openpojo.random.collection.CollectionRandomGenerator;
 import com.openpojo.random.collection.list.*;
 import com.openpojo.random.collection.queue.*;
 import com.openpojo.random.collection.set.*;
+import com.openpojo.random.generator.print.JobStateReasonRandomGenerator;
 import com.openpojo.random.generator.security.CredentialsRandomGenerator;
 import com.openpojo.random.generator.security.EncryptionKeyRandomGenerator;
 import com.openpojo.random.generator.security.KerberosTimeRandomGenerator;
 import com.openpojo.random.generator.security.PrincipalNameRandomGenerator;
 import com.openpojo.random.generator.time.InstantRandomGenerator;
+import com.openpojo.random.generator.time.JavaTimeRandomGenerator;
 import com.openpojo.random.generator.time.TimeZoneRandomGenerator;
 import com.openpojo.random.generator.time.XMLGregorianCalendarRandomGenerator;
 import com.openpojo.random.generator.time.ZoneIdRandomGenerator;
@@ -82,11 +84,13 @@ public class ServiceRegistrar {
 
     // AWT
     newRandomGeneratorService.registerRandomGenerator(BufferedImageRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(JobStateReasonRandomGenerator.getInstance());
 
     // Time
     newRandomGeneratorService.registerRandomGenerator(ZonedDateTimeRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(ZoneIdRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(InstantRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(JavaTimeRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(TimeZoneRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(XMLGregorianCalendarRandomGenerator.getInstance());
 

@@ -1,0 +1,44 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.validation.rule.impl;
+
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.rule.Rule;
+
+/**
+ * Fails a class that has a field OpenPojo cannot reach.
+ * <p>
+ * Since JDK 16, strong encapsulation refuses access to fields in packages their module does not open, and OpenPojo
+ * skips those fields with a warning. Add this rule to fail the build instead, so a class is never validated with fewer
+ * fields on a newer JDK than on an older one.
+ *
+ * @author oshoukry
+ */
+public class NoInaccessibleFieldsRule implements Rule {
+
+  public void evaluate(final PojoClass pojoClass) {
+    for (PojoField field : pojoClass.getPojoFields()) {
+      if (!field.isAccessible())
+        Affirm.fail(Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(), pojoClass.getClazz()));
+    }
+  }
+}

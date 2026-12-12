@@ -95,13 +95,25 @@ public class JarFileReaderTest {
 
   @Test
   public void canReadEntries() {
+    // Java 8 ships rt.jar (about 20,000 classes); Java 9 replaced it with the runtime image, so read JUnit's jar there.
     String jarFile = getJarFile("rt.jar");
+    int minimumClasses = 10000;
+    if (jarFile == null) {
+      jarFile = getJarFileContaining(Test.class);
+      minimumClasses = 200;
+    }
     Assert.assertNotNull(jarFile);
     JarFileReader jarFileReader = JarFileReader.getInstance(jarFile);
     Assert.assertNotNull(jarFileReader);
-    Assert.assertTrue("rt.jar should be valid", jarFileReader.isValid());
+    Assert.assertTrue(jarFile + " should be valid", jarFileReader.isValid());
     Set<String> classNames = jarFileReader.getClassNames();
-    Assert.assertThat(classNames.size(), Matchers.greaterThan(10000)); // actual number is 20,651
+    Assert.assertThat(classNames.size(), Matchers.greaterThan(minimumClasses));
+    Assert.assertTrue(classNames.contains(Test.class.getName()) || jarFile.endsWith("rt.jar"));
+  }
+
+  private String getJarFileContaining(Class<?> type) {
+    String jarName = type.getProtectionDomain().getCodeSource().getLocation().getPath();
+    return getJarFile(jarName.substring(jarName.lastIndexOf(Java.PATH_DELIMITER) + 1));
   }
 
   private String getJarFile(String jarFileName) {

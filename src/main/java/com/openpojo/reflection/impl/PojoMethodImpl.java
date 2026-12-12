@@ -22,6 +22,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
@@ -32,6 +33,7 @@ import java.util.List;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.runtime.Accessibility;
 
 /**
  * @author oshoukry
@@ -51,8 +53,13 @@ public class PojoMethodImpl implements PojoMethod {
     this.accessibleObject = accessibleObject;
   }
 
-  private void allowAccessibility() {
-    accessibleObject.setAccessible(true);
+  private boolean allowAccessibility() {
+    return Accessibility.trySetAccessible(accessibleObject);
+  }
+
+  private ReflectionException accessDenied(boolean opened, IllegalAccessException e) {
+    String message = opened ? e.getMessage() : Accessibility.inaccessibleMessage((Member) accessibleObject);
+    return ReflectionException.getInstance(message, e);
   }
 
   public String getName() {
@@ -71,7 +78,7 @@ public class PojoMethodImpl implements PojoMethod {
   }
 
   public Object invoke(final Object instance, final Object... parameters) {
-    allowAccessibility();
+    final boolean opened = allowAccessibility();
     if (isConstructor()) {
       try {
         return getAsConstructor().newInstance(parameters);
@@ -80,7 +87,7 @@ public class PojoMethodImpl implements PojoMethod {
       } catch (final InstantiationException e) {
         throw ReflectionException.getInstance(e.getMessage(), e);
       } catch (final IllegalAccessException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        throw accessDenied(opened, e);
       } catch (final InvocationTargetException e) {
         throw ReflectionException.getInstance(e.getMessage(), e);
       }
@@ -91,7 +98,7 @@ public class PojoMethodImpl implements PojoMethod {
     } catch (final IllegalArgumentException e) {
       throw ReflectionException.getInstance(e.getMessage(), e);
     } catch (final IllegalAccessException e) {
-      throw ReflectionException.getInstance(e.getMessage(), e);
+      throw accessDenied(opened, e);
     } catch (final InvocationTargetException e) {
       throw ReflectionException.getInstance(e.getMessage(), e);
     }

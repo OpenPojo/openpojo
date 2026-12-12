@@ -84,7 +84,7 @@ public class Helper {
    *     The subpackage name.
    * @return A first sub level bellow packageName.
    */
-  static String getDirectSubPackageName(final String parentPackageName, final String subPackageName) {
+  public static String getDirectSubPackageName(final String parentPackageName, final String subPackageName) {
     String parentPackageNameAsPath = "";
 
     if (parentPackageName != null && parentPackageName.length() > 0)

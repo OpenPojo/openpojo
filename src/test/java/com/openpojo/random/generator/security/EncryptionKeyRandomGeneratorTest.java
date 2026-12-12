@@ -43,4 +43,9 @@ public class EncryptionKeyRandomGeneratorTest extends AbstractGeneratorTest {
   protected RandomGenerator getRandomGenerator() {
     return EncryptionKeyRandomGenerator.getInstance();
   }
+
+  @Override
+  protected String getAddOpensFlag() {
+    return "--add-opens java.security.jgss/sun.security.krb5";
+  }
 }
