@@ -70,7 +70,8 @@ public class ServiceRegistrar {
   /**
    * Registers a generator only when the JDK has the module its type lives in. A jlink image can leave out java.sql,
    * java.xml, java.desktop or java.management, and touching a generator for a missing type fails with
-   * NoClassDefFoundError.
+   * NoClassDefFoundError. The probe uses OpenPojo's own class loader, which sees the platform modules even when the
+   * thread has no context class loader, and does not initialize the type.
    *
    * @param service   the service to register with.
    * @param typeName  a class in the module the generator needs.
@@ -78,7 +79,7 @@ public class ServiceRegistrar {
    * @return true if the generator was registered.
    */
   static boolean registerWhenPresent(RandomGeneratorService service, String typeName, Supplier<RandomGenerator> generator) {
-    if (!ClassUtil.isClassLoaded(typeName))
+    if (ClassUtil.loadClass(typeName, false, ServiceRegistrar.class.getClassLoader()) == null)
       return false;
     service.registerRandomGenerator(generator.get());
     return true;

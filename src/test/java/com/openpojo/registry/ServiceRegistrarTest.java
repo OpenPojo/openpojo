@@ -217,6 +217,24 @@ public class ServiceRegistrarTest {
   }
 
   @Test
+  public void findsAPlatformModuleTypeWithoutAContextClassLoader() {
+    final RandomGeneratorService service = new DefaultRandomGeneratorService();
+    final Thread thread = Thread.currentThread();
+    final ClassLoader contextClassLoader = thread.getContextClassLoader();
+    thread.setContextClassLoader(null);
+    try {
+      Affirm.affirmTrue("java.sql.Timestamp should be found", ServiceRegistrar.registerWhenPresent(service,
+          "java.sql.Timestamp", new Supplier<RandomGenerator>() {
+            public RandomGenerator get() {
+              return UUIDRandomGenerator.getInstance();
+            }
+          }));
+    } finally {
+      thread.setContextClassLoader(contextClassLoader);
+    }
+  }
+
+  @Test
   public void RandomGeneratedValue() {
     final RandomGenerator defaultRandomGenerator = randomGeneratorService.getDefaultRandomGenerator();
     for (final Class<?> type : expectedDefaultTypes) {
