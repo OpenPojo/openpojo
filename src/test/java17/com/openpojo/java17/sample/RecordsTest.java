@@ -103,7 +103,7 @@ public class RecordsTest {
   }
 
   @Test
-  public void generatesARandomRecordThroughTheCanonicalConstructor() {
+  public void generatesARandomRecord() {
     ARecord first = RandomFactory.getRandomValue(ARecord.class);
     Assert.assertNotNull(first);
     Assert.assertNotNull(first.name());

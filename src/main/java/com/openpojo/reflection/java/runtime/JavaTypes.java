@@ -18,7 +18,6 @@
 
 package com.openpojo.reflection.java.runtime;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -66,22 +65,6 @@ public final class JavaTypes {
     for (Object component : getRecordComponents(record))
       names.add((String) invoke(component, "getName"));
     return names;
-  }
-
-  /**
-   * @param record a record class.
-   * @return its canonical constructor, whose parameters are the components in declaration order.
-   */
-  public static Constructor<?> getCanonicalConstructor(Class<?> record) {
-    List<Object> components = getRecordComponents(record);
-    Class<?>[] types = new Class<?>[components.size()];
-    for (int index = 0; index < types.length; index++)
-      types[index] = (Class<?>) invoke(components.get(index), "getType");
-    try {
-      return record.getDeclaredConstructor(types);
-    } catch (NoSuchMethodException e) {
-      throw ReflectionException.getInstance("Record [" + record + "] has no canonical constructor", e);
-    }
   }
 
   private static List<Object> getRecordComponents(Class<?> record) {
