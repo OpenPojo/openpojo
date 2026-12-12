@@ -20,7 +20,6 @@ package com.openpojo.reflection.java.runtime;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.reflection.exception.ReflectionException;
@@ -35,6 +34,7 @@ public final class JavaTypes {
   private static final Method IS_RECORD = classMethod("isRecord");
   private static final Method IS_SEALED = classMethod("isSealed");
   private static final Method GET_RECORD_COMPONENTS = classMethod("getRecordComponents");
+  private static final Method RECORD_COMPONENT_GET_NAME = recordComponentMethod("getName");
 
   private JavaTypes() {
     throw new UnsupportedOperationException(JavaTypes.class.getName() + " should not be constructed!");
@@ -62,30 +62,15 @@ public final class JavaTypes {
    */
   public static List<String> getRecordComponentNames(Class<?> record) {
     List<String> names = new ArrayList<String>();
-    for (Object component : getRecordComponents(record))
-      names.add((String) invoke(component, "getName"));
-    return names;
-  }
-
-  private static List<Object> getRecordComponents(Class<?> record) {
     if (!isRecord(record))
-      return Collections.emptyList();
-    Object[] components = (Object[]) invoke(GET_RECORD_COMPONENTS, record);
-    List<Object> list = new ArrayList<Object>();
-    Collections.addAll(list, components);
-    return list;
+      return names;
+    for (Object component : (Object[]) invoke(GET_RECORD_COMPONENTS, record))
+      names.add((String) invoke(RECORD_COMPONENT_GET_NAME, component));
+    return names;
   }
 
   private static boolean invokeFlag(Method flag, Class<?> type) {
     return flag != null && type != null && (Boolean) invoke(flag, type);
-  }
-
-  private static Object invoke(Object target, String methodName) {
-    try {
-      return invoke(target.getClass().getMethod(methodName), target);
-    } catch (NoSuchMethodException e) {
-      throw ReflectionException.getInstance(e.getMessage(), e);
-    }
   }
 
   private static Object invoke(Method method, Object target) {
@@ -99,6 +84,16 @@ public final class JavaTypes {
   private static Method classMethod(String name) {
     try {
       return Class.class.getMethod(name);
+    } catch (NoSuchMethodException notOnThisJdk) {
+      return null;
+    }
+  }
+
+  private static Method recordComponentMethod(String name) {
+    try {
+      return Class.forName("java.lang.reflect.RecordComponent").getMethod(name);
+    } catch (ClassNotFoundException notOnThisJdk) {
+      return null;
     } catch (NoSuchMethodException notOnThisJdk) {
       return null;
     }
