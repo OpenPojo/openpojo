@@ -56,8 +56,23 @@ public class ToStringTester implements Tester {
     for (String component : JavaTypes.getRecordComponentNames(pojoClass.getClazz())) {
       String expected = component + "=" + valueOf(pojoClass, component, instance);
       Affirm.affirmTrue("Record toString [" + toString + "] should contain [" + expected + "]",
-          toString.contains(expected));
+          containsComponent(toString, expected));
     }
+  }
+
+  /**
+   * @return true when expected appears as a whole component, opened by "[" or ", " and closed by "," or "]", so
+   * active=true is not found inside inactive=true.
+   */
+  private static boolean containsComponent(String toString, String expected) {
+    for (int at = toString.indexOf(expected); at >= 0; at = toString.indexOf(expected, at + 1)) {
+      boolean opened = toString.startsWith("[", at - 1) || toString.startsWith(", ", at - 2);
+      int end = at + expected.length();
+      boolean closed = toString.startsWith(",", end) || toString.startsWith("]", end);
+      if (opened && closed)
+        return true;
+    }
+    return false;
   }
 
   private static String valueOf(PojoClass pojoClass, String component, Object instance) {

@@ -89,6 +89,20 @@ public class RecordsTest {
   }
 
   @Test
+  public void failsAHiddenComponentWhoseNameEndsAnotherComponentName() {
+    Validator validator = ValidatorBuilder.create().with(new ToStringTester()).build();
+    for (int run = 0; run < 20; run++) {
+      try {
+        validator.validate(PojoClassFactory.getPojoClass(ARecordHidingAPrefixedComponent.class));
+      } catch (AssertionError expected) {
+        Assert.assertTrue(expected.getMessage(), expected.getMessage().contains("active="));
+        continue;
+      }
+      Assert.fail("Run " + run + ": ToStringTester should fail a record whose toString hides active");
+    }
+  }
+
+  @Test
   public void generatesARandomRecordThroughTheCanonicalConstructor() {
     ARecord first = RandomFactory.getRandomValue(ARecord.class);
     Assert.assertNotNull(first);
