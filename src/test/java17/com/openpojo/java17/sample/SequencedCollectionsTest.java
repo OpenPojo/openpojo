@@ -18,6 +18,8 @@
 
 package com.openpojo.java17.sample;
 
+import java.lang.reflect.Proxy;
+
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Test;
@@ -38,6 +40,7 @@ public class SequencedCollectionsTest {
       Object value = RandomFactory.getRandomValue(type);
       Assert.assertNotNull(name, value);
       Assert.assertTrue(name + " got " + value.getClass(), type.isInstance(value));
+      Assert.assertFalse(name + " fell back to a proxy", Proxy.isProxyClass(value.getClass()));
     }
   }
 }
