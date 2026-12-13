@@ -24,18 +24,30 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.impl.ParameterizableFactory;
 
 /**
  * This Class is responsible for creating on the fly random instances from Interfaces.
  * These random instances will return random data on all invocations for their methods.
- * equals, hashCode &amp; toString however will behave consistently with java's default behaviour.
+ * equals behaves like java's default; hashCode &amp; toString use a hash code drawn from {@link RandomSource} when the
+ * handler serves one proxy, so the seed repeats them.
  *
  * @author oshoukry
  */
 public class RandomReturnInvocationHandler implements InvocationHandler, Serializable {
 
-  private RandomReturnInvocationHandler() {
+  private final Integer hashCode;
+
+  private RandomReturnInvocationHandler(Integer hashCode) {
+    this.hashCode = hashCode;
+  }
+
+  /**
+   * @return a handler for one proxy, which it gives a hash code drawn from {@link RandomSource}.
+   */
+  static InvocationHandler forOneProxy() {
+    return new RandomReturnInvocationHandler(RandomSource.getRandom().nextInt());
   }
 
   public Object invoke(final Object proxy, final Method method, final Object[] args) {
@@ -55,15 +67,15 @@ public class RandomReturnInvocationHandler implements InvocationHandler, Seriali
   }
 
   private String objectToString(final Object proxy) {
-    return proxy.getClass().getName() + '@' + System.identityHashCode(proxy);
+    return proxy.getClass().getName() + '@' + objectHashCode(proxy);
   }
 
   private int objectHashCode(final Object proxy) {
-    return System.identityHashCode(proxy);
+    return hashCode == null ? System.identityHashCode(proxy) : hashCode;
   }
 
   private boolean objectEquals(final Object proxy, final Object other) {
-    return System.identityHashCode(proxy) == System.identityHashCode(other);
+    return proxy == other;
   }
 
   public static InvocationHandler getInstance() {
@@ -71,7 +83,7 @@ public class RandomReturnInvocationHandler implements InvocationHandler, Seriali
   }
 
   private static class Instance {
-    private static final InvocationHandler INSTANCE = new RandomReturnInvocationHandler();
+    private static final InvocationHandler INSTANCE = new RandomReturnInvocationHandler(null);
   }
 
 }

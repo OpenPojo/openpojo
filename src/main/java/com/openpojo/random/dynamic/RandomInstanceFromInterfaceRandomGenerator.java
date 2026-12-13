@@ -55,7 +55,7 @@ public class RandomInstanceFromInterfaceRandomGenerator {
           String.format("[%s] is not an interface, can't create a proxy for concrete or abstract types.", pojoClass.getName()));
     }
 
-    InvocationHandler handler = RandomReturnInvocationHandler.getInstance();
+    InvocationHandler handler = RandomReturnInvocationHandler.forOneProxy();
 
     return (T) Proxy.newProxyInstance(Thread.currentThread().getContextClassLoader(),
         new Class<?>[] { pojoClass.getClazz() }, handler);

@@ -20,11 +20,14 @@ package com.openpojo.random.util;
 
 import java.io.Serializable;
 
+import com.openpojo.random.RandomSource;
+
 /**
  * @author oshoukry
  */
 public class SerializableComparableObject implements Serializable, Comparable {
   private static final long serialVersionUID = 1L;
+  private final int hashCode = RandomSource.getRandom().nextInt();
 
   @SuppressWarnings("NullableProblems")
   public int compareTo(Object other) {
@@ -42,6 +45,6 @@ public class SerializableComparableObject implements Serializable, Comparable {
 
   @Override
   public int hashCode() {
-    return System.identityHashCode(this);
+    return hashCode;
   }
 }
