@@ -93,6 +93,7 @@ public class PojoMethodFactory {
    */
   public static PojoMethod getFieldGetter(final Field field) {
     PojoMethod pojoMethod = null;
+    final List<String> bareNames = bareNames(field);
     for (final String candidateName : generateGetMethodNames(field)) {
       final Class<?> clazz = field.getDeclaringClass();
       pojoMethod = PojoMethodFactory.getMethod(clazz, candidateName);
@@ -106,9 +107,14 @@ public class PojoMethodFactory {
           }
           break;
         } else {
-          LoggerFactory.getLogger(
-              PojoMethodFactory.class).warn("Getter=[{0}] in class=[{1}] rejected due non-equal return types [{2} != {3}]",
-              pojoMethod.getName(), field.getDeclaringClass().getName(), pojoMethod.getReturnType(), field.getType());
+          final String message = "Getter=[{0}] in class=[{1}] rejected due non-equal return types [{2} != {3}]";
+          final Object[] arguments = { pojoMethod.getName(), field.getDeclaringClass().getName(), pojoMethod.getReturnType(),
+              field.getType() };
+          // A method named after the field often returns something else, items() streaming a List: no reason to warn.
+          if (bareNames.contains(candidateName))
+            LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
+          else
+            LoggerFactory.getLogger(PojoMethodFactory.class).warn(message, arguments);
           pojoMethod = null;
         }
       }
