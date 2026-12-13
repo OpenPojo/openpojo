@@ -94,7 +94,31 @@ public class Person {
 }
 ```
 
-## Running on newer JDKs
+## Repeating random values
+
+The testers fill fields with random values, all drawn from one seed. OpenPojo logs the seed once per JVM at INFO, and
+the failure messages of the testers that use random values end with it:
+
+```
+Random values come from seed 4152776493 (generated); run with -Dopenpojo.random.seed=4152776493 to generate the same values again.
+```
+
+Pass that flag to the JVM that runs your tests, for example `mvn test -Dopenpojo.random.seed=4152776493`, and each
+class gets the same values again. The validator restarts the random source for every class it validates, from the seed
+and the class's name, so the values do not depend on which tests ran before. A seed that is not a whole number fails
+the run instead of being ignored.
+
+A `RandomGenerator` you register should draw from `RandomSource.getRandom()` for the seed to repeat its values too.
+
+The seed does not repeat:
+
+- Values drawn on a thread you start, unless it has the same name in every run.
+- Values you draw yourself with `RandomFactory` outside a validator: they depend on everything drawn before them on
+  that thread.
+- The `toString()` and `hashCode()` of a generated `Object` or of a generated subclass of an abstract class, which are
+  the JVM's identity hash codes.
+- Values after you change the registered generators, the class, or the OpenPojo version.
+
 
 Validating your own classes needs no JVM flags on any supported JDK. Two cases do; both apply to the `master` builds
 and the upcoming 1.0.0.
