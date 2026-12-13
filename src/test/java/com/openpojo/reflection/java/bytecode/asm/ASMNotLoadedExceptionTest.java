@@ -31,6 +31,32 @@ public class ASMNotLoadedExceptionTest {
   public void shouldReturnRightMessage() {
     Assert.assertNull(ASMNotLoadedException.getInstance().getCause());
     String message = ASMNotLoadedException.getInstance().getMessage();
-    Assert.assertEquals("ASM v5.0+ library required, please see http://asm.ow2.org/", message);
+    Assert.assertEquals("ASM 9.x (org.ow2.asm:asm) is required, see https://asm.ow2.io/", message);
+  }
+
+  @Test
+  public void findInReturnsTheRefusalItself() {
+    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused");
+    Assert.assertSame(refusal, ASMNotLoadedException.findIn(refusal));
+  }
+
+  @Test
+  public void findInLooksThroughWrappingExceptions() {
+    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused");
+    RuntimeException wrapped = new IllegalStateException("outer", new RuntimeException("middle", refusal));
+    Assert.assertSame(refusal, ASMNotLoadedException.findIn(wrapped));
+  }
+
+  @Test
+  public void findInReturnsNullWhenNoCauseIsARefusal() {
+    Assert.assertNull(ASMNotLoadedException.findIn(new IllegalStateException("outer", new RuntimeException("inner"))));
+  }
+
+  @Test(timeout = 5000)
+  public void findInStopsOnACyclicCauseChain() {
+    RuntimeException first = new RuntimeException("first");
+    RuntimeException second = new RuntimeException("second", first);
+    first.initCause(second);
+    Assert.assertNull(ASMNotLoadedException.findIn(second));
   }
 }

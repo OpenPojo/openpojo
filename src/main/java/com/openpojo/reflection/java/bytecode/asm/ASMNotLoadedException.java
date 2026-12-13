@@ -18,13 +18,17 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 /**
  * @author oshoukry
  */
 public class ASMNotLoadedException extends RuntimeException {
 
   private ASMNotLoadedException() {
-    this("ASM v5.0+ library required, please see http://asm.ow2.org/");
+    this("ASM 9.x (org.ow2.asm:asm) is required, see https://asm.ow2.io/");
   }
 
   private ASMNotLoadedException(String message) {
@@ -37,5 +41,23 @@ public class ASMNotLoadedException extends RuntimeException {
 
   public static ASMNotLoadedException getInstance(String message) {
     return new ASMNotLoadedException(message);
+  }
+
+  /**
+   * Finds the refusal to generate a subclass for want of a usable ASM, which can arrive wrapped, for example when an
+   * abstract class is a constructor argument. Code that recovers from a failure to build an instance should rethrow
+   * this one, so the validation fails instead of skipping a check.
+   *
+   * @param failure
+   *     The failure to look through, with its causes.
+   * @return The ASMNotLoadedException in the cause chain, or null if there is none.
+   */
+  public static ASMNotLoadedException findIn(Throwable failure) {
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause()) {
+      if (cause instanceof ASMNotLoadedException)
+        return (ASMNotLoadedException) cause;
+    }
+    return null;
   }
 }

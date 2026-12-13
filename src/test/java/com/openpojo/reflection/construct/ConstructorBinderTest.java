@@ -18,19 +18,29 @@
 
 package com.openpojo.reflection.construct;
 
+import java.util.Collection;
+import java.util.Collections;
+
+import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedCrosswise;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedFromConstructor;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsNotFromArguments;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrites;
+import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructorsRefusedForASM;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
+import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
+import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.junit.Assert.assertThat;
 
 public class ConstructorBinderTest {
@@ -111,6 +121,55 @@ public class ConstructorBinderTest {
     ConstructorBinder.bindFinalFields(getPojoClass(FinalFieldsWatchedForWrites.class));
 
     assertThat(FinalFieldsWatchedForWrites.instancesWrittenAfterConstruction(), is(0));
+  }
+
+  @Test
+  public void aFieldBoundThroughAnotherConstructorIgnoresTheASMRefusal() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsWithConstructorsRefusedForASM.class);
+    assertThat(parameterIndexOf(ConstructorBinder.bindFinalFields(pojoClass), pojoClass, "name"), is(0));
+  }
+
+  @Test
+  public void anIntParameterOfARefusedConstructorFailsAnIntegerField() {
+    assertGetRefuses("count");
+  }
+
+  @Test
+  public void aLongParameterOfARefusedConstructorFailsALongField() {
+    assertGetRefuses("total");
+  }
+
+  @Test
+  public void aFieldNoParameterOfARefusedConstructorCouldHoldHasNoBindingAndNoRefusal() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsWithConstructorsRefusedForASM.class);
+    assertThat(ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "flag")), nullValue());
+  }
+
+  @BeforeClass
+  public static void refuseRefusedForWantOfASMAsAMissingASMWould() {
+    RandomFactory.addRandomGenerator(new RandomGenerator() {
+      public Collection<Class<?>> getTypes() {
+        return Collections.<Class<?>>singletonList(RefusedForWantOfASM.class);
+      }
+
+      public Object doGenerate(Class<?> type) {
+        throw ASM_REFUSAL;
+      }
+    });
+  }
+
+  private static final ASMNotLoadedException ASM_REFUSAL = ASMNotLoadedException.getInstance("refused for the test");
+
+  private static void assertGetRefuses(String fieldName) {
+    PojoClass pojoClass = getPojoClass(FinalFieldsWithConstructorsRefusedForASM.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+    try {
+      bindings.get(field(pojoClass, fieldName));
+    } catch (RuntimeException refused) {
+      assertThat(ASMNotLoadedException.findIn(refused), sameInstance(ASM_REFUSAL));
+      return;
+    }
+    throw new AssertionError("Expected the ASM refusal for field " + fieldName);
   }
 
   private static int parameterIndexOf(ConstructorBindings bindings, PojoClass pojoClass, String fieldName) {

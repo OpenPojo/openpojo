@@ -27,6 +27,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -108,10 +109,20 @@ public final class ValidationHelper {
       for (final Tester tester : testers) {
         tester.run(pojoClass);
       }
-    } catch (ASMNotLoadedException asmNotLoaded) {
-      logger.warn("ASM not loaded while attempting to execute behavioural tests on non-constructable class[{0}], either " +
-          "filter " + "abstract classes or add asm to your classpath.", pojoClass.getClazz());
+    } catch (RuntimeException failure) {
+      ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
+      if (asmUnusable == null)
+        throw failure;
+      Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
+          + "instead, " + howToSkip(pojoClass));
     }
+  }
+
+  private static String howToSkip(PojoClass pojoClass) {
+    if (pojoClass.isAbstract())
+      return "leave abstract classes out with FilterNonConcrete.";
+    return "register a RandomGenerator for that abstract type with RandomFactory.addRandomGenerator, or leave ["
+        + pojoClass.getName() + "] out of validation.";
   }
 
   private ValidationHelper() {

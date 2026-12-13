@@ -32,6 +32,7 @@ import static com.openpojo.reflection.java.version.VersionFactory.getImplementat
  */
 public class ASMDetector {
   public static final String ASM_CLASS_NAME = "org.objectweb.asm.ClassWriter";
+  private static final String ASM_OPCODES_CLASS_NAME = "org.objectweb.asm.Opcodes";
   private static final String VERSION_MANIFEST_KEY_FALLBACK = "Bundle-Version";
 
   private ASMDetector() {
@@ -43,6 +44,33 @@ public class ASMDetector {
 
   public boolean isASMLoaded() {
     return ClassUtil.isClassLoaded(ASM_CLASS_NAME);
+  }
+
+  /**
+   * The version check falls back to this when the ASM jar's manifest names no version, as in a jar that merges ASM's
+   * classes into its own.
+   *
+   * @return true when the ASM on the classpath is ASM 9, the API the subclass generator is written against.
+   */
+  public boolean isASM9() {
+    return isASM9(ClassUtil.loadClass(ASM_OPCODES_CLASS_NAME));
+  }
+
+  /**
+   * ASM keeps the constants of older API versions in Opcodes, so ASM 9 declares ASM9 and no ASM10; an
+   * ASM10_EXPERIMENTAL constant does not make it ASM 10.
+   */
+  static boolean isASM9(Class<?> opcodes) {
+    return opcodes != null && declaresField(opcodes, "ASM9") && !declaresField(opcodes, "ASM10");
+  }
+
+  private static boolean declaresField(Class<?> type, String name) {
+    try {
+      type.getField(name);
+      return true;
+    } catch (NoSuchFieldException e) {
+      return false;
+    }
   }
 
   public Version getVersion() {

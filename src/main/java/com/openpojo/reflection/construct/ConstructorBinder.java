@@ -34,6 +34,8 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.type.Primitives;
 
 /**
  * Finds which constructor argument each final instance field is assigned from, without writing to any final field.
@@ -65,13 +67,44 @@ public final class ConstructorBinder {
   public static ConstructorBindings bindFinalFields(final PojoClass pojoClass) {
     final Map<String, ConstructorBinding> bindings = new HashMap<String, ConstructorBinding>();
     final List<PojoField> unbound = getFinalInstanceFields(pojoClass);
+    final Map<String, RuntimeException> asmRefusals = new HashMap<String, RuntimeException>();
 
     for (final PojoMethod constructor : getConstructorsMostParametersFirst(pojoClass)) {
       if (unbound.isEmpty())
         break;
-      bindThroughConstructor(pojoClass, constructor, unbound, bindings);
+      try {
+        bindThroughConstructor(pojoClass, constructor, unbound, bindings);
+      } catch (RuntimeException e) {
+        if (ASMNotLoadedException.findIn(e) == null)
+          throw e;
+        recordRefusalForFieldsItCouldBind(e, constructor, unbound, asmRefusals);
+      }
     }
-    return new ConstructorBindings(bindings);
+    asmRefusals.keySet().removeAll(bindings.keySet());
+    return new ConstructorBindings(bindings, asmRefusals);
+  }
+
+  /**
+   * A constructor that needed ASM could only have bound a field whose type shares values with one of its parameters.
+   */
+  private static void recordRefusalForFieldsItCouldBind(final RuntimeException refusal,
+                                                        final PojoMethod constructor,
+                                                        final List<PojoField> unbound,
+                                                        final Map<String, RuntimeException> asmRefusals) {
+    for (final PojoField field : unbound) {
+      if (!asmRefusals.containsKey(field.getName()) && anyParameterCouldHold(constructor, field))
+        asmRefusals.put(field.getName(), refusal);
+    }
+  }
+
+  private static boolean anyParameterCouldHold(final PojoMethod constructor, final PojoField field) {
+    final Class<?> fieldType = Primitives.getInstance().autoBox(field.getType());
+    for (final Class<?> parameterType : constructor.getParameterTypes()) {
+      final Class<?> boxedParameterType = Primitives.getInstance().autoBox(parameterType);
+      if (fieldType.isAssignableFrom(boxedParameterType) || boxedParameterType.isAssignableFrom(fieldType))
+        return true;
+    }
+    return false;
   }
 
   private static void bindThroughConstructor(final PojoClass pojoClass,
@@ -85,6 +118,8 @@ public final class ConstructorBinder {
       baselineArguments = InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
       baselineValues = readFields(unbound, InstanceFactory.getInstance(pojoClass, baselineArguments));
     } catch (RuntimeException e) {
+      if (ASMNotLoadedException.findIn(e) != null)
+        throw e;
       LOGGER.debug("Skipping constructor [{0}] for binding final fields, it failed with random arguments [{1}]",
           constructor, String.valueOf(e));
       return;

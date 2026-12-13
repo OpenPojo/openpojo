@@ -25,7 +25,7 @@ OpenPojo has no required dependencies. Add these to your test classpath when you
 
 | You want | Add |
 |---|---|
-| Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.0 to 9.11.1 |
+| Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.x (9.0 or later; tested with 9.11.1). Without it, testers on an abstract class fail; leave abstract classes out with `FilterNonConcrete` if you don't want them tested |
 | OpenPojo's log output in your logging setup | SLF4J 2.x, or Log4j 2 (`log4j-api`); otherwise it logs through `java.util.logging` |
 | Failures reported through your test framework's asserts | TestNG or JUnit 4, found in that order; otherwise a plain `AssertionError` |
 

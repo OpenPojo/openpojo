@@ -24,20 +24,23 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.utils.log.LogEvent;
-import com.openpojo.utils.log.LogHelper;
-import com.openpojo.utils.log.MockAppenderLog4J2;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
-import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.MatcherAssert.assertThat;
+
 public class ValidationHelperTest {
+  private static final String ASM_REFUSAL = "Cannot generate a subclass of [some.AbstractClass]: ASM is not on the classpath";
 
   @Before
   public void setup() {
@@ -78,21 +81,43 @@ public class ValidationHelperTest {
   }
 
   @Test
-  public void shouldReportMissingASMProperly() {
+  public void anAbstractClassWithoutUsableASMFailsSuggestingFilterNonConcrete() {
+    String message = validateWithASMRefused(AnAbstractPerson.class);
+    assertThat(message, containsString("[" + AnAbstractPerson.class.getName() + "]"));
+    assertThat(message, containsString(ASM_REFUSAL));
+    assertThat(message, containsString("FilterNonConcrete"));
+  }
+
+  @Test
+  public void aConcreteClassWithoutUsableASMFailsSuggestingARandomGenerator() {
+    String message = validateWithASMRefused(this.getClass());
+    assertThat(message, containsString("[" + this.getClass().getName() + "]"));
+    assertThat(message, containsString(ASM_REFUSAL));
+    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
+    assertThat(message, not(containsString("FilterNonConcrete")));
+  }
+
+  @Test
+  public void theWayToFixASMComesFromTheRefusalAlone() {
+    String message = validateWithASMRefused(AnAbstractPerson.class);
+    assertThat(message, not(containsString("9.x")));
+    assertThat(message, not(containsString("org.ow2.asm")));
+  }
+
+  private static String validateWithASMRefused(Class<?> clazz) {
     Validator validator = ValidatorBuilder.create()
         .with(new Tester() {
           public void run(PojoClass pojoClass) {
-            throw ASMNotLoadedException.getInstance();
+            throw ReflectionException.getInstance("wrapped", ASMNotLoadedException.getInstance(ASM_REFUSAL));
           }
         }).build();
 
-    LogHelper.initialize(MockAppenderLog4J2.class);
-    validator.validate(PojoClassFactory.getPojoClass(this.getClass()));
-    List<LogEvent> warnEvents = LogHelper.getWarnEvents(MockAppenderLog4J2.class, DefaultValidator.class.getName());
-    Assert.assertEquals(1, warnEvents.size());
-    String expectedMessage = "ASM not loaded while attempting to execute behavioural tests on non-constructable class["
-        + this.getClass() + "], either filter abstract classes or add asm to your classpath.";
-    Assert.assertEquals(expectedMessage, warnEvents.get(0).getMessage());
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError failure) {
+      return failure.getMessage();
+    }
+    throw new AssertionError("Validation should fail when ASM is unusable");
   }
 
   private static class StaticFinalData {
