@@ -20,7 +20,7 @@ package com.openpojo.validation.rule.impl;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 
 /**
@@ -32,16 +32,20 @@ import com.openpojo.validation.rule.Rule;
 @SuppressWarnings("WeakerAccess")
 public class EqualsAndHashCodeMatchRule implements Rule {
 
-  public void evaluate(PojoClass pojoClass) {
+  public void evaluate(final PojoClass pojoClass) {
+    Violations.evaluate(this, pojoClass);
+  }
+
+  public void evaluate(final PojoClass pojoClass, final Violations violations) {
 
     boolean hasEquals = hasEquals(pojoClass);
     boolean hasHashCode = hasHashCode(pojoClass);
 
     if (hasEquals && !hasHashCode)
-      Affirm.fail("equals implemented but hashcode isn't in Pojo [" + pojoClass + "]");
+      violations.add("equals implemented but hashcode isn't in Pojo [" + pojoClass + "]");
 
     if (!hasEquals && hasHashCode)
-      Affirm.fail("hashCode implemented but equals isn't in Pojo [" + pojoClass + "]");
+      violations.add("hashCode implemented but equals isn't in Pojo [" + pojoClass + "]");
   }
 
   private boolean hasHashCode(PojoClass pojoClass) {

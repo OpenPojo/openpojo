@@ -71,6 +71,48 @@ public class PojoTest {
 }
 ```
 
+## When validation fails
+
+The validator runs every rule and tester on every class, then fails once with everything it found:
+
+```
+3 violations in 2 classes; 1 skipped:
+com.example.Person
+  - [PojoFieldImpl [field=private java.lang.String com.example.Person.name, ...]] is missing a getter
+  - Getter returned non equal value for field=[...] (random values from -Dopenpojo.random.seed=42)
+com.example.Address
+  - java.lang.IllegalStateException: street must not be blank
+
+Skipped:
+  - com.example.Status: testers do not run on an interface or an enum.
+
+Random values from -Dopenpojo.random.seed=42.
+```
+
+An exception thrown while validating is attached to the error as a suppressed exception, with its stack trace. A run
+with one violation and nothing skipped fails with that violation alone, as before 1.0.0. What was skipped is also
+logged at WARN, so it shows on a passing run too.
+
+A rule reports every offending field by overriding `evaluate(PojoClass, Violations)`, and implements
+`evaluate(PojoClass)` with `Violations.evaluate(this, pojoClass)` so that a direct call reports them all too:
+
+```java
+public class NoStringFieldsRule implements Rule {
+  public void evaluate(PojoClass pojoClass) {
+    Violations.evaluate(this, pojoClass);
+  }
+
+  public void evaluate(PojoClass pojoClass, Violations violations) {
+    for (PojoField field : pojoClass.getPojoFields())
+      if (field.getType() == String.class)
+        violations.add("[" + field + "] is a String");
+  }
+}
+```
+
+A tester does the same with `run(PojoClass, Violations)` and `Violations.run(this, pojoClass)`. A rule or tester that
+implements only `evaluate(PojoClass)` or `run(PojoClass)` works as it did, and reports its first violation.
+
 ## Identity Management Example
 ```java
 public class Person {

@@ -18,6 +18,7 @@
 
 package com.openpojo.validation.utils;
 
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.Logger;
@@ -28,9 +29,10 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.runtime.Accessibility;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
+import com.openpojo.validation.impl.ViolationReport;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 
@@ -83,47 +85,115 @@ public final class ValidationHelper {
     return InstanceFactory.getMostCompleteInstance(pojoClass);
   }
 
+  /**
+   * Validate a class with every rule and tester, then fail with every violation and skip in one error.
+   *
+   * @param pojoClass
+   *     The class to validate.
+   * @param rules
+   *     The rules to evaluate.
+   * @param testers
+   *     The testers to run.
+   */
   public static void runValidation(PojoClass pojoClass, List<Rule> rules, List<Tester> testers) {
-    final Logger logger = LoggerFactory.getLogger(DefaultValidator.class);
+    runValidation(Collections.singletonList(pojoClass), rules, testers);
+  }
 
+  /**
+   * Validate every class with every rule and tester, then fail with every violation and skip in one error. A single
+   * violation with nothing skipped fails as it is.
+   *
+   * @param pojoClasses
+   *     The classes to validate.
+   * @param rules
+   *     The rules to evaluate.
+   * @param testers
+   *     The testers to run.
+   */
+  public static void runValidation(List<PojoClass> pojoClasses, List<Rule> rules, List<Tester> testers) {
+    ViolationReport report = new ViolationReport();
+    for (PojoClass pojoClass : pojoClasses)
+      validate(pojoClass, rules, testers, report);
+    report.affirmNone();
+  }
+
+  private static void validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers, ViolationReport report) {
+    final Logger logger = LoggerFactory.getLogger(DefaultValidator.class);
     if (pojoClass.isSynthetic()) {
       logger.warn("Attempt to validate synthetic class=[{0}] ignored, consider using FilterSyntheticClasses filter when " +
           "calling PojoClassFactory", pojoClass.getClazz());
+      report.skipped(pojoClass.getClazz().getName()
+          + ": a synthetic class, not validated; leave it out with FilterSyntheticClasses.");
       return;
     }
 
     for (final PojoField field : pojoClass.getPojoFields()) {
-      if (!field.isAccessible())
-        logger.warn("{0} Validation skips it; add NoInaccessibleFieldsRule to fail instead.",
-            Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(), pojoClass.getClazz()));
+      if (!field.isAccessible()) {
+        String inaccessible = Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(),
+            pojoClass.getClazz());
+        logger.warn("{0} Validation skips it; add NoInaccessibleFieldsRule to fail instead.", inaccessible);
+        report.skipped(inaccessible + " Validation skips it; add NoInaccessibleFieldsRule to fail instead.");
+      }
     }
 
+    final Violations violations = report.of(pojoClass);
     for (final Rule rule : rules) {
-      rule.evaluate(pojoClass);
+      try {
+        if (overridesOnlyTheMethodWithoutViolations(rule.getClass(), "evaluate"))
+          rule.evaluate(pojoClass);
+        else
+          rule.evaluate(pojoClass, violations);
+      } catch (Throwable failure) {
+        violations.add(unlessFatal(failure));
+      }
     }
 
     if ((pojoClass.isInterface() || pojoClass.isEnum()) && testers.size() > 0) {
       logger.warn("Attempt to execute behavioural test on non-constructable class=[{0}] ignored", pojoClass.getClazz());
+      report.skipped(pojoClass.getClazz().getName() + ": testers do not run on an interface or an enum.");
       return;
     }
 
-    if (testers.size() > 0)
-      RandomSource.reseed(pojoClass.getClazz().getName());
-
-    try {
-      for (final Tester tester : testers) {
-        tester.run(pojoClass);
+    if (testers.isEmpty())
+      return;
+    RandomSource.reseed(pojoClass.getClazz().getName());
+    report.randomValuesUsed();
+    for (final Tester tester : testers) {
+      try {
+        if (overridesOnlyTheMethodWithoutViolations(tester.getClass(), "run"))
+          tester.run(pojoClass);
+        else
+          tester.run(pojoClass, violations);
+      } catch (Throwable failure) {
+        ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
+        if (asmUnusable != null && failure instanceof RuntimeException) {
+          violations.add("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage()
+              + ". To skip it instead, " + howToSkip(pojoClass));
+          return;
+        }
+        violations.add(unlessFatal(withTheSeed(failure)));
       }
-    } catch (RuntimeException failure) {
-      ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
-      if (asmUnusable == null)
-        throw withTheSeed(failure);
-      Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
-          + "instead, " + howToSkip(pojoClass));
-    } catch (Throwable failure) {
-      withTheSeed(failure);
-      throw failure;
     }
+  }
+
+  /**
+   * A subclass of a rule or tester that reports violations, which overrides only the method without them, keeps
+   * being called through the method it overrides.
+   */
+  private static boolean overridesOnlyTheMethodWithoutViolations(Class<?> type, String name) {
+    try {
+      Class<?> without = type.getMethod(name, PojoClass.class).getDeclaringClass();
+      Class<?> with = type.getMethod(name, PojoClass.class, Violations.class).getDeclaringClass();
+      return without != with && with.isAssignableFrom(without);
+    } catch (NoSuchMethodException unexpected) {
+      return false;
+    }
+  }
+
+  private static Throwable unlessFatal(Throwable failure) {
+    if (failure instanceof VirtualMachineError && !(failure instanceof StackOverflowError))
+      throw (VirtualMachineError) failure;
+    return failure;
   }
 
   /**

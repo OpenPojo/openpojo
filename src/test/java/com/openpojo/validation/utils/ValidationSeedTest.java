@@ -118,7 +118,10 @@ public class ValidationSeedTest {
     try {
       getterValidator.validate(PojoClassFactory.getPojoClass(Bad_AGetterAndSetterClass.class));
     } catch (AssertionError failure) {
-      Assert.assertEquals(0, failure.getSuppressed().length);
+      for (Throwable violation : failure.getSuppressed()) {
+        Assert.assertNotEquals("Random values from " + RandomSource.getRerunFlag(), violation.getMessage());
+        Assert.assertEquals(0, violation.getSuppressed().length);
+      }
       return;
     }
     Assert.fail("The getter should have failed validation");

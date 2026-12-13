@@ -23,6 +23,7 @@ import java.io.Serializable;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 
 /**
@@ -34,25 +35,33 @@ public class SerializableMustHaveSerialVersionUIDRule implements Rule {
   private static final String SERIAL_VERSION_UID = "serialVersionUID";
 
   public void evaluate(final PojoClass pojoClass) {
+    Violations.evaluate(this, pojoClass);
+  }
+
+  public void evaluate(final PojoClass pojoClass, final Violations violations) {
     if (pojoClass.extendz(Serializable.class) && !pojoClass.isInterface()) {
       for (PojoField pojoField : pojoClass.getPojoFields()) {
         if (pojoField.getName().equalsIgnoreCase(SERIAL_VERSION_UID)) {
           if (!pojoField.getName().equals(SERIAL_VERSION_UID)) {
-            Affirm.affirmEquals(String.format("Case miss-match on serialVersionUID field on Serializable class [%s]", pojoClass),
-                SERIAL_VERSION_UID, pojoField.getName());
+            try {
+              Affirm.affirmEquals(String.format("Case miss-match on serialVersionUID field on Serializable class [%s]",
+                  pojoClass), SERIAL_VERSION_UID, pojoField.getName());
+            } catch (AssertionError caseMismatch) {
+              violations.add(caseMismatch);
+            }
           }
           if (!(pojoField.isStatic() && pojoField.isFinal())) {
-            Affirm.fail(String.format("[%s] must be defined as [static final] on Serializable class [%s]",
+            violations.add(String.format("[%s] must be defined as [static final] on Serializable class [%s]",
                 SERIAL_VERSION_UID, pojoClass));
           }
           if (pojoField.getType() != long.class) {
-            Affirm.fail(String.format("[%s] must be defined as [long] on Serializable class [%s]",
+            violations.add(String.format("[%s] must be defined as [long] on Serializable class [%s]",
                 SERIAL_VERSION_UID, pojoClass));
           }
           return;
         }
       }
-      Affirm.fail(String.format("No [%s] field defined on Serializable class [%s]", SERIAL_VERSION_UID, pojoClass));
+      violations.add(String.format("No [%s] field defined on Serializable class [%s]", SERIAL_VERSION_UID, pojoClass));
     }
   }
 }

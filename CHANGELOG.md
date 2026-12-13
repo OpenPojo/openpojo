@@ -65,6 +65,16 @@ on JDK 8, 11, 17, 21, 25 and 27.
   drawn from the seed. A random `ZonedDateTime`, and the `Instant` and other `java.time` values built from it, is
   within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
   its deserialized copy.
+- **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
+  fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
+  given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of
+  the first failing class. A run with one violation and nothing skipped fails with that violation unchanged, with the
+  message and type 0.9.1 showed. The built-in rules, `GetterTester`, `SetterTester` and `DefaultValuesNullTester`
+  report every offending field, also when called directly. An exception is kept as a suppressed exception of the
+  report, with its stack trace; the same message twice on one class is reported once. An `Error` other than
+  `StackOverflowError`, such as `OutOfMemoryError`, stops the run at once. Rules and testers written against 0.9.1 work
+  unchanged and report their first violation, and a subclass of a built-in rule or tester that overrides only
+  `evaluate(PojoClass)` or `run(PojoClass)` is still called through it. Skips are still logged at WARN.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
 - **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
@@ -74,6 +84,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - A Log4j 2 logger, `Log4J2Logger` (#154).
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it.
+- `Violations` (#179): where a rule or tester reports each violation, through the new default methods
+  `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
+  and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.
+  `ValidationHelper.runValidation(List<PojoClass>, rules, testers)` validates several classes into one report, which
+  `com.openpojo.validation.impl.ViolationReport` collects.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
@@ -141,3 +156,6 @@ runs on Java 8 (#171).
    fields. Keep them only for JDK types you validate directly; `NoInaccessibleFieldsRule` shows which fields are still
    skipped.
 5. **Implementing `PojoClass` or `PojoField` yourself**: nothing to do. The new methods are default methods.
+6. **Several violations in one run**: the validator's error lists every violation (#179). A test that checks the exact
+   message of a run with more than one violation, or relies on validation stopping at the first failing class, needs
+   updating. A run with a single violation and nothing skipped fails as it did.

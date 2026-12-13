@@ -19,6 +19,7 @@
 package com.openpojo.validation.rule;
 
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.validation.Violations;
 
 /**
  * This interface is to be implemented by all Rule.
@@ -32,4 +33,19 @@ public interface Rule {
    *     The PojoClass to evaluate that rule on.
    */
   void evaluate(PojoClass pojoClass);
+
+  /**
+   * Evaluate the rule, reporting each violation to {@code violations}; the validator calls this method. The default
+   * calls {@link #evaluate(PojoClass)}, so a rule that implements only that still works and reports its first
+   * violation. A rule that can find several overrides this method and implements {@link #evaluate(PojoClass)} as
+   * {@code Violations.evaluate(this, pojoClass)}.
+   *
+   * @param pojoClass
+   *     The PojoClass to evaluate that rule on.
+   * @param violations
+   *     Where to report each violation.
+   */
+  default void evaluate(PojoClass pojoClass, Violations violations) {
+    evaluate(pojoClass);
+  }
 }

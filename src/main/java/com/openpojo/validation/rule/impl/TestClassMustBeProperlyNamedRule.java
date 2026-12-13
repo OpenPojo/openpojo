@@ -26,7 +26,7 @@ import java.util.Collection;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.java.load.ClassUtil;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 
 /**
@@ -92,15 +92,20 @@ public class TestClassMustBeProperlyNamedRule implements Rule {
     }
   }
 
+  public void evaluate(final PojoClass pojoClass) {
+    Violations.evaluate(this, pojoClass);
+  }
+
   @SuppressWarnings("unchecked")
-  public void evaluate(PojoClass pojoClass) {
+  public void evaluate(final PojoClass pojoClass, final Violations violations) {
     if (!pojoClass.isConcrete() || properlyNamed(pojoClass))
       return;
 
     for (Class<? extends Annotation> annotation : loadedAnnotations) {
       if (isAnnotatedOrParentAnnotated(pojoClass, annotation)) {
-        Affirm.fail("Test class [" + pojoClass.getName() + "] does not start with " + prefixes.toString() + " or ends with "
-            + suffixes.toString());
+        violations.add("Test class [" + pojoClass.getName() + "] does not start with " + prefixes.toString()
+            + " or ends with " + suffixes.toString());
+        return;
       }
     }
   }
