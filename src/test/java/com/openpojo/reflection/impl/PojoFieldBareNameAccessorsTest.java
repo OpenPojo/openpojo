@@ -38,6 +38,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
+import com.openpojo.reflection.impl.sample.barename.broken.WrongTypedGetterAndBareName;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
@@ -151,6 +152,11 @@ public class PojoFieldBareNameAccessorsTest {
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
     }
+  }
+
+  @Test
+  public void shouldFallBackToBareNameGetterWhenGetXReturnsAnotherType() {
+    assertThat(field(WrongTypedGetterAndBareName.class, "tags").getGetter().getName(), is("tags"));
   }
 
   @Test
