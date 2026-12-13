@@ -22,6 +22,7 @@ import java.util.List;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
@@ -104,6 +105,9 @@ public final class ValidationHelper {
       logger.warn("Attempt to execute behavioural test on non-constructable class=[{0}] ignored", pojoClass.getClazz());
       return;
     }
+
+    if (testers.size() > 0)
+      RandomSource.reseed(pojoClass.getClazz().getName());
 
     try {
       for (final Tester tester : testers) {
