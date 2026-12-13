@@ -26,13 +26,12 @@ import com.openpojo.reflection.java.runtime.Accessibility;
 
 /**
  * This Factory will create and return a logger based on the current availability of the underlying logger.
- * The system has support currently for SL4J, Log4J, Log4J2, JavaLogger.
+ * The system has support currently for SLF4J, Log4J2 and JavaLogger.
  * The factory will detect runtime which logger is available and return the appropriate logger
  * The order of precedence is as follows: <br>
  * 1. org.slf4j.Logger. <br>
- * 3. org.apache.logging.log4j.Logger. <br>
- * 2. org.apache.log4j.Logger. <br>
- * 4. java.util.logging.Logger.
+ * 2. org.apache.logging.log4j.Logger. <br>
+ * 3. java.util.logging.Logger.
  */
 public final class LoggerFactory {
   public static final String[] SUPPORTED_LOGGERS = new String[] {
