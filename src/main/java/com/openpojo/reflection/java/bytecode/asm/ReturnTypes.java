@@ -21,7 +21,6 @@ package com.openpojo.reflection.java.bytecode.asm;
 import java.lang.reflect.Array;
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
@@ -100,11 +99,8 @@ final class ReturnTypes {
     Class<?> element = candidate;
     while (element.isArray())
       element = element.getComponentType();
-    return element.isPrimitive() || isPublicInItsClassFile(element.getModifiers())
+    return element.isPrimitive() || RuntimePackage.isPublicInItsClassFile(element.getModifiers())
         || (inTypesPackage && RuntimePackage.same(element, type));
   }
 
-  static boolean isPublicInItsClassFile(int modifiers) {
-    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0;
-  }
 }

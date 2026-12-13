@@ -29,6 +29,7 @@ import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractEx
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGrandchild;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractIntegerSupplier;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractInheritingAMethodReturningAHiddenType;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractReturningANonPublicType;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractShadowingAHiddenMethod;
@@ -108,6 +109,32 @@ public class GeneratedSubClassTest {
     String message = refusalFor(AnAbstractShadowingAHiddenMethod.class);
 
     assertThat(message, containsString(AnAbstractWithAHiddenMethod.class.getName() + ".hidden()"));
+  }
+
+  @Test
+  public void refusesAnInheritedMethodReturningATypeNotPublicOutsideItsPackage() {
+    String message = refusalFor(AnAbstractInheritingAMethodReturningAHiddenType.class);
+
+    assertThat(message, containsString(AnAbstractWithAHiddenMethod.class.getPackage().getName()
+        + ".AHiddenType], which is not public"));
+  }
+
+  @Test
+  public void refusesAPackagePrivateAbstractMethodFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    String message = refusalFor(new IsolatedClassLoader().loadClass(AnAbstractWithAPackagePrivateMethod.class.getName()));
+
+    assertThat(message, containsString("packagePrivate()] is package-private"));
+  }
+
+  @Test
+  public void anImplementedMethodHasNoGenericSignatureNamingItsParentsTypeVariables() throws Exception {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AGenericAbstract.class);
+
+    assertThat(subClass.getMethod("get").getGenericReturnType(), sameInstance((Object) Object.class));
+  }
+
+  public abstract static class AGenericAbstract<T> {
+    public abstract T get();
   }
 
   @Test

@@ -19,6 +19,8 @@
 package com.openpojo.reflection.java.bytecode.asm;
 
 import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.util.AbstractList;
 
 import com.openpojo.random.RandomFactory;
@@ -76,6 +78,20 @@ public class SubClassDefinerTest {
 
     assertThat(definer.isInParentPackage(), is(false));
     assertThat(definer.whyOutsideParentPackage(), containsString("--add-reads java.base=ALL-UNNAMED"));
+  }
+
+  @Test
+  public void aLoaderWithAnotherCopyOfOpenPojoIsNamedAsSuch() throws Exception {
+    URL[] openPojoAndTestClasses = { RandomFactory.class.getProtectionDomain().getCodeSource().getLocation(),
+        AnAbstractNamed.class.getProtectionDomain().getCodeSource().getLocation() };
+    ClassLoader withItsOwnOpenPojo = new URLClassLoader(openPojoAndTestClasses,
+        ClassLoader.getSystemClassLoader().getParent());
+    Class<?> parent = withItsOwnOpenPojo.loadClass(AnAbstractNamed.class.getName());
+
+    SubClassDefiner definer = SubClassDefiner.forParent(parent,
+        parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX);
+
+    assertThat(definer.whyOutsideParentPackage(), containsString("another copy of OpenPojo"));
   }
 
   @Test

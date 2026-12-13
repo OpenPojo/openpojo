@@ -80,12 +80,8 @@ final class AbstractMethods {
   }
 
   private static boolean overrides(Method lowerDeclaration, Method method) {
-    return !isPackagePrivate(method.getModifiers())
+    return !RuntimePackage.isPackagePrivate(method.getModifiers())
         || RuntimePackage.same(lowerDeclaration.getDeclaringClass(), method.getDeclaringClass());
-  }
-
-  static boolean isPackagePrivate(int modifiers) {
-    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED | Modifier.PRIVATE)) == 0;
   }
 
   private static Map<String, List<Method>> interfaceMethodsNoClassDeclares(Class<?> type, Set<String> classMethodKeys) {

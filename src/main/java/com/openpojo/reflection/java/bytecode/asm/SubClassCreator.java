@@ -20,9 +20,7 @@ package com.openpojo.reflection.java.bytecode.asm;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 
 import com.openpojo.log.Logger;
@@ -41,7 +39,6 @@ class SubClassCreator extends ClassVisitor {
   private static final Logger LOGGER = LoggerFactory.getLogger(SubClassCreator.class);
   private final ClassWriter cw;
   private final SubClassPlan plan;
-  private final Map<String, String> declaredSignatures = new HashMap<String, String>();
   private String className;
   private final String generateWithName;
 
@@ -68,8 +65,7 @@ class SubClassCreator extends ClassVisitor {
   }
 
   /**
-   * Copies the constructors the subclass can call, and keeps the generic signature of each abstract method the class
-   * declares for its implementation.
+   * Copies the constructors the subclass can call.
    */
   @Override
   public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
@@ -77,13 +73,12 @@ class SubClassCreator extends ClassVisitor {
         Arrays.toString(exceptions));
     if (name.equals("<init>") && plan.isCallable(access))
       generate(name, desc, desc, signature, exceptions);
-    else if ((access & ACC_ABSTRACT) != 0)
-      declaredSignatures.put(name + desc, signature);
     return super.visitMethod(access, name, desc, signature, exceptions);
   }
 
   /**
-   * Implements every abstract method the class declares or inherits.
+   * Implements every abstract method the class declares or inherits. An implementation has no generic signature: the
+   * subclass declares no type variables, and its body already returns the class a variable is bound to.
    */
   @Override
   public void visitEnd() {
@@ -94,8 +89,7 @@ class SubClassCreator extends ClassVisitor {
         continue;
       Class<?> returnType = ReturnTypes.of(method, plan.getParentClass(), plan.isInParentPackage());
       String bodyDesc = Type.getMethodDescriptor(Type.getType(returnType), Type.getArgumentTypes(method));
-      generate(method.getName(), desc, bodyDesc, declaredSignatures.get(method.getName() + desc),
-          internalNames(method.getExceptionTypes()));
+      generate(method.getName(), desc, bodyDesc, null, internalNames(method.getExceptionTypes()));
     }
     super.visitEnd();
   }

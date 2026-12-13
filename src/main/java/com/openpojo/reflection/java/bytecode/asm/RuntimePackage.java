@@ -18,6 +18,8 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.lang.reflect.Modifier;
+
 final class RuntimePackage {
 
   private RuntimePackage() {
@@ -35,5 +37,21 @@ final class RuntimePackage {
 
   static boolean same(Class<?> one, Class<?> other) {
     return one.getClassLoader() == other.getClassLoader() && of(one).equals(of(other));
+  }
+
+  /**
+   * @param modifiers a class or member's modifiers.
+   * @return true when it is reachable only from its own runtime package.
+   */
+  static boolean isPackagePrivate(int modifiers) {
+    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED | Modifier.PRIVATE)) == 0;
+  }
+
+  /**
+   * @param modifiers a class's modifiers, as Class.getModifiers() gives them.
+   * @return true when its class file says it is public: it is declared public, or it is a protected nested class.
+   */
+  static boolean isPublicInItsClassFile(int modifiers) {
+    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0;
   }
 }

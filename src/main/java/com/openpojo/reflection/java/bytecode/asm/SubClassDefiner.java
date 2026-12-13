@@ -65,9 +65,9 @@ abstract class SubClassDefiner {
   static SubClassDefiner forParent(Class<?> parent, String generatedClassName) {
     if (!RuntimePackage.of(generatedClassName).equals(RuntimePackage.of(parent)))
       return inChildLoader(parent, "the subclass is named [" + generatedClassName + "], outside that package");
-    if (!seesOpenPojo(parent.getClassLoader()))
-      return inChildLoader(parent, "its class loader [" + parent.getClassLoader() + "] does not see OpenPojo;"
-          + " load OpenPojo with that loader");
+    String whyItCannotCallOpenPojo = whyItCannotCallOpenPojo(parent.getClassLoader());
+    if (whyItCannotCallOpenPojo != null)
+      return inChildLoader(parent, whyItCannotCallOpenPojo);
     if (PRIVATE_LOOKUP_IN != null && LOOKUP_DEFINE_CLASS != null)
       return throughLookup(parent);
     return throughClassLoader(parent);
@@ -125,14 +125,19 @@ abstract class SubClassDefiner {
 
   abstract Class<?> define(String className, byte[] byteCode);
 
-  private static boolean seesOpenPojo(ClassLoader loader) {
+  private static String whyItCannotCallOpenPojo(ClassLoader loader) {
+    Class<?> randomFactory;
     try {
-      return Class.forName(RandomFactory.class.getName(), false, loader) == RandomFactory.class;
+      randomFactory = Class.forName(RandomFactory.class.getName(), false, loader);
     } catch (ClassNotFoundException notVisible) {
-      return false;
+      return "its class loader [" + loader + "] does not see OpenPojo; load OpenPojo with that loader";
     } catch (LinkageError notLoadable) {
-      return false;
+      return "its class loader [" + loader + "] cannot load OpenPojo (" + notLoadable + ")";
     }
+    if (randomFactory == RandomFactory.class)
+      return null;
+    return "its class loader [" + loader + "] sees another copy of OpenPojo, from ["
+        + randomFactory.getProtectionDomain().getCodeSource() + "]; keep one OpenPojo on the class path";
   }
 
   private static Object invoke(Method method, Object target, Object... arguments) {

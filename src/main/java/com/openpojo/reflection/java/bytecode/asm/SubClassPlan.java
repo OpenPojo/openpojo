@@ -25,13 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.openpojo.reflection.exception.ReflectionException;
+import org.objectweb.asm.Opcodes;
 
 /**
  * What a generated subclass of a class holds: the abstract methods it implements and the constructors it copies. A
  * class no subclass can extend is refused, with a message that says why and what to do instead.
  */
 final class SubClassPlan {
-  private static final int SYNTHETIC = 0x1000;
   private static final String HOW_TO_SKIP_IT = "leave it out of validation with FilterNonConcrete if it is the class"
       + " under test, or register a RandomGenerator for it with RandomFactory.addRandomGenerator if it is the type of a"
       + " field or argument";
@@ -78,28 +78,33 @@ final class SubClassPlan {
    * @return true when the subclass can call that constructor.
    */
   boolean isCallable(int access) {
-    if ((access & (Modifier.PRIVATE | SYNTHETIC)) != 0)
+    if ((access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC)) != 0)
       return false;
-    return inParentPackage || (access & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0;
+    return inParentPackage || (access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) != 0;
   }
 
   private void refuseIfUnimplementable() {
-    for (Method method : abstractMethods)
-      if (AbstractMethods.isPackagePrivate(method.getModifiers())
+    for (Method method : abstractMethods) {
+      if (RuntimePackage.isPackagePrivate(method.getModifiers())
           && !RuntimePackage.same(method.getDeclaringClass(), parentClass))
         throw refusal("abstract method [" + describe(method) + "] is package-private in package ["
             + RuntimePackage.of(method.getDeclaringClass()) + "], so only a class in that package can implement it",
             "Test a concrete subclass of it instead, and " + HOW_TO_SKIP_IT);
+      if (!ReturnTypes.isNameable(method.getReturnType(), parentClass, true))
+        throw refusal("abstract method [" + describe(method) + "] returns [" + method.getReturnType().getName()
+            + "], which is not public outside package [" + RuntimePackage.of(method.getReturnType()) + "]",
+            "Test a concrete subclass of it instead, and " + HOW_TO_SKIP_IT);
+    }
   }
 
   private void refuseIfItNeedsThePackage(String whyOutsideParentPackage) {
     if (inParentPackage)
       return;
     List<String> needs = new ArrayList<String>();
-    if (!ReturnTypes.isPublicInItsClassFile(parentClass.getModifiers()))
+    if (!RuntimePackage.isPublicInItsClassFile(parentClass.getModifiers()))
       needs.add("it is not public");
     for (Method method : abstractMethods) {
-      if (AbstractMethods.isPackagePrivate(method.getModifiers()))
+      if (RuntimePackage.isPackagePrivate(method.getModifiers()))
         needs.add("abstract method [" + describe(method) + "] is package-private");
       if (!ReturnTypes.isNameable(method.getReturnType(), parentClass, false))
         needs.add("abstract method [" + describe(method) + "] returns [" + method.getReturnType().getName()
@@ -120,7 +125,7 @@ final class SubClassPlan {
 
   private boolean hasCallableConstructor() {
     for (Constructor<?> constructor : parentClass.getDeclaredConstructors())
-      if (isCallable(constructor.getModifiers() | (constructor.isSynthetic() ? SYNTHETIC : 0)))
+      if (isCallable(constructor.getModifiers() | (constructor.isSynthetic() ? Opcodes.ACC_SYNTHETIC : 0)))
         return true;
     return false;
   }
