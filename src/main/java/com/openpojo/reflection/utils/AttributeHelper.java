@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.registry.ScopedConfiguration;
 
 /**
  * This Class is responsible for normalizing field names to attribute names. The reason for this is some companies have
@@ -94,7 +95,12 @@ public class AttributeHelper {
   }
 
   private static String stripPrefix(final String fieldName) {
-    for (String prefix : fieldPrefixes) {
+    List<String> prefixes = new ArrayList<String>();
+    ScopedConfiguration scope = ScopedConfiguration.current();
+    if (scope != null)
+      prefixes.addAll(scope.getFieldPrefixes());
+    prefixes.addAll(fieldPrefixes);
+    for (String prefix : prefixes) {
       if (fieldName.equals(prefix)) {
         throw ReflectionException.getInstance(
             String.format("Field name =[%s] matches registered prefix=[%s], if stripped, empty string will result",

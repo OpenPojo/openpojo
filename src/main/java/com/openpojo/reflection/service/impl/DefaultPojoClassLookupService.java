@@ -36,6 +36,7 @@ import com.openpojo.reflection.impl.PojoMethodFactory;
 import com.openpojo.reflection.impl.PojoPackageFactory;
 import com.openpojo.reflection.service.PojoClassLookupService;
 import com.openpojo.registry.Service;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.registry.ServiceRegistrar;
 
 import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
@@ -61,19 +62,35 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
   }
 
   public PojoClass getPojoClass(final Class<?> clazz) {
+    ScopedConfiguration scope = ScopedConfiguration.current();
+    if (scope != null && scope.hasOwnPojoClasses()) {
+      PojoClass pojoClass = scope.getPojoClass(clazz.getName());
+      if (pojoClass == null) {
+        pojoClass = buildPojoClass(clazz);
+        if (pojoClass != null)
+          scope.addPojoClass(clazz.getName(), pojoClass);
+      }
+      return pojoClass;
+    }
     PojoClass pojoClass = PojoCache.getPojoClass(clazz.getName());
     if (pojoClass == null) {
-      try {
-        pojoClass = new PojoClassImpl(clazz, PojoFieldFactory.getPojoFields(clazz), PojoMethodFactory.getPojoMethods(clazz));
-        pojoClass = ServiceRegistrar.getInstance().getPojoCoverageFilterService().adapt(pojoClass);
-      } catch (LinkageError le) {
-        if (clazz.getName().endsWith(GENERATED_CLASS_POSTFIX))
-          throw le;
-        LoggerFactory.getLogger(this.getClass()).warn("Failed to load class [{0}], exception [{1}]", clazz, le);
-      }
+      pojoClass = buildPojoClass(clazz);
       PojoCache.addPojoClass(clazz.getName(), pojoClass);
     }
     return pojoClass;
+  }
+
+  private PojoClass buildPojoClass(final Class<?> clazz) {
+    try {
+      PojoClass pojoClass = new PojoClassImpl(clazz, PojoFieldFactory.getPojoFields(clazz),
+          PojoMethodFactory.getPojoMethods(clazz));
+      return ServiceRegistrar.getInstance().getPojoCoverageFilterService().adapt(pojoClass);
+    } catch (LinkageError le) {
+      if (clazz.getName().endsWith(GENERATED_CLASS_POSTFIX))
+        throw le;
+      LoggerFactory.getLogger(this.getClass()).warn("Failed to load class [{0}], exception [{1}]", clazz, le);
+      return null;
+    }
   }
 
   public List<PojoClass> getPojoClasses(final String packageName) {

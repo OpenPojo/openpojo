@@ -93,6 +93,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `com.openpojo.validation.impl.ViolationReport`.
 - `ValidatorBuilder.stopAtFirstViolation()` (#179): fail with the first violation and run nothing after it, as 0.9.1
   did, instead of reporting every violation of the run. `DefaultValidator` takes it as a third constructor argument.
+- `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one
+  validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
+  `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were. Two validators with
+  different generators, prefixes or seeds run in one JVM, in any order, without affecting each other.
+  `com.openpojo.registry.ScopedConfiguration` is how OpenPojo's static entry points find it.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.

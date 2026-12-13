@@ -23,6 +23,7 @@ import java.util.Random;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.random.exception.RandomGeneratorException;
 
 /**
@@ -52,7 +53,7 @@ public final class RandomSource {
   private static final ThreadLocal<Random> RANDOM = new ThreadLocal<Random>() {
     @Override
     protected Random initialValue() {
-      return new Random(mix(getSeed(), Thread.currentThread().getName()));
+      return new Random(mix(getJvmSeed(), Thread.currentThread().getName()));
     }
   };
 
@@ -69,22 +70,35 @@ public final class RandomSource {
   }
 
   /**
-   * @return the seed of this JVM, read or generated on first use.
+   * @return the seed of the validator running on this thread when it was built with {@code withSeed}, otherwise the
+   * seed of this JVM, read or generated on first use.
    * @throws RandomGeneratorException
    *     if {@value #SEED_PROPERTY} is set to anything but a whole number.
    */
   public static long getSeed() {
+    Long scoped = scopedSeed();
+    return scoped != null ? scoped : getJvmSeed();
+  }
+
+  /**
+   * @return how to repeat the current random values: the flag that repeats this JVM's, such as
+   * {@code -Dopenpojo.random.seed=42}, or {@code ValidatorBuilder.withSeed(42)} while a validator built with it runs.
+   */
+  public static String getRerunFlag() {
+    Long scoped = scopedSeed();
+    return scoped != null ? "ValidatorBuilder.withSeed(" + scoped + ")" : asFlag(getJvmSeed());
+  }
+
+  private static Long scopedSeed() {
+    ScopedConfiguration scope = ScopedConfiguration.current();
+    return scope == null ? null : scope.getSeed();
+  }
+
+  private static long getJvmSeed() {
     Long current = seed;
     if (current == null)
       current = readSeedOnce();
     return current;
-  }
-
-  /**
-   * @return the flag that repeats this JVM's random values, such as {@code -Dopenpojo.random.seed=42}.
-   */
-  public static String getRerunFlag() {
-    return asFlag(getSeed());
   }
 
   /**

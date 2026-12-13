@@ -21,6 +21,8 @@ package com.openpojo.validation;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.openpojo.random.RandomGenerator;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
@@ -34,6 +36,9 @@ public class ValidatorBuilder {
   private List<Rule> rules = new ArrayList<Rule>();
   private List<Tester> testers = new ArrayList<Tester>();
   private boolean stopAtFirstViolation;
+  private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
+  private final List<String> fieldPrefixes = new ArrayList<String>();
+  private Long seed;
 
   private ValidatorBuilder() {
   }
@@ -79,10 +84,58 @@ public class ValidatorBuilder {
     return this;
   }
 
+  /**
+   * Generate values with this generator, for its types, while the built validator runs, before the generators
+   * registered with {@code RandomFactory.addRandomGenerator}. Other validators and later tests are not affected.
+   *
+   * @param randomGenerator
+   *     the generator; null is ignored.
+   * @return this builder.
+   */
+  public ValidatorBuilder withRandomGenerator(RandomGenerator randomGenerator) {
+    if (randomGenerator != null)
+      randomGenerators.add(randomGenerator);
+    return this;
+  }
+
+  /**
+   * Strip this prefix from field names to find their accessors, such as {@code m} to match {@code mName} with
+   * {@code getName()}, while the built validator runs, before the prefixes registered with
+   * {@code AttributeHelper.registerFieldPrefix}. Other validators and later tests are not affected.
+   * <br>
+   * A validator with a field prefix builds its own PojoClass for each class it validates, from the class, so a
+   * PojoClass passed to it counts only for its class.
+   *
+   * @param prefix
+   *     the prefix; null or empty is ignored.
+   * @return this builder.
+   */
+  public ValidatorBuilder withFieldPrefix(String prefix) {
+    if (prefix != null && prefix.length() > 0)
+      fieldPrefixes.add(prefix);
+    return this;
+  }
+
+  /**
+   * Draw the random values of the built validator from this seed instead of the JVM's, so its runs repeat whatever ran
+   * before them. A failure names it as {@code ValidatorBuilder.withSeed(<seed>)}. The JVM's seed is not affected.
+   *
+   * @param seed
+   *     the seed, such as one a failure named.
+   * @return this builder.
+   */
+  public ValidatorBuilder withSeed(long seed) {
+    this.seed = seed;
+    return this;
+  }
+
   public Validator build() {
     if (rules.size() == 0 && testers.size() == 0)
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
-    return new DefaultValidator(rules, testers, stopAtFirstViolation);
+    Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
+    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null)
+      return validator;
+    return new ConfiguredValidator(validator, new ScopedConfiguration(randomGenerators, fieldPrefixes, seed));
   }
 
 }

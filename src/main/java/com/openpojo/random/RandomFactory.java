@@ -24,6 +24,7 @@ import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.thread.GeneratedRandomValues;
 import com.openpojo.reflection.Parameterizable;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.registry.ServiceRegistrar;
 
 /**
@@ -67,7 +68,7 @@ public class RandomFactory {
    *     The generator to add.
    */
   public static synchronized void addRandomGenerator(final RandomGenerator generator) {
-    getRandomGeneratorService().registerRandomGenerator(generator);
+    ServiceRegistrar.getInstance().getRandomGeneratorService().registerRandomGenerator(generator);
   }
 
   /**
@@ -117,6 +118,9 @@ public class RandomFactory {
   }
 
   private static RandomGeneratorService getRandomGeneratorService() {
+    ScopedConfiguration scope = ScopedConfiguration.current();
+    if (scope != null && scope.getRandomGeneratorService() != null)
+      return scope.getRandomGeneratorService();
     return ServiceRegistrar.getInstance().getRandomGeneratorService();
   }
 
