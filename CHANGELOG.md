@@ -53,7 +53,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 ### Dependencies
 
-All of these stay optional; add the ones you use to your test classpath.
+All of these stay optional; add the ones you use to your test classpath. Each 1.0.0 version is the newest release that
+runs on Java 8 (#171).
 
 | Dependency | 0.9.1 | 1.0.0 |
 |---|---|---|
@@ -68,6 +69,8 @@ All of these stay optional; add the ones you use to your test classpath.
 
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes and a
   check that fails on an API break against the last release.
+- The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
+  within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.
 
 ### Upgrading from 0.9.1

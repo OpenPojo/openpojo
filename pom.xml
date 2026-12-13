@@ -75,6 +75,7 @@
     <log4j2.version>2.26.1</log4j2.version>
     <!-- Compiled for Java 8 everywhere: the jdk8 profile sets source/target, jdk9plus sets release. -->
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+    <!-- JUnit 5.14 and Platform 1.14 are the last lines that run on Java 8; JUnit 6 needs Java 17. -->
     <junit5.version>5.14.5</junit5.version>
     <junit-platform.version>1.14.5</junit-platform.version>
     <!-- Filled by the JaCoCo agent; empty when JaCoCo is skipped. -->
@@ -91,11 +92,18 @@
     <api.baseline.version>0.9.1</api.baseline.version>
     <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
-    <maven-javadoc-plugin.version>3.11.3</maven-javadoc-plugin.version>
-    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
+    <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
+    <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <extra-enforcer-rules.version>1.13.0</extra-enforcer-rules.version>
+    <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+    <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+    <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+    <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
     <skipTests>false</skipTests>
     <slf4j.version>2.0.20</slf4j.version>
-    <surefire.version>3.5.6</surefire.version>
+    <surefire.version>3.6.1</surefire.version>
     <!-- 7.5.1 is the last TestNG release that runs on Java 8; 7.6+ needs Java 11. -->
     <testng.version>7.5.1</testng.version>
   </properties>
@@ -195,7 +203,60 @@
         </excludes>
       </testResource>
     </testResources>
+    <pluginManagement>
+      <plugins>
+        <!-- Lifecycle plugins Maven would otherwise pick by its own version. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>${maven-clean-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>${maven-resources-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>${maven-install-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>${maven-deploy-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>${maven-enforcer-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>extra-enforcer-rules</artifactId>
+            <version>${extra-enforcer-rules.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <execution>
+            <!-- OpenPojo supports Java 8: fail the build if any dependency, test ones included, needs a newer JDK. -->
+            <id>java8-dependencies</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <enforceBytecodeVersion>
+                  <maxJdkVersion>1.8</maxJdkVersion>
+                </enforceBytecodeVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -225,7 +286,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.4.2</version>
+        <version>${maven-jar-plugin.version}</version>
         <configuration>
           <archive>
             <manifest>
