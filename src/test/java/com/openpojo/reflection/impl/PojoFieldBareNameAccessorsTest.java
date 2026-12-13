@@ -35,6 +35,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturns
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
 import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
+import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.utils.log.LogEvent;
@@ -119,6 +120,23 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
+  public void shouldKeepTheJavaBeansRuleForABooleanNamedIsX() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      assertThat(field(JavaBeansIsNames.class, "isActive").getGetter().getName(), is("isActive"));
+      assertThat(field(JavaBeansIsNames.class, "isOpen").hasGetter(), is(false));
+
+      List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
+      assertThat(priorityOfRejection(events, "Getter=[isOpen]"), is(LogEvent.Priority.WARN));
+      assertThat(rejectionsOf(events, "Getter=[isOpen]"), is(1));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
+  }
+
+  @Test
   public void shouldPreferGetAndSetNamesOverBareName() {
     PojoField name = field(GetAndBareNameAccessors.class, "name");
 
@@ -178,6 +196,14 @@ public class PojoFieldBareNameAccessorsTest {
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
     }
+  }
+
+  private static int rejectionsOf(List<LogEvent> events, String getter) {
+    int rejections = 0;
+    for (LogEvent event : events)
+      if (event.getMessage().startsWith(getter))
+        rejections++;
+    return rejections;
   }
 
   private static LogEvent.Priority priorityOfRejection(List<LogEvent> events, String getter) {

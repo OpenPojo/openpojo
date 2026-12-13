@@ -93,11 +93,11 @@ public class PojoMethodFactory {
    */
   public static PojoMethod getFieldGetter(final Field field) {
     PojoMethod pojoMethod = null;
-    final List<String> bareNames = bareNames(field);
+    final List<String> bareOnlyNames = bareOnlyNames(field, javaBeansGetMethodNames(field));
     for (final String candidateName : generateGetMethodNames(field)) {
       final Class<?> clazz = field.getDeclaringClass();
       pojoMethod = PojoMethodFactory.getMethod(clazz, candidateName);
-      if (pojoMethod != null && bareNames.contains(candidateName) && !sameStaticness(pojoMethod, field)) {
+      if (pojoMethod != null && bareOnlyNames.contains(candidateName) && !sameStaticness(pojoMethod, field)) {
         logStaticnessMismatch("Getter", pojoMethod, field);
         pojoMethod = null;
         continue;
@@ -116,7 +116,7 @@ public class PojoMethodFactory {
           final Object[] arguments = { pojoMethod.getName(), field.getDeclaringClass().getName(), pojoMethod.getReturnType(),
               field.getType() };
           // A method named after the field often returns something else, items() streaming a List: no reason to warn.
-          if (bareNames.contains(candidateName))
+          if (bareOnlyNames.contains(candidateName))
             LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
           else
             LoggerFactory.getLogger(PojoMethodFactory.class).warn(message, arguments);
@@ -135,19 +135,36 @@ public class PojoMethodFactory {
    * @return List of candidate method names.
    */
   private static List<String> generateGetMethodNames(final Field field) {
-    final List<String> prefix = new LinkedList<String>();
+    final Set<String> names = new LinkedHashSet<String>();
     // A record component's accessor has the component's name: record Point(int x) reads x through x().
-    final boolean recordComponent = !Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass());
-    if (recordComponent)
-      prefix.addAll(bareNames(field));
-    prefix.addAll(appendFieldNamesWithPrefix("get", field));
+    if (!Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass()))
+      names.addAll(bareNames(field));
+    names.addAll(javaBeansGetMethodNames(field));
+    names.addAll(bareNames(field));
+    return new ArrayList<String>(names);
+  }
+
+  /**
+   * get + Name, and for a boolean is + Name and isX() for a field named isX.
+   */
+  private static List<String> javaBeansGetMethodNames(final Field field) {
+    final List<String> names = new LinkedList<String>();
+    names.addAll(appendFieldNamesWithPrefix("get", field));
     if (field.getType() == boolean.class || field.getType() == Boolean.class) {
-      prefix.addAll(appendFieldNamesWithPrefix("is", field));
-      prefix.addAll(appendIsNamesWithPrefix("is", field));
+      names.addAll(appendFieldNamesWithPrefix("is", field));
+      names.addAll(appendIsNamesWithPrefix("is", field));
     }
-    if (!recordComponent)
-      prefix.addAll(bareNames(field));
-    return prefix;
+    return names;
+  }
+
+  /**
+   * The bare names that no JavaBeans rule also produces: the checks for methods named after the field apply only to
+   * these, so isActive() for a boolean isActive keeps the JavaBeans rule's behaviour.
+   */
+  private static List<String> bareOnlyNames(final Field field, final List<String> javaBeansNames) {
+    final List<String> bareOnlyNames = bareNames(field);
+    bareOnlyNames.removeAll(javaBeansNames);
+    return bareOnlyNames;
   }
 
   /**
@@ -199,18 +216,18 @@ public class PojoMethodFactory {
    */
   public static PojoMethod getFieldSetter(final Field field) {
     PojoMethod pojoMethod = null;
-    final List<String> bareNames = bareNames(field);
+    final List<String> bareOnlyNames = bareOnlyNames(field, javaBeansSetMethodNames(field));
 
     for (final String candidateName : generateSetMethodNames(field)) {
       final Class<?> clazz = field.getDeclaringClass();
       pojoMethod = PojoMethodFactory.getMethod(clazz, candidateName, field.getType());
 
-      if (pojoMethod != null && bareNames.contains(candidateName) && !sameStaticness(pojoMethod, field)) {
+      if (pojoMethod != null && bareOnlyNames.contains(candidateName) && !sameStaticness(pojoMethod, field)) {
         logStaticnessMismatch("Setter", pojoMethod, field);
         pojoMethod = null;
         continue;
       }
-      if (pojoMethod != null && bareNames.contains(candidateName) && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
+      if (pojoMethod != null && bareOnlyNames.contains(candidateName) && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
         LoggerFactory.getLogger(PojoMethodFactory.class).debug(
             "Setter=[{0}] in class=[{1}] rejected: a method named after the field that returns [{2}] is a query",
             pojoMethod.getName(), clazz.getName(), pojoMethod.getReturnType());
@@ -260,13 +277,21 @@ public class PojoMethodFactory {
    * @return List of candidate setter names, or empty list if there are none.
    */
   private static List<String> generateSetMethodNames(final Field field) {
-    final List<String> prefix = new LinkedList<String>();
-    prefix.addAll(appendFieldNamesWithPrefix("set", field));
-    prefix.addAll(appendIsNamesWithPrefix("set", field));
+    final Set<String> names = new LinkedHashSet<String>(javaBeansSetMethodNames(field));
     // On a final field, x(..) named after it can only be a wither returning a copy, never a setter.
     if (!Modifier.isFinal(field.getModifiers()))
-      prefix.addAll(bareNames(field));
-    return prefix;
+      names.addAll(bareNames(field));
+    return new ArrayList<String>(names);
+  }
+
+  /**
+   * set + Name, and setX(..) for a field named isX.
+   */
+  private static List<String> javaBeansSetMethodNames(final Field field) {
+    final List<String> names = new LinkedList<String>();
+    names.addAll(appendFieldNamesWithPrefix("set", field));
+    names.addAll(appendIsNamesWithPrefix("set", field));
+    return names;
   }
 
   private PojoMethodFactory() {
