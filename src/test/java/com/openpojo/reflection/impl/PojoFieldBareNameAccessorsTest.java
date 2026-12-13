@@ -24,8 +24,11 @@ import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
 import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
@@ -106,6 +109,16 @@ public class PojoFieldBareNameAccessorsTest {
 
     assertThat(rate.getGetter().getName(), is("rate"));
     assertThat(rate.hasSetter(), is(false));
+  }
+
+  @Test
+  public void shouldFailGetterTesterWhenBareNameGetterDoesNotReturnTheField() {
+    CommonCode.shouldFailTesterValidation(new GetterTester(), BareNameGetterReturnsWrongValue.class);
+  }
+
+  @Test
+  public void shouldFailSetterTesterWhenBareNameSetterDoesNotStoreTheValue() {
+    CommonCode.shouldFailTesterValidation(new SetterTester(), BareNameSetterIgnoresValue.class);
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {
