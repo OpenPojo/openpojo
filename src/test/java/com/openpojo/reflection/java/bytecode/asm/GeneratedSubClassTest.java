@@ -37,6 +37,7 @@ import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractSt
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithAPackagePrivateConstructor;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithAPackagePrivateMethod;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithOnlyAPrivateConstructor;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.other.AChildOfBothDeclarations;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.other.AnAbstractWithAHiddenMethod;
 import org.junit.Test;
 
@@ -85,6 +86,11 @@ public class GeneratedSubClassTest {
   public void returnsTheTypeAGenericSuperclassIsBoundTo() {
     Integer value = RandomFactory.getRandomValue(AnAbstractIntegerSupplier.class).get();
     assertThat(value, notNullValue());
+  }
+
+  @Test
+  public void implementsOnceAMethodDeclaredTwiceAcrossPackages() {
+    assertThat(RandomFactory.getRandomValue(AChildOfBothDeclarations.class).declaredTwice(), notNullValue());
   }
 
   @Test

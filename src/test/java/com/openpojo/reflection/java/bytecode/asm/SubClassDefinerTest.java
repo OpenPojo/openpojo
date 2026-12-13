@@ -23,6 +23,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.AbstractList;
 
+import com.openpojo.business.BusinessIdentity;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
@@ -82,16 +83,21 @@ public class SubClassDefinerTest {
 
   @Test
   public void aLoaderWithAnotherCopyOfOpenPojoIsNamedAsSuch() throws Exception {
-    URL[] openPojoAndTestClasses = { RandomFactory.class.getProtectionDomain().getCodeSource().getLocation(),
-        AnAbstractNamed.class.getProtectionDomain().getCodeSource().getLocation() };
-    ClassLoader withItsOwnOpenPojo = new URLClassLoader(openPojoAndTestClasses,
-        ClassLoader.getSystemClassLoader().getParent());
-    Class<?> parent = withItsOwnOpenPojo.loadClass(AnAbstractNamed.class.getName());
+    Class<?> parent = withItsOwnOpenPojo().loadClass(AnAbstractNamed.class.getName());
 
     SubClassDefiner definer = SubClassDefiner.forParent(parent,
         parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX);
 
     assertThat(definer.whyOutsideParentPackage(), containsString("another copy of OpenPojo"));
+  }
+
+  @Test
+  public void aChildLoaderGivesTheSubclassThisOpenPojoWhenItsParentHasAnotherCopy() throws Exception {
+    SubClassLoader subClassLoader = new SubClassLoader(withItsOwnOpenPojo());
+
+    assertThat(subClassLoader.loadClass(RandomFactory.class.getName()), sameInstance((Object) RandomFactory.class));
+    assertThat(subClassLoader.loadClass(BusinessIdentity.class.getName()),
+        sameInstance((Object) BusinessIdentity.class));
   }
 
   @Test
@@ -145,6 +151,12 @@ public class SubClassDefinerTest {
 
     assertThat(subClassLoader.loadClass(RandomFactory.class.getName()), sameInstance((Object) RandomFactory.class));
     assertThat(subClassLoader.loadClass(AnAbstractNamed.class.getName()).getClassLoader(), sameInstance(isolated));
+  }
+
+  private static ClassLoader withItsOwnOpenPojo() {
+    URL[] openPojoAndTestClasses = { RandomFactory.class.getProtectionDomain().getCodeSource().getLocation(),
+        AnAbstractNamed.class.getProtectionDomain().getCodeSource().getLocation() };
+    return new URLClassLoader(openPojoAndTestClasses, ClassLoader.getSystemClassLoader().getParent());
   }
 
   private static void assertDefinedInItsParentsPackage(SubClassDefiner definer, Class<?> parent) throws Exception {

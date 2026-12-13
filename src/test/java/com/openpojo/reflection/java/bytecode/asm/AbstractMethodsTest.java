@@ -22,6 +22,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.other.AChildOfBothDeclarations;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.is;
@@ -62,6 +63,11 @@ public class AbstractMethodsTest {
   @Test
   public void staticAndPrivateMethodsAreNotImplemented() {
     assertThat(namesOf(DeclaresStaticAndPrivateMethods.class), is(names("name")));
+  }
+
+  @Test
+  public void aPackagePrivateMethodIsListedBesideTheMethodThatShadowsItFromAnotherPackage() {
+    assertThat(namesOf(AChildOfBothDeclarations.class), is(names("declaredTwice", "declaredTwice")));
   }
 
   private static List<String> namesOf(Class<?> type) {

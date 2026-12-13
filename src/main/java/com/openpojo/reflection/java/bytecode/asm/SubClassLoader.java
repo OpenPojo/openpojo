@@ -18,8 +18,20 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+import com.openpojo.business.BusinessIdentity;
+import com.openpojo.random.RandomFactory;
+
+/**
+ * A child of a parent class's loader, for a generated subclass that cannot be defined next to its parent. The OpenPojo
+ * classes a generated subclass calls come from this OpenPojo, whether the parent's loader sees none or another copy.
+ */
 final class SubClassLoader extends ClassLoader {
-  private static final String OPENPOJO_PACKAGE_PREFIX = "com.openpojo.";
+  private static final Set<String> CALLED_BY_GENERATED_CODE = new HashSet<String>(Arrays.asList(
+      RandomFactory.class.getName(), BusinessIdentity.class.getName()));
 
   SubClassLoader(ClassLoader parent) {
     super(parent);
@@ -30,9 +42,9 @@ final class SubClassLoader extends ClassLoader {
   }
 
   @Override
-  protected Class<?> findClass(String className) throws ClassNotFoundException {
-    if (className.startsWith(OPENPOJO_PACKAGE_PREFIX))
+  protected Class<?> loadClass(String className, boolean resolve) throws ClassNotFoundException {
+    if (CALLED_BY_GENERATED_CODE.contains(className))
       return Class.forName(className, false, SubClassLoader.class.getClassLoader());
-    return super.findClass(className);
+    return super.loadClass(className, resolve);
   }
 }
