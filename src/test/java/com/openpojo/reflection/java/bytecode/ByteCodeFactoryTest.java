@@ -180,6 +180,11 @@ public class ByteCodeFactoryTest {
   }
 
   @Test
+  public void givenASMWithAnUnreadableVersionShouldRefuse() {
+    assertThat(verifyASMRefuses(true, null).getMessage(), containsString("found [an unreadable version]"));
+  }
+
+  @Test
   public void givenAnyASMNineShouldAccept() {
     for (String version : new String[] { "9.0", ByteCodeFactory.ASM_MAX_VERSION.getVersion(), "9.12", "9.99.3" }) {
       ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(version));
