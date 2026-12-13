@@ -18,13 +18,21 @@
 
 package com.openpojo.random.generator.time;
 
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.generator.AbstractGeneratorTest;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.load.ClassUtil;
+import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Test;
 
 /**
  * @author oshoukry
@@ -49,5 +57,18 @@ public class ZoneIdRandomGeneratorTest extends AbstractGeneratorTest {
 
   protected RandomGenerator getRandomGenerator() {
     return ZoneIdRandomGenerator.getInstance();
+  }
+
+  @Test
+  public void picksFromTheZoneIdsInNameOrder() {
+    List<String> byName = new ArrayList<String>(ZoneId.getAvailableZoneIds());
+    Collections.sort(byName);
+    for (int attempt = 0; attempt < 20; attempt++) {
+      RandomSource.reseed("a zone " + attempt);
+      String expected = byName.get(RandomSource.getRandom().nextInt(byName.size()));
+      RandomSource.reseed("a zone " + attempt);
+
+      Assert.assertEquals(ZoneId.of(expected), ZoneIdRandomGenerator.getInstance().doGenerate(ZoneId.class));
+    }
   }
 }

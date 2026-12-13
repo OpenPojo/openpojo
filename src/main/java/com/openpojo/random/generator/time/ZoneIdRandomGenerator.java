@@ -20,6 +20,7 @@ package com.openpojo.random.generator.time;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -58,7 +59,9 @@ public class ZoneIdRandomGenerator implements RandomGenerator {
   @SuppressWarnings("unchecked")
   private Object[] getAvailableZones() {
     Method getAvailableZoneIdsMethod = getMethod(zoneIdClass, "getAvailableZoneIds");
-    return ((Set<String>) invokeMethod(getAvailableZoneIdsMethod, null)).toArray();
+    Object[] zoneIds = ((Set<String>) invokeMethod(getAvailableZoneIdsMethod, null)).toArray();
+    Arrays.sort(zoneIds);
+    return zoneIds;
   }
 
   private Object getZoneIdOf(String availableZone) {

@@ -57,7 +57,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   and validating the same class twice in one JVM uses the same values. A seed that is not a whole number fails the run.
   0.9.1 seeded 14 separate sources from the clock and never reported them.
 - **Generated values no longer vary with the JVM or the clock** (#178). Among several registered generators for an
-  interface, the one used is picked by class name order rather than hash order. UUIDs, `DelayQueue` elements,
+  interface, the one used is picked by class name order rather than hash order, and a random `ZoneId` is picked
+  from the zone IDs in name order. UUIDs, `DelayQueue` elements,
   `SerializableComparableObject`s and the `hashCode()` and `toString()` of generated interface implementations are
   drawn from the seed. A random `ZonedDateTime`, and the `Instant` and other `java.time` values built from it, is
   within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
