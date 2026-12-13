@@ -1,0 +1,173 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.validation.test.impl;
+
+import java.util.List;
+
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
+import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
+import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.test.impl.sampleclasses.ABusinessPojoDispatchingHashCodeAndEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualInstancesWithDifferentHashCodes;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualToNull;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsInheritedFromItsParent;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsNullThrows;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HandWrittenEquality;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeUsesAFieldEqualsIgnores;
+import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEquality;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.NoEqualsOverride;
+import org.junit.Assert;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+public class EqualsAndHashCodeTesterTest {
+
+  @Test
+  public void passesOnCorrectEqualsAndHashCode() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), HandWrittenEquality.class,
+        IdeGeneratedEquality.class, ImmutableValue.class, EqualsInheritedFromItsParent.class,
+        ABusinessPojoDispatchingHashCodeAndEquals.class);
+  }
+
+  @Test
+  public void passesStrictlyWhenEveryFieldTakesPartInEquals() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), HandWrittenEquality.class,
+        IdeGeneratedEquality.class, ImmutableValue.class);
+  }
+
+  @Test
+  public void failsWhenHashCodeUsesAFieldEqualsIgnores() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), HashCodeUsesAFieldEqualsIgnores.class),
+        containsString("hashCode() changed with field [note], which equals() ignores"));
+  }
+
+  @Test
+  public void failsWhenEqualInstancesHaveDifferentHashCodes() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualInstancesWithDifferentHashCodes.class),
+        containsString("equal instances have different hashCode() values"));
+  }
+
+  @Test
+  public void failsWhenEqualsNullIsTrue() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class),
+        containsString("equals(null) returned true"));
+  }
+
+  @Test
+  public void failsWhenEqualsNullThrows() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualsNullThrows.class),
+        containsString("equals(null) threw java.lang.NullPointerException"));
+  }
+
+  @Test
+  public void failsWhenEqualsIsNotSymmetric() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AsymmetricEquals.class),
+        containsString("equals() is not symmetric"));
+  }
+
+  @Test
+  public void reportsAFieldLeftOutOfEquals() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFieldLeftOutOfEquals.class);
+
+    LogEvent report = eventContaining(events, "equals() ignores [comment]");
+    Assert.assertEquals(LogEvent.Priority.INFO, report.getPriority());
+    assertThat(report.getMessage(), containsString("takes part in equals(): [name]"));
+  }
+
+  @Test
+  public void strictlyFailsOnAFieldLeftOutOfEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AFieldLeftOutOfEquals.class),
+        containsString("field [comment] does not take part in equals()"));
+  }
+
+  @Test
+  public void strictlyPassesWhenTheFieldLeftOutIsExempt() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("comment").strict(),
+        AFieldLeftOutOfEquals.class);
+  }
+
+  @Test
+  public void warnsAboutAFinalFieldItCouldNotVary() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFinalFieldWithNoBinding.class);
+
+    LogEvent warning = eventContaining(events, "could not vary field [upper]");
+    Assert.assertEquals(LogEvent.Priority.WARN, warning.getPriority());
+  }
+
+  @Test
+  public void strictlyFailsOnAFinalFieldItCouldNotVary() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AFinalFieldWithNoBinding.class),
+        containsString("could not vary field [upper]"));
+  }
+
+  @Test
+  public void strictlyPassesWhenTheFieldItCouldNotVaryIsExempt() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("upper").strict(),
+        AFinalFieldWithNoBinding.class);
+  }
+
+  @Test
+  public void skipsAClassThatKeepsIdentityEquality() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), NoEqualsOverride.class);
+  }
+
+  @Test
+  public void namesTheClassInItsFailures() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class),
+        containsString("[" + EqualToNull.class.getName() + "]"));
+  }
+
+  private static String failureOf(Tester tester, Class<?> clazz) {
+    try {
+      tester.run(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError failure) {
+      return failure.getMessage();
+    }
+    throw new AssertionError(tester + " passed " + clazz.getName());
+  }
+
+  private static List<LogEvent> eventsWhileRunning(Tester tester, Class<?> clazz) {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(EqualsAndHashCodeTester.class);
+    try {
+      tester.run(PojoClassFactory.getPojoClass(clazz));
+      return spyAppender.getEventsForLogger(EqualsAndHashCodeTester.class);
+    } finally {
+      spyAppender.stopCaptureForLogger(EqualsAndHashCodeTester.class);
+    }
+  }
+
+  private static LogEvent eventContaining(List<LogEvent> events, String text) {
+    for (LogEvent event : events)
+      if (event.getMessage().contains(text))
+        return event;
+    throw new AssertionError("No log event containing [" + text + "] in " + events);
+  }
+}

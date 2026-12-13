@@ -26,6 +26,7 @@ import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
+import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.ToStringTester;
@@ -36,6 +37,11 @@ import org.junit.Test;
  * Records (#151): accessors count as getters, components are set only through the canonical constructor.
  */
 public class RecordsTest {
+
+  @Test
+  public void aRecordsEqualsAndHashCodePassStrictlyWithoutWritingItsFinalFields() {
+    new EqualsAndHashCodeTester().strict().run(PojoClassFactory.getPojoClass(ARecord.class));
+  }
 
   @Test
   public void pojoClassKnowsARecordAndASealedType() {

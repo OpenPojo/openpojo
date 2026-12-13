@@ -71,6 +71,29 @@ public class PojoTest {
 }
 ```
 
+## Testing equals and hashCode
+
+`EqualsAndHashCodeTester` tests the `equals` and `hashCode` a class already has, whether hand-written,
+IDE-generated, from Lombok or a record's, with no per-class setup:
+
+```java
+ValidatorBuilder.create()
+    .with(new EqualsAndHashCodeTester())
+    .build()
+    .validate(POJO_PACKAGE, new FilterPackageInfo());
+```
+
+- **What it checks:** an instance equals itself and not `null` or another type; two instances built from the same
+  constructor arguments and field values are equal both ways and share a hash code; an unchanged instance keeps its
+  hash code; and a field `equals` ignores does not change the hash code.
+- **Immutable classes:** to vary a final field it changes the constructor argument the field is assigned from, so it
+  never writes a final field and needs no JVM flag on any JDK.
+- **What it reports:** it logs, per class, which fields take part in `equals` and which it ignores, and warns about a
+  field it could not vary, such as a final field computed in the constructor.
+- **Strict mode:** `new EqualsAndHashCodeTester().strict()` also fails on those. Name the fields that are meant to be
+  left out, such as a cached hash code, when you construct it: `new EqualsAndHashCodeTester("cachedHash").strict()`.
+- **Skipped:** a class that overrides neither method keeps identity equality and is skipped.
+
 ## When validation fails
 
 The validator runs every rule and tester on every class, then fails once with everything it found:
