@@ -33,6 +33,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Added
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
+- `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
+  `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
+  is unchanged.
 - `PojoClass.isRecord()` and `PojoClass.isSealed()`, false on JDKs without records or sealed types.
 - `PojoField.isAccessible()`.
 - `NoInaccessibleFieldsRule`.
@@ -50,6 +53,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
+- A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
+  and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
 
 ### Dependencies
 
