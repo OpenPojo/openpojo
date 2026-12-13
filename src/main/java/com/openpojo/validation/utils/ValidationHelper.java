@@ -116,9 +116,30 @@ public final class ValidationHelper {
     } catch (RuntimeException failure) {
       ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
       if (asmUnusable == null)
-        throw failure;
+        throw withTheSeed(failure);
       Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
           + "instead, " + howToSkip(pojoClass));
+    } catch (AssertionError failure) {
+      throw withTheSeed(failure);
+    }
+  }
+
+  /**
+   * A failure whose message does not name the seed gets it as a suppressed note, which the stack trace prints, so an
+   * exception from the class under test or a failure of your own tester can be repeated too.
+   */
+  private static <T extends Throwable> T withTheSeed(T failure) {
+    String flag = RandomSource.getRerunFlag();
+    if (!String.valueOf(failure.getMessage()).contains(flag))
+      failure.addSuppressed(new RandomValuesSeed("Random values from " + flag));
+    return failure;
+  }
+
+  private static final class RandomValuesSeed extends Exception {
+    private static final long serialVersionUID = 1L;
+
+    private RandomValuesSeed(String message) {
+      super(message, null, false, false);
     }
   }
 

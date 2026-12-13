@@ -50,7 +50,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **Random values can be repeated with a seed** (#178). Every random value comes from one source, `RandomSource`,
   seeded from `-Dopenpojo.random.seed=<seed>` or, when that is not set, generated. The seed is logged once per JVM at
   INFO as the flag that repeats it, and the failure messages of `GetterTester`, `SetterTester`,
-  `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. The validator restarts the source
+  `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. Any other failure while testers
+  run, such as an exception the class under test throws or a failure of your own tester, carries it as a suppressed
+  exception, printed with the stack trace. The validator restarts the source
   for each class from the seed and the class's name, so a class gets the same values whichever tests ran before it,
   and validating the same class twice in one JVM uses the same values. A seed that is not a whole number fails the run.
   0.9.1 seeded 14 separate sources from the clock and never reported them.

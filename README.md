@@ -96,8 +96,9 @@ public class Person {
 
 ## Repeating random values
 
-The testers fill fields with random values, all drawn from one seed. OpenPojo logs the seed once per JVM at INFO, and
-the failure messages of the testers that use random values end with it:
+The testers fill fields with random values, all drawn from one seed. OpenPojo logs the seed once per JVM at INFO. The
+failure messages of the testers that use random values end with it, and any other failure while testers run carries it
+as a suppressed exception:
 
 ```
 Random values come from seed 4152776493 (generated); run with -Dopenpojo.random.seed=4152776493 to generate the same values again.
