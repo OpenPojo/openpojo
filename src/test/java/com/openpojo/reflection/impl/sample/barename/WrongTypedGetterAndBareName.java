@@ -16,12 +16,13 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.impl.sample.barename.broken;
+package com.openpojo.reflection.impl.sample.barename;
 
 import java.util.List;
 
 /**
- * getTags() returns another type, so it is rejected and tags() named after the field is the getter.
+ * getTags() returns another type, so it is rejected and tags() named after the field is the getter; tags(List)
+ * is the setter.
  */
 public class WrongTypedGetterAndBareName {
   private List<String> tags;
@@ -32,5 +33,9 @@ public class WrongTypedGetterAndBareName {
 
   public List<String> tags() {
     return tags;
+  }
+
+  public void tags(List<String> tags) {
+    this.tags = tags;
   }
 }
