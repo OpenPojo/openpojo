@@ -188,10 +188,19 @@ public class PojoMethodFactory {
    */
   public static PojoMethod getFieldSetter(final Field field) {
     PojoMethod pojoMethod = null;
+    final List<String> bareNames = bareNames(field);
 
     for (final String candidateName : generateSetMethodNames(field)) {
       final Class<?> clazz = field.getDeclaringClass();
       pojoMethod = PojoMethodFactory.getMethod(clazz, candidateName, field.getType());
+
+      if (pojoMethod != null && bareNames.contains(candidateName) && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
+        LoggerFactory.getLogger(PojoMethodFactory.class).debug(
+            "Setter=[{0}] in class=[{1}] rejected: a method named after the field that returns [{2}] is a query",
+            pojoMethod.getName(), clazz.getName(), pojoMethod.getReturnType());
+        pojoMethod = null;
+        continue;
+      }
 
       if (pojoMethod != null) {
         if (pojoMethod.isAbstract()) {
@@ -204,6 +213,13 @@ public class PojoMethodFactory {
       }
     }
     return pojoMethod;
+  }
+
+  /**
+   * A setter named after the field returns nothing, or the instance itself when it is fluent.
+   */
+  private static boolean returnsNothingOrTheInstance(PojoMethod pojoMethod, Class<?> clazz) {
+    return pojoMethod.getReturnType() == void.class || pojoMethod.getReturnType().isAssignableFrom(clazz);
   }
 
   /**

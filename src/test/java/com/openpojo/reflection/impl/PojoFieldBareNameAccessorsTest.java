@@ -24,6 +24,7 @@ import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
@@ -97,6 +98,14 @@ public class PojoFieldBareNameAccessorsTest {
         .with(new GetterTester(), new SetterTester())
         .build()
         .validate(PojoClassFactory.getPojoClasses(BareNameAccessors.class.getPackage().getName()));
+  }
+
+  @Test
+  public void shouldNotTakeABareNameMethodReturningAnotherTypeAsSetter() {
+    PojoField rate = field(BareNameQueryIsNotASetter.class, "rate");
+
+    assertThat(rate.getGetter().getName(), is("rate"));
+    assertThat(rate.hasSetter(), is(false));
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {
