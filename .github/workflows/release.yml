@@ -1,0 +1,102 @@
+name: Release
+
+# A pushed tag openpojo-<version> builds, signs and publishes that version to Maven Central, then creates the GitHub
+# release. Run it from the Actions tab for a dry run: the same signed build, kept as an artifact, with nothing
+# uploaded unless "publish" is ticked. The pom on master stays at the next -SNAPSHOT; the version comes from here.
+#
+# Secrets: CENTRAL_USERNAME and CENTRAL_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (armored) and
+# GPG_PASSPHRASE.
+
+on:
+  push:
+    tags: ['openpojo-*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, for example 1.0.0
+        required: true
+      publish:
+        description: Upload to Maven Central (no GitHub release is made without a tag)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+    if: github.repository == 'OpenPojo/openpojo'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      - name: Choose the version
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version="${GITHUB_REF_NAME#openpojo-}"
+            publish=true
+          else
+            version="$INPUT_VERSION"
+            publish="$INPUT_PUBLISH"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]] || [[ "$version" == *SNAPSHOT* ]]; then
+            echo "::error::[$version] is not a release version such as 1.0.0"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Set the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./mvnw -B -ntp org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+
+      - name: Build, sign and ${{ steps.version.outputs.publish == 'true' && 'publish' || 'bundle' }}
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          SKIP_UPLOAD: ${{ steps.version.outputs.publish != 'true' }}
+        # skipUpload still builds and signs the bundle; skipPublishing would skip the bundle too.
+        run: ./mvnw -B -ntp -Prelease deploy -DskipUpload="$SKIP_UPLOAD"
+
+      - name: Keep the signed bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: openpojo-${{ steps.version.outputs.version }}-bundle
+          path: target/central-publishing/central-bundle.zip
+          if-no-files-found: error
+
+      - name: Create the GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --generate-notes --title "OpenPojo $VERSION" \
+            "target/openpojo-$VERSION.jar" \
+            "target/openpojo-$VERSION-sources.jar" \
+            "target/openpojo-$VERSION-javadoc.jar"
