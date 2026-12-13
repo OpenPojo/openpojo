@@ -39,6 +39,8 @@ import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.broken.WrongTypedGetterAndBareName;
+import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterOfAnInterface;
+import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterReturningObject;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
@@ -170,6 +172,16 @@ public class PojoFieldBareNameAccessorsTest {
 
     assertThat(to.name(), is("copied"));
     assertThat(to.active(), is(true));
+  }
+
+  @Test
+  public void shouldTakeAFluentBareNameSetterThatReturnsASupertype() {
+    for (Class<?> clazz : new Class<?>[] { FluentBareNameSetterOfAnInterface.class,
+        FluentBareNameSetterReturningObject.class }) {
+      assertThat(clazz.getName(), field(clazz, "name").getSetter().getName(), is("name"));
+      ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(clazz));
+    }
   }
 
   @Test
