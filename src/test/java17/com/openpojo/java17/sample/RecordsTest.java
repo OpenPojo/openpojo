@@ -44,6 +44,18 @@ public class RecordsTest {
   }
 
   @Test
+  public void aSkippedRecordComponentKeepsTheSameArgumentInEqualInstances() {
+    new EqualsAndHashCodeTester("data").strict().run(PojoClassFactory.getPojoClass(ARecordWithAnArray.class));
+    try {
+      new EqualsAndHashCodeTester().run(PojoClassFactory.getPojoClass(ARecordWithAnArray.class));
+    } catch (AssertionError expected) {
+      Assert.assertTrue(expected.getMessage(), expected.getMessage().contains("is not equal to another"));
+      return;
+    }
+    Assert.fail("A record comparing its array by reference passed");
+  }
+
+  @Test
   public void pojoClassKnowsARecordAndASealedType() {
     Assert.assertTrue(PojoClassFactory.getPojoClass(ARecord.class).isRecord());
     Assert.assertFalse(PojoClassFactory.getPojoClass(ACircle.class).isRecord());

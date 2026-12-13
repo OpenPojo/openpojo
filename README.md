@@ -88,12 +88,16 @@ ValidatorBuilder.create()
   field compared with `==`; an unchanged instance keeps its hash code; an instance that differs in one field,
   inherited fields included, is equal to the original both ways or neither; and a field `equals` ignores does not
   change the hash code.
-- **Immutable classes:** to vary a final field it changes the constructor argument the field is assigned from, so it
-  never writes a final field and needs no JVM flag on any JDK.
+- **Immutable classes:** to vary a final field it changes the constructor argument the field is assigned from, even
+  when the field is a parent's assigned through `super(...)`, so it never writes a final field and needs no JVM flag
+  on any JDK.
 - **What it reports:** it logs, per class, which fields take part in `equals` and which it ignores, and warns about a
   field it could not vary, such as a final field computed in the constructor.
-- **Strict mode:** `new EqualsAndHashCodeTester().strict()` also fails on those. Name the fields that are meant to be
-  left out, such as a cached hash code, when you construct it: `new EqualsAndHashCodeTester("cachedHash").strict()`.
+- **Strict mode:** `new EqualsAndHashCodeTester().strict()` also fails on those.
+- **Fields to leave alone:** name them when you construct it, as in `new EqualsAndHashCodeTester("cachedHash")`. A
+  named field is never filled or varied: it keeps what the constructor gives it, so a cached hash code is computed
+  for real, and a record component `equals` compares by reference, such as an array, gets the same argument in equal
+  instances. Strict mode does not fail on it.
 - **Skipped:** a class that overrides neither method keeps identity equality and is skipped.
 
 ## When validation fails

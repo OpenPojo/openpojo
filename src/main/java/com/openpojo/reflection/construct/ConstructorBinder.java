@@ -223,9 +223,10 @@ public final class ConstructorBinder {
 
   private static List<PojoField> getFinalInstanceFields(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
-    for (final PojoField field : pojoClass.getPojoFields())
-      if (field.isFinal() && !field.isStatic() && !field.isSynthetic())
-        fields.add(field);
+    for (PojoClass current = pojoClass; current != null; current = current.getSuperClass())
+      for (final PojoField field : current.getPojoFields())
+        if (field.isFinal() && !field.isStatic() && !field.isSynthetic() && field.isAccessible())
+          fields.add(field);
     return fields;
   }
 

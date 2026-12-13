@@ -32,6 +32,7 @@ import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrit
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructorsRefusedForASM;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
 import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -53,6 +54,17 @@ public class ConstructorBinderTest {
     assertThat(parameterIndexOf(bindings, pojoClass, "name"), is(0));
     assertThat(parameterIndexOf(bindings, pojoClass, "age"), is(1));
     assertThat(parameterIndexOf(bindings, pojoClass, "active"), is(2));
+  }
+
+  @Test
+  public void shouldBindAnInheritedFinalFieldPassedThroughSuper() {
+    PojoClass circle = getPojoClass(ACircle.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(circle);
+
+    ConstructorBinding binding = bindings.get(field(circle.getSuperClass(), "id"));
+    assertThat("No binding for the inherited field id", binding, notNullValue());
+    assertThat(binding.getParameterIndex(), is(0));
+    assertThat(parameterIndexOf(bindings, circle, "radius"), is(1));
   }
 
   @Test

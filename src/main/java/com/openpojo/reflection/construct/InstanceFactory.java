@@ -205,8 +205,8 @@ public class InstanceFactory {
    * @param constructor
    *     the constructor to generate arguments for.
    * @return one random value for each of the constructor's parameters, to pass to
-   * {@link #getInstance(PojoClass, Object...)}; passing the same arguments again calls the same constructor with the
-   * same values.
+   * {@link #getInstance(PojoClass, Object...)}, which calls the first constructor their types fit, not necessarily
+   * this one; pass arguments for the constructor that call would choose.
    */
   public static Object[] generateRandomValuesForParameters(final PojoClass pojoClass, final PojoMethod constructor) {
     try {

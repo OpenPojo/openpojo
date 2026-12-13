@@ -106,8 +106,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
-  constructor. `InstanceFactory.generateRandomValuesForParameters(PojoClass, PojoMethod)` is now public, to build
-  equal instances from the same arguments.
+  constructor, which the tester also leaves at their constructed values.
+  `InstanceFactory.generateRandomValuesForParameters(PojoClass, PojoMethod)` is now public, to build equal instances
+  from the same arguments, and `ConstructorBinder` also binds the final
+  fields a class inherits, such as one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.

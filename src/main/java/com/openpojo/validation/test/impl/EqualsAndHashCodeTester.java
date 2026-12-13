@@ -21,9 +21,11 @@ package com.openpojo.validation.test.impl;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
@@ -69,7 +71,9 @@ public class EqualsAndHashCodeTester implements Tester {
 
   /**
    * @param fieldNamesToSkip
-   *     fields not to vary, such as a cached hash code; strict mode does not fail on them.
+   *     fields not to vary or fill, such as a cached hash code or an array a record compares by reference: they keep
+   *     the value the constructor gives them, the same argument in equal instances, and strict mode does not fail on
+   *     them.
    */
   public EqualsAndHashCodeTester(String... fieldNamesToSkip) {
     this(false, fieldNamesToSkip);
@@ -101,7 +105,7 @@ public class EqualsAndHashCodeTester implements Tester {
     }
 
     final List<PojoField> fields = instanceFieldsUpTheHierarchy(pojoClass);
-    final Recipe recipe = Recipe.of(pojoClass, fields);
+    final Recipe recipe = Recipe.of(pojoClass, fields, new HashSet<String>(Arrays.asList(fieldNamesToSkip)));
     final Object baseline = recipe.build();
 
     checkAgainstItselfNullAndAnotherType(className, baseline, violations);
@@ -126,7 +130,7 @@ public class EqualsAndHashCodeTester implements Tester {
         ignored.add(field.getName());
         if (baseline.hashCode() != differing.hashCode())
           violations.add(SeededMessage.of(className + "hashCode() changed with field [" + field.getName()
-              + "], which equals() ignores"));
+              + "], which equals() ignores; if it caches the hash code, name it in the tester's constructor"));
       } else {
         inEquals.add(field.getName());
       }
@@ -136,16 +140,18 @@ public class EqualsAndHashCodeTester implements Tester {
 
   private static void checkAgainstItselfNullAndAnotherType(final String className, final Object instance,
                                                            final Violations violations) {
-    final Object[][] cases = { { "x.equals(x)", instance }, { "equals(null)", null },
-        { "equals(an instance of another type)", new Object() } };
-    for (final Object[] each : cases) {
-      final boolean expected = each[1] == instance;
-      try {
-        if (instance.equals(each[1]) != expected)
-          violations.add(SeededMessage.of(className + each[0] + " returned " + !expected));
-      } catch (RuntimeException thrown) {
-        violations.add(SeededMessage.of(className + each[0] + " threw " + thrown));
-      }
+    check(className + "x.equals(x)", instance, instance, true, violations);
+    check(className + "equals(null)", instance, null, false, violations);
+    check(className + "equals(an instance of another type)", instance, new Object(), false, violations);
+  }
+
+  private static void check(final String call, final Object instance, final Object other, final boolean expected,
+                            final Violations violations) {
+    try {
+      if (instance.equals(other) != expected)
+        violations.add(SeededMessage.of(call + " returned " + !expected));
+    } catch (RuntimeException thrown) {
+      violations.add(SeededMessage.of(call + " threw " + thrown));
     }
   }
 
@@ -202,30 +208,47 @@ public class EqualsAndHashCodeTester implements Tester {
     private final PojoMethod constructor;
     private final ConstructorBindings bindings;
     private final Object[] arguments;
+    private final Set<Integer> argumentsOfSkippedFields;
     private final Map<PojoField, Object> values;
 
     private Recipe(final PojoClass pojoClass, final PojoMethod constructor, final ConstructorBindings bindings,
-                   final Object[] arguments, final Map<PojoField, Object> values) {
+                   final Object[] arguments, final Set<Integer> argumentsOfSkippedFields,
+                   final Map<PojoField, Object> values) {
       this.pojoClass = pojoClass;
       this.constructor = constructor;
       this.bindings = bindings;
       this.arguments = arguments;
+      this.argumentsOfSkippedFields = argumentsOfSkippedFields;
       this.values = values;
     }
 
-    static Recipe of(final PojoClass pojoClass, final List<PojoField> fields) {
-      final ConstructorBindings bindings = hasDeclaredFinalField(pojoClass, fields)
-          ? ConstructorBinder.bindFinalFields(pojoClass)
-          : null;
+    /**
+     * Random arguments for the chosen constructor and random values for every non-final field not skipped; a skipped
+     * field keeps what the constructor gives it.
+     */
+    static Recipe of(final PojoClass pojoClass, final List<PojoField> fields, final Set<String> skipped) {
+      final ConstructorBindings bindings = hasFinalField(fields) ? ConstructorBinder.bindFinalFields(pojoClass) : null;
       final PojoMethod constructor = chooseConstructor(pojoClass, fields, bindings);
       final Object[] arguments = constructor == null
           ? new Object[0]
           : InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
+      final Set<Integer> argumentsOfSkippedFields = new HashSet<Integer>();
       final Map<PojoField, Object> values = new LinkedHashMap<PojoField, Object>();
-      for (final PojoField field : fields)
-        if (!field.isFinal())
-          values.put(field, differentRandomValue(field, null));
-      return new Recipe(pojoClass, constructor, bindings, arguments, values);
+      for (final PojoField field : fields) {
+        if (!skipped.contains(field.getName())) {
+          if (!field.isFinal())
+            values.put(field, differentRandomValue(field, null));
+        } else if (field.isFinal()) {
+          final ConstructorBinding binding = bindings.get(field);
+          if (binding != null && binding.getConstructor().equals(constructor))
+            argumentsOfSkippedFields.add(binding.getParameterIndex());
+        }
+      }
+      return new Recipe(pojoClass, constructor, bindings, arguments, argumentsOfSkippedFields, values);
+    }
+
+    private Recipe with(final Object[] otherArguments, final Map<PojoField, Object> otherValues) {
+      return new Recipe(pojoClass, constructor, bindings, otherArguments, argumentsOfSkippedFields, otherValues);
     }
 
     Object build() {
@@ -242,11 +265,11 @@ public class EqualsAndHashCodeTester implements Tester {
     Recipe twin() {
       final Object[] twinArguments = new Object[arguments.length];
       for (int i = 0; i < arguments.length; i++)
-        twinArguments[i] = equalButSeparate(arguments[i]);
+        twinArguments[i] = argumentsOfSkippedFields.contains(i) ? arguments[i] : equalButSeparate(arguments[i]);
       final Map<PojoField, Object> twinValues = new LinkedHashMap<PojoField, Object>();
       for (final Map.Entry<PojoField, Object> value : values.entrySet())
         twinValues.put(value.getKey(), equalButSeparate(value.getValue()));
-      return new Recipe(pojoClass, constructor, bindings, twinArguments, twinValues);
+      return with(twinArguments, twinValues);
     }
 
     Variation differingIn(final PojoField field) {
@@ -256,11 +279,9 @@ public class EqualsAndHashCodeTester implements Tester {
           return Variation.notVaried("no second value of its type");
         final Map<PojoField, Object> differentValues = new LinkedHashMap<PojoField, Object>(values);
         differentValues.put(field, different);
-        return Variation.buildFrom(new Recipe(pojoClass, constructor, bindings, arguments, differentValues));
+        return Variation.buildFrom(with(arguments, differentValues));
       }
 
-      if (!isDeclaredFinal(pojoClass, field))
-        return Variation.notVaried("it is final and declared in " + field.getDeclaringPojoClass().getName());
       final ConstructorBinding binding = bindings.get(field);
       if (binding == null)
         return Variation.notVaried("no constructor argument is assigned to it");
@@ -272,7 +293,7 @@ public class EqualsAndHashCodeTester implements Tester {
         return Variation.notVaried("no second value of its type");
       final Object[] differentArguments = arguments.clone();
       differentArguments[index] = different;
-      return Variation.buildFrom(new Recipe(pojoClass, constructor, bindings, differentArguments, values));
+      return Variation.buildFrom(with(differentArguments, values));
     }
   }
 
@@ -336,7 +357,15 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   private static boolean areEqual(final Object first, final Object second) {
-    return first == null ? second == null : Arrays.deepEquals(new Object[] { first }, new Object[] { second });
+    if (first == second)
+      return true;
+    if (first == null || second == null)
+      return false;
+    try {
+      return Arrays.deepEquals(new Object[] { first }, new Object[] { second });
+    } catch (RuntimeException e) {
+      return false;
+    }
   }
 
   /**
@@ -349,7 +378,7 @@ public class EqualsAndHashCodeTester implements Tester {
       final Map<PojoMethod, Integer> fieldsAssigned = new LinkedHashMap<PojoMethod, Integer>();
       PojoMethod chosen = null;
       for (final PojoField field : fields) {
-        final ConstructorBinding binding = isDeclaredFinal(pojoClass, field) ? bindings.get(field) : null;
+        final ConstructorBinding binding = field.isFinal() ? bindings.get(field) : null;
         if (binding == null)
           continue;
         final Integer count = fieldsAssigned.get(binding.getConstructor());
@@ -380,15 +409,11 @@ public class EqualsAndHashCodeTester implements Tester {
     return fields;
   }
 
-  private static boolean hasDeclaredFinalField(final PojoClass pojoClass, final List<PojoField> fields) {
+  private static boolean hasFinalField(final List<PojoField> fields) {
     for (final PojoField field : fields)
-      if (isDeclaredFinal(pojoClass, field))
+      if (field.isFinal())
         return true;
     return false;
-  }
-
-  private static boolean isDeclaredFinal(final PojoClass pojoClass, final PojoField field) {
-    return field.isFinal() && pojoClass.getPojoFields().contains(field);
   }
 
   private static boolean overridesEquals(final Class<?> clazz) {
