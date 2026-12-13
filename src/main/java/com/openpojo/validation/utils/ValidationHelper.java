@@ -158,12 +158,13 @@ public final class ValidationHelper {
       return;
     RandomSource.reseed(pojoClass.getClazz().getName());
     report.randomValuesUsed();
+    final Violations seeded = withTheSeed(violations);
     for (final Tester tester : testers) {
       try {
         if (overridesOnlyTheMethodWithoutViolations(tester.getClass(), "run"))
           tester.run(pojoClass);
         else
-          tester.run(pojoClass, violations);
+          tester.run(pojoClass, seeded);
       } catch (Throwable failure) {
         ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
         if (asmUnusable != null && failure instanceof RuntimeException) {
@@ -194,6 +195,23 @@ public final class ValidationHelper {
     if (failure instanceof VirtualMachineError && !(failure instanceof StackOverflowError))
       throw (VirtualMachineError) failure;
     return failure;
+  }
+
+  /**
+   * Testers draw random values, so what they report names the seed, as the failures they throw do.
+   */
+  private static Violations withTheSeed(final Violations violations) {
+    return new Violations() {
+      public void add(String message) {
+        String flag = RandomSource.getRerunFlag();
+        boolean namesTheSeed = String.valueOf(message).contains(flag);
+        violations.add(namesTheSeed ? message : message + " (random values from " + flag + ")");
+      }
+
+      public void add(Throwable failure) {
+        violations.add(withTheSeed(failure));
+      }
+    };
   }
 
   /**
