@@ -160,6 +160,19 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
+  public void shouldCopyThroughBareNameAccessors() {
+    BareNameAccessors from = new BareNameAccessors();
+    from.name("copied");
+    from.active(true);
+    BareNameAccessors to = new BareNameAccessors();
+
+    PojoClassFactory.getPojoClass(BareNameAccessors.class).copy(from, to);
+
+    assertThat(to.name(), is("copied"));
+    assertThat(to.active(), is(true));
+  }
+
+  @Test
   public void shouldPreferGetAndSetNamesOverBareName() {
     PojoField name = field(GetAndBareNameAccessors.class, "name");
 
