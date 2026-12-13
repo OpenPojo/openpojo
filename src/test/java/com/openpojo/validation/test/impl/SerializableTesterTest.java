@@ -29,6 +29,7 @@ import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.test.impl.sampleclasses.FinalFields_SerializableWhoseFullConstructorThrows;
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_NonSerializableClass;
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_SerializableChildForSerializableParentWithNonSerializableFieldClass;
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_SerializableWithNonSerializableField;
@@ -82,6 +83,19 @@ public class SerializableTesterTest {
     assertThat(eventsForLogger.size(), is(1));
     assertThat(eventsForLogger.get(0).getMessage(),
         is("Class [" + nonSerializableClassClass + "] is not serializable, skipping validation"));
+  }
+
+  @Test
+  public void shouldWarnAndPassWhenTheMostCompleteConstructorFailsForAnotherReasonThanASM() {
+    final Class<?> clazz = FinalFields_SerializableWhoseFullConstructorThrows.class;
+    CommonCode.shouldPassTesterValidation(serializableTester, clazz);
+
+    int warnings = 0;
+    for (LogEvent event : spyAppender.getEventsForLogger(testerClass)) {
+      if (event.getMessage().startsWith("Could not construct [" + clazz + "] with its most complete constructor"))
+        warnings++;
+    }
+    assertThat(warnings, is(1));
   }
 
   @Test
