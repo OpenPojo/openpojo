@@ -117,7 +117,7 @@ public class ValidationWithoutASMTest {
   private static Throwable validate(ClassLoader loader, String testerClassName, String className) throws Exception {
     Class<?> testerType = loader.loadClass("com.openpojo.validation.test.Tester");
     Object testers = Array.newInstance(testerType, 1);
-    Array.set(testers, 0, loader.loadClass(testerClassName).newInstance());
+    Array.set(testers, 0, loader.loadClass(testerClassName).getConstructor().newInstance());
 
     Class<?> builderType = loader.loadClass("com.openpojo.validation.ValidatorBuilder");
     Object builder = builderType.getMethod("create").invoke(null);
