@@ -38,12 +38,25 @@ import static com.openpojo.validation.utils.ToStringHelper.safeToString;
  * @author oshoukry
  */
 public class GetterTester implements Tester {
+  private final FieldSelector fieldSelector;
+
+  public GetterTester() {
+    this(new String[0]);
+  }
+
+  /**
+   * @param fieldNamesToSkip
+   *     Names of fields not to test the getter of. A name applies to every class this tester runs on.
+   */
+  public GetterTester(String... fieldNamesToSkip) {
+    fieldSelector = new FieldSelector(getClass(), fieldNamesToSkip);
+  }
 
   public void run(final PojoClass pojoClass) {
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
     ConstructorBindings constructorBindings = null;
 
-    for (final PojoField fieldEntry : pojoClass.getPojoFields()) {
+    for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (!fieldEntry.hasGetter()) {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no getter skipping", fieldEntry);
         continue;

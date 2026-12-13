@@ -25,6 +25,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
   records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
   component.
+- **Accessors named after the field**: a method named like the field is its getter (`name()`) or setter (`name(..)`,
+  including fluent ones that return the instance), on any class, after the `get`/`is`/`set` names (#122). The field
+  prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
+  only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
 - **Sealed classes** are refused by the subclass generator with a message naming the class, instead of a `VerifyError`.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
@@ -33,6 +37,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Added
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
+- `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
+  `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
+  is unchanged.
 - `PojoClass.isRecord()` and `PojoClass.isSealed()`, false on JDKs without records or sealed types.
 - `PojoField.isAccessible()`.
 - `NoInaccessibleFieldsRule`.
@@ -50,6 +57,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
+- A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
+  and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
 
 ### Dependencies
 

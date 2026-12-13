@@ -35,10 +35,23 @@ import static com.openpojo.validation.utils.ToStringHelper.safeToString;
  * @author oshoukry
  */
 public class SetterTester implements Tester {
+  private final FieldSelector fieldSelector;
+
+  public SetterTester() {
+    this(new String[0]);
+  }
+
+  /**
+   * @param fieldNamesToSkip
+   *     Names of fields not to test the setter of. A name applies to every class this tester runs on.
+   */
+  public SetterTester(String... fieldNamesToSkip) {
+    fieldSelector = new FieldSelector(getClass(), fieldNamesToSkip);
+  }
 
   public void run(final PojoClass pojoClass) {
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
-    for (final PojoField fieldEntry : pojoClass.getPojoFields()) {
+    for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (fieldEntry.hasSetter()) {
         final Object value;
 
