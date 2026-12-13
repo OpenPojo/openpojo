@@ -46,8 +46,8 @@ public class ByteCodeFactory {
   /** The first ASM release that is not accepted: the generator is written against the ASM 9 API. */
   private static final Version ASM_NEXT_MAJOR_VERSION = VersionFactory.getVersion("10");
 
-  private static boolean asm_enabled = ASMDetector.getInstance().isASMLoaded();
-  private static Version asm_version = ASMDetector.getInstance().getVersion();
+  private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
+  private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
 
 
   public static <T> Class<? extends T> getSubClass(Class<T> clazz) {
@@ -63,7 +63,7 @@ public class ByteCodeFactory {
       return null;
     }
 
-    verifyASM(clazz, asm_enabled, asm_version);
+    verifyASM(clazz, ASM_LOADED, ASM_VERSION);
 
     LOGGER.info("Generating subclass for class [{0}]", clazz);
     return ASMService.getInstance().createSubclassFor(clazz);
