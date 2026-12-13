@@ -19,7 +19,9 @@
 package com.openpojo.validation;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.registry.ScopedConfiguration;
@@ -37,7 +39,7 @@ public class ValidatorBuilder {
   private List<Tester> testers = new ArrayList<Tester>();
   private boolean stopAtFirstViolation;
   private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
-  private final List<String> fieldPrefixes = new ArrayList<String>();
+  private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
   private Long seed;
 
   private ValidatorBuilder() {

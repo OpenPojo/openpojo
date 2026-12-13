@@ -32,12 +32,14 @@ import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
+import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.ServiceRegistrar;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
@@ -192,8 +194,7 @@ public class ValidatorConfigurationTest {
     ValidatorBuilder.create()
         .with(new Tester() {
           public void run(PojoClass pojoClass) {
-            for (int attempt = 0; attempt < 50 && drawn.isEmpty(); attempt++)
-              drawn.addAll(Arrays.asList(RandomFactory.getRandomValue(String[].class)));
+            drawn.addAll(Arrays.asList(RandomFactory.getRandomValue(String[].class)));
           }
         })
         .withRandomGenerator(constantStrings())
@@ -271,6 +272,31 @@ public class ValidatorConfigurationTest {
   public void aValidatorsDefaultGeneratorCannotBeReplacedOnceBuilt() {
     new ScopedConfiguration(Collections.singletonList(constantStrings()), Collections.<String>emptyList(), null)
         .getRandomGeneratorService().setDefaultRandomGenerator(constantStrings());
+  }
+
+  @Test
+  public void aValidatorsGeneratorsAreListedBeforeTheJvmsAndTheDefaultIsTheJvms() {
+    RandomGeneratorService generators = new ScopedConfiguration(
+        Collections.singletonList(linkedLists(LinkedList.class)), Collections.<String>emptyList(), null)
+        .getRandomGeneratorService();
+    RandomGeneratorService jvmGenerators = ServiceRegistrar.getInstance().getRandomGeneratorService();
+
+    List<Class<?>> registered = new ArrayList<Class<?>>(generators.getRegisteredTypes());
+
+    Assert.assertEquals(LinkedList.class, registered.get(0));
+    Assert.assertTrue(registered.containsAll(jvmGenerators.getRegisteredTypes()));
+    Assert.assertSame(jvmGenerators.getDefaultRandomGenerator(), generators.getDefaultRandomGenerator());
+  }
+
+  @Test
+  public void validatorsWithTheSamePrefixesShareTheirPojoClasses() {
+    PojoClass first = pojoClassBuiltBy(ValidatorBuilder.create().withFieldPrefix("m"));
+    PojoClass second = pojoClassBuiltBy(ValidatorBuilder.create().withFieldPrefix("m"));
+    PojoClass other = pojoClassBuiltBy(ValidatorBuilder.create().withFieldPrefix("m").withFieldPrefix("x"));
+
+    Assert.assertSame(first, second);
+    Assert.assertNotSame(first, other);
+    Assert.assertTrue(first.getPojoFields().get(0).hasGetter());
   }
 
   @Test
@@ -412,6 +438,16 @@ public class ValidatorConfigurationTest {
         return new LinkedList<Object>();
       }
     };
+  }
+
+  private static PojoClass pojoClassBuiltBy(ValidatorBuilder builder) {
+    final List<PojoClass> built = new ArrayList<PojoClass>();
+    builder.with(new Tester() {
+      public void run(PojoClass pojoClass) {
+        built.add(PojoClassFactory.getPojoClass(APrefixedField.class));
+      }
+    }).build().validate(PojoClassFactory.getPojoClass(AConstantGetter.class));
+    return built.get(0);
   }
 
   private static RandomGenerator plainLinkedLists() {

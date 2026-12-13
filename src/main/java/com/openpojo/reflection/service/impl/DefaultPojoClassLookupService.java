@@ -20,12 +20,13 @@ package com.openpojo.reflection.service.impl;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 import java.util.Queue;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ConcurrentMap;
 
+import com.openpojo.cache.CacheStorage;
+import com.openpojo.cache.CacheStorageFactory;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
@@ -48,8 +49,8 @@ import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENER
  * @author oshoukry
  */
 public class DefaultPojoClassLookupService implements Service, PojoClassLookupService {
-  private static final Map<ScopedConfiguration, Map<String, PojoClass>> POJO_CLASSES_BY_SCOPE =
-      new WeakHashMap<ScopedConfiguration, Map<String, PojoClass>>();
+  private static final ConcurrentMap<List<String>, CacheStorage<PojoClass>> POJO_CLASSES_BY_PREFIXES =
+      new ConcurrentHashMap<List<String>, CacheStorage<PojoClass>>();
 
   public DefaultPojoClassLookupService() {
   }
@@ -79,19 +80,21 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
   }
 
   private PojoClass getPojoClass(final Class<?> clazz, final ScopedConfiguration scope) {
-    Map<String, PojoClass> pojoClasses;
-    synchronized (POJO_CLASSES_BY_SCOPE) {
-      pojoClasses = POJO_CLASSES_BY_SCOPE.get(scope);
-      if (pojoClasses == null) {
-        pojoClasses = new ConcurrentHashMap<String, PojoClass>();
-        POJO_CLASSES_BY_SCOPE.put(scope, pojoClasses);
-      }
+    List<String> prefixes = scope.getFieldPrefixes();
+    CacheStorage<PojoClass> pojoClasses = POJO_CLASSES_BY_PREFIXES.get(prefixes);
+    if (pojoClasses == null) {
+      POJO_CLASSES_BY_PREFIXES.putIfAbsent(prefixes, CacheStorageFactory.<PojoClass>getTemporalCacheStorage());
+      pojoClasses = POJO_CLASSES_BY_PREFIXES.get(prefixes);
     }
-    PojoClass pojoClass = pojoClasses.get(clazz.getName());
+    PojoClass pojoClass;
+    synchronized (pojoClasses) {
+      pojoClass = pojoClasses.get(clazz.getName());
+    }
     if (pojoClass == null) {
       pojoClass = buildPojoClass(clazz);
-      if (pojoClass != null)
-        pojoClasses.put(clazz.getName(), pojoClass);
+      synchronized (pojoClasses) {
+        pojoClasses.add(clazz.getName(), pojoClass);
+      }
     }
     return pojoClass;
   }
