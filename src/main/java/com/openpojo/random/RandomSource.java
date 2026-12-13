@@ -23,8 +23,8 @@ import java.util.Random;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.random.exception.RandomGeneratorException;
+import com.openpojo.registry.ScopedConfiguration;
 
 /**
  * The source every random value OpenPojo generates is drawn from, so one seed repeats them all.
@@ -62,11 +62,13 @@ public final class RandomSource {
   }
 
   /**
-   * @return the current thread's source; draw from it when you need it rather than keeping it, since each thread has
-   * its own.
+   * @return the current thread's source, or the source of the validator running on it when it was built with
+   * {@code withSeed}; draw from it when you need it rather than keeping it, since each thread has its own.
    */
   public static Random getRandom() {
-    return RANDOM.get();
+    ScopedConfiguration scope = ScopedConfiguration.current();
+    Random scoped = scope == null ? null : scope.getRandom();
+    return scoped != null ? scoped : RANDOM.get();
   }
 
   /**

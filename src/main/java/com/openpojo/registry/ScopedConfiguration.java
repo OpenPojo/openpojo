@@ -23,15 +23,13 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
-import com.openpojo.reflection.PojoClass;
 
 /**
  * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix} or
@@ -39,8 +37,8 @@ import com.openpojo.reflection.PojoClass;
  * ({@code RandomFactory}, {@code AttributeHelper}, {@code RandomSource} and {@code PojoClassFactory}) apply it before
  * their defaults, and nothing they hold changes.
  * <br>
- * Accessors are found when a {@link PojoClass} is built, so a configuration with field prefixes builds its own
- * PojoClasses and keeps them apart from the shared cache.
+ * This is how those entry points find it: configure a validator through {@code ValidatorBuilder} rather than using this
+ * class, which is internal to OpenPojo and may change.
  */
 public final class ScopedConfiguration {
   private static final ThreadLocal<ScopedConfiguration> CURRENT = new ThreadLocal<ScopedConfiguration>();
@@ -48,7 +46,12 @@ public final class ScopedConfiguration {
   private final RandomGeneratorService randomGeneratorService;
   private final List<String> fieldPrefixes;
   private final Long seed;
-  private final Map<String, PojoClass> pojoClasses = new ConcurrentHashMap<String, PojoClass>();
+  private final ThreadLocal<Random> random = new ThreadLocal<Random>() {
+    @Override
+    protected Random initialValue() {
+      return new Random(seed);
+    }
+  };
 
   /**
    * @param randomGenerators
@@ -118,29 +121,10 @@ public final class ScopedConfiguration {
   }
 
   /**
-   * @return true when this configuration builds its own PojoClasses, because it has field prefixes.
+   * @return the current thread's source of this configuration's seed, apart from the JVM's, or null without a seed.
    */
-  public boolean hasOwnPojoClasses() {
-    return !fieldPrefixes.isEmpty();
-  }
-
-  /**
-   * @param name
-   *     the class name.
-   * @return the PojoClass this configuration built for it, or null.
-   */
-  public PojoClass getPojoClass(String name) {
-    return pojoClasses.get(name);
-  }
-
-  /**
-   * @param name
-   *     the class name.
-   * @param pojoClass
-   *     the PojoClass this configuration built for it.
-   */
-  public void addPojoClass(String name, PojoClass pojoClass) {
-    pojoClasses.put(name, pojoClass);
+  public Random getRandom() {
+    return seed == null ? null : random.get();
   }
 
   private static final class OverridingRandomGeneratorService implements RandomGeneratorService {
@@ -184,6 +168,10 @@ public final class ScopedConfiguration {
     }
 
     public RandomGenerator getRandomGeneratorByParameterizable(Parameterizable type) {
+      if (overrides.getRegisteredTypes().contains(type.getType()))
+        return overrides.getRandomGeneratorByParameterizable(type);
+      if (defaults().getRegisteredTypes().contains(type.getType()))
+        return defaults().getRandomGeneratorByParameterizable(type);
       RandomGenerator overridden = overrides.getRandomGeneratorByParameterizable(type);
       return overridden != null ? overridden : defaults().getRandomGeneratorByParameterizable(type);
     }

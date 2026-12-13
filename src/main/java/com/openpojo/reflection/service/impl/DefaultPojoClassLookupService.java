@@ -20,7 +20,10 @@ package com.openpojo.reflection.service.impl;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.openpojo.log.LoggerFactory;
@@ -35,8 +38,8 @@ import com.openpojo.reflection.impl.PojoFieldFactory;
 import com.openpojo.reflection.impl.PojoMethodFactory;
 import com.openpojo.reflection.impl.PojoPackageFactory;
 import com.openpojo.reflection.service.PojoClassLookupService;
-import com.openpojo.registry.Service;
 import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.Service;
 import com.openpojo.registry.ServiceRegistrar;
 
 import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
@@ -45,6 +48,8 @@ import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENER
  * @author oshoukry
  */
 public class DefaultPojoClassLookupService implements Service, PojoClassLookupService {
+  private static final Map<ScopedConfiguration, Map<String, PojoClass>> POJO_CLASSES_BY_SCOPE =
+      new WeakHashMap<ScopedConfiguration, Map<String, PojoClass>>();
 
   public DefaultPojoClassLookupService() {
   }
@@ -63,19 +68,30 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
 
   public PojoClass getPojoClass(final Class<?> clazz) {
     ScopedConfiguration scope = ScopedConfiguration.current();
-    if (scope != null && scope.hasOwnPojoClasses()) {
-      PojoClass pojoClass = scope.getPojoClass(clazz.getName());
-      if (pojoClass == null) {
-        pojoClass = buildPojoClass(clazz);
-        if (pojoClass != null)
-          scope.addPojoClass(clazz.getName(), pojoClass);
-      }
-      return pojoClass;
-    }
+    if (scope != null && !scope.getFieldPrefixes().isEmpty())
+      return getPojoClass(clazz, scope);
     PojoClass pojoClass = PojoCache.getPojoClass(clazz.getName());
     if (pojoClass == null) {
       pojoClass = buildPojoClass(clazz);
       PojoCache.addPojoClass(clazz.getName(), pojoClass);
+    }
+    return pojoClass;
+  }
+
+  private PojoClass getPojoClass(final Class<?> clazz, final ScopedConfiguration scope) {
+    Map<String, PojoClass> pojoClasses;
+    synchronized (POJO_CLASSES_BY_SCOPE) {
+      pojoClasses = POJO_CLASSES_BY_SCOPE.get(scope);
+      if (pojoClasses == null) {
+        pojoClasses = new ConcurrentHashMap<String, PojoClass>();
+        POJO_CLASSES_BY_SCOPE.put(scope, pojoClasses);
+      }
+    }
+    PojoClass pojoClass = pojoClasses.get(clazz.getName());
+    if (pojoClass == null) {
+      pojoClass = buildPojoClass(clazz);
+      if (pojoClass != null)
+        pojoClasses.put(clazz.getName(), pojoClass);
     }
     return pojoClass;
   }

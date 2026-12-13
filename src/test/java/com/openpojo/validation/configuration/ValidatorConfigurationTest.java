@@ -22,12 +22,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
+import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.validation.Validator;
@@ -41,6 +48,7 @@ import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.configuration.sample.AConstantGetter;
+import com.openpojo.validation.configuration.sample.AListOfNames;
 import com.openpojo.validation.configuration.sample.prefixed.APrefixedField;
 import org.junit.Assert;
 import org.junit.Before;
@@ -90,6 +98,62 @@ public class ValidatorConfigurationTest {
   }
 
   @Test
+  public void aPackageIsValidatedRecursivelyWithTheValidatorsPrefix() {
+    String packageName = APrefixedField.class.getPackage().getName();
+
+    List<PojoClass> validated = prefixedValidator().validateRecursively(packageName);
+
+    Assert.assertEquals(1, validated.size());
+    try {
+      plainValidator().validateRecursively(packageName);
+      Assert.fail("Without the prefix the getter should be missing");
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("is missing a getter"));
+    }
+  }
+
+  @Test
+  public void aValidatorsPrefixDoesNotReachAnotherThread() throws Exception {
+    final CountDownLatch prefixedRunStarted = new CountDownLatch(1);
+    final CountDownLatch plainRunDone = new CountDownLatch(1);
+    final AtomicReference<Throwable> prefixedRunFailure = new AtomicReference<Throwable>();
+    final Validator prefixedAndWaiting = ValidatorBuilder.create()
+        .with(new GetterMustExistRule())
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            prefixedRunStarted.countDown();
+            try {
+              plainRunDone.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          }
+        })
+        .withFieldPrefix("m")
+        .build();
+    Thread prefixedRun = new Thread(new Runnable() {
+      public void run() {
+        try {
+          prefixedAndWaiting.validate(PojoClassFactory.getPojoClass(APrefixedField.class));
+        } catch (Throwable failure) {
+          prefixedRunFailure.set(failure);
+        }
+      }
+    });
+
+    prefixedRun.start();
+    try {
+      Assert.assertTrue(prefixedRunStarted.await(30, TimeUnit.SECONDS));
+      assertFails(plainValidator(), PojoClassFactory.getPojoClass(APrefixedField.class));
+    } finally {
+      plainRunDone.countDown();
+      prefixedRun.join(30000);
+    }
+
+    Assert.assertNull(prefixedRunFailure.get());
+  }
+
+  @Test
   public void aValidatorsGeneratorIsUsedOnlyByIt() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(AConstantGetter.class);
     Validator withGenerator = ValidatorBuilder.create().with(new GetterTester()).withRandomGenerator(constantStrings())
@@ -123,6 +187,44 @@ public class ValidatorConfigurationTest {
   }
 
   @Test
+  public void aValidatorsGeneratorForASubtypeGivesWayToAnExactDefaultForAParameterizedField() {
+    final List<Object> drawn = new ArrayList<Object>();
+    ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            for (PojoField field : pojoClass.getPojoFields())
+              drawn.add(RandomFactory.getRandomValue(field));
+          }
+        })
+        .withRandomGenerator(linkedLists(LinkedList.class))
+        .build()
+        .validate(PojoClassFactory.getPojoClass(AListOfNames.class));
+
+    Assert.assertEquals(2, drawn.size());
+    for (Object list : drawn)
+      Assert.assertEquals(ArrayList.class, list.getClass());
+  }
+
+  @Test
+  public void aValidatorsGeneratorForTheExactTypeIsUsedForAParameterizedField() {
+    final List<Object> drawn = new ArrayList<Object>();
+    ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            for (PojoField field : pojoClass.getPojoFields())
+              drawn.add(RandomFactory.getRandomValue(field));
+          }
+        })
+        .withRandomGenerator(linkedLists(List.class))
+        .build()
+        .validate(PojoClassFactory.getPojoClass(AListOfNames.class));
+
+    Assert.assertEquals(2, drawn.size());
+    for (Object list : drawn)
+      Assert.assertEquals(LinkedList.class, list.getClass());
+  }
+
+  @Test
   public void validatorsWithTheSameSeedDrawTheSameValues() {
     Assert.assertEquals(valuesDrawnWithSeed(42), valuesDrawnWithSeed(42));
     Assert.assertNotEquals(valuesDrawnWithSeed(42), valuesDrawnWithSeed(43));
@@ -136,6 +238,17 @@ public class ValidatorConfigurationTest {
 
     Assert.assertEquals(jvmSeed, RandomSource.getSeed());
     Assert.assertEquals("-Dopenpojo.random.seed=" + jvmSeed, RandomSource.getRerunFlag());
+  }
+
+  @Test
+  public void aValidatorsSeedLeavesTheThreadsRandomValuesAlone() {
+    RandomSource.reseed("before");
+    long expected = RandomSource.getRandom().nextLong();
+    RandomSource.reseed("before");
+
+    valuesDrawnWithSeed(42);
+
+    Assert.assertEquals(expected, RandomSource.getRandom().nextLong());
   }
 
   @Test
@@ -208,6 +321,22 @@ public class ValidatorConfigurationTest {
       return;
     }
     Assert.fail("Validation should have failed");
+  }
+
+  private static RandomGenerator linkedLists(final Class<?> type) {
+    return new ParameterizableRandomGenerator() {
+      public Collection<Class<?>> getTypes() {
+        return Collections.<Class<?>>singletonList(type);
+      }
+
+      public Object doGenerate(Class<?> type) {
+        return new LinkedList<Object>();
+      }
+
+      public Object doGenerate(Parameterizable parameterizedType) {
+        return new LinkedList<Object>();
+      }
+    };
   }
 
   private static RandomGenerator constantStrings() {
