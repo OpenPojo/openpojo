@@ -30,24 +30,16 @@ import com.openpojo.reflection.impl.ParameterizableFactory;
 /**
  * This Class is responsible for creating on the fly random instances from Interfaces.
  * These random instances will return random data on all invocations for their methods.
- * equals behaves like java's default; hashCode &amp; toString use a hash code drawn from {@link RandomSource} when the
- * handler serves one proxy, so the seed repeats them.
+ * equals behaves like java's default; hashCode &amp; toString use a hash code drawn from {@link RandomSource}, so the
+ * seed repeats them.
  *
  * @author oshoukry
  */
 public class RandomReturnInvocationHandler implements InvocationHandler, Serializable {
 
-  private final Integer hashCode;
+  private final int hashCode = RandomSource.getRandom().nextInt();
 
-  private RandomReturnInvocationHandler(Integer hashCode) {
-    this.hashCode = hashCode;
-  }
-
-  /**
-   * @return a handler for one proxy, which it gives a hash code drawn from {@link RandomSource}.
-   */
-  static InvocationHandler forOneProxy() {
-    return new RandomReturnInvocationHandler(RandomSource.getRandom().nextInt());
+  private RandomReturnInvocationHandler() {
   }
 
   public Object invoke(final Object proxy, final Method method, final Object[] args) {
@@ -60,30 +52,29 @@ public class RandomReturnInvocationHandler implements InvocationHandler, Seriali
     }
 
     if (method.getName().equals("hashCode")) {
-      return objectHashCode(proxy);
+      return objectHashCode();
     }
 
     return RandomFactory.getRandomValue(ParameterizableFactory.getInstance(method.getGenericReturnType()));
   }
 
   private String objectToString(final Object proxy) {
-    return proxy.getClass().getName() + '@' + objectHashCode(proxy);
+    return proxy.getClass().getName() + '@' + hashCode;
   }
 
-  private int objectHashCode(final Object proxy) {
-    return hashCode == null ? System.identityHashCode(proxy) : hashCode;
+  private int objectHashCode() {
+    return hashCode;
   }
 
   private boolean objectEquals(final Object proxy, final Object other) {
     return proxy == other;
   }
 
+  /**
+   * @return a handler for one proxy, which it gives a hash code drawn from {@link RandomSource}.
+   */
   public static InvocationHandler getInstance() {
-    return Instance.INSTANCE;
-  }
-
-  private static class Instance {
-    private static final InvocationHandler INSTANCE = new RandomReturnInvocationHandler(null);
+    return new RandomReturnInvocationHandler();
   }
 
 }
