@@ -25,8 +25,10 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoMethod;
@@ -124,13 +126,16 @@ public class PojoMethodFactory {
   private static List<String> generateGetMethodNames(final Field field) {
     final List<String> prefix = new LinkedList<String>();
     // A record component's accessor has the component's name: record Point(int x) reads x through x().
-    if (!Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass()))
-      prefix.add(field.getName());
+    final boolean recordComponent = !Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass());
+    if (recordComponent)
+      prefix.addAll(bareNames(field));
     prefix.addAll(appendFieldNamesWithPrefix("get", field));
     if (field.getType() == boolean.class || field.getType() == Boolean.class) {
       prefix.addAll(appendFieldNamesWithPrefix("is", field));
       prefix.addAll(appendIsNamesWithPrefix("is", field));
     }
+    if (!recordComponent)
+      prefix.addAll(bareNames(field));
     return prefix;
   }
 
@@ -144,6 +149,26 @@ public class PojoMethodFactory {
         appendedList.add(prefix + entry.substring(2));
     }
     return appendedList;
+  }
+
+  /**
+   * The field's own name, and its name without a registered prefix: name() and name(..) for name or mName.
+   */
+  private static List<String> bareNames(Field field) {
+    final Set<String> bareNames = new LinkedHashSet<String>();
+    bareNames.add(field.getName());
+    for (String entry : getFieldNameVariations(field))
+      bareNames.add(decapitalize(entry));
+    return new ArrayList<String>(bareNames);
+  }
+
+  /**
+   * Name to name, as the JavaBeans convention reads a property name back; URL stays URL.
+   */
+  private static String decapitalize(String name) {
+    if (name.length() > 1 && Character.isUpperCase(name.charAt(0)) && Character.isUpperCase(name.charAt(1)))
+      return name;
+    return Character.toLowerCase(name.charAt(0)) + name.substring(1);
   }
 
   private static List<String> appendFieldNamesWithPrefix(String prefix, Field field) {
@@ -192,6 +217,7 @@ public class PojoMethodFactory {
     final List<String> prefix = new LinkedList<String>();
     prefix.addAll(appendFieldNamesWithPrefix("set", field));
     prefix.addAll(appendIsNamesWithPrefix("set", field));
+    prefix.addAll(bareNames(field));
     return prefix;
   }
 

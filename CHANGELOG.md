@@ -25,6 +25,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
   records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
   component.
+- **Accessors named after the field**: a method named like the field is its getter (`name()`) or setter (`name(..)`,
+  including fluent ones that return the instance), on any class, after the `get`/`is`/`set` names (#122). The field
+  prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
+  only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
 - **Sealed classes** are refused by the subclass generator with a message naming the class, instead of a `VerifyError`.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.

@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.impl;
+
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.cache.PojoCache;
+import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
+import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.rule.impl.GetterMustExistRule;
+import com.openpojo.validation.rule.impl.SetterMustExistRule;
+import com.openpojo.validation.test.impl.GetterTester;
+import com.openpojo.validation.test.impl.SetterTester;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.is;
+import static org.junit.Assert.assertThat;
+
+/**
+ * A method named after the field is its getter (no parameters) or setter (one parameter of the field's type), after
+ * the get/is/set names.
+ */
+public class PojoFieldBareNameAccessorsTest {
+
+  @Before
+  @After
+  public void cleanup() {
+    PojoCache.clear();
+    AttributeHelper.clearRegistry();
+  }
+
+  @Test
+  public void shouldFindBareNameGetterAndSetter() {
+    PojoField name = field(BareNameAccessors.class, "name");
+
+    assertThat(name.getGetter().getName(), is("name"));
+    assertThat(name.getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldFindBareNameAccessorsOfABoolean() {
+    PojoField active = field(BareNameAccessors.class, "active");
+
+    assertThat(active.getGetter().getName(), is("active"));
+    assertThat(active.getSetter().getName(), is("active"));
+  }
+
+  @Test
+  public void shouldFindFluentBareNameSetter() {
+    assertThat(field(FluentBareNameAccessors.class, "name").getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldFindBareNameAccessorsWithoutTheFieldPrefix() {
+    AttributeHelper.registerFieldPrefix("m");
+    PojoField name = field(PrefixedBareNameAccessors.class, "mName");
+
+    assertThat(name.getGetter().getName(), is("name"));
+    assertThat(name.getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldPreferGetAndSetNamesOverBareName() {
+    PojoField name = field(GetAndBareNameAccessors.class, "name");
+
+    assertThat(name.getGetter().getName(), is("getName"));
+    assertThat(name.getSetter().getName(), is("setName"));
+  }
+
+  @Test
+  public void shouldValidateBareNameAccessors() {
+    AttributeHelper.registerFieldPrefix("m");
+
+    ValidatorBuilder.create()
+        .with(new GetterMustExistRule(), new SetterMustExistRule())
+        .with(new GetterTester(), new SetterTester())
+        .build()
+        .validate(PojoClassFactory.getPojoClasses(BareNameAccessors.class.getPackage().getName()));
+  }
+
+  private static PojoField field(Class<?> clazz, String fieldName) {
+    for (PojoField pojoField : PojoClassFactory.getPojoClass(clazz).getPojoFields())
+      if (pojoField.getName().equals(fieldName))
+        return pojoField;
+    throw new AssertionError("No field " + fieldName + " in " + clazz);
+  }
+}
