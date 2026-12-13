@@ -18,6 +18,10 @@
 
 package com.openpojo.reflection.impl;
 
+import java.util.List;
+
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
@@ -28,7 +32,10 @@ import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
+import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
@@ -128,6 +135,30 @@ public class PojoFieldBareNameAccessorsTest {
 
     assertThat(amount.getGetter().getName(), is("amount"));
     assertThat(amount.hasSetter(), is(false));
+  }
+
+  @Test
+  public void shouldRejectGetterOfAnotherTypeQuietlyOnlyWhenNamedAfterTheField() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      assertThat(field(GettersOfAnotherType.class, "items").hasGetter(), is(false));
+      assertThat(field(GettersOfAnotherType.class, "tags").hasGetter(), is(false));
+
+      List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
+      assertThat(priorityOfRejection(events, "Getter=[items]"), is(LogEvent.Priority.DEBUG));
+      assertThat(priorityOfRejection(events, "Getter=[getTags]"), is(LogEvent.Priority.WARN));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
+  }
+
+  private static LogEvent.Priority priorityOfRejection(List<LogEvent> events, String getter) {
+    for (LogEvent event : events)
+      if (event.getMessage().startsWith(getter))
+        return event.getPriority();
+    throw new AssertionError("No log event for " + getter + " in " + events);
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {
