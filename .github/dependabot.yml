@@ -1,0 +1,39 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      maven-plugins:
+        patterns:
+          - "org.apache.maven.plugins:*"
+          - "org.codehaus.mojo:*"
+          - "org.jacoco:*"
+          - "com.github.siom79.japicmp:*"
+          - "org.sonatype.central:*"
+    # OpenPojo supports Java 8, and the build's enforcer rule rejects any dependency that needs a newer JDK.
+    # These are the known lines past that ceiling, ignored so Dependabot does not open PRs that cannot pass.
+    ignore:
+      # TestNG 7.6 and later need Java 11.
+      - dependency-name: "org.testng:testng"
+        versions: [">=7.6"]
+      # JUnit 6 needs Java 17; JUnit Platform jumped from 1.14 to 6 with it.
+      - dependency-name: "org.junit.jupiter:*"
+        versions: [">=6"]
+      - dependency-name: "org.junit.vintage:*"
+        versions: [">=6"]
+      - dependency-name: "org.junit.platform:*"
+        versions: [">=2"]
+      # The api-check baseline moves by hand after each release.
+      - dependency-name: "com.openpojo:openpojo"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
