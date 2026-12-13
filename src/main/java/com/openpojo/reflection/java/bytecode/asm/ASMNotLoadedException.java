@@ -38,4 +38,21 @@ public class ASMNotLoadedException extends RuntimeException {
   public static ASMNotLoadedException getInstance(String message) {
     return new ASMNotLoadedException(message);
   }
+
+  /**
+   * Finds the refusal to generate a subclass for want of a usable ASM, which can arrive wrapped, for example when an
+   * abstract class is a constructor argument. Code that recovers from a failure to build an instance should rethrow
+   * this one, so the validation fails instead of skipping a check.
+   *
+   * @param failure
+   *     The failure to look through, with its causes.
+   * @return The ASMNotLoadedException in the cause chain, or null if there is none.
+   */
+  public static ASMNotLoadedException findIn(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof ASMNotLoadedException)
+        return (ASMNotLoadedException) cause;
+    }
+    return null;
+  }
 }

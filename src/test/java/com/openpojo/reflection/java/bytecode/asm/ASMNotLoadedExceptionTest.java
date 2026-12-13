@@ -33,4 +33,22 @@ public class ASMNotLoadedExceptionTest {
     String message = ASMNotLoadedException.getInstance().getMessage();
     Assert.assertEquals("ASM 9.x (org.ow2.asm:asm) is required, see https://asm.ow2.io/", message);
   }
+
+  @Test
+  public void findInReturnsTheRefusalItself() {
+    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused");
+    Assert.assertSame(refusal, ASMNotLoadedException.findIn(refusal));
+  }
+
+  @Test
+  public void findInLooksThroughWrappingExceptions() {
+    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused");
+    RuntimeException wrapped = new IllegalStateException("outer", new RuntimeException("middle", refusal));
+    Assert.assertSame(refusal, ASMNotLoadedException.findIn(wrapped));
+  }
+
+  @Test
+  public void findInReturnsNullWhenNoCauseIsARefusal() {
+    Assert.assertNull(ASMNotLoadedException.findIn(new IllegalStateException("outer", new RuntimeException("inner"))));
+  }
 }

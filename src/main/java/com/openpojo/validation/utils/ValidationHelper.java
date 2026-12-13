@@ -110,7 +110,7 @@ public final class ValidationHelper {
         tester.run(pojoClass);
       }
     } catch (RuntimeException failure) {
-      ASMNotLoadedException asmUnusable = findASMNotLoaded(failure);
+      ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
       if (asmUnusable == null)
         throw failure;
       Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
@@ -123,23 +123,6 @@ public final class ValidationHelper {
       return "leave abstract classes out with FilterNonConcrete.";
     return "register a RandomGenerator for that abstract type with RandomFactory.addRandomGenerator, or leave ["
         + pojoClass.getName() + "] out of validation.";
-  }
-
-  /**
-   * Finds the refusal to generate a subclass for want of a usable ASM, which can arrive wrapped, for example when an
-   * abstract class is a constructor argument. A tester that recovers from a failure to build an instance should rethrow
-   * this one, so the validation fails instead of skipping the check.
-   *
-   * @param failure
-   *     The failure to look through, with its causes.
-   * @return The ASMNotLoadedException in the cause chain, or null if there is none.
-   */
-  public static ASMNotLoadedException findASMNotLoaded(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-      if (cause instanceof ASMNotLoadedException)
-        return (ASMNotLoadedException) cause;
-    }
-    return null;
   }
 
   private ValidationHelper() {
