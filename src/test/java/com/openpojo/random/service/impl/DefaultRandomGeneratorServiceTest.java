@@ -23,9 +23,11 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Vector;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Before;
 import org.junit.Test;
@@ -146,6 +148,30 @@ public class DefaultRandomGeneratorServiceTest {
 
     private int getCounter() {
       return counter;
+    }
+  }
+
+  @Test
+  public void picksAmongAssignableGeneratorsInNameOrderFromTheSeededSource() {
+    final List<Class<?>> byName = Arrays.<Class<?>>asList(ArrayList.class, LinkedList.class, Vector.class);
+    final List<DummyRandomGenerator> generators = new ArrayList<DummyRandomGenerator>();
+    for (Class<?> type : byName) {
+      DummyRandomGenerator generator = new DummyRandomGenerator();
+      generator.setTypes(new Class<?>[] { type });
+      generators.add(generator);
+    }
+    for (int i = generators.size() - 1; i >= 0; i--)
+      defaultRandomGeneratorService.registerRandomGenerator(generators.get(i));
+
+    for (int attempt = 0; attempt < 20; attempt++) {
+      RandomSource.reseed("pick " + attempt);
+      final DummyRandomGenerator expected = generators.get(RandomSource.getRandom().nextInt(byName.size()));
+      final int expectedCount = expected.getCounter() + 1;
+
+      RandomSource.reseed("pick " + attempt);
+      defaultRandomGeneratorService.getRandomGeneratorByType(List.class).doGenerate(List.class);
+
+      Affirm.affirmEquals("Attempt " + attempt + " picked another generator", expectedCount, expected.getCounter());
     }
   }
 }
