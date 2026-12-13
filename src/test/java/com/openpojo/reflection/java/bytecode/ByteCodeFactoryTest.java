@@ -180,20 +180,29 @@ public class ByteCodeFactoryTest {
   }
 
   @Test
-  public void givenASMWithAnUnreadableVersionShouldRefuse() {
-    assertThat(verifyASMRefuses(true, null).getMessage(), containsString("found [an unreadable version]"));
+  public void givenASMWithAnUnreadableVersionAndNoASM9ApiShouldRefuse() {
+    assertThat(verifyASMRefuses(true, null, false).getMessage(), containsString("found [an unreadable version]"));
+  }
+
+  @Test
+  public void givenASMWithAnUnreadableVersionButTheASM9ApiShouldAccept() {
+    ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(null), true);
   }
 
   @Test
   public void givenAnyASMNineShouldAccept() {
     for (String version : new String[] { "9.0", ByteCodeFactory.ASM_MAX_VERSION.getVersion(), "9.12", "9.99.3" }) {
-      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(version));
+      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(version), true);
     }
   }
 
   private ASMNotLoadedException verifyASMRefuses(boolean loaded, String version) {
+    return verifyASMRefuses(loaded, version, true);
+  }
+
+  private ASMNotLoadedException verifyASMRefuses(boolean loaded, String version, boolean asm9ApiPresent) {
     try {
-      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, loaded, VersionFactory.getVersion(version));
+      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, loaded, VersionFactory.getVersion(version), asm9ApiPresent);
     } catch (ASMNotLoadedException refused) {
       return refused;
     }

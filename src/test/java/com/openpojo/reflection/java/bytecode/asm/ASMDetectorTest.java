@@ -51,6 +51,11 @@ public class ASMDetectorTest {
   }
 
   @Test
+  public void canDetectTheASM9Api() {
+    assertThat(asmDetector.hasASM9Api(), is(true));
+  }
+
+  @Test
   public void shouldNotThrowNullPointerExceptionIfClassIsNotLoaded() {
     Version version = asmDetector.getBundleVersion(null);
     assertThat(version, notNullValue());

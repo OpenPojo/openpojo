@@ -24,7 +24,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a
   warning and passing without testing it, as 0.9.1 did. Any ASM 9.x is accepted, not only up to the version OpenPojo was
-  tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being tested.
+  tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being tested. An ASM whose jar
+  names no version, as when its classes are merged into another jar, is accepted if it has the ASM 9 API.
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
   exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on

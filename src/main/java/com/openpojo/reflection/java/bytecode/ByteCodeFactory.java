@@ -48,6 +48,7 @@ public class ByteCodeFactory {
 
   private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
   private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
+  private static final boolean ASM9_API_PRESENT = ASM_LOADED && ASMDetector.getInstance().hasASM9Api();
 
 
   public static <T> Class<? extends T> getSubClass(Class<T> clazz) {
@@ -63,22 +64,30 @@ public class ByteCodeFactory {
       return null;
     }
 
-    verifyASM(clazz, ASM_LOADED, ASM_VERSION);
+    verifyASM(clazz, ASM_LOADED, ASM_VERSION, ASM9_API_PRESENT);
 
     LOGGER.info("Generating subclass for class [{0}]", clazz);
     return ASMService.getInstance().createSubclassFor(clazz);
   }
 
-  static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion) {
+  /**
+   * An ASM whose version cannot be read, because its jar's manifest names none, is accepted when it has the ASM 9 API.
+   */
+  static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion, boolean asm9ApiPresent) {
     if (!asmLoaded)
       throw ASMNotLoadedException.getInstance(cannotSubclass(clazz) + "ASM is not on the classpath. Add "
           + supportedASM() + ", to the test classpath");
 
-    if (ASM_MIN_VERSION.compareTo(asmVersion) > 0 || ASM_NEXT_MAJOR_VERSION.compareTo(asmVersion) <= 0) {
-      String found = asmVersion.getVersion() == null ? "an unreadable version" : asmVersion.getVersion();
+    boolean versionUnreadable = asmVersion.getVersion() == null;
+    if (versionUnreadable ? !asm9ApiPresent : !isSupported(asmVersion)) {
+      String found = versionUnreadable ? "an unreadable version" : asmVersion.getVersion();
       throw ASMNotLoadedException.getInstance(cannotSubclass(clazz) + "found [" + found + "] of ASM. Replace it with "
           + supportedASM());
     }
+  }
+
+  private static boolean isSupported(Version asmVersion) {
+    return ASM_MIN_VERSION.compareTo(asmVersion) <= 0 && ASM_NEXT_MAJOR_VERSION.compareTo(asmVersion) > 0;
   }
 
   private static String cannotSubclass(Class<?> clazz) {
