@@ -47,6 +47,7 @@ public class StructuralTest {
   private static final Class<?>[] NON_INSTANTIABLES = new Class<?>[] {
       com.openpojo.reflection.PojoParameter.class
       ,com.openpojo.random.RandomFactory.class
+      ,com.openpojo.random.RandomSource.class
       ,com.openpojo.log.LoggerFactory.class
       ,com.openpojo.business.BusinessIdentity.class
       ,com.openpojo.cache.CacheStorageFactory.class

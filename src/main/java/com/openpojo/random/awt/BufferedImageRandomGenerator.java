@@ -21,9 +21,9 @@ package com.openpojo.random.awt;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Random;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
@@ -37,7 +37,6 @@ import static com.openpojo.reflection.java.load.ClassUtil.loadClass;
  */
 public class BufferedImageRandomGenerator implements RandomGenerator {
   private static final String TYPE = "java.awt.image.BufferedImage";
-  private static final Random RANDOM = new Random(System.currentTimeMillis());
   private static final BufferedImageRandomGenerator INSTANCE = new BufferedImageRandomGenerator();
 
   public static RandomGenerator getInstance() {
@@ -53,8 +52,8 @@ public class BufferedImageRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(Class<?> type) {
-    int width = RANDOM.nextInt(10) + 1;
-    int height = RANDOM.nextInt(10) + 1;
+    int width = RandomSource.getRandom().nextInt(10) + 1;
+    int height = RandomSource.getRandom().nextInt(10) + 1;
     int imageType = getRandomImageType();
     return InstanceFactory.getInstance(getPojoClass(loadClass(TYPE)), width, height, imageType);
   }
@@ -69,7 +68,7 @@ public class BufferedImageRandomGenerator implements RandomGenerator {
       if(isPublicStaticFinalIntNamedTypeAndNotTypeCustom(field))
         availableTypes.add((Integer) field.get(null));
     }
-    return availableTypes.get(RANDOM.nextInt(availableTypes.size()));
+    return availableTypes.get(RandomSource.getRandom().nextInt(availableTypes.size()));
   }
 
   private boolean isPublicStaticFinalIntNamedTypeAndNotTypeCustom(PojoField field) {

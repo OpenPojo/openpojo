@@ -21,11 +21,10 @@ package com.openpojo.random.collection.set;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Date;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Random;
 
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
 import com.openpojo.random.collection.util.CollectionHelper;
 import com.openpojo.random.util.Helper;
@@ -36,7 +35,6 @@ import com.openpojo.reflection.Parameterizable;
  * @author oshoukry
  */
 public class EnumSetRandomGenerator extends BaseCollectionRandomGenerator {
-  private static final Random RANDOM = new Random(new Date().getTime());
   private static final Class<?>[] TYPES = new Class<?>[] { EnumSet.class };
   private static final EnumSetRandomGenerator INSTANCE = new EnumSetRandomGenerator();
 
@@ -53,7 +51,7 @@ public class EnumSetRandomGenerator extends BaseCollectionRandomGenerator {
     Helper.assertIsAssignableTo(type, getTypes());
     List<SomeEnum> someEnums = new ArrayList<SomeEnum>();
     for (int i = 0; i < CollectionHelper.MAX_RANDOM_ELEMENTS; i++) {
-      someEnums.add(SomeEnum.values()[RANDOM.nextInt(SomeEnum.values().length - 1)]);
+      someEnums.add(SomeEnum.values()[RandomSource.getRandom().nextInt(SomeEnum.values().length - 1)]);
     }
 
     return EnumSet.copyOf(someEnums);

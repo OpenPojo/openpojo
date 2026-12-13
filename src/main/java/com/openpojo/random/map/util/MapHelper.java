@@ -19,11 +19,10 @@
 package com.openpojo.random.map.util;
 
 import java.lang.reflect.Type;
-import java.util.Date;
 import java.util.Map;
-import java.util.Random;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.impl.ParameterizableFactory;
 
 /**
@@ -34,7 +33,6 @@ import com.openpojo.reflection.impl.ParameterizableFactory;
  */
 public class MapHelper {
 
-  private static final Random RANDOM = new Random(new Date().getTime());
   private static final int MAX_RANDOM_ELEMENTS = 5;
 
   @SuppressWarnings("unchecked")
@@ -42,7 +40,7 @@ public class MapHelper {
     if (key == null || value == null || map == null)
       return map;
 
-    int counter = RANDOM.nextInt(MAX_RANDOM_ELEMENTS) + 1;
+    int counter = RandomSource.getRandom().nextInt(MAX_RANDOM_ELEMENTS) + 1;
     map.clear();
 
     while (counter-- > 0) {

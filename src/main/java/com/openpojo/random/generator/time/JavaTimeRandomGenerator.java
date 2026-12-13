@@ -38,6 +38,7 @@ import java.util.Random;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.exception.RandomGeneratorException;
 
 /**
@@ -50,7 +51,6 @@ import com.openpojo.random.exception.RandomGeneratorException;
  */
 public class JavaTimeRandomGenerator implements RandomGenerator {
   private static final JavaTimeRandomGenerator INSTANCE = new JavaTimeRandomGenerator();
-  private static final Random RANDOM = new Random();
   private static final List<Class<?>> TYPES = Collections.unmodifiableList(Arrays.<Class<?>>asList(
       Duration.class,
       LocalDate.class,
@@ -76,12 +76,13 @@ public class JavaTimeRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(Class<?> type) {
+    final Random random = RandomSource.getRandom();
     if (type == Duration.class)
-      return Duration.ofSeconds(RANDOM.nextInt(), RANDOM.nextInt(1000000000));
+      return Duration.ofSeconds(random.nextInt(), random.nextInt(1000000000));
     if (type == Period.class)
-      return Period.of(RANDOM.nextInt(200) - 100, RANDOM.nextInt(24) - 12, RANDOM.nextInt(62) - 31);
+      return Period.of(random.nextInt(200) - 100, random.nextInt(24) - 12, random.nextInt(62) - 31);
     if (type == ZoneOffset.class)
-      return ZoneOffset.ofTotalSeconds((RANDOM.nextInt(18 * 4 * 2 + 1) - 18 * 4) * 15 * 60);
+      return ZoneOffset.ofTotalSeconds((random.nextInt(18 * 4 * 2 + 1) - 18 * 4) * 15 * 60);
 
     ZonedDateTime moment = (ZonedDateTime) RandomFactory.getRandomValue(ZonedDateTime.class);
     if (type == LocalDate.class)
