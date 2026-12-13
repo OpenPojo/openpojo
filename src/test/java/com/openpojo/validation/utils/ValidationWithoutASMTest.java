@@ -26,6 +26,8 @@ import java.net.URLClassLoader;
 
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.validation.utils.sample.ANamedWithAFinalFieldWithoutGetter;
+import com.openpojo.validation.utils.sample.ANamedWithASkippedAbstractField;
 import com.openpojo.validation.utils.sample.ANamedWithAnAbstractConvenienceArgument;
 import com.openpojo.validation.utils.sample.APersonHolder;
 import com.openpojo.validation.utils.sample.ASerializableOwner;
@@ -89,6 +91,18 @@ public class ValidationWithoutASMTest {
     Assert.assertNull("Expected the class to pass, got " + failure, failure);
   }
 
+  @Test
+  public void aFinalFieldWithoutAGetterDoesNotNeedASM() throws Exception {
+    Throwable failure = validateWithoutASM(ANamedWithAFinalFieldWithoutGetter.class, GETTER_TESTER);
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
+  @Test
+  public void aFinalFieldTheTesterSkipsDoesNotNeedASM() throws Exception {
+    Throwable failure = validateWithoutASM(ANamedWithASkippedAbstractField.class, GETTER_TESTER, "person");
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
   private static void assertTestingWithoutASMFails(Class<?> abstractClass) throws Exception {
     String message = testWithoutASM(abstractClass).getMessage();
     assertThat(message, containsString("[" + abstractClass.getName() + "]"));
@@ -106,7 +120,8 @@ public class ValidationWithoutASMTest {
     return failure;
   }
 
-  private static Throwable validateWithoutASM(Class<?> pojoClass, String testerClassName) throws Exception {
+  private static Throwable validateWithoutASM(Class<?> pojoClass, String testerClassName, String... fieldsToSkip)
+      throws Exception {
     URL openpojoClasses = ValidationHelper.class.getProtectionDomain().getCodeSource().getLocation();
     URL testClasses = pojoClass.getProtectionDomain().getCodeSource().getLocation();
     ClassLoader jdkOnly = ClassLoader.getSystemClassLoader().getParent();
@@ -117,7 +132,7 @@ public class ValidationWithoutASMTest {
     thread.setContextClassLoader(withoutASM);
     try {
       assertASMIsNotVisible(withoutASM);
-      return validate(withoutASM, testerClassName, pojoClass.getName());
+      return validate(withoutASM, pojoClass.getName(), testerClassName, fieldsToSkip);
     } finally {
       thread.setContextClassLoader(previous);
       withoutASM.close();
@@ -133,10 +148,11 @@ public class ValidationWithoutASMTest {
     }
   }
 
-  private static Throwable validate(ClassLoader loader, String testerClassName, String className) throws Exception {
+  private static Throwable validate(ClassLoader loader, String className, String testerClassName, String[] fieldsToSkip)
+      throws Exception {
     Class<?> testerType = loader.loadClass("com.openpojo.validation.test.Tester");
     Object testers = Array.newInstance(testerType, 1);
-    Array.set(testers, 0, loader.loadClass(testerClassName).getConstructor().newInstance());
+    Array.set(testers, 0, newTester(loader.loadClass(testerClassName), fieldsToSkip));
 
     Class<?> builderType = loader.loadClass("com.openpojo.validation.ValidatorBuilder");
     Object builder = builderType.getMethod("create").invoke(null);
@@ -154,5 +170,11 @@ public class ValidationWithoutASMTest {
       return thrown.getCause();
     }
     return null;
+  }
+
+  private static Object newTester(Class<?> testerType, String[] fieldsToSkip) throws Exception {
+    if (fieldsToSkip.length == 0)
+      return testerType.getConstructor().newInstance();
+    return testerType.getConstructor(String[].class).newInstance((Object) fieldsToSkip);
   }
 }

@@ -30,18 +30,26 @@ import com.openpojo.reflection.PojoField;
  */
 public final class ConstructorBindings {
   private final Map<String, ConstructorBinding> bindingsByFieldName;
+  private final RuntimeException asmRefusal;
 
-  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByFieldName) {
+  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByFieldName, final RuntimeException asmRefusal) {
     this.bindingsByFieldName = Collections.unmodifiableMap(bindingsByFieldName);
+    this.asmRefusal = asmRefusal;
   }
 
   /**
    * @param pojoField
    *     a field of the class these bindings were made for.
    * @return the binding for that field, or null when no constructor argument is assigned straight to it.
+   * @throws RuntimeException
+   *     the refusal to generate a subclass, when the field has no binding and a constructor that might have bound it
+   *     needed ASM, which is missing or unsupported.
    */
   public ConstructorBinding get(final PojoField pojoField) {
-    return bindingsByFieldName.get(pojoField.getName());
+    final ConstructorBinding binding = bindingsByFieldName.get(pojoField.getName());
+    if (binding == null && asmRefusal != null)
+      throw asmRefusal;
+    return binding;
   }
 
   @Override
