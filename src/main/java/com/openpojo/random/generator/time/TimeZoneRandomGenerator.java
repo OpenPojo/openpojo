@@ -37,7 +37,9 @@ public class TimeZoneRandomGenerator implements RandomGenerator {
   private TimeZoneRandomGenerator() {
     availableZones = new ArrayList<String>();
     String[] zones = TimeZone.getAvailableIDs();
-    availableZones.addAll(Arrays.asList(zones));}
+    Arrays.sort(zones);
+    availableZones.addAll(Arrays.asList(zones));
+  }
 
   public Collection<Class<?>> getTypes() {
     return Arrays.asList(TYPE);

@@ -18,13 +18,19 @@
 
 package com.openpojo.random.generator.time;
 
+import java.util.Arrays;
+import java.util.TimeZone;
+
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.generator.AbstractGeneratorTest;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.load.ClassUtil;
+import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Test;
 
 /**
  * @author oshoukry
@@ -51,5 +57,18 @@ public class TimeZoneRandomGeneratorTest extends AbstractGeneratorTest {
 
   protected RandomGenerator getRandomGenerator() {
     return randomGenerator;
+  }
+
+  @Test
+  public void picksFromTheTimeZoneIdsInNameOrder() {
+    String[] byName = TimeZone.getAvailableIDs();
+    Arrays.sort(byName);
+    for (int attempt = 0; attempt < 20; attempt++) {
+      RandomSource.reseed("a time zone " + attempt);
+      String expected = byName[RandomSource.getRandom().nextInt(byName.length)];
+      RandomSource.reseed("a time zone " + attempt);
+
+      Assert.assertEquals(expected, ((TimeZone) randomGenerator.doGenerate(TimeZone.class)).getID());
+    }
   }
 }
