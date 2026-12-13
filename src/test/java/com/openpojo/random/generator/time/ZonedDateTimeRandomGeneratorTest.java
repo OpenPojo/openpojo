@@ -18,13 +18,18 @@
 
 package com.openpojo.random.generator.time;
 
+import java.time.ZonedDateTime;
+
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.generator.AbstractGeneratorTest;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.load.ClassUtil;
+import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Test;
 
 /**
  * @author oshoukry
@@ -51,5 +56,23 @@ public class ZonedDateTimeRandomGeneratorTest extends AbstractGeneratorTest {
 
   protected RandomGenerator getRandomGenerator() {
     return randomGenerator;
+  }
+
+  @Test
+  public void theSeededSourceRepeatsTheValue() throws InterruptedException {
+    RandomSource.reseed("a moment");
+    Object first = randomGenerator.doGenerate(ZonedDateTime.class);
+    Thread.sleep(2);
+    RandomSource.reseed("a moment");
+
+    Assert.assertEquals(first, randomGenerator.doGenerate(ZonedDateTime.class));
+  }
+
+  @Test
+  public void valuesAreWithinAHundredYearsOfTheYear2000() {
+    for (int count = 0; count < 100; count++) {
+      int year = ((ZonedDateTime) randomGenerator.doGenerate(ZonedDateTime.class)).getYear();
+      Assert.assertTrue("Year " + year + " is more than 100 years from 2000", year >= 1899 && year <= 2101);
+    }
   }
 }
