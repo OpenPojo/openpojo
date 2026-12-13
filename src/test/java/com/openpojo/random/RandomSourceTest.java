@@ -44,9 +44,8 @@ public class RandomSourceTest {
 
     Assert.assertEquals(42L, RandomSource.readSeed("42", logger, console));
 
-    Assert.assertEquals(1, logger.infos.size());
-    assertThat(logger.infos.get(0), containsString("-Dopenpojo.random.seed=42"));
-    assertThat(logger.infos.get(0), containsString("supplied"));
+    Assert.assertEquals(Arrays.asList("Random values come from seed 42 (supplied); run with -Dopenpojo.random.seed=42 to "
+        + "generate the same values again."), logger.infos);
   }
 
   @Test
@@ -55,9 +54,8 @@ public class RandomSourceTest {
 
     long seed = RandomSource.readSeed(null, logger, console);
 
-    Assert.assertEquals(1, logger.infos.size());
-    assertThat(logger.infos.get(0), containsString("-Dopenpojo.random.seed=" + seed + " "));
-    assertThat(logger.infos.get(0), containsString("generated"));
+    Assert.assertEquals(Arrays.asList("Random values come from seed " + seed + " (generated); run with "
+        + "-Dopenpojo.random.seed=" + seed + " to generate the same values again."), logger.infos);
   }
 
   @Test
@@ -66,7 +64,8 @@ public class RandomSourceTest {
 
     RandomSource.readSeed("-9223372036854775808", logger, console);
 
-    assertThat(logger.infos.get(0), containsString("-Dopenpojo.random.seed=-9223372036854775808 "));
+    Assert.assertEquals(Arrays.asList("Random values come from seed -9223372036854775808 (supplied); run with "
+        + "-Dopenpojo.random.seed=-9223372036854775808 to generate the same values again."), logger.infos);
   }
 
   @Test
@@ -84,8 +83,20 @@ public class RandomSourceTest {
     RandomSource.readSeed("42", logger, console);
 
     Assert.assertEquals(0, logger.infos.size());
-    assertThat(printed.toString(), containsString("-Dopenpojo.random.seed=42 "));
-    assertThat(printed.toString(), containsString("supplied"));
+    Assert.assertEquals("OpenPojo: Random values come from seed 42 (supplied); run with -Dopenpojo.random.seed=42 to "
+        + "generate the same values again." + System.getProperty("line.separator"), printed.toString());
+  }
+
+  @Test
+  public void whenTheLoggerHidesInfoAGeneratedSeedIsPrinted() {
+    RecordingLogger logger = new RecordingLogger();
+    logger.infoEnabled = false;
+
+    long seed = RandomSource.readSeed(null, logger, console);
+
+    Assert.assertEquals("OpenPojo: Random values come from seed " + seed + " (generated); run with "
+        + "-Dopenpojo.random.seed=" + seed + " to generate the same values again."
+        + System.getProperty("line.separator"), printed.toString());
   }
 
   @Test
