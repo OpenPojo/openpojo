@@ -103,7 +103,7 @@
     <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
     <skipTests>false</skipTests>
     <slf4j.version>2.0.20</slf4j.version>
-    <surefire.version>3.6.1</surefire.version>
+    <surefire.version>3.7.0</surefire.version>
     <!-- 7.5.1 is the last TestNG release that runs on Java 8; 7.6+ needs Java 11. -->
     <testng.version>7.5.1</testng.version>
   </properties>
