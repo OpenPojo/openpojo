@@ -49,7 +49,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   generated a subclass that failed at its first call, or none at all.
 - **Random values can be repeated with a seed** (#178). Every random value comes from one source, `RandomSource`,
   seeded from `-Dopenpojo.random.seed=<seed>` or, when that is not set, generated. The seed is logged once per JVM at
-  INFO as the flag that repeats it, and the failure messages of `GetterTester`, `SetterTester`,
+  INFO as the flag that repeats it, or printed to standard error when the active logger does not show INFO (as with
+  `java.util.logging` or Log4j 2 left at their defaults), and the failure messages of `GetterTester`, `SetterTester`,
   `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. Any other failure while testers
   run, such as an exception the class under test throws or a failure of your own tester, carries it as a suppressed
   exception, printed with the stack trace. The validator restarts the source

@@ -96,13 +96,24 @@ public class Person {
 
 ## Repeating random values
 
-The testers fill fields with random values, all drawn from one seed. OpenPojo logs the seed once per JVM at INFO. The
-failure messages of the testers that use random values end with it, and any other failure while testers run carries it
-as a suppressed exception:
+The testers fill fields with random values, all drawn from one seed. OpenPojo reports the seed once per JVM, whether
+you supplied it or it was generated, on every run, passing or failing:
 
 ```
 Random values come from seed 4152776493 (generated); run with -Dopenpojo.random.seed=4152776493 to generate the same values again.
 ```
+
+Where that line appears depends on the logging on your test classpath:
+
+| Logging | Where the seed line appears |
+|---|---|
+| SLF4J with a binding that shows INFO, such as Logback, `slf4j-simple`, or Log4j 2 configured at INFO | Your log, at INFO, from `com.openpojo.random.RandomSource` |
+| SLF4J with no binding, or with INFO turned off | Standard error, starting `OpenPojo: ` |
+| Log4j 2 with no configuration (it shows only ERROR) | Standard error, starting `OpenPojo: ` |
+| Neither, so `java.util.logging` with its defaults (OpenPojo's INFO is `FINE` there) | Standard error, starting `OpenPojo: ` |
+
+The failure messages of the testers that use random values also end with the seed, and any other failure while testers
+run carries it as a suppressed exception.
 
 Pass that flag to the JVM that runs your tests, for example `mvn test -Dopenpojo.random.seed=4152776493`, and each
 class gets the same values again. The validator restarts the random source for every class it validates, from the seed
@@ -119,6 +130,8 @@ The seed does not repeat:
 - The `toString()` and `hashCode()` of a generated `Object` or of a generated subclass of an abstract class, which are
   the JVM's identity hash codes.
 - Values after you change the registered generators, the class, or the OpenPojo version.
+- The time zone of a random `ZoneId`, `TimeZone` or `ZonedDateTime` on another JDK version: it is picked from the JDK's
+  list of zones, which changes with its time zone data. Other values repeat across JDKs.
 
 ## Running on newer JDKs
 
