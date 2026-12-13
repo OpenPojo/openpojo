@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.validation.utils;
+
+import java.lang.reflect.Array;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
+
+import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
+import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.validation.utils.sample.AnAbstractPerson;
+import org.junit.Assert;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+/**
+ * Runs OpenPojo in a class loader that has no ASM, the way a project without {@code org.ow2.asm:asm} on its test
+ * classpath does, and checks that testing an abstract class fails rather than passing with a warning.
+ */
+public class ValidationWithoutASMTest {
+
+  @Test
+  public void testingAnAbstractClassWithoutASMFailsNamingTheClassAndBothWaysOut() throws Exception {
+    assertTestingWithoutASMFails(AnAbstractPerson.class);
+  }
+
+  @Test
+  public void anAbstractConstructorArgumentWithoutASMFailsTheSameWay() throws Exception {
+    // ACompleteAbstractClass takes a List of an abstract class: ASM is first needed for that argument, and the
+    // refusal reaches the validator wrapped in a ReflectionException.
+    assertTestingWithoutASMFails(ACompleteAbstractClass.class);
+  }
+
+  private static void assertTestingWithoutASMFails(Class<?> abstractClass) throws Exception {
+    URL openpojoClasses = ValidationHelper.class.getProtectionDomain().getCodeSource().getLocation();
+    URL testClasses = abstractClass.getProtectionDomain().getCodeSource().getLocation();
+    ClassLoader jdkOnly = ClassLoader.getSystemClassLoader().getParent();
+
+    URLClassLoader withoutASM = new URLClassLoader(new URL[] { openpojoClasses, testClasses }, jdkOnly);
+    Thread thread = Thread.currentThread();
+    ClassLoader previous = thread.getContextClassLoader();
+    thread.setContextClassLoader(withoutASM);
+    try {
+      assertASMIsNotVisible(withoutASM);
+      Throwable failure = validateWithGetterTester(withoutASM, abstractClass.getName());
+
+      Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
+      assertThat(failure.getMessage(), containsString("[" + abstractClass.getName() + "]"));
+      assertThat(failure.getMessage(), containsString("org.ow2.asm:asm"));
+      assertThat(failure.getMessage(), containsString("FilterNonConcrete"));
+    } finally {
+      thread.setContextClassLoader(previous);
+      withoutASM.close();
+    }
+  }
+
+  private static void assertASMIsNotVisible(ClassLoader loader) {
+    try {
+      loader.loadClass(ASMDetector.ASM_CLASS_NAME);
+      Assert.fail("ASM should not be visible to the isolated class loader");
+    } catch (ClassNotFoundException expected) {
+      // the isolated loader sees OpenPojo and the JDK only
+    }
+  }
+
+  private static Throwable validateWithGetterTester(ClassLoader loader, String className) throws Exception {
+    Class<?> testerType = loader.loadClass("com.openpojo.validation.test.Tester");
+    Object testers = Array.newInstance(testerType, 1);
+    Array.set(testers, 0, loader.loadClass("com.openpojo.validation.test.impl.GetterTester").newInstance());
+
+    Class<?> builderType = loader.loadClass("com.openpojo.validation.ValidatorBuilder");
+    Object builder = builderType.getMethod("create").invoke(null);
+    builder = builderType.getMethod("with", testers.getClass()).invoke(builder, testers);
+    Object validator = builderType.getMethod("build").invoke(builder);
+
+    Class<?> pojoClassType = loader.loadClass("com.openpojo.reflection.PojoClass");
+    Object pojoClass = loader.loadClass("com.openpojo.reflection.impl.PojoClassFactory")
+        .getMethod("getPojoClass", Class.class).invoke(null, loader.loadClass(className));
+
+    Method validate = loader.loadClass("com.openpojo.validation.Validator").getMethod("validate", pojoClassType);
+    try {
+      validate.invoke(validator, pojoClass);
+    } catch (InvocationTargetException thrown) {
+      return thrown.getCause();
+    }
+    return null;
+  }
+}

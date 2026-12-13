@@ -27,6 +27,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -108,10 +109,24 @@ public final class ValidationHelper {
       for (final Tester tester : testers) {
         tester.run(pojoClass);
       }
-    } catch (ASMNotLoadedException asmNotLoaded) {
-      logger.warn("ASM not loaded while attempting to execute behavioural tests on non-constructable class[{0}], either " +
-          "filter " + "abstract classes or add asm to your classpath.", pojoClass.getClazz());
+    } catch (RuntimeException failure) {
+      ASMNotLoadedException asmUnusable = findASMNotLoaded(failure);
+      if (asmUnusable == null)
+        throw failure;
+      Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". Add "
+          + "org.ow2.asm:asm 9.x to the test classpath, or leave abstract classes out with FilterNonConcrete.");
     }
+  }
+
+  /**
+   * A missing ASM can surface wrapped, for example when an abstract class is a constructor argument.
+   */
+  private static ASMNotLoadedException findASMNotLoaded(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof ASMNotLoadedException)
+        return (ASMNotLoadedException) cause;
+    }
+    return null;
   }
 
   private ValidationHelper() {
