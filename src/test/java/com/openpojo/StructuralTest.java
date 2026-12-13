@@ -93,6 +93,7 @@ public class StructuralTest {
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.AbstractMethods")
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.ReturnTypes")
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.RuntimePackage")
+      ,ClassUtil.loadClass("com.openpojo.validation.test.impl.SeededMessage")
   };
 
   private Validator validator;
