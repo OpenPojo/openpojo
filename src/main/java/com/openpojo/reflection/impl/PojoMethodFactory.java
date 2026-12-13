@@ -105,19 +105,16 @@ public class PojoMethodFactory {
       if (pojoMethod != null) {
         if (pojoMethod.getReturnType().isAssignableFrom(field.getType())) {
           if (pojoMethod.isAbstract()) {
-            logAbstract("Getter", pojoMethod, field, bareOnlyNames.contains(candidateName));
+            logRejection(bareOnlyNames.contains(candidateName),
+                "Getter=[{0}] in class=[{1}] rejected due to method being abstract", pojoMethod.getName(),
+                field.getDeclaringClass().getName());
             pojoMethod = null;
           }
           break;
         } else {
-          final String message = "Getter=[{0}] in class=[{1}] rejected due non-equal return types [{2} != {3}]";
-          final Object[] arguments = { pojoMethod.getName(), field.getDeclaringClass().getName(), pojoMethod.getReturnType(),
-              field.getType() };
-          // A method named after the field often returns something else, items() streaming a List: no reason to warn.
-          if (bareOnlyNames.contains(candidateName))
-            LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
-          else
-            LoggerFactory.getLogger(PojoMethodFactory.class).warn(message, arguments);
+          logRejection(bareOnlyNames.contains(candidateName),
+              "Getter=[{0}] in class=[{1}] rejected due non-equal return types [{2} != {3}]", pojoMethod.getName(),
+              field.getDeclaringClass().getName(), pojoMethod.getReturnType(), field.getType());
           pojoMethod = null;
         }
       }
@@ -235,7 +232,9 @@ public class PojoMethodFactory {
 
       if (pojoMethod != null) {
         if (pojoMethod.isAbstract()) {
-          logAbstract("Setter", pojoMethod, field, bareOnlyNames.contains(candidateName));
+          logRejection(bareOnlyNames.contains(candidateName),
+              "Setter=[{0}] in class=[{1}] rejected due to method being abstract", pojoMethod.getName(),
+              field.getDeclaringClass().getName());
           pojoMethod = null;
         }
         break;
@@ -253,12 +252,10 @@ public class PojoMethodFactory {
   }
 
   /**
-   * An abstract method named after the field is as likely to be anything else as an accessor, so it is rejected at
-   * debug; an abstract getX() or setX(..) still warns.
+   * A method named after the field is as likely to be anything else as an accessor, items() streaming a List or an
+   * abstract name(), so its rejection is logged at debug; a rejected getX(), isX() or setX(..) still warns.
    */
-  private static void logAbstract(String accessor, PojoMethod pojoMethod, Field field, boolean bareOnlyName) {
-    final String message = "{0}=[{1}] in class=[{2}] rejected due to method being abstract";
-    final Object[] arguments = { accessor, pojoMethod.getName(), field.getDeclaringClass().getName() };
+  private static void logRejection(boolean bareOnlyName, String message, Object... arguments) {
     if (bareOnlyName)
       LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
     else
