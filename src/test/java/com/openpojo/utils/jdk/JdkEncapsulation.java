@@ -60,7 +60,7 @@ public final class JdkEncapsulation {
   public static void assertRefusedNaming(String flag, Runnable action) {
     try {
       action.run();
-    } catch (RuntimeException refused) {
+    } catch (RuntimeException | AssertionError refused) {
       for (Throwable cause = refused; cause != null; cause = cause.getCause()) {
         if (cause.getMessage() != null && cause.getMessage().contains(flag))
           return;

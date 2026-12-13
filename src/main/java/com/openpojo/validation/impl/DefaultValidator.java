@@ -18,6 +18,7 @@
 
 package com.openpojo.validation.impl;
 
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -36,19 +37,32 @@ import com.openpojo.validation.utils.ValidationHelper;
 public class DefaultValidator implements Validator {
   private final List<Rule> rules = new LinkedList<Rule>();
   private final List<Tester> testers = new LinkedList<Tester>();
+  private final boolean stopAtFirstViolation;
 
   public DefaultValidator(List<Rule> rules, List<Tester> testers) {
+    this(rules, testers, false);
+  }
+
+  /**
+   * @param rules
+   *     The rules to evaluate.
+   * @param testers
+   *     The testers to run.
+   * @param stopAtFirstViolation
+   *     true to fail with the first violation, false to report every violation of a run in one error.
+   */
+  public DefaultValidator(List<Rule> rules, List<Tester> testers, boolean stopAtFirstViolation) {
     this.rules.addAll(rules);
     this.testers.addAll(testers);
+    this.stopAtFirstViolation = stopAtFirstViolation;
   }
 
   public void validate(PojoClass pojoClass) {
-    ValidationHelper.runValidation(pojoClass, this.rules, this.testers);
+    validate(Collections.singletonList(pojoClass));
   }
 
   public void validate(List<PojoClass> pojoClasses) {
-    for (PojoClass pojoClass : pojoClasses)
-      validate(pojoClass);
+    ValidationHelper.runValidation(pojoClasses, this.rules, this.testers, new ViolationReport(stopAtFirstViolation));
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {

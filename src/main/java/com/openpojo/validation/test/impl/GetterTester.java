@@ -25,6 +25,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.SameInstanceIdentityHandlerStub;
@@ -53,6 +54,10 @@ public class GetterTester implements Tester {
   }
 
   public void run(final PojoClass pojoClass) {
+    Violations.run(this, pojoClass);
+  }
+
+  public void run(final PojoClass pojoClass, final Violations violations) {
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
     ConstructorBindings constructorBindings = null;
 
@@ -68,11 +73,19 @@ public class GetterTester implements Tester {
 
         final ConstructorBinding binding = constructorBindings.get(fieldEntry);
         if (binding != null) {
-          testThroughConstructor(fieldEntry, binding);
+          try {
+            testThroughConstructor(fieldEntry, binding);
+          } catch (AssertionError failure) {
+            violations.add(failure);
+          }
           continue;
         }
       }
-      testOnInstance(classInstance, fieldEntry);
+      try {
+        testOnInstance(classInstance, fieldEntry);
+      } catch (AssertionError failure) {
+        violations.add(failure);
+      }
     }
   }
 
@@ -85,12 +98,15 @@ public class GetterTester implements Tester {
     final Object classInstance = binding.newInstance(arguments);
 
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
-    LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] passed as {2}", fieldEntry,
-        safeToString(value), binding);
+    try {
+      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] passed as {2}", fieldEntry,
+          safeToString(value), binding);
 
-    String message = "Getter returned non equal value for field=[" + fieldEntry + "] passed as " + binding;
-    Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
-    SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+      String message = "Getter returned non equal value for field=[" + fieldEntry + "] passed as " + binding;
+      Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
+    } finally {
+      SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+    }
   }
 
   /**
@@ -106,11 +122,14 @@ public class GetterTester implements Tester {
     }
 
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
+    try {
+      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]", fieldEntry,
+          safeToString(value));
 
-    LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]", fieldEntry, safeToString(value));
-
-    Affirm.affirmEquals(SeededMessage.of("Getter returned non equal value for field=[" + fieldEntry + "]"), value,
-        fieldEntry.invokeGetter(classInstance));
-    SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+      Affirm.affirmEquals(SeededMessage.of("Getter returned non equal value for field=[" + fieldEntry + "]"), value,
+          fieldEntry.invokeGetter(classInstance));
+    } finally {
+      SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+    }
   }
 }

@@ -21,7 +21,7 @@ package com.openpojo.validation.rule.impl;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 
 /**
@@ -33,9 +33,13 @@ import com.openpojo.validation.rule.Rule;
 public class SetterMustExistRule implements Rule {
 
   public void evaluate(final PojoClass pojoClass) {
+    Violations.evaluate(this, pojoClass);
+  }
+
+  public void evaluate(final PojoClass pojoClass, final Violations violations) {
     for (PojoField fieldEntry : pojoClass.getPojoFields()) {
       if (!fieldEntry.isFinal() && !fieldEntry.hasSetter() && !fieldEntry.isSynthetic()) {
-        Affirm.fail(String.format("[%s] is missing a setter", fieldEntry));
+        violations.add(String.format("[%s] is missing a setter", fieldEntry));
       }
     }
   }

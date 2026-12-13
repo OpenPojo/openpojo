@@ -18,6 +18,9 @@
 
 package com.openpojo.validation.utils;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
@@ -102,6 +105,33 @@ public class ValidationHelperTest {
     String message = validateWithASMRefused(AnAbstractPerson.class);
     assertThat(message, not(containsString("9.x")));
     assertThat(message, not(containsString("org.ow2.asm")));
+  }
+
+  @Test
+  public void whenASMIsUnusableTheOtherTestersSkipThatClassAndTheNextClassIsValidated() {
+    final List<String> ran = new ArrayList<String>();
+    Validator validator = ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            if (pojoClass.getClazz() == AnAbstractPerson.class)
+              throw ReflectionException.getInstance("wrapped", ASMNotLoadedException.getInstance(ASM_REFUSAL));
+            Assert.fail("the next class failed too");
+          }
+        }, new Tester() {
+          public void run(PojoClass pojoClass) {
+            ran.add(pojoClass.getClazz().getSimpleName());
+          }
+        }).build();
+
+    try {
+      validator.validate(Arrays.asList(PojoClassFactory.getPojoClass(AnAbstractPerson.class),
+          PojoClassFactory.getPojoClass(StaticFinalData.class)));
+      Assert.fail("Validation should fail when ASM is unusable");
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString(ASM_REFUSAL));
+      assertThat(failure.getMessage(), containsString("the next class failed too"));
+    }
+    Assert.assertEquals(Collections.singletonList(StaticFinalData.class.getSimpleName()), ran);
   }
 
   private static String validateWithASMRefused(Class<?> clazz) {

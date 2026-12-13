@@ -19,6 +19,7 @@
 package com.openpojo.validation.test;
 
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.validation.Violations;
 
 /**
  * This interface is to be implemented by all testers that will check for behavioural concerns on a Pojo.
@@ -34,4 +35,19 @@ public interface Tester {
    *     The PojoClass being tested.
    */
   void run(PojoClass pojoClass);
+
+  /**
+   * Run the test, reporting each violation to {@code violations}; the validator calls this method. The default calls
+   * {@link #run(PojoClass)}, so a tester that implements only that still works and reports its first violation. A
+   * tester that can find several overrides this method and implements {@link #run(PojoClass)} as
+   * {@code Violations.run(this, pojoClass)}.
+   *
+   * @param pojoClass
+   *     The PojoClass being tested.
+   * @param violations
+   *     Where to report each violation.
+   */
+  default void run(PojoClass pojoClass, Violations violations) {
+    run(pojoClass);
+  }
 }

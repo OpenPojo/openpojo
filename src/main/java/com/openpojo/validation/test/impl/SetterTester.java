@@ -22,6 +22,7 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.SameInstanceIdentityHandlerStub;
@@ -50,6 +51,10 @@ public class SetterTester implements Tester {
   }
 
   public void run(final PojoClass pojoClass) {
+    Violations.run(this, pojoClass);
+  }
+
+  public void run(final PojoClass pojoClass, final Violations violations) {
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
     for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (fieldEntry.hasSetter()) {
@@ -58,15 +63,19 @@ public class SetterTester implements Tester {
         value = RandomFactory.getRandomValue(fieldEntry);
 
         SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
-        LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]",
-            fieldEntry, safeToString(value));
+        try {
+          LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]",
+              fieldEntry, safeToString(value));
 
-        fieldEntry.invokeSetter(classInstance, value);
+          fieldEntry.invokeSetter(classInstance, value);
 
-        Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"),
-            value, fieldEntry.get(classInstance));
-
-        SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+          Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"),
+              value, fieldEntry.get(classInstance));
+        } catch (AssertionError failure) {
+          violations.add(failure);
+        } finally {
+          SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+        }
       } else {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no setter skipping", fieldEntry);
       }

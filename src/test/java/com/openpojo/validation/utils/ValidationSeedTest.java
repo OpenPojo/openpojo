@@ -27,13 +27,16 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.test.impl.DefaultValuesNullTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.sampleclasses.Bad_AGetterAndSetterClass;
 import com.openpojo.validation.test.impl.sampleclasses.Good_AGetterAndSetterClass;
+import com.openpojo.validation.utils.sample.ANonNullDefault;
 import com.openpojo.validation.utils.sample.ASetterThatRefusesItsValue;
 import org.junit.Assert;
 import org.junit.Test;
@@ -113,12 +116,48 @@ public class ValidationSeedTest {
   }
 
   @Test
+  public void aSingleFailureATesterReportsItselfNamesTheSeed() {
+    Validator validator = ValidatorBuilder.create().with(new DefaultValuesNullTester()).build();
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(ANonNullDefault.class));
+    } catch (AssertionError failure) {
+      assertNamesTheSeed(failure);
+      return;
+    }
+    Assert.fail("The non-null default should have failed validation");
+  }
+
+  @Test
+  public void aMessageATesterReportsNamesTheSeed() {
+    Validator validator = ValidatorBuilder.create().with(new Tester() {
+      public void run(PojoClass pojoClass) {
+        Violations.run(this, pojoClass);
+      }
+
+      public void run(PojoClass pojoClass, Violations violations) {
+        violations.add("A tester of your own found a violation");
+      }
+    }).build();
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
+    } catch (AssertionError failure) {
+      Assert.assertEquals("A tester of your own found a violation (random values from " + RandomSource.getRerunFlag()
+          + ")", failure.getMessage());
+      return;
+    }
+    Assert.fail("The tester should have failed validation");
+  }
+
+  @Test
   public void aFailureThatNamesTheSeedIsNotGivenItTwice() {
     Validator getterValidator = ValidatorBuilder.create().with(new GetterTester()).build();
     try {
       getterValidator.validate(PojoClassFactory.getPojoClass(Bad_AGetterAndSetterClass.class));
     } catch (AssertionError failure) {
-      Assert.assertEquals(0, failure.getSuppressed().length);
+      for (Throwable violation : failure.getSuppressed()) {
+        Assert.assertNotEquals("Random values from " + RandomSource.getRerunFlag(), violation.getMessage());
+        Assert.assertEquals(0, violation.getSuppressed().length);
+      }
       return;
     }
     Assert.fail("The getter should have failed validation");
