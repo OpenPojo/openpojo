@@ -26,6 +26,7 @@ import java.net.URLClassLoader;
 
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.validation.utils.sample.ANamedWithAConstantFinalField;
 import com.openpojo.validation.utils.sample.ANamedWithAFinalFieldWithoutGetter;
 import com.openpojo.validation.utils.sample.ANamedWithASkippedAbstractField;
 import com.openpojo.validation.utils.sample.ANamedWithAnAbstractConvenienceArgument;
@@ -94,6 +95,12 @@ public class ValidationWithoutASMTest {
   @Test
   public void aFinalFieldWithoutAGetterDoesNotNeedASM() throws Exception {
     Throwable failure = validateWithoutASM(ANamedWithAFinalFieldWithoutGetter.class, GETTER_TESTER);
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
+  @Test
+  public void aFinalFieldNoArgumentOfTheRefusedConstructorCouldFillDoesNotNeedASM() throws Exception {
+    Throwable failure = validateWithoutASM(ANamedWithAConstantFinalField.class, GETTER_TESTER);
     Assert.assertNull("Expected the class to pass, got " + failure, failure);
   }
 

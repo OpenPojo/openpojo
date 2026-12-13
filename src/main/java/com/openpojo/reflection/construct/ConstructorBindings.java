@@ -30,11 +30,12 @@ import com.openpojo.reflection.PojoField;
  */
 public final class ConstructorBindings {
   private final Map<String, ConstructorBinding> bindingsByFieldName;
-  private final RuntimeException asmRefusal;
+  private final Map<String, RuntimeException> asmRefusalsByFieldName;
 
-  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByFieldName, final RuntimeException asmRefusal) {
+  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByFieldName,
+                      final Map<String, RuntimeException> asmRefusalsByFieldName) {
     this.bindingsByFieldName = Collections.unmodifiableMap(bindingsByFieldName);
-    this.asmRefusal = asmRefusal;
+    this.asmRefusalsByFieldName = Collections.unmodifiableMap(asmRefusalsByFieldName);
   }
 
   /**
@@ -46,10 +47,10 @@ public final class ConstructorBindings {
    *     needed ASM, which is missing or unsupported.
    */
   public ConstructorBinding get(final PojoField pojoField) {
-    final ConstructorBinding binding = bindingsByFieldName.get(pojoField.getName());
-    if (binding == null && asmRefusal != null)
+    final RuntimeException asmRefusal = asmRefusalsByFieldName.get(pojoField.getName());
+    if (asmRefusal != null)
       throw asmRefusal;
-    return binding;
+    return bindingsByFieldName.get(pojoField.getName());
   }
 
   @Override
