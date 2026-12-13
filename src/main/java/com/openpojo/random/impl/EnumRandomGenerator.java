@@ -33,7 +33,6 @@ import com.openpojo.random.util.SomeEnum;
 public final class EnumRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { Enum.class };
 
-
   private EnumRandomGenerator() {
   }
 

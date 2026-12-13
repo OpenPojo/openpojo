@@ -137,7 +137,6 @@ public class RandomInstanceFromInterfaceRandomGeneratorTest {
     proxyGenerator.doGenerate(AConcreteClass.class);
   }
 
-
   @Test
   public void theSeededSourceRepeatsTheHashCodeAndToStringOfAProxy() {
     RandomInstanceFromInterfaceRandomGenerator generator = RandomInstanceFromInterfaceRandomGenerator.getInstance();

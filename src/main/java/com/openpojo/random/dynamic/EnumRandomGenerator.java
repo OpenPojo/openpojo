@@ -18,7 +18,6 @@
 
 package com.openpojo.random.dynamic;
 
-
 import com.openpojo.random.RandomSource;
 import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.PojoClass;
