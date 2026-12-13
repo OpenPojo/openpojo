@@ -26,11 +26,13 @@ import java.net.URLClassLoader;
 
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.validation.utils.sample.APersonHolder;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
@@ -51,9 +53,26 @@ public class ValidationWithoutASMTest {
     assertTestingWithoutASMFails(ACompleteAbstractClass.class);
   }
 
+  @Test
+  public void aConcreteClassWithAnAbstractFieldWithoutASMFailsWithoutSuggestingFilterNonConcrete() throws Exception {
+    String message = testWithoutASM(APersonHolder.class).getMessage();
+    assertThat(message, containsString("[" + APersonHolder.class.getName() + "]"));
+    assertThat(message, containsString("[" + AnAbstractPerson.class.getName() + "]"));
+    assertThat(message, containsString("org.ow2.asm:asm"));
+    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
+    assertThat(message, not(containsString("FilterNonConcrete")));
+  }
+
   private static void assertTestingWithoutASMFails(Class<?> abstractClass) throws Exception {
+    String message = testWithoutASM(abstractClass).getMessage();
+    assertThat(message, containsString("[" + abstractClass.getName() + "]"));
+    assertThat(message, containsString("org.ow2.asm:asm"));
+    assertThat(message, containsString("FilterNonConcrete"));
+  }
+
+  private static Throwable testWithoutASM(Class<?> pojoClass) throws Exception {
     URL openpojoClasses = ValidationHelper.class.getProtectionDomain().getCodeSource().getLocation();
-    URL testClasses = abstractClass.getProtectionDomain().getCodeSource().getLocation();
+    URL testClasses = pojoClass.getProtectionDomain().getCodeSource().getLocation();
     ClassLoader jdkOnly = ClassLoader.getSystemClassLoader().getParent();
 
     URLClassLoader withoutASM = new URLClassLoader(new URL[] { openpojoClasses, testClasses }, jdkOnly);
@@ -62,12 +81,9 @@ public class ValidationWithoutASMTest {
     thread.setContextClassLoader(withoutASM);
     try {
       assertASMIsNotVisible(withoutASM);
-      Throwable failure = validateWithGetterTester(withoutASM, abstractClass.getName());
-
+      Throwable failure = validateWithGetterTester(withoutASM, pojoClass.getName());
       Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
-      assertThat(failure.getMessage(), containsString("[" + abstractClass.getName() + "]"));
-      assertThat(failure.getMessage(), containsString("org.ow2.asm:asm"));
-      assertThat(failure.getMessage(), containsString("FilterNonConcrete"));
+      return failure;
     } finally {
       thread.setContextClassLoader(previous);
       withoutASM.close();

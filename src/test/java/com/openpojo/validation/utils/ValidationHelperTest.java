@@ -24,19 +24,23 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class ValidationHelperTest {
+  private static final String ASM_REFUSAL = "Cannot generate a subclass of [some.AbstractClass]: ASM is not on the classpath";
 
   @Before
   public void setup() {
@@ -77,26 +81,36 @@ public class ValidationHelperTest {
   }
 
   @Test
-  public void shouldFailWhenASMIsUnusableNamingTheClassAndBothWaysOut() {
-    final String reason = "Cannot generate a subclass of [some.AbstractClass]: ASM is not on the classpath";
+  public void anAbstractClassWithoutUsableASMFailsSuggestingFilterNonConcrete() {
+    String message = validateWithASMRefused(AnAbstractPerson.class);
+    assertThat(message, containsString("[" + AnAbstractPerson.class.getName() + "]"));
+    assertThat(message, containsString(ASM_REFUSAL));
+    assertThat(message, containsString("FilterNonConcrete"));
+  }
+
+  @Test
+  public void aConcreteClassWithoutUsableASMFailsSuggestingARandomGenerator() {
+    String message = validateWithASMRefused(this.getClass());
+    assertThat(message, containsString("[" + this.getClass().getName() + "]"));
+    assertThat(message, containsString(ASM_REFUSAL));
+    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
+    assertThat(message, not(containsString("FilterNonConcrete")));
+  }
+
+  private static String validateWithASMRefused(Class<?> clazz) {
     Validator validator = ValidatorBuilder.create()
         .with(new Tester() {
           public void run(PojoClass pojoClass) {
-            throw ASMNotLoadedException.getInstance(reason);
+            throw ReflectionException.getInstance("wrapped", ASMNotLoadedException.getInstance(ASM_REFUSAL));
           }
         }).build();
 
     try {
-      validator.validate(PojoClassFactory.getPojoClass(this.getClass()));
+      validator.validate(PojoClassFactory.getPojoClass(clazz));
     } catch (AssertionError failure) {
-      String message = failure.getMessage();
-      assertThat(message, containsString("[" + this.getClass().getName() + "]"));
-      assertThat(message, containsString(reason));
-      assertThat(message, containsString("org.ow2.asm:asm"));
-      assertThat(message, containsString("FilterNonConcrete"));
-      return;
+      return failure.getMessage();
     }
-    Assert.fail("Validation should fail when ASM is unusable");
+    throw new AssertionError("Validation should fail when ASM is unusable");
   }
 
   private static class StaticFinalData {

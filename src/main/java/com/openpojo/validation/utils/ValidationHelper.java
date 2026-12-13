@@ -114,8 +114,15 @@ public final class ValidationHelper {
       if (asmUnusable == null)
         throw failure;
       Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". Add "
-          + "org.ow2.asm:asm 9.x to the test classpath, or leave abstract classes out with FilterNonConcrete.");
+          + "org.ow2.asm:asm 9.x to the test classpath, or " + howToSkip(pojoClass));
     }
+  }
+
+  private static String howToSkip(PojoClass pojoClass) {
+    if (pojoClass.isAbstract())
+      return "leave abstract classes out with FilterNonConcrete.";
+    return "register a RandomGenerator for that abstract type with RandomFactory.addRandomGenerator, or leave ["
+        + pojoClass.getName() + "] out of validation.";
   }
 
   /**
