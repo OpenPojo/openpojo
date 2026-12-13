@@ -34,6 +34,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 
 /**
  * Finds which constructor argument each final instance field is assigned from, without writing to any final field.
@@ -85,6 +86,7 @@ public final class ConstructorBinder {
       baselineArguments = InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
       baselineValues = readFields(unbound, InstanceFactory.getInstance(pojoClass, baselineArguments));
     } catch (RuntimeException e) {
+      rethrowIfASMIsUnusable(e);
       LOGGER.debug("Skipping constructor [{0}] for binding final fields, it failed with random arguments [{1}]",
           constructor, String.valueOf(e));
       return;
@@ -104,6 +106,7 @@ public final class ConstructorBinder {
         valuesWithArgumentChanged.set(index, readFields(unbound, InstanceFactory.getInstance(pojoClass, arguments)));
         changedArguments[index] = changedArgument;
       } catch (RuntimeException e) {
+        rethrowIfASMIsUnusable(e);
         LOGGER.debug("Constructor [{0}] failed when argument [{1}] changed [{2}]", constructor, index, String.valueOf(e));
       }
     }
@@ -162,10 +165,16 @@ public final class ConstructorBinder {
         if (!areEqual(field.get(InstanceFactory.getInstance(pojoClass, arguments)), arguments[index]))
           return false;
       } catch (RuntimeException e) {
+        rethrowIfASMIsUnusable(e);
         LOGGER.debug("Constructor failed while confirming [{0}] with argument [{1}] [{2}]", field, index, String.valueOf(e));
       }
     }
     return true;
+  }
+
+  private static void rethrowIfASMIsUnusable(final RuntimeException e) {
+    if (ASMNotLoadedException.findIn(e) != null)
+      throw e;
   }
 
   private static Object getDifferentRandomValue(final PojoParameter parameter, final Object current) {

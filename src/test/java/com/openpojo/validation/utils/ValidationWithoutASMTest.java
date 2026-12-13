@@ -74,6 +74,14 @@ public class ValidationWithoutASMTest {
     assertThat(message, containsString("org.ow2.asm:asm"));
   }
 
+  @Test
+  public void getterTesterFailsWhenItCannotBindAFinalAbstractFieldToItsConstructorWithoutASM() throws Exception {
+    String message = testWithoutASM(ASerializableOwner.class, GETTER_TESTER).getMessage();
+    assertThat(message, containsString("[" + ASerializableOwner.class.getName() + "]"));
+    assertThat(message, containsString("[" + AnAbstractPerson.class.getName() + "]"));
+    assertThat(message, containsString("org.ow2.asm:asm"));
+  }
+
   private static void assertTestingWithoutASMFails(Class<?> abstractClass) throws Exception {
     String message = testWithoutASM(abstractClass).getMessage();
     assertThat(message, containsString("[" + abstractClass.getName() + "]"));
