@@ -23,6 +23,7 @@ import java.util.List;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomSource;
+import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
@@ -131,16 +132,8 @@ public final class ValidationHelper {
   private static <T extends Throwable> T withTheSeed(T failure) {
     String flag = RandomSource.getRerunFlag();
     if (!String.valueOf(failure.getMessage()).contains(flag))
-      failure.addSuppressed(new RandomValuesSeed("Random values from " + flag));
+      failure.addSuppressed(RandomGeneratorException.getInstance("Random values from " + flag));
     return failure;
-  }
-
-  private static final class RandomValuesSeed extends Exception {
-    private static final long serialVersionUID = 1L;
-
-    private RandomValuesSeed(String message) {
-      super(message, null, false, false);
-    }
   }
 
   private static String howToSkip(PojoClass pojoClass) {
