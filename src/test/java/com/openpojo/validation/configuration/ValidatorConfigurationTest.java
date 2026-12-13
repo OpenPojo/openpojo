@@ -37,6 +37,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
@@ -49,7 +50,9 @@ import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.configuration.sample.AConstantGetter;
 import com.openpojo.validation.configuration.sample.AListOfNames;
+import com.openpojo.validation.configuration.sample.ATwicePrefixedField;
 import com.openpojo.validation.configuration.sample.prefixed.APrefixedField;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -63,6 +66,22 @@ public class ValidatorConfigurationTest {
   @Before
   public void noFieldPrefixIsRegisteredForTheJvm() {
     AttributeHelper.clearRegistry();
+  }
+
+  @After
+  public void leaveNoFieldPrefixRegisteredForTheJvm() {
+    AttributeHelper.clearRegistry();
+  }
+
+  @Test
+  public void aValidatorsPrefixIsTriedBeforeThePrefixesRegisteredForTheJvm() {
+    AttributeHelper.registerFieldPrefix("m");
+
+    ValidatorBuilder.create()
+        .with(new GetterMustExistRule(), new SetterMustExistRule())
+        .withFieldPrefix("mm")
+        .build()
+        .validate(PojoClassFactory.getPojoClass(ATwicePrefixedField.class));
   }
 
   @Test
@@ -225,6 +244,62 @@ public class ValidatorConfigurationTest {
   }
 
   @Test
+  public void aPlainGeneratorGivesWayToTheDefaultForAParameterizedFieldAsItDoesForTheJvm() {
+    final List<Object> drawn = new ArrayList<Object>();
+    ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            for (PojoField field : pojoClass.getPojoFields())
+              drawn.add(RandomFactory.getRandomValue(field));
+          }
+        })
+        .withRandomGenerator(plainLinkedLists())
+        .build()
+        .validate(PojoClassFactory.getPojoClass(AListOfNames.class));
+
+    Assert.assertEquals(ArrayList.class, drawn.get(0).getClass());
+    Assert.assertEquals(LinkedList.class, drawn.get(1).getClass());
+  }
+
+  @Test(expected = UnsupportedOperationException.class)
+  public void aValidatorsGeneratorsCannotBeAddedToOnceBuilt() {
+    new ScopedConfiguration(Collections.singletonList(constantStrings()), Collections.<String>emptyList(), null)
+        .getRandomGeneratorService().registerRandomGenerator(constantStrings());
+  }
+
+  @Test(expected = UnsupportedOperationException.class)
+  public void aValidatorsDefaultGeneratorCannotBeReplacedOnceBuilt() {
+    new ScopedConfiguration(Collections.singletonList(constantStrings()), Collections.<String>emptyList(), null)
+        .getRandomGeneratorService().setDefaultRandomGenerator(constantStrings());
+  }
+
+  @Test
+  public void aValidatorRunInsideAnotherGivesTheOuterOneItsConfigurationBack() {
+    final List<String> flags = new ArrayList<String>();
+    final Validator inner = ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            flags.add(RandomSource.getRerunFlag());
+          }
+        })
+        .withSeed(2)
+        .build();
+    ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            inner.validate(pojoClass);
+            flags.add(RandomSource.getRerunFlag());
+          }
+        })
+        .withSeed(1)
+        .build()
+        .validate(PojoClassFactory.getPojoClass(AConstantGetter.class));
+
+    Assert.assertEquals(Arrays.asList("ValidatorBuilder.withSeed(2)", "ValidatorBuilder.withSeed(1)"), flags);
+    Assert.assertNull(ScopedConfiguration.current());
+  }
+
+  @Test
   public void validatorsWithTheSameSeedDrawTheSameValues() {
     Assert.assertEquals(valuesDrawnWithSeed(42), valuesDrawnWithSeed(42));
     Assert.assertNotEquals(valuesDrawnWithSeed(42), valuesDrawnWithSeed(43));
@@ -334,6 +409,18 @@ public class ValidatorConfigurationTest {
       }
 
       public Object doGenerate(Parameterizable parameterizedType) {
+        return new LinkedList<Object>();
+      }
+    };
+  }
+
+  private static RandomGenerator plainLinkedLists() {
+    return new RandomGenerator() {
+      public Collection<Class<?>> getTypes() {
+        return Collections.<Class<?>>singletonList(List.class);
+      }
+
+      public Object doGenerate(Class<?> type) {
         return new LinkedList<Object>();
       }
     };

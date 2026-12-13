@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
+import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
@@ -140,7 +141,7 @@ public final class ScopedConfiguration {
     }
 
     public void registerRandomGenerator(RandomGenerator randomGenerator) {
-      overrides.registerRandomGenerator(randomGenerator);
+      throw new UnsupportedOperationException("A validator's generators are fixed when it is built");
     }
 
     public Collection<Class<?>> getRegisteredTypes() {
@@ -150,12 +151,11 @@ public final class ScopedConfiguration {
     }
 
     public void setDefaultRandomGenerator(RandomGenerator randomGenerator) {
-      overrides.setDefaultRandomGenerator(randomGenerator);
+      throw new UnsupportedOperationException("A validator's generators are fixed when it is built");
     }
 
     public RandomGenerator getDefaultRandomGenerator() {
-      RandomGenerator overridden = overrides.getDefaultRandomGenerator();
-      return overridden != null ? overridden : defaults().getDefaultRandomGenerator();
+      return defaults().getDefaultRandomGenerator();
     }
 
     public RandomGenerator getRandomGeneratorByType(Class<?> type) {
@@ -168,12 +168,19 @@ public final class ScopedConfiguration {
     }
 
     public RandomGenerator getRandomGeneratorByParameterizable(Parameterizable type) {
-      if (overrides.getRegisteredTypes().contains(type.getType()))
+      if (!type.isParameterized())
+        return getRandomGeneratorByType(type.getType());
+      if (generatesParameterized(overrides, type.getType()))
         return overrides.getRandomGeneratorByParameterizable(type);
-      if (defaults().getRegisteredTypes().contains(type.getType()))
+      if (generatesParameterized(defaults(), type.getType()))
         return defaults().getRandomGeneratorByParameterizable(type);
       RandomGenerator overridden = overrides.getRandomGeneratorByParameterizable(type);
       return overridden != null ? overridden : defaults().getRandomGeneratorByParameterizable(type);
+    }
+
+    private static boolean generatesParameterized(RandomGeneratorService service, Class<?> type) {
+      return service.getRegisteredTypes().contains(type)
+          && service.getRandomGeneratorByType(type) instanceof ParameterizableRandomGenerator;
     }
 
     private static RandomGeneratorService defaults() {
