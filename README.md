@@ -83,9 +83,11 @@ ValidatorBuilder.create()
     .validate(POJO_PACKAGE, new FilterPackageInfo());
 ```
 
-- **What it checks:** an instance equals itself and not `null` or another type; two instances built from the same
-  constructor arguments and field values are equal both ways and share a hash code; an unchanged instance keeps its
-  hash code; and a field `equals` ignores does not change the hash code.
+- **What it checks:** an instance equals itself and not `null` or another type; two instances built from equal,
+  but separate, constructor arguments and field values are equal both ways and share a hash code, which catches a
+  field compared with `==`; an unchanged instance keeps its hash code; an instance that differs in one field,
+  inherited fields included, is equal to the original both ways or neither; and a field `equals` ignores does not
+  change the hash code.
 - **Immutable classes:** to vary a final field it changes the constructor argument the field is assigned from, so it
   never writes a final field and needs no JVM flag on any JDK.
 - **What it reports:** it logs, per class, which fields take part in `equals` and which it ignores, and warns about a

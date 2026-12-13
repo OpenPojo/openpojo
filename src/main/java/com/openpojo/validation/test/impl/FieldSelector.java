@@ -41,8 +41,12 @@ final class FieldSelector {
   }
 
   List<PojoField> fieldsToTest(PojoClass pojoClass) {
+    return fieldsToTest(pojoClass.getPojoFields());
+  }
+
+  List<PojoField> fieldsToTest(List<PojoField> fields) {
     List<PojoField> fieldsToTest = new ArrayList<PojoField>();
-    for (PojoField field : pojoClass.getPojoFields()) {
+    for (PojoField field : fields) {
       if (fieldNamesToSkip.contains(field.getName()))
         LoggerFactory.getLogger(tester).debug("Field [{0}] is in the skip list, skipping", field);
       else
