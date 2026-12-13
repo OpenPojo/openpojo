@@ -18,12 +18,16 @@
 
 package com.openpojo.random.service.impl;
 
+import java.util.AbstractList;
+import java.util.AbstractSequentialList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Stack;
 import java.util.Vector;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
@@ -153,7 +157,8 @@ public class DefaultRandomGeneratorServiceTest {
 
   @Test
   public void picksAmongAssignableGeneratorsInNameOrderFromTheSeededSource() {
-    final List<Class<?>> byName = Arrays.<Class<?>>asList(ArrayList.class, LinkedList.class, Vector.class);
+    final List<Class<?>> byName = Arrays.<Class<?>>asList(AbstractList.class, AbstractSequentialList.class,
+        ArrayList.class, LinkedList.class, Stack.class, Vector.class, CopyOnWriteArrayList.class);
     final List<DummyRandomGenerator> generators = new ArrayList<DummyRandomGenerator>();
     for (Class<?> type : byName) {
       DummyRandomGenerator generator = new DummyRandomGenerator();
