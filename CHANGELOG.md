@@ -1,0 +1,85 @@
+# Changelog
+
+All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
+[GitHub releases page](https://github.com/OpenPojo/openpojo/releases).
+
+## Unreleased (1.0.0)
+
+1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
+([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is still compiled for Java 8, and every pull request is tested
+on JDK 8, 11, 17, 21, 25 and 27.
+
+### Behaviour changes
+
+- **Final fields are set through the constructor, never by reflection** (#153, #154). `GetterTester` finds the
+  constructor argument each final field is assigned from and passes a fresh value through it. A getter that returns the
+  wrong argument now fails, even when the no-argument constructor leaves every field null; 0.9.1 passed it.
+  `InstanceFactory` no longer randomizes final `@BusinessKey` fields after construction, and `SerializableTester` skips
+  null final fields instead of filling them.
+- **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
+  a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
+  field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
+  fail the class instead.
+- **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
+  exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
+- **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
+  records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
+  component.
+- **Sealed classes** are refused by the subclass generator with a message naming the class, instead of a `VerifyError`.
+- **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
+  registered only when those modules are present, so OpenPojo starts on a jlink image without them.
+- **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
+
+### Added
+
+- A Log4j 2 logger, `Log4J2Logger` (#154).
+- `PojoClass.isRecord()` and `PojoClass.isSealed()`, false on JDKs without records or sealed types.
+- `PojoField.isAccessible()`.
+- `NoInaccessibleFieldsRule`.
+- Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,
+  `Year`, `YearMonth`, `MonthDay` and `ZoneOffset`, built through their public factory methods, and for `JobStateReason`.
+- `getPojoClassesRecursively("java.lang")` and other JDK package scans work on Java 9+ by reading the runtime image
+  (`jrt:/`).
+- `Automatic-Module-Name: com.openpojo` in the jar manifest.
+
+### Removed
+
+- **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.
+
+### Fixed
+
+- Random `java.time` values on JDK 16+ (#149, #131).
+- `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
+
+### Dependencies
+
+All of these stay optional; add the ones you use to your test classpath.
+
+| Dependency | 0.9.1 | 1.0.0 |
+|---|---|---|
+| ASM | 5.0 to 7.1 | 9.0 to 9.11.1 |
+| SLF4J | 1.7.26 | 2.0.20 |
+| Log4j 2 | not supported | 2.26.1 |
+| Log4j 1 | 1.2.17 | removed |
+| TestNG | 6.14.3 | 7.5.1 |
+| JUnit 4 | 4.13.1 | 4.13.2 |
+
+### Build and release
+
+- Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes and a
+  check that fails on an API break against the last release.
+- Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.
+
+### Upgrading from 0.9.1
+
+1. **Log4j 1**: if you called `LoggerFactory.setActiveLogger(Log4JLogger.class)`, switch to `Log4J2Logger`, or to
+   `SLF4JLogger` with `slf4j-reload4j` to keep a Log4j 1.2 configuration. Without either, OpenPojo logs through
+   `java.util.logging`.
+2. **ASM**: if your tests validate abstract classes, move `org.ow2.asm:asm` from 5.x–7.x to a version from 9.0 to
+   9.11.1.
+3. **Getters on final fields**: a `GetterTester` failure that names a constructor argument means the getter does not
+   return what the constructor stored. Fix the getter, or exclude the class.
+4. **JVM flags**: drop any `--add-opens` you added only to keep OpenPojo from failing on `java.time` or similar JDK
+   fields. Keep them only for JDK types you validate directly; `NoInaccessibleFieldsRule` shows which fields are still
+   skipped.
+5. **Implementing `PojoClass` or `PojoField` yourself**: nothing to do. The new methods are default methods.
