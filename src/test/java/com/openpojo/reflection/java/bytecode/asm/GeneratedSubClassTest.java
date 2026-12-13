@@ -1,0 +1,243 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.java.bytecode.asm;
+
+import java.lang.reflect.Method;
+
+import com.openpojo.random.RandomFactory;
+import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AGreeter;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.ANamed;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractExtendingAHiddenMethod;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGrandchild;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractIntegerSupplier;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractInheritingAMethodReturningAHiddenType;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractReturningANonPublicType;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractShadowingAHiddenMethod;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractStringSupplier;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithAPackagePrivateConstructor;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithAPackagePrivateMethod;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithOnlyAPrivateConstructor;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.other.AChildOfBothDeclarations;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.other.AnAbstractWithAHiddenMethod;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.sameInstance;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.fail;
+
+public class GeneratedSubClassTest {
+  private static final String NON_PUBLIC_ABSTRACT_NAMED = AnAbstractNamed.class.getPackage().getName()
+      + ".ANonPublicAbstractNamed";
+
+  @Test
+  public void implementsAnAbstractMethodInheritedFromAnInterface() {
+    assertThat(RandomFactory.getRandomValue(AnAbstractNamed.class).getName(), notNullValue());
+  }
+
+  @Test
+  public void implementsAnAbstractMethodInheritedFromAnAbstractGrandparent() {
+    assertThat(RandomFactory.getRandomValue(AnAbstractGrandchild.class).fromGrandparent(), notNullValue());
+  }
+
+  @Test
+  public void implementsAPackagePrivateAbstractMethod() {
+    assertThat(RandomFactory.getRandomValue(AnAbstractWithAPackagePrivateMethod.class).callPackagePrivate(),
+        notNullValue());
+  }
+
+  @Test
+  public void extendsANonPublicAbstractClass() throws Exception {
+    Object instance = RandomFactory.getRandomValue(Class.forName(NON_PUBLIC_ABSTRACT_NAMED));
+
+    assertThat(((ANamed) instance).getName(), notNullValue());
+    assertThat(invoke(instance, "callPackagePrivate"), notNullValue());
+  }
+
+  @Test
+  public void returnsTheTypeAGenericInterfaceIsBoundTo() {
+    String value = RandomFactory.getRandomValue(AnAbstractStringSupplier.class).get();
+    assertThat(value, notNullValue());
+  }
+
+  @Test
+  public void returnsTheTypeAGenericSuperclassIsBoundTo() {
+    Integer value = RandomFactory.getRandomValue(AnAbstractIntegerSupplier.class).get();
+    assertThat(value, notNullValue());
+  }
+
+  @Test
+  public void implementsOnceAMethodDeclaredTwiceAcrossPackages() {
+    assertThat(RandomFactory.getRandomValue(AChildOfBothDeclarations.class).declaredTwice(), notNullValue());
+  }
+
+  @Test
+  public void keepsAnInheritedDefaultMethod() {
+    AnAbstractGreeter greeter = RandomFactory.getRandomValue(AnAbstractGreeter.class);
+
+    assertThat(greeter.greet(), is(AGreeter.GREETING));
+    assertThat(greeter.name(), notNullValue());
+  }
+
+  @Test
+  public void refusesAPackagePrivateAbstractMethodDeclaredInAnotherPackage() {
+    String message = refusalFor(AnAbstractExtendingAHiddenMethod.class);
+
+    assertThat(message, containsString(AnAbstractExtendingAHiddenMethod.class.getName()));
+    assertThat(message, containsString("hidden()"));
+    assertThat(message, containsString(AnAbstractWithAHiddenMethod.class.getPackage().getName()));
+  }
+
+  @Test
+  public void refusesAPackagePrivateAbstractMethodThatAMethodInAnotherPackageShadows() {
+    String message = refusalFor(AnAbstractShadowingAHiddenMethod.class);
+
+    assertThat(message, containsString(AnAbstractWithAHiddenMethod.class.getName() + ".hidden()"));
+  }
+
+  @Test
+  public void refusesAnInheritedMethodReturningATypeNotPublicOutsideItsPackage() {
+    String message = refusalFor(AnAbstractInheritingAMethodReturningAHiddenType.class);
+
+    assertThat(message, containsString(AnAbstractWithAHiddenMethod.class.getPackage().getName()
+        + ".AHiddenType], which is not public"));
+  }
+
+  @Test
+  public void refusesAPackagePrivateAbstractMethodFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    String message = refusalFor(new IsolatedClassLoader().loadClass(AnAbstractWithAPackagePrivateMethod.class.getName()));
+
+    assertThat(message, containsString("packagePrivate()] is package-private"));
+  }
+
+  @Test
+  public void anImplementedMethodHasNoGenericSignatureNamingItsParentsTypeVariables() throws Exception {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AGenericAbstract.class);
+
+    assertThat(subClass.getMethod("get").getGenericReturnType(), sameInstance((Object) Object.class));
+  }
+
+  public abstract static class AGenericAbstract<T> {
+    public abstract T get();
+  }
+
+  @Test
+  public void refusesAClassWithNoConstructorASubclassCanCall() {
+    String message = refusalFor(AnAbstractWithOnlyAPrivateConstructor.class);
+
+    assertThat(message, containsString(AnAbstractWithOnlyAPrivateConstructor.class.getName()));
+    assertThat(message, containsString("constructor"));
+  }
+
+  @Test
+  public void extendsANonPublicClassFromAnotherLoaderThatSeesOpenPojo() throws Exception {
+    ChildFirstClassLoader loader = new ChildFirstClassLoader(AnAbstractNamed.class);
+    Class<?> nonPublic = loader.loadClass(NON_PUBLIC_ABSTRACT_NAMED);
+    assertThat(nonPublic.getClassLoader(), sameInstance((ClassLoader) loader));
+
+    Object instance = RandomFactory.getRandomValue(nonPublic);
+
+    assertThat(invoke(instance, "getName"), notNullValue());
+    assertThat(invoke(instance, "callPackagePrivate"), notNullValue());
+  }
+
+  @Test
+  public void extendsAPublicClassFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    Class<?> named = new IsolatedClassLoader().loadClass(AnAbstractNamed.class.getName());
+
+    Object instance = RandomFactory.getRandomValue(named);
+
+    assertThat(invoke(instance, "getName"), notNullValue());
+  }
+
+  @Test
+  public void refusesANonPublicClassFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    String message = refusalFor(new IsolatedClassLoader().loadClass(NON_PUBLIC_ABSTRACT_NAMED));
+
+    assertThat(message, containsString(NON_PUBLIC_ABSTRACT_NAMED));
+    assertThat(message, containsString("OpenPojo"));
+    assertThat(message, containsString("not public"));
+  }
+
+  @Test
+  public void callsAPackagePrivateConstructor() {
+    assertThat(RandomFactory.getRandomValue(AnAbstractWithAPackagePrivateConstructor.class).getName(), notNullValue());
+  }
+
+  @Test
+  public void refusesAClassWhoseConstructorsArePackagePrivateFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    String message = refusalFor(new IsolatedClassLoader().loadClass(AnAbstractWithAPackagePrivateConstructor.class.getName()));
+
+    assertThat(message, containsString("constructors are package-private"));
+  }
+
+  @Test
+  public void refusesAMethodReturningANonPublicTypeFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    String message = refusalFor(new IsolatedClassLoader().loadClass(AnAbstractReturningANonPublicType.class.getName()));
+
+    assertThat(message, containsString(NON_PUBLIC_ABSTRACT_NAMED + "], which is not public"));
+  }
+
+  @Test
+  public void extendsAProtectedNestedClassFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    Class<?> nested = new IsolatedClassLoader().loadClass(AnAbstractNamed.class.getPackage().getName()
+        + ".AnOuter$AProtectedNested");
+
+    assertThat(invoke(RandomFactory.getRandomValue(nested), "getName"), notNullValue());
+  }
+
+  @Test
+  public void aRefusalSaysHowToSkipTheClass() {
+    String message = refusalFor(AnAbstractWithOnlyAPrivateConstructor.class);
+
+    assertThat(message, containsString("FilterNonConcrete"));
+    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
+  }
+
+  @Test
+  public void generatesASubclassOfEachClassEvenWhenTwoLoadersShareItsName() throws Exception {
+    Class<?> sameName = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+
+    assertThat(ByteCodeFactory.getSubClass(AnAbstractNamed.class).getSuperclass(),
+        sameInstance((Object) AnAbstractNamed.class));
+    assertThat(ByteCodeFactory.getSubClass(sameName).getSuperclass(), sameInstance((Object) sameName));
+  }
+
+  private static String refusalFor(Class<?> type) {
+    try {
+      ByteCodeFactory.getSubClass(type);
+    } catch (ReflectionException refusal) {
+      return refusal.getMessage();
+    }
+    fail("Expected a subclass of [" + type.getName() + "] to be refused");
+    return null;
+  }
+
+  private static Object invoke(Object instance, String methodName) throws Exception {
+    Method method = instance.getClass().getMethod(methodName);
+    method.setAccessible(true);
+    return method.invoke(instance);
+  }
+}

@@ -1,0 +1,186 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.java.bytecode.asm;
+
+import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.AbstractList;
+
+import com.openpojo.business.BusinessIdentity;
+import com.openpojo.random.RandomFactory;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
+import org.junit.Assume;
+import org.junit.Test;
+import org.objectweb.asm.ClassWriter;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.instanceOf;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.nullValue;
+import static org.hamcrest.CoreMatchers.sameInstance;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+public class SubClassDefinerTest {
+  private static final String NON_PUBLIC_ABSTRACT_NAMED = AnAbstractNamed.class.getPackage().getName()
+      + ".ANonPublicAbstractNamed";
+
+  @Test
+  public void throughTheClassLoaderTheSubclassIsDefinedInItsParentsPackage() throws Exception {
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(NON_PUBLIC_ABSTRACT_NAMED);
+
+    assertDefinedInItsParentsPackage(SubClassDefiner.throughClassLoader(parent), parent);
+  }
+
+  @Test
+  public void throughALookupTheSubclassIsDefinedInItsParentsPackage() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(NON_PUBLIC_ABSTRACT_NAMED);
+
+    assertDefinedInItsParentsPackage(SubClassDefiner.throughLookup(parent), parent);
+  }
+
+  @Test
+  public void aPackageItsModuleDoesNotOpenSendsTheSubclassToAChildLoaderAndNamesTheFlag() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 11);
+    Class<?> inAPackageNewerThanJava8 = Class.forName("java.net.http.HttpClient");
+
+    SubClassDefiner definer = SubClassDefiner.throughLookup(inAPackageNewerThanJava8);
+
+    assertThat(definer.isInParentPackage(), is(false));
+    assertThat(definer.whyOutsideParentPackage(),
+        containsString("--add-opens java.net.http/java.net.http=ALL-UNNAMED"));
+  }
+
+  @Test
+  public void aModuleThatDoesNotReadOpenPojoSendsTheSubclassToAChildLoaderAndNamesTheFlag() {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+
+    SubClassDefiner definer = SubClassDefiner.throughLookup(AbstractList.class);
+
+    assertThat(definer.isInParentPackage(), is(false));
+    assertThat(definer.whyOutsideParentPackage(), containsString("--add-reads java.base=ALL-UNNAMED"));
+  }
+
+  @Test
+  public void aLoaderWithAnotherCopyOfOpenPojoIsNamedAsSuch() throws Exception {
+    Class<?> parent = withItsOwnOpenPojo().loadClass(AnAbstractNamed.class.getName());
+
+    SubClassDefiner definer = SubClassDefiner.forParent(parent,
+        parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX);
+
+    assertThat(definer.whyOutsideParentPackage(), containsString("another copy of OpenPojo"));
+  }
+
+  @Test
+  public void aChildLoaderGivesTheSubclassThisOpenPojoWhenItsParentHasAnotherCopy() throws Exception {
+    SubClassLoader subClassLoader = new SubClassLoader(withItsOwnOpenPojo());
+
+    assertThat(subClassLoader.loadClass(RandomFactory.class.getName()), sameInstance((Object) RandomFactory.class));
+    assertThat(subClassLoader.loadClass(BusinessIdentity.class.getName()),
+        sameInstance((Object) BusinessIdentity.class));
+  }
+
+  @Test
+  public void inAChildLoaderTheSubclassSeesItsParentsLoader() throws Exception {
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+    SubClassDefiner definer = SubClassDefiner.inChildLoader(parent, "a reason");
+
+    Class<?> subClass = define(definer, parent);
+
+    assertThat(definer.isInParentPackage(), is(false));
+    assertThat(definer.whyOutsideParentPackage(), is("a reason"));
+    assertThat(subClass.getClassLoader(), instanceOf(SubClassLoader.class));
+    assertThat(subClass.getClassLoader().getParent(), sameInstance(parent.getClassLoader()));
+    assertThat(subClass.getMethod("getName").invoke(subClass.getConstructor().newInstance()), notNullValue());
+  }
+
+  @Test
+  public void theClassesOfOneLoaderShareAChildLoader() throws Exception {
+    ChildFirstClassLoader loader = new ChildFirstClassLoader(AnAbstractNamed.class);
+    Class<?> named = loader.loadClass(AnAbstractNamed.class.getName());
+    Class<?> greeter = loader.loadClass(AnAbstractGreeter.class.getName());
+
+    Class<?> namedSubClass = define(SubClassDefiner.inChildLoader(named, "a reason"), named);
+    Class<?> greeterSubClass = define(SubClassDefiner.inChildLoader(greeter, "a reason"), greeter);
+
+    assertThat(namedSubClass.getClassLoader(), sameInstance(greeterSubClass.getClassLoader()));
+  }
+
+  @Test
+  public void aSubclassNamedOutsideItsParentsPackageGoesInAChildLoader() {
+    SubClassDefiner definer = SubClassDefiner.forParent(AnAbstractNamed.class, "AClassInTheDefaultPackage");
+
+    assertThat(definer.isInParentPackage(), is(false));
+    assertThat(definer.whyOutsideParentPackage(), containsString("AClassInTheDefaultPackage"));
+  }
+
+  @Test
+  public void aSubclassOfAClassOnTheClassPathIsDefinedInItsParentsPackage() {
+    SubClassDefiner definer = SubClassDefiner.forParent(AnAbstractNamed.class,
+        AnAbstractNamed.class.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX);
+
+    assertThat(definer.isInParentPackage(), is(true));
+    assertThat(definer.whyOutsideParentPackage(), nullValue());
+  }
+
+  @Test
+  public void aChildLoaderFindsOpenPojoWhenItsParentCannot() throws Exception {
+    ClassLoader isolated = new IsolatedClassLoader();
+
+    SubClassLoader subClassLoader = new SubClassLoader(isolated);
+
+    assertThat(subClassLoader.loadClass(RandomFactory.class.getName()), sameInstance((Object) RandomFactory.class));
+    assertThat(subClassLoader.loadClass(AnAbstractNamed.class.getName()).getClassLoader(), sameInstance(isolated));
+  }
+
+  private static ClassLoader withItsOwnOpenPojo() {
+    URL[] openPojoAndTestClasses = { RandomFactory.class.getProtectionDomain().getCodeSource().getLocation(),
+        AnAbstractNamed.class.getProtectionDomain().getCodeSource().getLocation() };
+    return new URLClassLoader(openPojoAndTestClasses, ClassLoader.getSystemClassLoader().getParent());
+  }
+
+  private static void assertDefinedInItsParentsPackage(SubClassDefiner definer, Class<?> parent) throws Exception {
+    assertThat(definer.isInParentPackage(), is(true));
+
+    Class<?> subClass = define(definer, parent);
+
+    assertThat(subClass.getClassLoader(), sameInstance(parent.getClassLoader()));
+    assertThat(subClass.getPackage().getName(), is(parent.getPackage().getName()));
+    Object instance = subClass.getConstructor().newInstance();
+    assertThat(invoke(instance, "callPackagePrivate"), notNullValue());
+  }
+
+  private static Class<?> define(SubClassDefiner definer, Class<?> parent) {
+    String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    SubClassPlan plan = SubClassPlan.of(parent, definer);
+    ClassWriter classWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+    ClassReaderFactory.getClassReader(parent).accept(new SubClassCreator(classWriter, name.replace('.', '/'), plan), 0);
+    return definer.define(name, classWriter.toByteArray());
+  }
+
+  private static Object invoke(Object instance, String methodName) throws Exception {
+    Method method = instance.getClass().getMethod(methodName);
+    method.setAccessible(true);
+    return method.invoke(instance);
+  }
+}
