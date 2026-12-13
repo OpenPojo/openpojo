@@ -127,15 +127,20 @@ public class PojoMethodFactory {
   }
 
   /**
-   * get + Name, and for a boolean is + Name and isX() for a field named isX.
+   * get + Name, and for a boolean is + Name and isX() for a field named isX; then Lombok's names, getAField() for
+   * aField.
    */
   private static List<String> javaBeansGetMethodNames(final Field field) {
     final List<String> names = new LinkedList<String>();
     names.addAll(appendFieldNamesWithPrefix("get", field));
-    if (field.getType() == boolean.class || field.getType() == Boolean.class) {
+    final boolean isBoolean = field.getType() == boolean.class || field.getType() == Boolean.class;
+    if (isBoolean) {
       names.addAll(appendFieldNamesWithPrefix("is", field));
       names.addAll(appendIsNamesWithPrefix("is", field));
     }
+    names.addAll(appendLombokNamesWithPrefix("get", field));
+    if (isBoolean)
+      names.addAll(appendLombokNamesWithPrefix("is", field));
     return names;
   }
 
@@ -169,6 +174,19 @@ public class PojoMethodFactory {
     if (name.length() > 1 && Character.isUpperCase(name.charAt(0)) && Character.isUpperCase(name.charAt(1)))
       return name;
     return Character.toLowerCase(name.charAt(0)) + name.substring(1);
+  }
+
+  /**
+   * For a name whose second letter is upper case, aField or aField without a registered prefix, JavaBeans keeps it as
+   * it is, getaField(), while Lombok capitalizes it, getAField(). Returns prefix + the capitalized name.
+   */
+  private static List<String> appendLombokNamesWithPrefix(String prefix, Field field) {
+    List<String> appendedList = new ArrayList<String>();
+    for (String entry : getFieldNameVariations(field)) {
+      if (Character.isLowerCase(entry.charAt(0)))
+        appendedList.add(prefix + Character.toUpperCase(entry.charAt(0)) + entry.substring(1));
+    }
+    return appendedList;
   }
 
   private static List<String> appendFieldNamesWithPrefix(String prefix, Field field) {
@@ -231,12 +249,13 @@ public class PojoMethodFactory {
   }
 
   /**
-   * set + Name, and setX(..) for a field named isX.
+   * set + Name, and setX(..) for a field named isX; then Lombok's name, setAField(..) for aField.
    */
   private static List<String> javaBeansSetMethodNames(final Field field) {
     final List<String> names = new LinkedList<String>();
     names.addAll(appendFieldNamesWithPrefix("set", field));
     names.addAll(appendIsNamesWithPrefix("set", field));
+    names.addAll(appendLombokNamesWithPrefix("set", field));
     return names;
   }
 
