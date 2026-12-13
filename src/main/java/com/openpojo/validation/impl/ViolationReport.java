@@ -34,8 +34,9 @@ import com.openpojo.validation.test.Tester;
 
 /**
  * Collects the violations and skips of a validation run, then fails with all of them in one error. A run with a single
- * violation and nothing skipped fails with that violation as it is. The same failure twice on one class, such as two
- * testers that cannot construct it, is reported once: the same message, thrown from the same place.
+ * violation fails with that violation as it is, with anything skipped attached as a suppressed note. The same failure
+ * twice on one class, such as two testers that cannot construct it, is reported once: the same message, thrown from the
+ * same place.
  */
 public final class ViolationReport {
   private final Map<String, List<Violation>> byClass = new LinkedHashMap<String, List<Violation>>();
@@ -54,7 +55,12 @@ public final class ViolationReport {
   public static void evaluate(Rule rule, PojoClass pojoClass) {
     requireOverride(rule, Rule.class, "evaluate");
     ViolationReport report = new ViolationReport();
-    rule.evaluate(pojoClass, report.of(pojoClass));
+    Violations violations = report.of(pojoClass);
+    try {
+      rule.evaluate(pojoClass, violations);
+    } catch (Throwable failure) {
+      violations.add(failure);
+    }
     report.affirmNone();
   }
 
@@ -69,7 +75,12 @@ public final class ViolationReport {
   public static void run(Tester tester, PojoClass pojoClass) {
     requireOverride(tester, Tester.class, "run");
     ViolationReport report = new ViolationReport();
-    tester.run(pojoClass, report.of(pojoClass));
+    Violations violations = report.of(pojoClass);
+    try {
+      tester.run(pojoClass, violations);
+    } catch (Throwable failure) {
+      violations.add(failure);
+    }
     report.affirmNone();
   }
 
@@ -90,7 +101,8 @@ public final class ViolationReport {
   /**
    * @param pojoClass
    *     the class being validated.
-   * @return where violations of that class are reported.
+   * @return where violations of that class are reported. A failure that is an {@code Error} other than
+   *     {@link StackOverflowError}, such as {@link OutOfMemoryError}, is thrown again at once instead.
    */
   public Violations of(final PojoClass pojoClass) {
     return new Violations() {
@@ -99,6 +111,8 @@ public final class ViolationReport {
       }
 
       public void add(Throwable failure) {
+        if (failure instanceof VirtualMachineError && !(failure instanceof StackOverflowError))
+          throw (VirtualMachineError) failure;
         record(pojoClass, new Violation(describe(failure), failure));
       }
     };
@@ -120,14 +134,14 @@ public final class ViolationReport {
   }
 
   /**
-   * Fail if any violation was reported: with that violation as it is when it is the only one and nothing was skipped,
-   * otherwise with one {@link AssertionError} listing every violation and skip, which carries each caught failure as a
-   * suppressed exception.
+   * Fail if any violation was reported: with that violation as it is when it is the only one, carrying anything
+   * skipped as a suppressed note; otherwise with one {@link AssertionError} listing every violation and skip, which
+   * carries each caught failure as a suppressed exception.
    */
   public void affirmNone() {
     if (count == 0)
       return;
-    if (count == 1 && skipped.isEmpty())
+    if (count == 1)
       failWith(byClass.values().iterator().next().get(0));
     AssertionError report = assertionError(text());
     for (List<Violation> violations : byClass.values())
@@ -163,20 +177,28 @@ public final class ViolationReport {
       for (Violation violation : entry.getValue())
         text.append("\n  - ").append(violation.message.replace("\n", "\n    "));
     }
-    if (!skipped.isEmpty()) {
-      text.append("\n\nSkipped:");
-      for (String what : skipped)
-        text.append("\n  - ").append(what);
-    }
+    if (!skipped.isEmpty())
+      text.append('\n').append(skippedText());
     if (randomValuesUsed)
       text.append("\n\nRandom values from ").append(RandomSource.getRerunFlag()).append('.');
     return text.toString();
   }
 
-  private static void failWith(Violation violation) {
-    if (violation.failure != null)
-      ViolationReport.<RuntimeException>rethrow(violation.failure);
-    throw assertionError(violation.message);
+  private void failWith(Violation violation) {
+    Throwable failure = violation.failure != null ? violation.failure : assertionError(violation.message);
+    if (!skipped.isEmpty()) {
+      Throwable note = ValidationException.getInstance(skippedText().substring(1));
+      note.setStackTrace(new StackTraceElement[0]);
+      failure.addSuppressed(note);
+    }
+    ViolationReport.<RuntimeException>rethrow(failure);
+  }
+
+  private String skippedText() {
+    StringBuilder text = new StringBuilder("\nSkipped:");
+    for (String what : skipped)
+      text.append("\n  - ").append(what);
+    return text.toString();
   }
 
   private static AssertionError assertionError(String message) {

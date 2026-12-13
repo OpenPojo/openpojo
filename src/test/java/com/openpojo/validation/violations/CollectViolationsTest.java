@@ -192,12 +192,12 @@ public class CollectViolationsTest {
 
   @Test
   public void anInaccessibleFieldIsReportedAsSkipped() {
-    List<PojoClass> pojoClasses = Arrays.asList(PojoClassFactory.getPojoClass(OneMissingGetter.class),
+    List<PojoClass> pojoClasses = Arrays.asList(PojoClassFactory.getPojoClass(ThreeMissingGetters.class),
         withAnInaccessibleField(AGoodPojo.class));
 
     String report = failureOf(validatorWith(new GetterMustExistRule()), pojoClasses).getMessage();
 
-    assertThat(report, startsWith("1 violation in 1 class; 1 skipped:"));
+    assertThat(report, startsWith("3 violations in 1 class; 1 skipped:"));
     assertThat(report, containsString("\nSkipped:\n  - " + inaccessibleMessage(AGoodPojo.class)
         + " Validation skips it; add NoInaccessibleFieldsRule to fail instead."));
   }
@@ -330,11 +330,73 @@ public class CollectViolationsTest {
     List<PojoClass> pojoClasses = Arrays.asList(PojoClassFactory.getPojoClass(OneMissingGetter.class),
         PojoClassFactory.getPojoClass(AnEnum.class));
 
-    String report = failureOf(validator, pojoClasses).getMessage();
+    AssertionError failure = failureOf(validator, pojoClasses);
 
-    assertThat(report, startsWith("1 violation in 1 class; 1 skipped:"));
-    assertThat(report, containsString("\nSkipped:\n  - " + AnEnum.class.getName()
+    Assert.assertEquals(String.format("[%s] is missing a getter",
+        PojoClassFactory.getPojoClass(OneMissingGetter.class).getPojoFields().get(0)), failure.getMessage());
+    assertThat(everythingReported(failure), containsString("\nSkipped:\n  - " + AnEnum.class.getName()
         + ": testers do not run on an interface or an enum."));
+  }
+
+  @Test
+  public void aSingleViolationKeepsItsTypeWhenSomethingWasSkipped() {
+    final IllegalStateException thrown = new IllegalStateException("the rule could not read the class");
+    Validator validator = ValidatorBuilder.create()
+        .with(new Rule() {
+          public void evaluate(PojoClass pojoClass) {
+            if (pojoClass.getClazz() == AGoodPojo.class)
+              throw thrown;
+          }
+        })
+        .with(new GetterTester())
+        .build();
+
+    try {
+      validator.validate(Arrays.asList(PojoClassFactory.getPojoClass(AGoodPojo.class),
+          PojoClassFactory.getPojoClass(AnEnum.class)));
+      Assert.fail("The rule should have failed validation");
+    } catch (IllegalStateException failure) {
+      Assert.assertSame(thrown, failure);
+      assertThat(everythingReported(failure), containsString(AnEnum.class.getName()));
+    }
+  }
+
+  @Test
+  public void aDirectCallKeepsWhatWasReportedBeforeAThrow() {
+    Tester reportsThenThrows = new Tester() {
+      public void run(PojoClass pojoClass) {
+        Violations.run(this, pojoClass);
+      }
+
+      public void run(PojoClass pojoClass, Violations violations) {
+        violations.add("the first field was wrong");
+        throw new IllegalStateException("the second field threw");
+      }
+    };
+    try {
+      reportsThenThrows.run(PojoClassFactory.getPojoClass(AGoodPojo.class));
+      Assert.fail("The tester should have failed");
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), startsWith("2 violations in 1 class:"));
+      assertThat(failure.getMessage(), containsString("the first field was wrong"));
+      assertThat(failure.getMessage(), containsString("the second field threw"));
+    }
+  }
+
+  @Test
+  public void aSubclassThatOverridesOnlyTheNewMethodIsCalledThroughIt() {
+    Validator validator = validatorWith(new GetterTester() {
+      public void run(PojoClass pojoClass, Violations violations) {
+        violations.add("one");
+        violations.add("two");
+      }
+    });
+
+    String report = failureOf(validator, AGoodPojo.class).getMessage();
+
+    assertThat(report, startsWith("2 violations in 1 class:"));
+    assertThat(report, containsString("one (random values from " + RandomSource.getRerunFlag() + ")"));
+    assertThat(report, containsString("two (random values from " + RandomSource.getRerunFlag() + ")"));
   }
 
   @Test
@@ -343,7 +405,7 @@ public class CollectViolationsTest {
     List<PojoClass> pojoClasses = Arrays.asList(PojoClassFactory.getPojoClass(OneMissingGetter.class),
         aSyntheticPojoClass());
 
-    String report = failureOf(validator, pojoClasses).getMessage();
+    String report = everythingReported(failureOf(validator, pojoClasses));
 
     assertThat(report, containsString("\nSkipped:\n  - " + ASyntheticStandIn.class.getName()
         + ": a synthetic class, not validated; leave it out with FilterSyntheticClasses."));
@@ -384,6 +446,13 @@ public class CollectViolationsTest {
       return failure;
     }
     throw new AssertionError("Validation should have failed");
+  }
+
+  private static String everythingReported(Throwable failure) {
+    StringBuilder reported = new StringBuilder(String.valueOf(failure.getMessage()));
+    for (Throwable note : failure.getSuppressed())
+      reported.append('\n').append(note.getMessage());
+    return reported.toString();
   }
 
   private static int occurrences(String text, String part) {

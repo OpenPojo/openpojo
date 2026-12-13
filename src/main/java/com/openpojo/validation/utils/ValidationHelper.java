@@ -148,7 +148,7 @@ public final class ValidationHelper {
         else
           rule.evaluate(pojoClass, violations);
       } catch (Throwable failure) {
-        violations.add(unlessFatal(failure));
+        violations.add(failure);
       }
     }
 
@@ -176,7 +176,7 @@ public final class ValidationHelper {
               + ". To skip it instead, " + howToSkip(pojoClass));
           return;
         }
-        violations.add(unlessFatal(withTheSeed(failure)));
+        violations.add(withTheSeed(failure));
       }
     }
   }
@@ -193,12 +193,6 @@ public final class ValidationHelper {
     } catch (NoSuchMethodException unexpected) {
       return false;
     }
-  }
-
-  private static Throwable unlessFatal(Throwable failure) {
-    if (failure instanceof VirtualMachineError && !(failure instanceof StackOverflowError))
-      throw (VirtualMachineError) failure;
-    return failure;
   }
 
   /**

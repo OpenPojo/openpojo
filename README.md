@@ -90,8 +90,8 @@ Random values from -Dopenpojo.random.seed=42.
 ```
 
 An exception thrown while validating is attached to the error as a suppressed exception, with its stack trace. A run
-with one violation and nothing skipped fails with that violation alone, as before 1.0.0. What was skipped is also
-logged at WARN, so it shows on a passing run too.
+with one violation fails with that violation as it is, as before 1.0.0, with anything skipped attached as a suppressed
+note. What was skipped is also logged at WARN, so it shows on a passing run too.
 
 A rule reports every offending field by overriding `evaluate(PojoClass, Violations)`, and implements
 `evaluate(PojoClass)` with `Violations.evaluate(this, pojoClass)` so that a direct call reports them all too:
