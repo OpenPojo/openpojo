@@ -18,7 +18,7 @@
 
 package com.openpojo.log;
 
-import com.openpojo.log.impl.Log4JLogger;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Before;
@@ -28,12 +28,11 @@ import org.junit.Test;
  * @author oshoukry
  */
 public class LoggerFactoryTest {
-  private Class<? extends Logger> defaultLoggerClass = Log4JLogger.class;
+  private Class<? extends Logger> defaultLoggerClass = Log4J2Logger.class;
 
   private final String[] supportedLoggers = {
       "com.openpojo.log.impl.SLF4JLogger",
       "com.openpojo.log.impl.Log4J2Logger",
-      "com.openpojo.log.impl.Log4JLogger",
       "com.openpojo.log.impl.JavaLogger" };
 
   @Before
@@ -66,7 +65,7 @@ public class LoggerFactoryTest {
 
   @Test
   public final void ensureSupportedLoggersAndOrder() {
-    Affirm.affirmEquals("Supported loggers added/removed?", 4, LoggerFactory.SUPPORTED_LOGGERS.length);
+    Affirm.affirmEquals("Supported loggers added/removed?", 3, LoggerFactory.SUPPORTED_LOGGERS.length);
 
     String message = "Changed supported loggers order? expected position[%s] to be [%s]";
 

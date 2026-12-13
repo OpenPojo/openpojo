@@ -85,12 +85,11 @@
 
   <properties>
     <asm.version>9.11.1</asm.version>
-    <hamcrest-all.version>1.3</hamcrest-all.version>
+    <hamcrest.version>3.0</hamcrest.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <jdk.sourceEncoding>UTF-8</jdk.sourceEncoding>
     <junit.version>4.13.2</junit.version>
-    <log4j.version>1.2.17</log4j.version>
-    <log4j2.version>2.17.1</log4j2.version>
+    <log4j2.version>2.26.1</log4j2.version>
     <!-- Compiled for Java 8 everywhere: the jdk8 profile sets source/target, jdk9plus sets release. -->
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <junit5.version>5.14.5</junit5.version>
@@ -103,24 +102,19 @@
     <surefire.extraArgs/>
     <!-- Known failures skipped on this JDK range, each tracked by an issue; see src/test/quarantine. -->
     <surefire.quarantine>${project.basedir}/src/test/quarantine/none.txt</surefire.quarantine>
+    <reload4j.version>1.2.27</reload4j.version>
     <maven-deploy-plugin.version>2.8</maven-deploy-plugin.version>
-    <maven-javadoc-plugin.version>3.1.1</maven-javadoc-plugin.version>
+    <maven-javadoc-plugin.version>3.11.3</maven-javadoc-plugin.version>
     <maven-release-plugin.version>2.5.3</maven-release-plugin.version>
-    <maven-source-plugin.version>3.0.1</maven-source-plugin.version>
+    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
     <skipTests>false</skipTests>
-    <slf4j.version>2.0.0-alpha5</slf4j.version>
+    <slf4j.version>2.0.20</slf4j.version>
     <surefire.version>3.5.6</surefire.version>
-    <testng.version>7.5</testng.version>
+    <!-- 7.5.1 is the last TestNG release that runs on Java 8; 7.6+ needs Java 11. -->
+    <testng.version>7.5.1</testng.version>
   </properties>
 
   <dependencies>
-    <dependency>
-      <groupId>log4j</groupId>
-      <artifactId>log4j</artifactId>
-      <version>${log4j.version}</version>
-      <scope>provided</scope>
-      <optional>true</optional>
-    </dependency>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
       <artifactId>log4j-core</artifactId>
@@ -136,17 +130,18 @@
       <optional>true</optional>
     </dependency>
     <dependency>
+      <!-- Backs SLF4J in the tests; reload4j is the maintained fork of Log4j 1.2. -->
       <groupId>org.slf4j</groupId>
-      <artifactId>slf4j-log4j12</artifactId>
+      <artifactId>slf4j-reload4j</artifactId>
       <version>${slf4j.version}</version>
-      <scope>provided</scope>
-      <optional>true</optional>
-      <exclusions>
-        <exclusion>
-          <groupId>log4j</groupId>
-          <artifactId>log4j</artifactId>
-        </exclusion>
-      </exclusions>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Pinned: JARPackageLoaderTest lists the classes in this jar. -->
+      <groupId>ch.qos.reload4j</groupId>
+      <artifactId>reload4j</artifactId>
+      <version>${reload4j.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>junit</groupId>
@@ -154,13 +149,19 @@
       <version>${junit.version}</version>
       <scope>provided</scope>
       <optional>true</optional>
+      <exclusions>
+        <exclusion>
+          <!-- Replaced by hamcrest 3.0 below; both define org.hamcrest.CoreMatchers. -->
+          <groupId>org.hamcrest</groupId>
+          <artifactId>hamcrest-core</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.hamcrest</groupId>
-      <artifactId>hamcrest-all</artifactId>
-      <version>${hamcrest-all.version}</version>
+      <artifactId>hamcrest</artifactId>
+      <version>${hamcrest.version}</version>
       <scope>test</scope>
-      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.testng</groupId>
@@ -246,12 +247,16 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.1.2</version>
+        <version>3.4.2</version>
         <configuration>
           <archive>
             <manifest>
               <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
             </manifest>
+            <manifestEntries>
+              <!-- A stable name on the module path. No module-info: OpenPojo deep-reflects into user classes. -->
+              <Automatic-Module-Name>com.openpojo</Automatic-Module-Name>
+            </manifestEntries>
           </archive>
         </configuration>
       </plugin>

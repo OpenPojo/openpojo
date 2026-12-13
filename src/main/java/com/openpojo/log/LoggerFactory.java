@@ -38,7 +38,6 @@ public final class LoggerFactory {
   public static final String[] SUPPORTED_LOGGERS = new String[] {
       "com.openpojo.log.impl.SLF4JLogger",
       "com.openpojo.log.impl.Log4J2Logger",
-      "com.openpojo.log.impl.Log4JLogger",
       "com.openpojo.log.impl.JavaLogger" };
 
   private static final String DEFAULT_CATEGORY = "UndefinedLogSource";
