@@ -23,6 +23,7 @@ import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.ImmutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
@@ -119,6 +120,14 @@ public class PojoFieldBareNameAccessorsTest {
   @Test
   public void shouldFailSetterTesterWhenBareNameSetterDoesNotStoreTheValue() {
     CommonCode.shouldFailTesterValidation(new SetterTester(), BareNameSetterIgnoresValue.class);
+  }
+
+  @Test
+  public void shouldNotTakeAWitherOfAFinalFieldAsSetter() {
+    PojoField amount = field(ImmutableWithAWither.class, "amount");
+
+    assertThat(amount.getGetter().getName(), is("amount"));
+    assertThat(amount.hasSetter(), is(false));
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {

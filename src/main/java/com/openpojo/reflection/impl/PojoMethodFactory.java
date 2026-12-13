@@ -239,7 +239,9 @@ public class PojoMethodFactory {
     final List<String> prefix = new LinkedList<String>();
     prefix.addAll(appendFieldNamesWithPrefix("set", field));
     prefix.addAll(appendIsNamesWithPrefix("set", field));
-    prefix.addAll(bareNames(field));
+    // On a final field, x(..) named after it can only be a wither returning a copy, never a setter.
+    if (!Modifier.isFinal(field.getModifiers()))
+      prefix.addAll(bareNames(field));
     return prefix;
   }
 

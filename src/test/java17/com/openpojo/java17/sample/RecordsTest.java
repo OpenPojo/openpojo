@@ -57,6 +57,12 @@ public class RecordsTest {
   }
 
   @Test
+  public void aWitherIsNotTheSetterOfARecordComponent() {
+    for (PojoField field : PojoClassFactory.getPojoClass(ARecordWithAWither.class).getPojoFields())
+      Assert.assertFalse(field + " should have no setter", field.hasSetter());
+  }
+
+  @Test
   public void validatesARecordWithTheValidatorFromIssue151() {
     Validator validator = ValidatorBuilder.create()
         .with(new GetterMustExistRule())
@@ -68,6 +74,7 @@ public class RecordsTest {
     validator.validate(PojoClassFactory.getPojoClass(ARecordWithAList.class));
     validator.validate(PojoClassFactory.getPojoClass(ARecord.class));
     validator.validate(PojoClassFactory.getPojoClass(ASquare.class));
+    validator.validate(PojoClassFactory.getPojoClass(ARecordWithAWither.class));
   }
 
   @Test
