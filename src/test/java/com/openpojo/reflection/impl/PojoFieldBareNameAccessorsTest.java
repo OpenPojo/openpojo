@@ -31,6 +31,7 @@ import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.ImmutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.broken.AbstractAccessors;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
@@ -241,6 +242,27 @@ public class PojoFieldBareNameAccessorsTest {
       List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
       assertThat(priorityOfRejection(events, "Getter=[items]"), is(LogEvent.Priority.DEBUG));
       assertThat(priorityOfRejection(events, "Getter=[getTags]"), is(LogEvent.Priority.WARN));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
+  }
+
+  @Test
+  public void shouldRejectAbstractAccessorsQuietlyOnlyWhenNamedAfterTheField() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      assertThat(field(AbstractAccessors.class, "name").hasGetter(), is(false));
+      assertThat(field(AbstractAccessors.class, "name").hasSetter(), is(false));
+      assertThat(field(AbstractAccessors.class, "label").hasGetter(), is(false));
+      assertThat(field(AbstractAccessors.class, "label").hasSetter(), is(false));
+
+      List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
+      assertThat(priorityOfRejection(events, "Getter=[name]"), is(LogEvent.Priority.DEBUG));
+      assertThat(priorityOfRejection(events, "Setter=[name]"), is(LogEvent.Priority.DEBUG));
+      assertThat(priorityOfRejection(events, "Getter=[getLabel]"), is(LogEvent.Priority.WARN));
+      assertThat(priorityOfRejection(events, "Setter=[setLabel]"), is(LogEvent.Priority.WARN));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
     }

@@ -105,9 +105,7 @@ public class PojoMethodFactory {
       if (pojoMethod != null) {
         if (pojoMethod.getReturnType().isAssignableFrom(field.getType())) {
           if (pojoMethod.isAbstract()) {
-            LoggerFactory.getLogger(
-                PojoMethodFactory.class).warn("Getter=[{0}] in class=[{1}] rejected due to method being abstract",
-                pojoMethod.getName(), field.getDeclaringClass().getName());
+            logAbstract("Getter", pojoMethod, field, bareOnlyNames.contains(candidateName));
             pojoMethod = null;
           }
           break;
@@ -237,9 +235,7 @@ public class PojoMethodFactory {
 
       if (pojoMethod != null) {
         if (pojoMethod.isAbstract()) {
-          LoggerFactory.getLogger(
-              PojoMethodFactory.class).warn("Setter=[{0}] in class=[{1}] rejected due to method being abstract",
-              pojoMethod.getName(), field.getDeclaringClass().getName());
+          logAbstract("Setter", pojoMethod, field, bareOnlyNames.contains(candidateName));
           pojoMethod = null;
         }
         break;
@@ -254,6 +250,19 @@ public class PojoMethodFactory {
    */
   private static boolean sameStaticness(PojoMethod pojoMethod, Field field) {
     return pojoMethod.isStatic() == Modifier.isStatic(field.getModifiers());
+  }
+
+  /**
+   * An abstract method named after the field is as likely to be anything else as an accessor, so it is rejected at
+   * debug; an abstract getX() or setX(..) still warns.
+   */
+  private static void logAbstract(String accessor, PojoMethod pojoMethod, Field field, boolean bareOnlyName) {
+    final String message = "{0}=[{1}] in class=[{2}] rejected due to method being abstract";
+    final Object[] arguments = { accessor, pojoMethod.getName(), field.getDeclaringClass().getName() };
+    if (bareOnlyName)
+      LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
+    else
+      LoggerFactory.getLogger(PojoMethodFactory.class).warn(message, arguments);
   }
 
   private static void logStaticnessMismatch(String accessor, PojoMethod pojoMethod, Field field) {
