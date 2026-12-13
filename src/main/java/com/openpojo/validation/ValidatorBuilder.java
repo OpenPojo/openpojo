@@ -33,6 +33,7 @@ public class ValidatorBuilder {
 
   private List<Rule> rules = new ArrayList<Rule>();
   private List<Tester> testers = new ArrayList<Tester>();
+  private boolean stopAtFirstViolation;
 
   private ValidatorBuilder() {
   }
@@ -67,10 +68,21 @@ public class ValidatorBuilder {
     return testers;
   }
 
+  /**
+   * Fail with the first violation and run nothing after it, as OpenPojo did before 1.0.0, instead of reporting every
+   * violation and skip of a run in one error.
+   *
+   * @return this builder.
+   */
+  public ValidatorBuilder stopAtFirstViolation() {
+    stopAtFirstViolation = true;
+    return this;
+  }
+
   public Validator build() {
     if (rules.size() == 0 && testers.size() == 0)
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
-    return new DefaultValidator(rules, testers);
+    return new DefaultValidator(rules, testers, stopAtFirstViolation);
   }
 
 }

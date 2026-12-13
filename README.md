@@ -93,6 +93,9 @@ An exception thrown while validating is attached to the error as a suppressed ex
 with one violation fails with that violation as it is, as before 1.0.0, with anything skipped attached as a suppressed
 note. What was skipped is also logged at WARN, so it shows on a passing run too.
 
+To stop at the first violation instead, as OpenPojo did before 1.0.0, build the validator with
+`ValidatorBuilder.create().with(...).stopAtFirstViolation().build()`.
+
 A rule reports every offending field by overriding `evaluate(PojoClass, Violations)`, and implements
 `evaluate(PojoClass)` with `Violations.evaluate(this, pojoClass)` so that a direct call reports them all too:
 

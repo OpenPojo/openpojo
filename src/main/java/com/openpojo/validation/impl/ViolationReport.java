@@ -41,8 +41,25 @@ import com.openpojo.validation.test.Tester;
 public final class ViolationReport {
   private final Map<String, List<Violation>> byClass = new LinkedHashMap<String, List<Violation>>();
   private final List<String> skipped = new ArrayList<String>();
+  private final boolean stopAtFirstViolation;
   private boolean randomValuesUsed;
+  private boolean stopped;
   private int count;
+
+  /**
+   * A report that collects every violation, and fails with them all in {@link #affirmNone()}.
+   */
+  public ViolationReport() {
+    this(false);
+  }
+
+  /**
+   * @param stopAtFirstViolation
+   *     true to fail with the first violation as soon as it is reported, false to collect every violation.
+   */
+  public ViolationReport(boolean stopAtFirstViolation) {
+    this.stopAtFirstViolation = stopAtFirstViolation;
+  }
 
   /**
    * Evaluate a rule through {@link Rule#evaluate(PojoClass, Violations)}, then fail with every violation it reported.
@@ -102,7 +119,8 @@ public final class ViolationReport {
    * @param pojoClass
    *     the class being validated.
    * @return where violations of that class are reported. A failure that is an {@code Error} other than
-   *     {@link StackOverflowError}, such as {@link OutOfMemoryError}, is thrown again at once instead.
+   *     {@link StackOverflowError}, such as {@link OutOfMemoryError}, is thrown again at once instead. A report that
+   *     stops at the first violation throws it from here, and throws it again when it is added back after being caught.
    */
   public Violations of(final PojoClass pojoClass) {
     return new Violations() {
@@ -111,6 +129,8 @@ public final class ViolationReport {
       }
 
       public void add(Throwable failure) {
+        if (stopped)
+          ViolationReport.<RuntimeException>rethrow(failure);
         if (failure instanceof VirtualMachineError && !(failure instanceof StackOverflowError))
           throw (VirtualMachineError) failure;
         record(pojoClass, new Violation(describe(failure), failure));
@@ -163,6 +183,10 @@ public final class ViolationReport {
         return;
     violations.add(violation);
     count++;
+    if (stopAtFirstViolation) {
+      stopped = true;
+      failWith(violation);
+    }
   }
 
   private String text() {
