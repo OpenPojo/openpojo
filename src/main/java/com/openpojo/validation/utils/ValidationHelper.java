@@ -113,8 +113,8 @@ public final class ValidationHelper {
       ASMNotLoadedException asmUnusable = findASMNotLoaded(failure);
       if (asmUnusable == null)
         throw failure;
-      Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". Add "
-          + "org.ow2.asm:asm 9.x to the test classpath, or " + howToSkip(pojoClass));
+      Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
+          + "instead, " + howToSkip(pojoClass));
     }
   }
 

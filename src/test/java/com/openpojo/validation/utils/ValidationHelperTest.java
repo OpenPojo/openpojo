@@ -97,6 +97,13 @@ public class ValidationHelperTest {
     assertThat(message, not(containsString("FilterNonConcrete")));
   }
 
+  @Test
+  public void theWayToFixASMComesFromTheRefusalAlone() {
+    String message = validateWithASMRefused(AnAbstractPerson.class);
+    assertThat(message, not(containsString("9.x")));
+    assertThat(message, not(containsString("org.ow2.asm")));
+  }
+
   private static String validateWithASMRefused(Class<?> clazz) {
     Validator validator = ValidatorBuilder.create()
         .with(new Tester() {

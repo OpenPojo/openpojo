@@ -159,7 +159,7 @@ public class ByteCodeFactoryTest {
   public void givenASMIsMissingShouldRefuseNamingTheClassAndTheArtifact() {
     ASMNotLoadedException refused = verifyASMRefuses(false, null);
     assertThat(refused.getMessage(), containsString("[" + ACompleteAbstractClass.class.getName() + "]"));
-    assertThat(refused.getMessage(), containsString("org.ow2.asm:asm"));
+    assertThat(refused.getMessage(), containsString("Add org.ow2.asm:asm 9.0 or later, before 10,"));
   }
 
   @Test
@@ -168,6 +168,7 @@ public class ByteCodeFactoryTest {
       ASMNotLoadedException refused = verifyASMRefuses(true, version);
       assertThat(refused.getMessage(), containsString("[" + ACompleteAbstractClass.class.getName() + "]"));
       assertThat(refused.getMessage(), containsString("found [" + version + "]"));
+      assertThat(refused.getMessage(), containsString("Replace it with org.ow2.asm:asm 9.0 or later, before 10"));
     }
   }
 

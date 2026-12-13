@@ -71,13 +71,15 @@ public class ByteCodeFactory {
 
   static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion) {
     String cannot = "Cannot generate a subclass of [" + clazz.getName() + "]: ";
+    String supported = "org.ow2.asm:asm " + ASM_MIN_VERSION.getVersion() + " or later, before "
+        + ASM_NEXT_MAJOR_VERSION.getVersion();
     if (!asmLoaded)
-      throw ASMNotLoadedException.getInstance(cannot + "ASM (org.ow2.asm:asm) is not on the classpath");
+      throw ASMNotLoadedException.getInstance(cannot + "ASM is not on the classpath. Add " + supported
+          + ", to the test classpath");
 
     if (ASM_MIN_VERSION.compareTo(asmVersion) > 0 || ASM_NEXT_MAJOR_VERSION.compareTo(asmVersion) <= 0) {
       String found = asmVersion.getVersion() == null ? "an unreadable version" : asmVersion.getVersion();
-      throw ASMNotLoadedException.getInstance(cannot + "OpenPojo needs ASM 9.x (" + ASM_MIN_VERSION.getVersion()
-          + " or later, before " + ASM_NEXT_MAJOR_VERSION.getVersion() + "), found [" + found + "]");
+      throw ASMNotLoadedException.getInstance(cannot + "found [" + found + "] of ASM. Replace it with " + supported);
     }
   }
 
