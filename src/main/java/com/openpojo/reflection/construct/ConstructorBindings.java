@@ -29,13 +29,20 @@ import com.openpojo.reflection.PojoField;
  * @author oshoukry
  */
 public final class ConstructorBindings {
-  private final Map<String, ConstructorBinding> bindingsByFieldName;
-  private final Map<String, RuntimeException> asmRefusalsByFieldName;
+  private final Map<String, ConstructorBinding> bindingsByField;
+  private final Map<String, RuntimeException> asmRefusalsByField;
 
-  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByFieldName,
-                      final Map<String, RuntimeException> asmRefusalsByFieldName) {
-    this.bindingsByFieldName = Collections.unmodifiableMap(bindingsByFieldName);
-    this.asmRefusalsByFieldName = Collections.unmodifiableMap(asmRefusalsByFieldName);
+  ConstructorBindings(final Map<String, ConstructorBinding> bindingsByField,
+                      final Map<String, RuntimeException> asmRefusalsByField) {
+    this.bindingsByField = Collections.unmodifiableMap(bindingsByField);
+    this.asmRefusalsByField = Collections.unmodifiableMap(asmRefusalsByField);
+  }
+
+  /**
+   * A field's declaring class and name, so that a field hiding a parent's is told apart from it.
+   */
+  static String keyOf(final PojoField pojoField) {
+    return pojoField.getDeclaringPojoClass().getName() + "#" + pojoField.getName();
   }
 
   /**
@@ -47,14 +54,14 @@ public final class ConstructorBindings {
    *     needed ASM, which is missing or unsupported.
    */
   public ConstructorBinding get(final PojoField pojoField) {
-    final RuntimeException asmRefusal = asmRefusalsByFieldName.get(pojoField.getName());
+    final RuntimeException asmRefusal = asmRefusalsByField.get(keyOf(pojoField));
     if (asmRefusal != null)
       throw asmRefusal;
-    return bindingsByFieldName.get(pojoField.getName());
+    return bindingsByField.get(keyOf(pojoField));
   }
 
   @Override
   public String toString() {
-    return "ConstructorBindings " + bindingsByFieldName;
+    return "ConstructorBindings " + bindingsByField;
   }
 }

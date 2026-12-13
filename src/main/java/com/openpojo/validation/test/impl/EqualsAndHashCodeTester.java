@@ -105,37 +105,53 @@ public class EqualsAndHashCodeTester implements Tester {
     }
 
     final List<PojoField> fields = instanceFieldsUpTheHierarchy(pojoClass);
-    final Recipe recipe = Recipe.of(pojoClass, fields, new HashSet<String>(Arrays.asList(fieldNamesToSkip)));
+    final Recipe recipe = Recipe.of(pojoClass, fields, fieldSelector);
     final Object baseline = recipe.build();
 
     checkAgainstItselfNullAndAnotherType(className, baseline, violations);
-    if (!checkTheCopy(className, baseline, recipe.twin().build(), violations))
+    try {
+      if (!checkTheCopy(className, baseline, recipe.twin().build(), violations))
+        return;
+    } catch (RuntimeException thrown) {
+      violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown
+          + " comparing two equal instances"));
       return;
+    }
 
     final List<String> inEquals = new ArrayList<String>();
     final List<String> ignored = new ArrayList<String>();
-    final Map<String, String> notVaried = new LinkedHashMap<String, String>();
+    final Map<PojoField, String> notVaried = new LinkedHashMap<PojoField, String>();
     for (final PojoField field : fieldSelector.fieldsToTest(fields)) {
       final Variation variation = recipe.differingIn(field);
       if (variation.reasonNotVaried != null) {
-        notVaried.put(field.getName(), variation.reasonNotVaried);
+        notVaried.put(field, variation.reasonNotVaried);
         continue;
       }
-      final Object differing = variation.instance;
-      final boolean equalFromBaseline = baseline.equals(differing);
-      if (equalFromBaseline != differing.equals(baseline)) {
-        violations.add(SeededMessage.of(className + "equals() is not symmetric when field [" + field.getName()
-            + "] differs"));
-      } else if (equalFromBaseline) {
-        ignored.add(field.getName());
-        if (baseline.hashCode() != differing.hashCode())
-          violations.add(SeededMessage.of(className + "hashCode() changed with field [" + field.getName()
-              + "], which equals() ignores; if it caches the hash code, name it in the tester's constructor"));
-      } else {
-        inEquals.add(field.getName());
+      try {
+        compare(className, field, baseline, variation.instance, inEquals, ignored, violations);
+      } catch (RuntimeException thrown) {
+        violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown + " when field ["
+            + field.getName() + "] differs"));
       }
     }
     report(className, inEquals, ignored, notVaried, violations);
+  }
+
+  private static void compare(final String className, final PojoField field, final Object baseline,
+                              final Object differing, final List<String> inEquals, final List<String> ignored,
+                              final Violations violations) {
+    final boolean equalFromBaseline = baseline.equals(differing);
+    if (equalFromBaseline != differing.equals(baseline)) {
+      violations.add(SeededMessage.of(className + "equals() is not symmetric when field [" + field.getName()
+          + "] differs"));
+    } else if (equalFromBaseline) {
+      ignored.add(field.getName());
+      if (baseline.hashCode() != differing.hashCode())
+        violations.add(SeededMessage.of(className + "hashCode() changed with field [" + field.getName()
+            + "], which equals() ignores; if it caches the hash code, name it in the tester's constructor"));
+    } else {
+      inEquals.add(field.getName());
+    }
   }
 
   private static void checkAgainstItselfNullAndAnotherType(final String className, final Object instance,
@@ -182,11 +198,11 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   private void report(final String className, final List<String> inEquals, final List<String> ignored,
-                      final Map<String, String> notVaried, final Violations violations) {
+                      final Map<PojoField, String> notVaried, final Violations violations) {
     logger().info("Class {0}takes part in equals(): {1}; equals() ignores {2}", className, inEquals, ignored);
-    for (final Map.Entry<String, String> field : notVaried.entrySet()) {
-      final String message = className + "could not vary field [" + field.getKey() + "], so whether it takes part"
-          + " in equals() is not checked: " + field.getValue();
+    for (final Map.Entry<PojoField, String> field : notVaried.entrySet()) {
+      final String message = className + "could not vary field [" + field.getKey().getName() + "], so whether it"
+          + " takes part in equals() is not checked: " + field.getValue();
       logger().warn(message);
       if (strict)
         violations.add(SeededMessage.of(message));
@@ -226,8 +242,10 @@ public class EqualsAndHashCodeTester implements Tester {
      * Random arguments for the chosen constructor and random values for every non-final field not skipped; a skipped
      * field keeps what the constructor gives it.
      */
-    static Recipe of(final PojoClass pojoClass, final List<PojoField> fields, final Set<String> skipped) {
-      final ConstructorBindings bindings = hasFinalField(fields) ? ConstructorBinder.bindFinalFields(pojoClass) : null;
+    static Recipe of(final PojoClass pojoClass, final List<PojoField> fields, final FieldSelector selector) {
+      final ConstructorBindings bindings = hasFinalField(fields)
+          ? ConstructorBinder.bindFinalFieldsUpTheHierarchy(pojoClass)
+          : null;
       final PojoMethod constructor = chooseConstructor(pojoClass, fields, bindings);
       final Object[] arguments = constructor == null
           ? new Object[0]
@@ -235,7 +253,7 @@ public class EqualsAndHashCodeTester implements Tester {
       final Set<Integer> argumentsOfSkippedFields = new HashSet<Integer>();
       final Map<PojoField, Object> values = new LinkedHashMap<PojoField, Object>();
       for (final PojoField field : fields) {
-        if (!skipped.contains(field.getName())) {
+        if (!selector.skips(field)) {
           if (!field.isFinal())
             values.put(field, differentRandomValue(field, null));
         } else if (field.isFinal()) {

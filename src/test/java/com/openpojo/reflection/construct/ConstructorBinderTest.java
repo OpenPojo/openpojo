@@ -25,6 +25,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.sampleclasses.AChildHidingItsParentsName;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedCrosswise;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedFromConstructor;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsNotFromArguments;
@@ -32,7 +33,6 @@ import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrit
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructorsRefusedForASM;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
 import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
-import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -57,14 +57,23 @@ public class ConstructorBinderTest {
   }
 
   @Test
-  public void shouldBindAnInheritedFinalFieldPassedThroughSuper() {
-    PojoClass circle = getPojoClass(ACircle.class);
-    ConstructorBindings bindings = ConstructorBinder.bindFinalFields(circle);
+  public void shouldBindOnlyTheClassesOwnFinalFieldsUnlessAskedForTheHierarchy() {
+    PojoClass child = getPojoClass(AChildHidingItsParentsName.class);
 
-    ConstructorBinding binding = bindings.get(field(circle.getSuperClass(), "id"));
-    assertThat("No binding for the inherited field id", binding, notNullValue());
-    assertThat(binding.getParameterIndex(), is(0));
-    assertThat(parameterIndexOf(bindings, circle, "radius"), is(1));
+    ConstructorBindings own = ConstructorBinder.bindFinalFields(child);
+    assertThat(parameterIndexOf(own, child, "name"), is(1));
+    assertThat(own.get(field(child.getSuperClass(), "name")), nullValue());
+  }
+
+  @Test
+  public void shouldBindAnInheritedFinalFieldPassedThroughSuperApartFromTheFieldHidingIt() {
+    PojoClass child = getPojoClass(AChildHidingItsParentsName.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFieldsUpTheHierarchy(child);
+
+    ConstructorBinding inherited = bindings.get(field(child.getSuperClass(), "name"));
+    assertThat("No binding for the inherited field name", inherited, notNullValue());
+    assertThat(inherited.getParameterIndex(), is(0));
+    assertThat(parameterIndexOf(bindings, child, "name"), is(1));
   }
 
   @Test

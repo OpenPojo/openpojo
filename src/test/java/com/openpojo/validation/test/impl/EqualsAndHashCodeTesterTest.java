@@ -30,6 +30,7 @@ import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.ABusinessPojoDispatchingHashCodeAndEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ABrokenCachedHashCode;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACachedHashCode;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AChildIgnoringItsOwnName;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
@@ -49,6 +50,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.EqualToNull;
 import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsCastsWithoutChecking;
 import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsInheritedFromItsParent;
 import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsNullThrows;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsThrowsWhenCountDiffers;
 import com.openpojo.validation.test.impl.sampleclasses.equality.FinalFieldsAssignedByDifferentConstructors;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HandWrittenEquality;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeChangesOnEachCall;
@@ -234,6 +236,20 @@ public class EqualsAndHashCodeTesterTest {
   }
 
   @Test
+  public void strictlyFailsOnAFieldHidingItsParentsThatEqualsIgnores() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AChildIgnoringItsOwnName.class),
+        containsString("field [name] does not take part in equals()"));
+  }
+
+  @Test
+  public void reportsEqualsThrowingWhenAFieldDiffersAndGoesOnToTheNextField() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), EqualsThrowsWhenCountDiffers.class,
+        "equals() or hashCode() threw java.lang.IllegalStateException: counts differ when field [count] differs");
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(), containsString("[name]"));
+  }
+
+  @Test
   public void namesTheSeedInItsFailures() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class), containsString("(random values from "));
   }
@@ -254,11 +270,22 @@ public class EqualsAndHashCodeTesterTest {
   }
 
   private static List<LogEvent> eventsWhileRunning(Tester tester, Class<?> clazz) {
+    return eventsWhileRunning(tester, clazz, null);
+  }
+
+  /**
+   * @param expectedFailure
+   *     text the run's failure must contain, or null when the run must pass.
+   */
+  private static List<LogEvent> eventsWhileRunning(Tester tester, Class<?> clazz, String expectedFailure) {
     LoggerFactory.setActiveLogger(Log4J2Logger.class);
     SpyAppender spyAppender = new SpyAppender();
     spyAppender.startCaptureForLogger(EqualsAndHashCodeTester.class);
     try {
-      tester.run(PojoClassFactory.getPojoClass(clazz));
+      if (expectedFailure == null)
+        tester.run(PojoClassFactory.getPojoClass(clazz));
+      else
+        assertThat(failureOf(tester, clazz), containsString(expectedFailure));
       return spyAppender.getEventsForLogger(EqualsAndHashCodeTester.class);
     } finally {
       spyAppender.stopCaptureForLogger(EqualsAndHashCodeTester.class);

@@ -65,8 +65,24 @@ public final class ConstructorBinder {
    * @return the bindings found; a field with no binding is not assigned straight from any constructor argument.
    */
   public static ConstructorBindings bindFinalFields(final PojoClass pojoClass) {
+    return bind(pojoClass, getFinalInstanceFields(pojoClass));
+  }
+
+  /**
+   * @param pojoClass
+   *     the class whose final instance fields, and those it inherits, to bind to its own constructors' arguments.
+   * @return the bindings found; an inherited field is bound when a constructor passes an argument through to it, as
+   * through {@code super(...)}.
+   */
+  public static ConstructorBindings bindFinalFieldsUpTheHierarchy(final PojoClass pojoClass) {
+    final List<PojoField> fields = new ArrayList<PojoField>();
+    for (PojoClass current = pojoClass; current != null; current = current.getSuperClass())
+      fields.addAll(getFinalInstanceFields(current));
+    return bind(pojoClass, fields);
+  }
+
+  private static ConstructorBindings bind(final PojoClass pojoClass, final List<PojoField> unbound) {
     final Map<String, ConstructorBinding> bindings = new HashMap<String, ConstructorBinding>();
-    final List<PojoField> unbound = getFinalInstanceFields(pojoClass);
     final Map<String, RuntimeException> asmRefusals = new HashMap<String, RuntimeException>();
 
     for (final PojoMethod constructor : getConstructorsMostParametersFirst(pojoClass)) {
@@ -92,8 +108,8 @@ public final class ConstructorBinder {
                                                         final List<PojoField> unbound,
                                                         final Map<String, RuntimeException> asmRefusals) {
     for (final PojoField field : unbound) {
-      if (!asmRefusals.containsKey(field.getName()) && anyParameterCouldHold(constructor, field))
-        asmRefusals.put(field.getName(), refusal);
+      if (!asmRefusals.containsKey(ConstructorBindings.keyOf(field)) && anyParameterCouldHold(constructor, field))
+        asmRefusals.put(ConstructorBindings.keyOf(field), refusal);
     }
   }
 
@@ -147,7 +163,7 @@ public final class ConstructorBinder {
       final PojoField field = iterator.next();
       final int index = findBoundIndex(field, baselineArguments, baselineValues, changedArguments, valuesWithArgumentChanged);
       if (index >= 0 && holdsForOtherValues(pojoClass, field, parameters.get(index), baselineArguments, index)) {
-        bindings.put(field.getName(), new ConstructorBinding(pojoClass, constructor, index));
+        bindings.put(ConstructorBindings.keyOf(field), new ConstructorBinding(pojoClass, constructor, index));
         iterator.remove();
       }
     }
@@ -223,10 +239,9 @@ public final class ConstructorBinder {
 
   private static List<PojoField> getFinalInstanceFields(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
-    for (PojoClass current = pojoClass; current != null; current = current.getSuperClass())
-      for (final PojoField field : current.getPojoFields())
-        if (field.isFinal() && !field.isStatic() && !field.isSynthetic() && field.isAccessible())
-          fields.add(field);
+    for (final PojoField field : pojoClass.getPojoFields())
+      if (field.isFinal() && !field.isStatic() && !field.isSynthetic() && field.isAccessible())
+        fields.add(field);
     return fields;
   }
 

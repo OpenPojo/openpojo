@@ -40,6 +40,10 @@ final class FieldSelector {
     this.fieldNamesToSkip = new HashSet<String>(Arrays.asList(fieldNamesToSkip));
   }
 
+  boolean skips(PojoField field) {
+    return fieldNamesToSkip.contains(field.getName());
+  }
+
   List<PojoField> fieldsToTest(PojoClass pojoClass) {
     return fieldsToTest(pojoClass.getPojoFields());
   }
