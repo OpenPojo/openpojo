@@ -20,12 +20,15 @@ package com.openpojo.reflection.java.bytecode.asm;
 
 import java.util.List;
 
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractSupplierOfANonPublicType;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class ReturnTypesTest {
+  private static final String NON_PUBLIC_ABSTRACT_NAMED = AnAbstractSupplierOfANonPublicType.class.getPackage()
+      .getName() + ".ANonPublicAbstractNamed";
 
   @Test
   public void aNonGenericReturnTypeIsKept() throws Exception {
@@ -57,8 +60,20 @@ public class ReturnTypesTest {
     assertThat(returnTypeOf("get", AGenericSupplier.class), equalTo((Object) Object.class));
   }
 
+  @Test
+  public void aVariableBoundToANonPublicClassIsResolvedInsideItsPackage() throws Exception {
+    assertThat(ReturnTypes.of(AnAbstractSupplierOfANonPublicType.class.getMethod("get"),
+        AnAbstractSupplierOfANonPublicType.class, true), equalTo((Object) Class.forName(NON_PUBLIC_ABSTRACT_NAMED)));
+  }
+
+  @Test
+  public void aVariableBoundToANonPublicClassIsErasedOutsideItsPackage() throws Exception {
+    assertThat(ReturnTypes.of(AnAbstractSupplierOfANonPublicType.class.getMethod("get"),
+        AnAbstractSupplierOfANonPublicType.class, false), equalTo((Object) Object.class));
+  }
+
   private static Class<?> returnTypeOf(String methodName, Class<?> type) throws NoSuchMethodException {
-    return ReturnTypes.of(type.getMethod(methodName), type);
+    return ReturnTypes.of(type.getMethod(methodName), type, true);
   }
 
   interface Supplier<T> {

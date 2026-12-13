@@ -35,16 +35,16 @@ final class ReturnTypes {
   }
 
   /**
-   * @param method a method the type declares or inherits.
-   * @param type   the class a subclass is generated for.
+   * @param method          a method the type declares or inherits.
+   * @param type            the class a subclass is generated for.
+   * @param inTypesPackage  true when the subclass is defined in the type's runtime package.
    * @return the class the method returns on that type: the class its type variable is bound to in the type's
-   * hierarchy, or the erased return type when the variable is unbound or bound to a class the type's package cannot
-   * name.
+   * hierarchy, or the erased return type when the variable is unbound or bound to a class the subclass cannot name.
    */
-  static Class<?> of(Method method, Class<?> type) {
+  static Class<?> of(Method method, Class<?> type, boolean inTypesPackage) {
     Class<?> erased = method.getReturnType();
     Class<?> bound = toClass(resolve(method.getGenericReturnType(), bindingsOf(type)));
-    if (bound == null || !erased.isAssignableFrom(bound) || !isNameableFrom(type, bound))
+    if (bound == null || !erased.isAssignableFrom(bound) || !isNameable(bound, type, inTypesPackage))
       return erased;
     return bound;
   }
@@ -89,11 +89,22 @@ final class ReturnTypes {
       bind(anInterface, bindings);
   }
 
-  private static boolean isNameableFrom(Class<?> type, Class<?> candidate) {
+  /**
+   * @param candidate      a class the generated subclass names in its code.
+   * @param type           the class a subclass is generated for.
+   * @param inTypesPackage true when the subclass is defined in the type's runtime package.
+   * @return true when the subclass may name the candidate: a primitive, a class whose class file is public (one
+   * declared public, or a protected nested class), or a class in the subclass's own runtime package.
+   */
+  static boolean isNameable(Class<?> candidate, Class<?> type, boolean inTypesPackage) {
     Class<?> element = candidate;
     while (element.isArray())
       element = element.getComponentType();
-    return element.isPrimitive() || (element.getModifiers() & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0
-        || RuntimePackage.same(element, type);
+    return element.isPrimitive() || isPublicInItsClassFile(element.getModifiers())
+        || (inTypesPackage && RuntimePackage.same(element, type));
+  }
+
+  static boolean isPublicInItsClassFile(int modifiers) {
+    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED)) != 0;
   }
 }

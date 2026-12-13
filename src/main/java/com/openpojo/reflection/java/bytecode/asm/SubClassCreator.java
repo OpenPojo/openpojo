@@ -21,7 +21,9 @@ package com.openpojo.reflection.java.bytecode.asm;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
@@ -85,9 +87,12 @@ class SubClassCreator extends ClassVisitor {
    */
   @Override
   public void visitEnd() {
+    Set<String> implemented = new HashSet<String>();
     for (Method method : plan.getAbstractMethods()) {
       String desc = Type.getMethodDescriptor(method);
-      Class<?> returnType = ReturnTypes.of(method, plan.getParentClass());
+      if (!implemented.add(method.getName() + desc))
+        continue;
+      Class<?> returnType = ReturnTypes.of(method, plan.getParentClass(), plan.isInParentPackage());
       String bodyDesc = Type.getMethodDescriptor(Type.getType(returnType), Type.getArgumentTypes(method));
       generate(method.getName(), desc, bodyDesc, declaredSignatures.get(method.getName() + desc),
           internalNames(method.getExceptionTypes()));

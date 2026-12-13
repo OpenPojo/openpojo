@@ -39,11 +39,13 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **The subclass of an abstract class is defined next to it** (#177): in the class's own class loader and package,
   through `MethodHandles.privateLookupIn(..).defineClass(..)` on Java 9+ and `ClassLoader.defineClass` on Java 8. It is
   generated once per class, not once per class name, so two classes of the same name in two loaders each get their own.
-  When the class's package is out of reach, because its module does not open it or its loader cannot see OpenPojo, the
-  subclass goes in a child of that loader, which can extend only public classes through public or protected members.
+  When the class's package is out of reach, because its module does not open it to OpenPojo or does not read it, or its
+  loader cannot see OpenPojo, the subclass goes in a child of that loader, which can extend only public classes through
+  public or protected members.
 - **An abstract class no subclass can extend is refused with the reason** (#177), when the subclass is generated: a
   package-private abstract method declared in another package, no constructor that is not private, or a non-public
-  class whose package is out of reach. The message says what to do, such as the `--add-opens` flag to use. 0.9.1
+  class whose package is out of reach. The message says what to do, such as the `--add-opens` or `--add-reads` flag to
+  use, or how to leave the class out. 0.9.1
   generated a subclass that failed at its first call, or none at all.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.

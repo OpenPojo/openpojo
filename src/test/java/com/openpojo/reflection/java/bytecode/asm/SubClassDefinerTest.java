@@ -18,8 +18,8 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
-import java.net.URL;
-import java.net.URLClassLoader;
+import java.lang.reflect.Method;
+import java.util.AbstractList;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
@@ -69,6 +69,16 @@ public class SubClassDefinerTest {
   }
 
   @Test
+  public void aModuleThatDoesNotReadOpenPojoSendsTheSubclassToAChildLoaderAndNamesTheFlag() {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+
+    SubClassDefiner definer = SubClassDefiner.throughLookup(AbstractList.class);
+
+    assertThat(definer.isInParentPackage(), is(false));
+    assertThat(definer.whyOutsideParentPackage(), containsString("--add-reads java.base=ALL-UNNAMED"));
+  }
+
+  @Test
   public void inAChildLoaderTheSubclassSeesItsParentsLoader() throws Exception {
     Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
     SubClassDefiner definer = SubClassDefiner.inChildLoader(parent, "a reason");
@@ -113,8 +123,7 @@ public class SubClassDefinerTest {
 
   @Test
   public void aChildLoaderFindsOpenPojoWhenItsParentCannot() throws Exception {
-    URL testClasses = AnAbstractNamed.class.getProtectionDomain().getCodeSource().getLocation();
-    ClassLoader isolated = new URLClassLoader(new URL[] { testClasses }, ClassLoader.getSystemClassLoader().getParent());
+    ClassLoader isolated = new IsolatedClassLoader();
 
     SubClassLoader subClassLoader = new SubClassLoader(isolated);
 
@@ -142,7 +151,7 @@ public class SubClassDefinerTest {
   }
 
   private static Object invoke(Object instance, String methodName) throws Exception {
-    java.lang.reflect.Method method = instance.getClass().getMethod(methodName);
+    Method method = instance.getClass().getMethod(methodName);
     method.setAccessible(true);
     return method.invoke(instance);
   }

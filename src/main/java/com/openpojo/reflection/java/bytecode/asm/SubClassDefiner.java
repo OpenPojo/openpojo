@@ -42,6 +42,11 @@ abstract class SubClassDefiner {
       MethodHandles.Lookup.class);
   private static final Method LOOKUP_DEFINE_CLASS = methodOrNull(MethodHandles.Lookup.class, "defineClass",
       byte[].class);
+  private static final Method GET_MODULE = methodOrNull(Class.class, "getModule");
+  private static final Method MODULE_CAN_READ = GET_MODULE == null ? null
+      : methodOrNull(GET_MODULE.getReturnType(), "canRead", GET_MODULE.getReturnType());
+  private static final Method MODULE_GET_NAME = GET_MODULE == null ? null
+      : methodOrNull(GET_MODULE.getReturnType(), "getName");
   private static final Map<ClassLoader, WeakReference<SubClassLoader>> SUB_CLASS_LOADERS =
       new WeakHashMap<ClassLoader, WeakReference<SubClassLoader>>();
 
@@ -69,8 +74,9 @@ abstract class SubClassDefiner {
   }
 
   static SubClassDefiner throughLookup(Class<?> parent) {
+    Object privateLookup;
     try {
-      return new LookupDefiner(PRIVATE_LOOKUP_IN.invoke(null, parent, MethodHandles.lookup()));
+      privateLookup = PRIVATE_LOOKUP_IN.invoke(null, parent, MethodHandles.lookup());
     } catch (InvocationTargetException refused) {
       if (!(refused.getCause() instanceof IllegalAccessException))
         throw ReflectionException.getInstance("Failed to look up [" + parent.getName() + "]", refused.getCause());
@@ -80,6 +86,17 @@ abstract class SubClassDefiner {
     } catch (IllegalAccessException unexpected) {
       throw ReflectionException.getInstance("Failed to look up [" + parent.getName() + "]", unexpected);
     }
+    Object parentModule = invoke(GET_MODULE, parent);
+    Object openPojoModule = invoke(GET_MODULE, SubClassDefiner.class);
+    if (!(Boolean) invoke(MODULE_CAN_READ, parentModule, openPojoModule))
+      return inChildLoader(parent, "its module does not read OpenPojo's; start the test JVM with [--add-reads "
+          + moduleName(parentModule) + "=" + moduleName(openPojoModule) + "]");
+    return new LookupDefiner(privateLookup);
+  }
+
+  private static String moduleName(Object module) {
+    String name = (String) invoke(MODULE_GET_NAME, module);
+    return name == null ? "ALL-UNNAMED" : name;
   }
 
   static SubClassDefiner throughClassLoader(Class<?> parent) {

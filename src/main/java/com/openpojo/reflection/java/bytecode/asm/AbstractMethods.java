@@ -39,13 +39,16 @@ final class AbstractMethods {
    * @param type an abstract class.
    * @return the methods a concrete subclass of the type must implement: the abstract methods it declares or inherits
    * from a superclass, and the interface methods no class in its hierarchy implements and no single default provides.
+   * A package-private method is overridden only from its own runtime package, so two methods of one name and
+   * descriptor can both be listed.
    */
   static List<Method> of(Class<?> type) {
-    Map<String, Method> classMethods = mostSpecificClassMethods(type);
+    Map<String, List<Method>> classMethods = mostSpecificClassMethods(type);
     List<Method> abstractMethods = new ArrayList<Method>();
-    for (Method method : classMethods.values())
-      if (Modifier.isAbstract(method.getModifiers()))
-        abstractMethods.add(method);
+    for (List<Method> declarations : classMethods.values())
+      for (Method method : declarations)
+        if (Modifier.isAbstract(method.getModifiers()))
+          abstractMethods.add(method);
 
     for (List<Method> declarations : interfaceMethodsNoClassDeclares(type, classMethods.keySet()).values()) {
       List<Method> mostSpecific = mostSpecific(declarations);
@@ -55,13 +58,34 @@ final class AbstractMethods {
     return abstractMethods;
   }
 
-  private static Map<String, Method> mostSpecificClassMethods(Class<?> type) {
-    Map<String, Method> methods = new LinkedHashMap<String, Method>();
+  private static Map<String, List<Method>> mostSpecificClassMethods(Class<?> type) {
+    Map<String, List<Method>> methods = new LinkedHashMap<String, List<Method>>();
     for (Class<?> current = type; current != null; current = current.getSuperclass())
       for (Method method : current.getDeclaredMethods())
-        if (isInherited(method) && !methods.containsKey(key(method)))
-          methods.put(key(method), method);
+        if (isInherited(method))
+          addUnlessOverridden(method, methods);
     return methods;
+  }
+
+  private static void addUnlessOverridden(Method method, Map<String, List<Method>> methods) {
+    List<Method> lowerDeclarations = methods.get(key(method));
+    if (lowerDeclarations == null) {
+      lowerDeclarations = new ArrayList<Method>();
+      methods.put(key(method), lowerDeclarations);
+    }
+    for (Method lowerDeclaration : lowerDeclarations)
+      if (overrides(lowerDeclaration, method))
+        return;
+    lowerDeclarations.add(method);
+  }
+
+  private static boolean overrides(Method lowerDeclaration, Method method) {
+    return !isPackagePrivate(method.getModifiers())
+        || RuntimePackage.same(lowerDeclaration.getDeclaringClass(), method.getDeclaringClass());
+  }
+
+  static boolean isPackagePrivate(int modifiers) {
+    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED | Modifier.PRIVATE)) == 0;
   }
 
   private static Map<String, List<Method>> interfaceMethodsNoClassDeclares(Class<?> type, Set<String> classMethodKeys) {

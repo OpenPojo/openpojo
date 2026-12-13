@@ -19,8 +19,6 @@
 package com.openpojo.reflection.java.bytecode.asm;
 
 import java.lang.reflect.Method;
-import java.net.URL;
-import java.net.URLClassLoader;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.exception.ReflectionException;
@@ -32,6 +30,8 @@ import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGr
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractIntegerSupplier;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractReturningANonPublicType;
+import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractShadowingAHiddenMethod;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractStringSupplier;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithAPackagePrivateConstructor;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractWithAPackagePrivateMethod;
@@ -104,6 +104,13 @@ public class GeneratedSubClassTest {
   }
 
   @Test
+  public void refusesAPackagePrivateAbstractMethodThatAMethodInAnotherPackageShadows() {
+    String message = refusalFor(AnAbstractShadowingAHiddenMethod.class);
+
+    assertThat(message, containsString(AnAbstractWithAHiddenMethod.class.getName() + ".hidden()"));
+  }
+
+  @Test
   public void refusesAClassWithNoConstructorASubclassCanCall() {
     String message = refusalFor(AnAbstractWithOnlyAPrivateConstructor.class);
 
@@ -125,7 +132,7 @@ public class GeneratedSubClassTest {
 
   @Test
   public void extendsAPublicClassFromALoaderThatCannotSeeOpenPojo() throws Exception {
-    Class<?> named = isolatedLoader().loadClass(AnAbstractNamed.class.getName());
+    Class<?> named = new IsolatedClassLoader().loadClass(AnAbstractNamed.class.getName());
 
     Object instance = RandomFactory.getRandomValue(named);
 
@@ -134,7 +141,7 @@ public class GeneratedSubClassTest {
 
   @Test
   public void refusesANonPublicClassFromALoaderThatCannotSeeOpenPojo() throws Exception {
-    String message = refusalFor(isolatedLoader().loadClass(NON_PUBLIC_ABSTRACT_NAMED));
+    String message = refusalFor(new IsolatedClassLoader().loadClass(NON_PUBLIC_ABSTRACT_NAMED));
 
     assertThat(message, containsString(NON_PUBLIC_ABSTRACT_NAMED));
     assertThat(message, containsString("OpenPojo"));
@@ -148,9 +155,32 @@ public class GeneratedSubClassTest {
 
   @Test
   public void refusesAClassWhoseConstructorsArePackagePrivateFromALoaderThatCannotSeeOpenPojo() throws Exception {
-    String message = refusalFor(isolatedLoader().loadClass(AnAbstractWithAPackagePrivateConstructor.class.getName()));
+    String message = refusalFor(new IsolatedClassLoader().loadClass(AnAbstractWithAPackagePrivateConstructor.class.getName()));
 
     assertThat(message, containsString("constructors are package-private"));
+  }
+
+  @Test
+  public void refusesAMethodReturningANonPublicTypeFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    String message = refusalFor(new IsolatedClassLoader().loadClass(AnAbstractReturningANonPublicType.class.getName()));
+
+    assertThat(message, containsString(NON_PUBLIC_ABSTRACT_NAMED + "], which is not public"));
+  }
+
+  @Test
+  public void extendsAProtectedNestedClassFromALoaderThatCannotSeeOpenPojo() throws Exception {
+    Class<?> nested = new IsolatedClassLoader().loadClass(AnAbstractNamed.class.getPackage().getName()
+        + ".AnOuter$AProtectedNested");
+
+    assertThat(invoke(RandomFactory.getRandomValue(nested), "getName"), notNullValue());
+  }
+
+  @Test
+  public void aRefusalSaysHowToSkipTheClass() {
+    String message = refusalFor(AnAbstractWithOnlyAPrivateConstructor.class);
+
+    assertThat(message, containsString("FilterNonConcrete"));
+    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
   }
 
   @Test
@@ -160,11 +190,6 @@ public class GeneratedSubClassTest {
     assertThat(ByteCodeFactory.getSubClass(AnAbstractNamed.class).getSuperclass(),
         sameInstance((Object) AnAbstractNamed.class));
     assertThat(ByteCodeFactory.getSubClass(sameName).getSuperclass(), sameInstance((Object) sameName));
-  }
-
-  private static ClassLoader isolatedLoader() {
-    URL testClasses = AnAbstractNamed.class.getProtectionDomain().getCodeSource().getLocation();
-    return new URLClassLoader(new URL[] { testClasses }, ClassLoader.getSystemClassLoader().getParent());
   }
 
   private static String refusalFor(Class<?> type) {

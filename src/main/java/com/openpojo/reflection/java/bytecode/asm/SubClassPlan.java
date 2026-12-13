@@ -32,8 +32,9 @@ import com.openpojo.reflection.exception.ReflectionException;
  */
 final class SubClassPlan {
   private static final int SYNTHETIC = 0x1000;
-  private static final String REGISTER_A_GENERATOR = "register a RandomGenerator for it with"
-      + " RandomFactory.addRandomGenerator";
+  private static final String HOW_TO_SKIP_IT = "leave it out of validation with FilterNonConcrete if it is the class"
+      + " under test, or register a RandomGenerator for it with RandomFactory.addRandomGenerator if it is the type of a"
+      + " field or argument";
 
   private final Class<?> parentClass;
   private final List<Method> abstractMethods;
@@ -68,6 +69,10 @@ final class SubClassPlan {
     return abstractMethods;
   }
 
+  boolean isInParentPackage() {
+    return inParentPackage;
+  }
+
   /**
    * @param access a constructor's access flags.
    * @return true when the subclass can call that constructor.
@@ -80,32 +85,37 @@ final class SubClassPlan {
 
   private void refuseIfUnimplementable() {
     for (Method method : abstractMethods)
-      if (isPackagePrivate(method.getModifiers()) && !RuntimePackage.same(method.getDeclaringClass(), parentClass))
+      if (AbstractMethods.isPackagePrivate(method.getModifiers())
+          && !RuntimePackage.same(method.getDeclaringClass(), parentClass))
         throw refusal("abstract method [" + describe(method) + "] is package-private in package ["
             + RuntimePackage.of(method.getDeclaringClass()) + "], so only a class in that package can implement it",
-            "Test a concrete subclass of it instead, or " + REGISTER_A_GENERATOR);
+            "Test a concrete subclass of it instead, and " + HOW_TO_SKIP_IT);
   }
 
   private void refuseIfItNeedsThePackage(String whyOutsideParentPackage) {
     if (inParentPackage)
       return;
     List<String> needs = new ArrayList<String>();
-    if (!Modifier.isPublic(parentClass.getModifiers()))
+    if (!ReturnTypes.isPublicInItsClassFile(parentClass.getModifiers()))
       needs.add("it is not public");
-    for (Method method : abstractMethods)
-      if (isPackagePrivate(method.getModifiers()))
+    for (Method method : abstractMethods) {
+      if (AbstractMethods.isPackagePrivate(method.getModifiers()))
         needs.add("abstract method [" + describe(method) + "] is package-private");
+      if (!ReturnTypes.isNameable(method.getReturnType(), parentClass, false))
+        needs.add("abstract method [" + describe(method) + "] returns [" + method.getReturnType().getName()
+            + "], which is not public");
+    }
     if (!hasCallableConstructor() && hasConstructorCallableFromItsPackage())
       needs.add("its constructors are package-private");
     if (!needs.isEmpty())
       throw refusal(join(needs) + ", so the subclass must be in package [" + RuntimePackage.of(parentClass)
-          + "], and it cannot be: " + whyOutsideParentPackage, "Otherwise, " + REGISTER_A_GENERATOR);
+          + "], and it cannot be: " + whyOutsideParentPackage, "Otherwise, " + HOW_TO_SKIP_IT);
   }
 
   private void refuseIfNoConstructorIsCallable() {
     if (!hasCallableConstructor())
       throw refusal("it has no constructor a subclass can call: all of them are private",
-          "Add one that is not private, or " + REGISTER_A_GENERATOR);
+          "Add one that is not private, or " + HOW_TO_SKIP_IT);
   }
 
   private boolean hasCallableConstructor() {
@@ -125,10 +135,6 @@ final class SubClassPlan {
   private ReflectionException refusal(String reason, String remedy) {
     return ReflectionException.getInstance("Cannot generate a subclass of [" + parentClass.getName() + "]: " + reason
         + ". " + remedy + ".");
-  }
-
-  private static boolean isPackagePrivate(int modifiers) {
-    return (modifiers & (Modifier.PUBLIC | Modifier.PROTECTED | Modifier.PRIVATE)) == 0;
   }
 
   private static String describe(Method method) {
