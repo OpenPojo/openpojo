@@ -20,6 +20,8 @@ package com.openpojo.validation.test.impl;
 
 import java.util.List;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -34,7 +36,6 @@ import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_Serializ
 import com.openpojo.validation.test.impl.sampleclasses.SerializationTest_SimpleSerializable;
 import com.openpojo.validation.test.impl.sampleclasses.SerializerTest_SerializableThatThrowsExceptionOnReadObject;
 import com.openpojo.validation.test.impl.sampleclasses.SerializerTest_SerializableThatThrowsExceptionOnWriteObject;
-import org.apache.log4j.spi.LoggingEvent;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -61,6 +62,7 @@ public class SerializableTesterTest {
     testerClass = SerializableTester.class;
     serializableTester = new SerializableTester();
 
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
     spyAppender = new SpyAppender();
     spyAppender.startCaptureForLogger(testerClass);
   }
