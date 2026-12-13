@@ -119,6 +119,7 @@ The seed does not repeat:
   the JVM's identity hash codes.
 - Values after you change the registered generators, the class, or the OpenPojo version.
 
+## Running on newer JDKs
 
 Validating your own classes needs no JVM flags on any supported JDK. Two cases do; both apply to the `master` builds
 and the upcoming 1.0.0.
