@@ -36,6 +36,15 @@ on JDK 8, 11, 17, 21, 25 and 27.
   prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
   only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
 - **Sealed classes** are refused by the subclass generator with a message naming the class, instead of a `VerifyError`.
+- **The subclass of an abstract class is defined next to it** (#177): in the class's own class loader and package,
+  through `MethodHandles.privateLookupIn(..).defineClass(..)` on Java 9+ and `ClassLoader.defineClass` on Java 8. It is
+  generated once per class, not once per class name, so two classes of the same name in two loaders each get their own.
+  When the class's package is out of reach, because its module does not open it or its loader cannot see OpenPojo, the
+  subclass goes in a child of that loader, which can extend only public classes through public or protected members.
+- **An abstract class no subclass can extend is refused with the reason** (#177), when the subclass is generated: a
+  package-private abstract method declared in another package, no constructor that is not private, or a non-public
+  class whose package is out of reach. The message says what to do, such as the `--add-opens` flag to use. 0.9.1
+  generated a subclass that failed at its first call, or none at all.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
 - **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
@@ -63,6 +72,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 ### Fixed
 
+- Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
+  abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
+  class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and
+  extends classes that are not public, have package-private abstract methods or are loaded by a loader other than the
+  system class loader. 0.9.1 failed these with `AbstractMethodError`, `IllegalAccessError` or `NoClassDefFoundError`.
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
