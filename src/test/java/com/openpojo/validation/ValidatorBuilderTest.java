@@ -23,6 +23,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.exception.ValidationException;
+import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import org.junit.Assert;
@@ -85,6 +86,24 @@ public class ValidatorBuilderTest {
     Assert.assertEquals(1, validatorBuilder.getTesters().size());
   }
 
+  @Test
+  public void withRandomGenerator_ignoresNull() {
+    Validator validator = ValidatorBuilder.create().with(anyRule()).withRandomGenerator(null).build();
+    Assert.assertEquals(DefaultValidator.class, validator.getClass());
+  }
+
+  @Test
+  public void withFieldPrefix_ignoresNullAndEmpty() {
+    Validator validator = ValidatorBuilder.create().with(anyRule()).withFieldPrefix(null).withFieldPrefix("").build();
+    Assert.assertEquals(DefaultValidator.class, validator.getClass());
+  }
+
+  @Test
+  public void withSeed_buildsAConfiguredValidator() {
+    Validator validator = ValidatorBuilder.create().with(anyRule()).withSeed(42).build();
+    Assert.assertNotEquals(DefaultValidator.class, validator.getClass());
+  }
+
   @Test(expected = ValidationException.class)
   public void build_throwsExceptionIfNoRulesOrTestersAdded() {
     ValidatorBuilder validatorBuilder = ValidatorBuilder.create();
@@ -102,4 +121,11 @@ public class ValidatorBuilderTest {
     Assert.assertTrue(Validator.class.isAssignableFrom(validator.getClass()));
   }
 
+
+  private static Rule anyRule() {
+    return new Rule() {
+      public void evaluate(PojoClass pojoClass) {
+      }
+    };
+  }
 }

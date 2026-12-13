@@ -32,6 +32,10 @@ public class IssueTest {
   public void shouldGenerateConcurrentSkipListSet() {
     String className = "java.util.concurrent.ConcurrentSkipListSet";
     AttributeHelper.registerFieldPrefix("m");
-    getRandomValue(loadClass(className));
+    try {
+      getRandomValue(loadClass(className));
+    } finally {
+      AttributeHelper.unregisterFieldPrefix("m");
+    }
   }
 }

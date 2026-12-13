@@ -178,6 +178,31 @@ The seed does not repeat:
 - The time zone of a random `ZoneId`, `TimeZone` or `ZonedDateTime` on another JDK version: it is picked from the JDK's
   list of zones, which changes with its time zone data. Other values repeat across JDKs.
 
+## Configuring one validator
+
+`RandomFactory.addRandomGenerator`, `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed` configure the
+whole JVM: every later test sees them. To configure one validator only, give it its own generators, field prefixes or
+seed when you build it:
+
+```java
+Validator validator = ValidatorBuilder.create()
+    .with(new GetterMustExistRule(), new SetterMustExistRule())
+    .with(new GetterTester(), new SetterTester())
+    .withFieldPrefix("m")                       // mName is matched with getName() and setName(..)
+    .withRandomGenerator(new MyMoneyGenerator()) // used for its types before the registered generators
+    .withSeed(42)                               // this validator's values repeat, whatever ran before it
+    .build();
+```
+
+They apply while that validator runs, on the thread that runs it, and before the JVM-wide configuration, which they
+leave as it was. A failure names the seed as `ValidatorBuilder.withSeed(42)`. Two validators built differently run in
+one JVM, in any order, without affecting each other.
+
+- A validator with a field prefix builds its own `PojoClass` for each class it validates, since accessors are found when
+  a `PojoClass` is built. A `PojoClass` you pass it counts only for its class.
+- Values drawn on a thread your rule or tester starts use the JVM-wide configuration.
+- `RandomFactory.addRandomGenerator` called during the run still registers for the whole JVM.
+
 ## Running on newer JDKs
 
 Validating your own classes needs no JVM flags on any supported JDK. Two cases do; both apply to the `master` builds
