@@ -86,15 +86,10 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
       POJO_CLASSES_BY_PREFIXES.putIfAbsent(prefixes, CacheStorageFactory.<PojoClass>getTemporalCacheStorage());
       pojoClasses = POJO_CLASSES_BY_PREFIXES.get(prefixes);
     }
-    PojoClass pojoClass;
-    synchronized (pojoClasses) {
-      pojoClass = pojoClasses.get(clazz.getName());
-    }
+    PojoClass pojoClass = pojoClasses.get(clazz.getName());
     if (pojoClass == null) {
       pojoClass = buildPojoClass(clazz);
-      synchronized (pojoClasses) {
-        pojoClasses.add(clazz.getName(), pojoClass);
-      }
+      pojoClasses.add(clazz.getName(), pojoClass);
     }
     return pojoClass;
   }

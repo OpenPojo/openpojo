@@ -18,6 +18,7 @@
 
 package com.openpojo.cache.impl;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -26,12 +27,22 @@ import com.openpojo.cache.CacheStorage;
 /**
  * This simple implementation of CacheStorage uses WeakHashMap as the underlying storage mechanism and only well suited
  * for temporal short bursts of cache are needed and GC removal of cached items is acceptable.
+ * <br>
+ * Safe to share between threads.
  *
  * @author oshoukry
  */
 public class WeakHashMapCacheStorage<T> implements CacheStorage<T> {
 
-  private final Map<String, T> repository = new WeakHashMap<String, T>();
+  private final Map<String, T> repository;
+
+  public WeakHashMapCacheStorage() {
+    this(new WeakHashMap<String, T>());
+  }
+
+  WeakHashMapCacheStorage(Map<String, T> repository) {
+    this.repository = Collections.synchronizedMap(repository);
+  }
 
   public void clear() {
     repository.clear();

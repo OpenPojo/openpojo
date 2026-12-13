@@ -118,6 +118,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 ### Fixed
 
+- The caches behind `PojoClassFactory` and `BusinessIdentity` are safe to use from several threads at once (#146;
+  thanks to Alisha-0321): `WeakHashMapCacheStorage` and `StrongRefHashMapCacheStorage` synchronize their maps, so
+  concurrent validation no longer risks a corrupted cache.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
   abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and
