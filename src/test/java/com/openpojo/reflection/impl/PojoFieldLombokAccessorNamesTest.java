@@ -135,15 +135,18 @@ public class PojoFieldLombokAccessorNamesTest {
     try {
       assertThat(field(LombokGetterOfAnotherType.class, "aField").hasGetter(), is(false));
 
-      LogEvent.Priority priority = null;
       List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
-      for (LogEvent event : events)
-        if (event.getMessage().startsWith("Getter=[getAField]"))
-          priority = event.getPriority();
-      assertThat(priority, is(LogEvent.Priority.WARN));
+      assertThat(priorityOfRejection(events, "Getter=[getAField]"), is(LogEvent.Priority.WARN));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
     }
+  }
+
+  private static LogEvent.Priority priorityOfRejection(List<LogEvent> events, String getter) {
+    for (LogEvent event : events)
+      if (event.getMessage().startsWith(getter))
+        return event.getPriority();
+    throw new AssertionError("No log event for " + getter + " in " + events);
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {
