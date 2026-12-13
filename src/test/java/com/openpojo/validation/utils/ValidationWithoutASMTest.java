@@ -27,6 +27,7 @@ import java.net.URLClassLoader;
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
 import com.openpojo.validation.utils.sample.APersonHolder;
+import com.openpojo.validation.utils.sample.ASerializableOwner;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import org.junit.Assert;
 import org.junit.Test;
@@ -40,6 +41,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * classpath does, and checks that testing an abstract class fails rather than passing with a warning.
  */
 public class ValidationWithoutASMTest {
+  private static final String GETTER_TESTER = "com.openpojo.validation.test.impl.GetterTester";
+  private static final String SERIALIZABLE_TESTER = "com.openpojo.validation.test.impl.SerializableTester";
 
   @Test
   public void testingAnAbstractClassWithoutASMFailsNamingTheClassAndBothWaysOut() throws Exception {
@@ -63,6 +66,14 @@ public class ValidationWithoutASMTest {
     assertThat(message, not(containsString("FilterNonConcrete")));
   }
 
+  @Test
+  public void serializableTesterFailsTooWhenItCannotBuildTheMostCompleteInstanceWithoutASM() throws Exception {
+    String message = testWithoutASM(ASerializableOwner.class, SERIALIZABLE_TESTER).getMessage();
+    assertThat(message, containsString("[" + ASerializableOwner.class.getName() + "]"));
+    assertThat(message, containsString("[" + AnAbstractPerson.class.getName() + "]"));
+    assertThat(message, containsString("org.ow2.asm:asm"));
+  }
+
   private static void assertTestingWithoutASMFails(Class<?> abstractClass) throws Exception {
     String message = testWithoutASM(abstractClass).getMessage();
     assertThat(message, containsString("[" + abstractClass.getName() + "]"));
@@ -71,6 +82,10 @@ public class ValidationWithoutASMTest {
   }
 
   private static Throwable testWithoutASM(Class<?> pojoClass) throws Exception {
+    return testWithoutASM(pojoClass, GETTER_TESTER);
+  }
+
+  private static Throwable testWithoutASM(Class<?> pojoClass, String testerClassName) throws Exception {
     URL openpojoClasses = ValidationHelper.class.getProtectionDomain().getCodeSource().getLocation();
     URL testClasses = pojoClass.getProtectionDomain().getCodeSource().getLocation();
     ClassLoader jdkOnly = ClassLoader.getSystemClassLoader().getParent();
@@ -81,7 +96,7 @@ public class ValidationWithoutASMTest {
     thread.setContextClassLoader(withoutASM);
     try {
       assertASMIsNotVisible(withoutASM);
-      Throwable failure = validateWithGetterTester(withoutASM, pojoClass.getName());
+      Throwable failure = validate(withoutASM, testerClassName, pojoClass.getName());
       Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
       return failure;
     } finally {
@@ -99,10 +114,10 @@ public class ValidationWithoutASMTest {
     }
   }
 
-  private static Throwable validateWithGetterTester(ClassLoader loader, String className) throws Exception {
+  private static Throwable validate(ClassLoader loader, String testerClassName, String className) throws Exception {
     Class<?> testerType = loader.loadClass("com.openpojo.validation.test.Tester");
     Object testers = Array.newInstance(testerType, 1);
-    Array.set(testers, 0, loader.loadClass("com.openpojo.validation.test.impl.GetterTester").newInstance());
+    Array.set(testers, 0, loader.loadClass(testerClassName).newInstance());
 
     Class<?> builderType = loader.loadClass("com.openpojo.validation.ValidatorBuilder");
     Object builder = builderType.getMethod("create").invoke(null);

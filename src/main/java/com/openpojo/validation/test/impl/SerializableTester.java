@@ -92,6 +92,8 @@ public class SerializableTester implements Tester {
     try {
       return ValidationHelper.getMostCompleteInstance(pojoClass);
     } catch (RuntimeException e) {
+      if (ValidationHelper.findASMNotLoaded(e) != null)
+        throw e;
       logger.warn("Could not construct [" + pojoClass.getClazz() + "] with its most complete constructor, final fields left "
           + "null were not checked for serialization [" + e + "]");
       return null;

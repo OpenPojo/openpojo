@@ -126,9 +126,15 @@ public final class ValidationHelper {
   }
 
   /**
-   * A missing ASM can surface wrapped, for example when an abstract class is a constructor argument.
+   * Finds the refusal to generate a subclass for want of a usable ASM, which can arrive wrapped, for example when an
+   * abstract class is a constructor argument. A tester that recovers from a failure to build an instance should rethrow
+   * this one, so the validation fails instead of skipping the check.
+   *
+   * @param failure
+   *     The failure to look through, with its causes.
+   * @return The ASMNotLoadedException in the cause chain, or null if there is none.
    */
-  private static ASMNotLoadedException findASMNotLoaded(Throwable failure) {
+  public static ASMNotLoadedException findASMNotLoaded(Throwable failure) {
     for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
       if (cause instanceof ASMNotLoadedException)
         return (ASMNotLoadedException) cause;
