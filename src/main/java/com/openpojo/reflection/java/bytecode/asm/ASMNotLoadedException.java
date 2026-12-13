@@ -24,7 +24,7 @@ package com.openpojo.reflection.java.bytecode.asm;
 public class ASMNotLoadedException extends RuntimeException {
 
   private ASMNotLoadedException() {
-    this("ASM v5.0+ library required, please see http://asm.ow2.org/");
+    this("ASM 9.x (org.ow2.asm:asm) is required, see https://asm.ow2.io/");
   }
 
   private ASMNotLoadedException(String message) {

@@ -22,7 +22,9 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.bytecode.sample.*;
+import com.openpojo.reflection.java.version.VersionFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
@@ -33,6 +35,8 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static com.openpojo.reflection.construct.InstanceFactory.getInstance;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * @author oshoukry
@@ -149,6 +153,45 @@ public class ByteCodeFactoryTest {
         .build();
 
     pojoValidator.validate(pojoClass);
+  }
+
+  @Test
+  public void givenASMIsMissingShouldRefuseNamingTheClassAndTheArtifact() {
+    ASMNotLoadedException refused = verifyASMRefuses(false, null);
+    assertThat(refused.getMessage(), containsString("[" + ACompleteAbstractClass.class.getName() + "]"));
+    assertThat(refused.getMessage(), containsString("org.ow2.asm:asm"));
+  }
+
+  @Test
+  public void givenASMOlderThanNineShouldRefuseNamingTheVersionFound() {
+    for (String version : new String[] { "5.0", "7.1", "8.0.1" }) {
+      ASMNotLoadedException refused = verifyASMRefuses(true, version);
+      assertThat(refused.getMessage(), containsString("[" + ACompleteAbstractClass.class.getName() + "]"));
+      assertThat(refused.getMessage(), containsString("found [" + version + "]"));
+    }
+  }
+
+  @Test
+  public void givenASMTenOrNewerShouldRefuse() {
+    for (String version : new String[] { "10.0", "11.2" }) {
+      assertThat(verifyASMRefuses(true, version).getMessage(), containsString("found [" + version + "]"));
+    }
+  }
+
+  @Test
+  public void givenAnyASMNineShouldAccept() {
+    for (String version : new String[] { "9.0", ByteCodeFactory.ASM_MAX_VERSION.getVersion(), "9.12", "9.99.3" }) {
+      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(version));
+    }
+  }
+
+  private ASMNotLoadedException verifyASMRefuses(boolean loaded, String version) {
+    try {
+      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, loaded, VersionFactory.getVersion(version));
+    } catch (ASMNotLoadedException refused) {
+      return refused;
+    }
+    throw new AssertionError("ASM " + version + " (loaded=" + loaded + ") should have been refused");
   }
 
   private void assertIsConcreteAndConstructable(Class<?> subClass) {

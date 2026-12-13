@@ -38,8 +38,13 @@ public class ByteCodeFactory {
   private static final Logger LOGGER = LoggerFactory.getLogger(ByteCodeFactory.class);
   /** The oldest ASM OpenPojo accepts: the subclass generator uses the ASM9 API. */
   public static final Version ASM_MIN_VERSION = VersionFactory.getVersion("9.0");
-  /** The newest ASM OpenPojo is tested with; it reads class files up to the JDKs CI covers. */
+  /**
+   * The newest ASM OpenPojo is tested with; it reads class files up to the JDKs CI covers. It is not an upper limit:
+   * any later 9.x is accepted too, since a newer ASM 9 is what reads the class files of a newer JDK.
+   */
   public static final Version ASM_MAX_VERSION = VersionFactory.getVersion("9.11.1");
+  /** The first ASM release that is not accepted: the generator is written against the ASM 9 API. */
+  private static final Version ASM_NEXT_MAJOR_VERSION = VersionFactory.getVersion("10");
 
   private static boolean asm_enabled = ASMDetector.getInstance().isASMLoaded();
   private static Version asm_version = ASMDetector.getInstance().getVersion();
@@ -58,23 +63,21 @@ public class ByteCodeFactory {
       return null;
     }
 
-    verifyASMLoadedAndMatchesRequiredVersions();
+    verifyASM(clazz, asm_enabled, asm_version);
 
     LOGGER.info("Generating subclass for class [{0}]", clazz);
     return ASMService.getInstance().createSubclassFor(clazz);
   }
 
-  private static void verifyASMLoadedAndMatchesRequiredVersions() {
-    if (!asm_enabled)
-      throw ASMNotLoadedException.getInstance();
+  static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion) {
+    String cannot = "Cannot generate a subclass of [" + clazz.getName() + "]: ";
+    if (!asmLoaded)
+      throw ASMNotLoadedException.getInstance(cannot + "ASM (org.ow2.asm:asm) is not on the classpath");
 
-    if (ASM_MIN_VERSION.compareTo(asm_version) > 0 || ASM_MAX_VERSION.compareTo(asm_version) < 0) {
-      throw ASMNotLoadedException.getInstance("Incorrect version of ASM found, "
-          + "expected versions from ["
-          + ASM_MIN_VERSION.getVersion()
-          + "] up to ["
-          + ASM_MAX_VERSION.getVersion()
-          + "] found [" + asm_version.getVersion() + "]");
+    if (ASM_MIN_VERSION.compareTo(asmVersion) > 0 || ASM_NEXT_MAJOR_VERSION.compareTo(asmVersion) <= 0) {
+      String found = asmVersion.getVersion() == null ? "an unreadable version" : asmVersion.getVersion();
+      throw ASMNotLoadedException.getInstance(cannot + "OpenPojo needs ASM 9.x (" + ASM_MIN_VERSION.getVersion()
+          + " or later, before " + ASM_NEXT_MAJOR_VERSION.getVersion() + "), found [" + found + "]");
     }
   }
 
