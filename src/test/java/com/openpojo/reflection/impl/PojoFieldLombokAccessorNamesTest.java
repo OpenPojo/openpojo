@@ -27,6 +27,7 @@ import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.lombok.BothNamingConventions;
 import com.openpojo.reflection.impl.sample.lombok.LombokStyleAccessors;
 import com.openpojo.reflection.impl.sample.lombok.PrefixedLombokStyleAccessors;
+import com.openpojo.reflection.impl.sample.lombok.WrongTypedJavaBeansGetterAndLombokGetter;
 import com.openpojo.reflection.impl.sample.lombok.broken.LombokGetterOfAnotherType;
 import com.openpojo.reflection.impl.sample.lombok.broken.LombokGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.lombok.broken.LombokSetterIgnoresValue;
@@ -89,6 +90,13 @@ public class PojoFieldLombokAccessorNamesTest {
 
     assertThat(aField.getGetter().getName(), is("getaField"));
     assertThat(aField.getSetter().getName(), is("setaField"));
+  }
+
+  @Test
+  public void passesOverAJavaBeansGetterOfAnotherTypeToTheLombokOne() {
+    PojoField aField = field(WrongTypedJavaBeansGetterAndLombokGetter.class, "aField");
+
+    assertThat(aField.getGetter().getName(), is("getAField"));
   }
 
   @Test
