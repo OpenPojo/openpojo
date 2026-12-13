@@ -34,6 +34,7 @@ import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.impl.ViolationReport;
 import com.openpojo.validation.rule.Rule;
+import com.openpojo.validation.rule.impl.NoInaccessibleFieldsRule;
 import com.openpojo.validation.test.Tester;
 
 /**
@@ -127,8 +128,11 @@ public final class ValidationHelper {
       return;
     }
 
+    boolean inaccessibleFieldsFail = false;
+    for (final Rule rule : rules)
+      inaccessibleFieldsFail |= rule instanceof NoInaccessibleFieldsRule;
     for (final PojoField field : pojoClass.getPojoFields()) {
-      if (!field.isAccessible()) {
+      if (!field.isAccessible() && !inaccessibleFieldsFail) {
         String inaccessible = Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(),
             pojoClass.getClazz());
         logger.warn("{0} Validation skips it; add NoInaccessibleFieldsRule to fail instead.", inaccessible);

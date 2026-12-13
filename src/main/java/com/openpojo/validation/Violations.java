@@ -54,7 +54,8 @@ public interface Violations {
   /**
    * Evaluate a rule on a class through {@link Rule#evaluate(PojoClass, Violations)}, then fail with every violation it
    * reported. Implement {@link Rule#evaluate(PojoClass)} with this only in a rule that overrides
-   * {@link Rule#evaluate(PojoClass, Violations)}.
+   * {@link Rule#evaluate(PojoClass, Violations)}; a rule that does not is refused with a
+   * {@link com.openpojo.validation.exception.ValidationException}.
    *
    * @param rule
    *     the rule.
@@ -62,15 +63,14 @@ public interface Violations {
    *     the class to evaluate.
    */
   static void evaluate(Rule rule, PojoClass pojoClass) {
-    ViolationReport report = new ViolationReport();
-    rule.evaluate(pojoClass, report.of(pojoClass));
-    report.affirmNone();
+    ViolationReport.evaluate(rule, pojoClass);
   }
 
   /**
    * Run a tester on a class through {@link Tester#run(PojoClass, Violations)}, then fail with every violation it
    * reported. Implement {@link Tester#run(PojoClass)} with this only in a tester that overrides
-   * {@link Tester#run(PojoClass, Violations)}.
+   * {@link Tester#run(PojoClass, Violations)}; a tester that does not is refused with a
+   * {@link com.openpojo.validation.exception.ValidationException}.
    *
    * @param tester
    *     the tester.
@@ -78,8 +78,6 @@ public interface Violations {
    *     the class to test.
    */
   static void run(Tester tester, PojoClass pojoClass) {
-    ViolationReport report = new ViolationReport();
-    tester.run(pojoClass, report.of(pojoClass));
-    report.affirmNone();
+    ViolationReport.run(tester, pojoClass);
   }
 }

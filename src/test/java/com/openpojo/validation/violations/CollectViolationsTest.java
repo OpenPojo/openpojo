@@ -30,11 +30,15 @@ import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
+import com.openpojo.validation.rule.impl.NoInaccessibleFieldsRule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.DefaultValuesNullTester;
 import com.openpojo.validation.test.impl.GetterTester;
@@ -103,16 +107,108 @@ public class CollectViolationsTest {
   }
 
   @Test
-  public void aRuleAndATesterWrittenFor091StillWork() {
+  public void aRuleWrittenFor091ReportsItsFirstViolation() {
+    Validator validator = validatorWith(new Rule() {
+      public void evaluate(PojoClass pojoClass) {
+        for (PojoField field : pojoClass.getPojoFields())
+          Affirm.fail("an 0.9.1 rule failed on " + field.getName());
+      }
+    });
+
+    AssertionError failure = failureOf(validator, ThreeMissingGetters.class);
+
+    Assert.assertEquals("an 0.9.1 rule failed on first", failure.getMessage());
+  }
+
+  @Test
+  public void aRuleThatImplementsOnlyTheHelperIsToldToOverrideTheOtherMethod() {
+    Rule halfDone = new Rule() {
+      public void evaluate(PojoClass pojoClass) {
+        Violations.evaluate(this, pojoClass);
+      }
+    };
+    try {
+      halfDone.evaluate(PojoClassFactory.getPojoClass(AGoodPojo.class));
+      Assert.fail("The rule should have been refused");
+    } catch (ValidationException refused) {
+      assertThat(refused.getMessage(), containsString(halfDone.getClass().getName()));
+      assertThat(refused.getMessage(), containsString("override evaluate(PojoClass, Violations)"));
+    }
+  }
+
+  @Test
+  public void aTesterThatImplementsOnlyTheHelperIsToldToOverrideTheOtherMethod() {
+    Tester halfDone = new Tester() {
+      public void run(PojoClass pojoClass) {
+        Violations.run(this, pojoClass);
+      }
+    };
+    try {
+      halfDone.run(PojoClassFactory.getPojoClass(AGoodPojo.class));
+      Assert.fail("The tester should have been refused");
+    } catch (ValidationException refused) {
+      assertThat(refused.getMessage(), containsString(halfDone.getClass().getName()));
+      assertThat(refused.getMessage(), containsString("override run(PojoClass, Violations)"));
+    }
+  }
+
+  @Test
+  public void anExceptionFromARuleIsReportedAndKept() {
+    final IllegalStateException thrown = new IllegalStateException("the rule could not read the class");
     Validator validator = ValidatorBuilder.create()
-        .with(ruleFailingWith("an 0.9.1 rule"))
-        .with(testerFailingWith("an 0.9.1 tester"))
+        .with(new Rule() {
+          public void evaluate(PojoClass pojoClass) {
+            throw thrown;
+          }
+        }, ruleFailingWith("another rule failed"))
         .build();
 
-    String report = failureOf(validator, AGoodPojo.class).getMessage();
+    AssertionError failure = failureOf(validator, AGoodPojo.class);
 
-    assertThat(report, containsString("an 0.9.1 rule"));
-    assertThat(report, containsString("an 0.9.1 tester"));
+    assertThat(failure.getMessage(),
+        containsString("java.lang.IllegalStateException: the rule could not read the class"));
+    Assert.assertTrue(Arrays.asList(failure.getSuppressed()).contains(thrown));
+  }
+
+  @Test
+  public void twoExceptionsWithTheSameMessageFromDifferentPlacesAreBothReported() {
+    Validator validator = ValidatorBuilder.create()
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            throw new NullPointerException();
+          }
+        }, new Tester() {
+          public void run(PojoClass pojoClass) {
+            throw new NullPointerException();
+          }
+        })
+        .build();
+
+    AssertionError failure = failureOf(validator, AGoodPojo.class);
+
+    assertThat(failure.getMessage(), startsWith("2 violations in 1 class:"));
+    Assert.assertEquals(2, failure.getSuppressed().length);
+  }
+
+  @Test
+  public void anInaccessibleFieldIsReportedAsSkipped() {
+    List<PojoClass> pojoClasses = Arrays.asList(PojoClassFactory.getPojoClass(OneMissingGetter.class),
+        withAnInaccessibleField(AGoodPojo.class));
+
+    String report = failureOf(validatorWith(new GetterMustExistRule()), pojoClasses).getMessage();
+
+    assertThat(report, startsWith("1 violation in 1 class; 1 skipped:"));
+    assertThat(report, containsString("\nSkipped:\n  - " + inaccessibleMessage(AGoodPojo.class)
+        + " Validation skips it; add NoInaccessibleFieldsRule to fail instead."));
+  }
+
+  @Test
+  public void withNoInaccessibleFieldsRuleAnInaccessibleFieldIsAViolationNotASkip() {
+    List<PojoClass> pojoClasses = Collections.singletonList(withAnInaccessibleField(AGoodPojo.class));
+
+    AssertionError failure = failureOf(validatorWith(new NoInaccessibleFieldsRule()), pojoClasses);
+
+    Assert.assertEquals(inaccessibleMessage(AGoodPojo.class), failure.getMessage());
   }
 
   @Test
@@ -311,6 +407,31 @@ public class CollectViolationsTest {
         Affirm.fail(message);
       }
     };
+  }
+
+  private static String inaccessibleMessage(Class<?> clazz) {
+    return Accessibility.inaccessibleMessage(clazz.getName() + ".name", clazz);
+  }
+
+  private static PojoClass withAnInaccessibleField(Class<?> clazz) {
+    final PojoClass pojoClass = PojoClassFactory.getPojoClass(clazz);
+    final PojoField field = pojoClass.getPojoFields().get(0);
+    final PojoField inaccessible = (PojoField) Proxy.newProxyInstance(PojoField.class.getClassLoader(),
+        new Class<?>[] { PojoField.class }, new InvocationHandler() {
+          public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (method.getName().equals("isAccessible"))
+              return false;
+            return method.invoke(field, args);
+          }
+        });
+    return (PojoClass) Proxy.newProxyInstance(PojoClass.class.getClassLoader(), new Class<?>[] { PojoClass.class },
+        new InvocationHandler() {
+          public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (method.getName().equals("getPojoFields"))
+              return Collections.singletonList(inaccessible);
+            return method.invoke(pojoClass, args);
+          }
+        });
   }
 
   private static PojoClass aSyntheticPojoClass() {

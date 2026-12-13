@@ -19,6 +19,7 @@
 package com.openpojo.validation.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,17 +28,64 @@ import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.exception.ValidationException;
+import com.openpojo.validation.rule.Rule;
+import com.openpojo.validation.test.Tester;
 
 /**
  * Collects the violations and skips of a validation run, then fails with all of them in one error. A run with a single
- * violation and nothing skipped fails with that violation as it is. The same message twice on one class, such as two
- * testers that cannot construct it, is reported once.
+ * violation and nothing skipped fails with that violation as it is. The same failure twice on one class, such as two
+ * testers that cannot construct it, is reported once: the same message, thrown from the same place.
  */
 public final class ViolationReport {
   private final Map<String, List<Violation>> byClass = new LinkedHashMap<String, List<Violation>>();
   private final List<String> skipped = new ArrayList<String>();
   private boolean randomValuesUsed;
   private int count;
+
+  /**
+   * Evaluate a rule through {@link Rule#evaluate(PojoClass, Violations)}, then fail with every violation it reported.
+   *
+   * @param rule
+   *     the rule, which must override {@link Rule#evaluate(PojoClass, Violations)}.
+   * @param pojoClass
+   *     the class to evaluate.
+   */
+  public static void evaluate(Rule rule, PojoClass pojoClass) {
+    requireOverride(rule, Rule.class, "evaluate");
+    ViolationReport report = new ViolationReport();
+    rule.evaluate(pojoClass, report.of(pojoClass));
+    report.affirmNone();
+  }
+
+  /**
+   * Run a tester through {@link Tester#run(PojoClass, Violations)}, then fail with every violation it reported.
+   *
+   * @param tester
+   *     the tester, which must override {@link Tester#run(PojoClass, Violations)}.
+   * @param pojoClass
+   *     the class to test.
+   */
+  public static void run(Tester tester, PojoClass pojoClass) {
+    requireOverride(tester, Tester.class, "run");
+    ViolationReport report = new ViolationReport();
+    tester.run(pojoClass, report.of(pojoClass));
+    report.affirmNone();
+  }
+
+  /**
+   * Without the override the default method calls back into the method that called here, which never ends.
+   */
+  private static void requireOverride(Object implementation, Class<?> type, String name) {
+    try {
+      if (implementation.getClass().getMethod(name, PojoClass.class, Violations.class).getDeclaringClass() == type)
+        throw ValidationException.getInstance(implementation.getClass().getName() + " implements " + name
+            + "(PojoClass) with Violations." + name + "(this, pojoClass), so it must override " + name
+            + "(PojoClass, Violations) to report its violations.");
+    } catch (NoSuchMethodException unexpected) {
+      throw ValidationException.getInstance(unexpected.getMessage(), unexpected);
+    }
+  }
 
   /**
    * @param pojoClass
@@ -97,7 +145,7 @@ public final class ViolationReport {
       byClass.put(className, violations);
     }
     for (Violation reported : violations)
-      if (reported.message.equals(violation.message))
+      if (reported.isTheSameAs(violation))
         return;
     violations.add(violation);
     count++;
@@ -158,6 +206,17 @@ public final class ViolationReport {
     private Violation(String message, Throwable failure) {
       this.message = String.valueOf(message);
       this.failure = failure;
+    }
+
+    private boolean isTheSameAs(Violation other) {
+      if (!message.equals(other.message) || (failure == null) != (other.failure == null))
+        return false;
+      return failure == null || Arrays.equals(throwSite(failure), throwSite(other.failure));
+    }
+
+    private static StackTraceElement[] throwSite(Throwable failure) {
+      StackTraceElement[] trace = failure.getStackTrace();
+      return trace.length == 0 ? trace : new StackTraceElement[] { trace[0] };
     }
   }
 }
