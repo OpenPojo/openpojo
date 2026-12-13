@@ -18,6 +18,8 @@
 
 package com.openpojo.cache.impl;
 
+import java.util.Map;
+
 import com.openpojo.cache.CacheStorage;
 
 /**
@@ -26,5 +28,9 @@ import com.openpojo.cache.CacheStorage;
 public class StrongRefHashMapCacheStorageTest extends CacheStorageTest {
   public CacheStorage<String> getCacheStorage() {
     return new StrongRefHashMapCacheStorage<String>();
+  }
+
+  public CacheStorage<String> getCacheStorage(Map<String, String> map) {
+    return new StrongRefHashMapCacheStorage<String>(map);
   }
 }

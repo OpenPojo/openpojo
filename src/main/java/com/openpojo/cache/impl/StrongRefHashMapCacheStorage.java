@@ -18,15 +18,27 @@
 
 package com.openpojo.cache.impl;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
 
 import com.openpojo.cache.CacheStorage;
 
 /**
+ * A cache that holds its items until it is cleared. Safe to share between threads.
+ *
  * @author oshoukry
  */
 public class StrongRefHashMapCacheStorage<T> implements CacheStorage<T> {
-  private HashMap<String, T> storage = new HashMap<String, T>();
+  private final Map<String, T> storage;
+
+  public StrongRefHashMapCacheStorage() {
+    this(new HashMap<String, T>());
+  }
+
+  StrongRefHashMapCacheStorage(Map<String, T> storage) {
+    this.storage = Collections.synchronizedMap(storage);
+  }
 
   public void add(String name, T value) {
     storage.put(name, value);
