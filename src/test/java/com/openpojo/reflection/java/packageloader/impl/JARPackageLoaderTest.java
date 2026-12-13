@@ -129,7 +129,7 @@ public class JARPackageLoaderTest {
     Affirm.affirmEquals(MessageFormatter.format("Classes added/removed to {0} found[{1}]?!", packageName, classesNames),
         expectedClassesNames.length, classesNames.size());
 
-    for (String expectedClassName : classesNames) {
+    for (String expectedClassName : expectedClassesNames) {
       Affirm.affirmTrue(MessageFormatter.format("Expected class[{0}] not found", expectedClassName),
           classesNames.contains(expectedClassName));
     }
