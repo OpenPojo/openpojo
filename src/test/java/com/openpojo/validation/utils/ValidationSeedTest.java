@@ -28,6 +28,7 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
@@ -96,6 +97,22 @@ public class ValidationSeedTest {
   }
 
   @Test
+  public void anErrorFromATesterNamesTheSeed() {
+    Validator failingValidator = ValidatorBuilder.create().with(new Tester() {
+      public void run(PojoClass pojoClass) {
+        throw new StackOverflowError("A cycle in the class under test");
+      }
+    }).build();
+    try {
+      failingValidator.validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
+    } catch (StackOverflowError failure) {
+      assertNamesTheSeed(failure);
+      return;
+    }
+    Assert.fail("The tester should have failed validation");
+  }
+
+  @Test
   public void aFailureThatNamesTheSeedIsNotGivenItTwice() {
     Validator getterValidator = ValidatorBuilder.create().with(new GetterTester()).build();
     try {
@@ -111,6 +128,8 @@ public class ValidationSeedTest {
     Throwable[] suppressed = failure.getSuppressed();
     Assert.assertEquals(1, suppressed.length);
     Assert.assertEquals("Random values from " + RandomSource.getRerunFlag(), suppressed[0].getMessage());
+    Assert.assertEquals(ValidationException.class, suppressed[0].getClass());
+    Assert.assertEquals(0, suppressed[0].getStackTrace().length);
   }
 
   private List<Long> valuesFor(Class<?> clazz) {

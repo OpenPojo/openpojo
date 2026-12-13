@@ -23,13 +23,13 @@ import java.util.List;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomSource;
-import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -120,8 +120,9 @@ public final class ValidationHelper {
         throw withTheSeed(failure);
       Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
           + "instead, " + howToSkip(pojoClass));
-    } catch (AssertionError failure) {
-      throw withTheSeed(failure);
+    } catch (Throwable failure) {
+      withTheSeed(failure);
+      throw failure;
     }
   }
 
@@ -131,8 +132,11 @@ public final class ValidationHelper {
    */
   private static <T extends Throwable> T withTheSeed(T failure) {
     String flag = RandomSource.getRerunFlag();
-    if (!String.valueOf(failure.getMessage()).contains(flag))
-      failure.addSuppressed(RandomGeneratorException.getInstance("Random values from " + flag));
+    if (!String.valueOf(failure.getMessage()).contains(flag)) {
+      Throwable note = ValidationException.getInstance("Random values from " + flag);
+      note.setStackTrace(new StackTraceElement[0]);
+      failure.addSuppressed(note);
+    }
     return failure;
   }
 
