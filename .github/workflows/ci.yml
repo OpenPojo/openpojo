@@ -23,7 +23,7 @@ jobs:
         java: [8, 11, 17, 21, 25, 27]
         mode: [standard]
         include:
-          # The quality leg: JaCoCo report and the Coveralls upload.
+          # The quality leg: JaCoCo report, the Coveralls upload and the API check.
           - java: 21
             mode: standard
             quality: true
@@ -46,7 +46,8 @@ jobs:
         shell: bash
         env:
           EXTRA_ARGS: ${{ matrix.mode == 'deny' && '--illegal-final-field-mutation=deny' || '' }}
-          REPORT: ${{ matrix.quality && 'jacoco:report' || '' }}
+          # The quality leg also fails on an API break against the last release (the api-check profile).
+          REPORT: ${{ matrix.quality && 'jacoco:report -Papi-check' || '' }}
         run: ./mvnw -B -ntp verify $REPORT "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
       - name: Upload coverage to Coveralls

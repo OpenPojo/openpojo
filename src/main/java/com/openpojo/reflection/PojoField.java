@@ -51,9 +51,12 @@ public interface PojoField extends PojoElement, Parameterizable, Accessible {
   /**
    * @return false when the JDK refused to make this field accessible. Since JDK 16, strong encapsulation refuses
    * fields in packages their module does not open, for example java.time. {@link #get} and {@link #set} then throw a
-   * ReflectionException naming the --add-opens flag that would open the package.
+   * ReflectionException naming the --add-opens flag that would open the package. An implementation that never
+   * opens fields itself keeps the default, true.
    */
-  boolean isAccessible();
+  default boolean isAccessible() {
+    return true;
+  }
 
   /**
    * Returns true if this field has a getter method.

@@ -21,6 +21,8 @@ package com.openpojo.reflection;
 import java.lang.annotation.Annotation;
 import java.util.List;
 
+import com.openpojo.reflection.java.runtime.JavaTypes;
+
 /**
  * This Interface defines the contract published by PojoClass implementations.
  * The idea is to give an easy and flexible way to work with application POJO classes.
@@ -62,14 +64,18 @@ public interface PojoClass extends PojoElement, Accessible {
    *
    * @return true if this PojoClass wraps a record; always false on Java 8 to 15.
    */
-  boolean isRecord();
+  default boolean isRecord() {
+    return JavaTypes.isRecord(getClazz());
+  }
 
   /**
    * Check if PojoClass wraps a sealed class or interface (Java 17+).
    *
    * @return true if this PojoClass wraps a sealed type; always false on Java 8 to 16.
    */
-  boolean isSealed();
+  default boolean isSealed() {
+    return JavaTypes.isSealed(getClazz());
+  }
 
   /**
    * Check if PojoClass wraps an array.
