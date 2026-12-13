@@ -51,4 +51,12 @@ public class ASMNotLoadedExceptionTest {
   public void findInReturnsNullWhenNoCauseIsARefusal() {
     Assert.assertNull(ASMNotLoadedException.findIn(new IllegalStateException("outer", new RuntimeException("inner"))));
   }
+
+  @Test(timeout = 5000)
+  public void findInStopsOnACyclicCauseChain() {
+    RuntimeException first = new RuntimeException("first");
+    RuntimeException second = new RuntimeException("second", first);
+    first.initCause(second);
+    Assert.assertNull(ASMNotLoadedException.findIn(second));
+  }
 }

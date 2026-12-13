@@ -18,6 +18,10 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 /**
  * @author oshoukry
  */
@@ -49,7 +53,8 @@ public class ASMNotLoadedException extends RuntimeException {
    * @return The ASMNotLoadedException in the cause chain, or null if there is none.
    */
   public static ASMNotLoadedException findIn(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause()) {
       if (cause instanceof ASMNotLoadedException)
         return (ASMNotLoadedException) cause;
     }
