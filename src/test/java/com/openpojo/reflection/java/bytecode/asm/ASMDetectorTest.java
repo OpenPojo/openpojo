@@ -51,8 +51,47 @@ public class ASMDetectorTest {
   }
 
   @Test
-  public void canDetectTheASM9Api() {
-    assertThat(asmDetector.hasASM9Api(), is(true));
+  public void canDetectThatTheASMOnTheClasspathIsASM9() {
+    assertThat(asmDetector.isASM9(), is(true));
+  }
+
+  @Test
+  public void opcodesWithASM9AndOnlyAnExperimentalASM10AreASM9() {
+    assertThat(ASMDetector.isASM9(ASM9Opcodes.class), is(true));
+  }
+
+  @Test
+  public void opcodesWithoutASM9AreNotASM9() {
+    assertThat(ASMDetector.isASM9(ASM8Opcodes.class), is(false));
+  }
+
+  @Test
+  public void opcodesWithASM10AreNotASM9() {
+    assertThat(ASMDetector.isASM9(ASM10Opcodes.class), is(false));
+  }
+
+  @Test
+  public void noOpcodesAreNotASM9() {
+    assertThat(ASMDetector.isASM9(null), is(false));
+  }
+
+  @SuppressWarnings("unused")
+  private interface ASM8Opcodes {
+    int ASM7 = 7 << 16;
+    int ASM8 = 8 << 16;
+  }
+
+  @SuppressWarnings("unused")
+  private interface ASM9Opcodes {
+    int ASM8 = 8 << 16;
+    int ASM9 = 9 << 16;
+    int ASM10_EXPERIMENTAL = 1 << 24 | 10 << 16;
+  }
+
+  @SuppressWarnings("unused")
+  private interface ASM10Opcodes {
+    int ASM9 = 9 << 16;
+    int ASM10 = 10 << 16;
   }
 
   @Test

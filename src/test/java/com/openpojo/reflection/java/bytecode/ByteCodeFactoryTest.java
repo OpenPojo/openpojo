@@ -185,7 +185,7 @@ public class ByteCodeFactoryTest {
   }
 
   @Test
-  public void givenASMWithAnUnreadableVersionButTheASM9ApiShouldAccept() {
+  public void givenASMWithAnUnreadableVersionButAnASM9ApiShouldAccept() {
     ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(null), true);
   }
 
@@ -200,9 +200,9 @@ public class ByteCodeFactoryTest {
     return verifyASMRefuses(loaded, version, true);
   }
 
-  private ASMNotLoadedException verifyASMRefuses(boolean loaded, String version, boolean asm9ApiPresent) {
+  private ASMNotLoadedException verifyASMRefuses(boolean loaded, String version, boolean asmIsASM9) {
     try {
-      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, loaded, VersionFactory.getVersion(version), asm9ApiPresent);
+      ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, loaded, VersionFactory.getVersion(version), asmIsASM9);
     } catch (ASMNotLoadedException refused) {
       return refused;
     }

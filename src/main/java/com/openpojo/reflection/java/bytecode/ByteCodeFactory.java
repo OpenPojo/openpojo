@@ -48,7 +48,7 @@ public class ByteCodeFactory {
 
   private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
   private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
-  private static final boolean ASM9_API_PRESENT = ASM_LOADED && ASMDetector.getInstance().hasASM9Api();
+  private static final boolean ASM_IS_ASM9 = ASM_LOADED && ASMDetector.getInstance().isASM9();
 
 
   public static <T> Class<? extends T> getSubClass(Class<T> clazz) {
@@ -64,22 +64,22 @@ public class ByteCodeFactory {
       return null;
     }
 
-    verifyASM(clazz, ASM_LOADED, ASM_VERSION, ASM9_API_PRESENT);
+    verifyASM(clazz, ASM_LOADED, ASM_VERSION, ASM_IS_ASM9);
 
     LOGGER.info("Generating subclass for class [{0}]", clazz);
     return ASMService.getInstance().createSubclassFor(clazz);
   }
 
   /**
-   * An ASM whose version cannot be read, because its jar's manifest names none, is accepted when it has the ASM 9 API.
+   * An ASM whose version cannot be read, because its jar's manifest names none, is accepted when its API is that of ASM 9.
    */
-  static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion, boolean asm9ApiPresent) {
+  static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {
     if (!asmLoaded)
       throw ASMNotLoadedException.getInstance(cannotSubclass(clazz) + "ASM is not on the classpath. Add "
           + supportedASM() + ", to the test classpath");
 
     boolean versionUnreadable = asmVersion.getVersion() == null;
-    if (versionUnreadable ? !asm9ApiPresent : !isSupported(asmVersion)) {
+    if (versionUnreadable ? !asmIsASM9 : !isSupported(asmVersion)) {
       String found = versionUnreadable ? "an unreadable version" : asmVersion.getVersion();
       throw ASMNotLoadedException.getInstance(cannotSubclass(clazz) + "found [" + found + "] of ASM. Replace it with "
           + supportedASM());
