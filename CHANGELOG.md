@@ -58,6 +58,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Removed
 
 - **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.
+- **`ByteCodeFactory.ASM_MIN_VERSION` and `ASM_MAX_VERSION`** are no longer public (#176). OpenPojo accepts any ASM
+  9.x, and a refusal names the range it needs.
 
 ### Fixed
 

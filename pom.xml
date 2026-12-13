@@ -478,6 +478,9 @@
                 <excludes>
                   <!-- Removed on purpose with Log4j 1 support (#160). -->
                   <exclude>com.openpojo.log.impl.Log4JLogger</exclude>
+                  <!-- Made private: the accepted ASM range is ByteCodeFactory's own business (#176). -->
+                  <exclude>com.openpojo.reflection.java.bytecode.ByteCodeFactory#ASM_MIN_VERSION</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.ByteCodeFactory#ASM_MAX_VERSION</exclude>
                 </excludes>
               </parameter>
             </configuration>

@@ -37,12 +37,7 @@ import com.openpojo.reflection.java.version.VersionFactory;
 public class ByteCodeFactory {
   private static final Logger LOGGER = LoggerFactory.getLogger(ByteCodeFactory.class);
   /** The oldest ASM OpenPojo accepts: the subclass generator uses the ASM9 API. */
-  public static final Version ASM_MIN_VERSION = VersionFactory.getVersion("9.0");
-  /**
-   * The newest ASM OpenPojo is tested with; it reads class files up to the JDKs CI covers. It is not an upper limit:
-   * any later 9.x is accepted too, since a newer ASM 9 is what reads the class files of a newer JDK.
-   */
-  public static final Version ASM_MAX_VERSION = VersionFactory.getVersion("9.11.1");
+  private static final Version ASM_MIN_VERSION = VersionFactory.getVersion("9.0");
   /** The first ASM release that is not accepted: the generator is written against the ASM 9 API. */
   private static final Version ASM_NEXT_MAJOR_VERSION = VersionFactory.getVersion("10");
 

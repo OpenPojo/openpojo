@@ -22,6 +22,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.bytecode.sample.*;
 import com.openpojo.reflection.java.version.VersionFactory;
@@ -191,9 +192,16 @@ public class ByteCodeFactoryTest {
 
   @Test
   public void givenAnyASMNineShouldAccept() {
-    for (String version : new String[] { "9.0", ByteCodeFactory.ASM_MAX_VERSION.getVersion(), "9.12", "9.99.3" }) {
+    for (String version : new String[] { "9.0", "9.11.1", "9.12", "9.99.3" }) {
       ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(version), true);
     }
+  }
+
+  @Test
+  public void theASMOnTheTestClasspathIsAccepted() {
+    ASMDetector detector = ASMDetector.getInstance();
+    ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, detector.isASMLoaded(), detector.getVersion(),
+        detector.isASM9());
   }
 
   private ASMNotLoadedException verifyASMRefuses(boolean loaded, String version) {
