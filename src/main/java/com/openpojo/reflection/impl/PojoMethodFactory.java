@@ -97,6 +97,11 @@ public class PojoMethodFactory {
     for (final String candidateName : generateGetMethodNames(field)) {
       final Class<?> clazz = field.getDeclaringClass();
       pojoMethod = PojoMethodFactory.getMethod(clazz, candidateName);
+      if (pojoMethod != null && bareNames.contains(candidateName) && !sameStaticness(pojoMethod, field)) {
+        logStaticnessMismatch("Getter", pojoMethod, field);
+        pojoMethod = null;
+        continue;
+      }
       if (pojoMethod != null) {
         if (pojoMethod.getReturnType().isAssignableFrom(field.getType())) {
           if (pojoMethod.isAbstract()) {
@@ -200,6 +205,11 @@ public class PojoMethodFactory {
       final Class<?> clazz = field.getDeclaringClass();
       pojoMethod = PojoMethodFactory.getMethod(clazz, candidateName, field.getType());
 
+      if (pojoMethod != null && bareNames.contains(candidateName) && !sameStaticness(pojoMethod, field)) {
+        logStaticnessMismatch("Setter", pojoMethod, field);
+        pojoMethod = null;
+        continue;
+      }
       if (pojoMethod != null && bareNames.contains(candidateName) && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
         LoggerFactory.getLogger(PojoMethodFactory.class).debug(
             "Setter=[{0}] in class=[{1}] rejected: a method named after the field that returns [{2}] is a query",
@@ -219,6 +229,20 @@ public class PojoMethodFactory {
       }
     }
     return pojoMethod;
+  }
+
+  /**
+   * A method named after the field accesses it only if both are static or both are not: a static factory defaults()
+   * is not the getter of an instance field defaults.
+   */
+  private static boolean sameStaticness(PojoMethod pojoMethod, Field field) {
+    return pojoMethod.isStatic() == Modifier.isStatic(field.getModifiers());
+  }
+
+  private static void logStaticnessMismatch(String accessor, PojoMethod pojoMethod, Field field) {
+    LoggerFactory.getLogger(PojoMethodFactory.class).debug(
+        "{0}=[{1}] in class=[{2}] rejected: static-ness differs from field=[{3}]", accessor, pojoMethod.getName(),
+        field.getDeclaringClass().getName(), field.getName());
   }
 
   /**

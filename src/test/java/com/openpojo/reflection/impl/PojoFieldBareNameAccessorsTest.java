@@ -33,6 +33,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturns
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
 import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
+import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
@@ -90,6 +91,12 @@ public class PojoFieldBareNameAccessorsTest {
 
     assertThat(name.getGetter().getName(), is("name"));
     assertThat(name.getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldNotTakeAStaticFactoryNamedAfterAnInstanceFieldAsItsAccessor() {
+    assertThat(field(StaticFactoriesNamedAfterFields.class, "defaults").hasGetter(), is(false));
+    assertThat(field(StaticFactoriesNamedAfterFields.class, "label").hasSetter(), is(false));
   }
 
   @Test
