@@ -19,6 +19,7 @@
 package com.openpojo.random;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
@@ -107,7 +108,7 @@ public class RandomSourceTest {
     long[] first = draw(5);
     RandomSource.reseed("another key");
 
-    Assert.assertFalse(java.util.Arrays.equals(first, draw(5)));
+    Assert.assertFalse(Arrays.equals(first, draw(5)));
   }
 
   @Test

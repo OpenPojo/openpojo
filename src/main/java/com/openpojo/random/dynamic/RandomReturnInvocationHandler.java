@@ -30,8 +30,8 @@ import com.openpojo.reflection.impl.ParameterizableFactory;
 /**
  * This Class is responsible for creating on the fly random instances from Interfaces.
  * These random instances will return random data on all invocations for their methods.
- * equals behaves like java's default; hashCode &amp; toString use a hash code drawn from {@link RandomSource}, so the
- * seed repeats them.
+ * equals behaves like java's default; hashCode is drawn from {@link RandomSource}, so the seed repeats it, and toString
+ * is the proxy class's name, which the JVM numbers in creation order, followed by that hash code.
  *
  * @author oshoukry
  */
