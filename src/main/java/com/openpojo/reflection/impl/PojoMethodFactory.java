@@ -129,11 +129,21 @@ public class PojoMethodFactory {
     prefix.addAll(appendFieldNamesWithPrefix("get", field));
     if (field.getType() == boolean.class || field.getType() == Boolean.class) {
       prefix.addAll(appendFieldNamesWithPrefix("is", field));
-      String fieldName = field.getName();
-      if (fieldName.length() > 2 && fieldName.startsWith("is") && Character.isUpperCase(fieldName.charAt(2)))
-        prefix.add(fieldName);
+      prefix.addAll(appendIsNamesWithPrefix("is", field));
     }
     return prefix;
+  }
+
+  /**
+   * For a field named is + Name, with or without a registered prefix (isX, mIsX), returns prefix + Name (isX, setX).
+   */
+  private static List<String> appendIsNamesWithPrefix(String prefix, Field field) {
+    List<String> appendedList = new ArrayList<String>();
+    for (String entry : getFieldNameVariations(field)) {
+      if (entry.length() > 2 && entry.startsWith("Is") && Character.isUpperCase(entry.charAt(2)))
+        appendedList.add(prefix + entry.substring(2));
+    }
+    return appendedList;
   }
 
   private static List<String> appendFieldNamesWithPrefix(String prefix, Field field) {
@@ -181,10 +191,7 @@ public class PojoMethodFactory {
   private static List<String> generateSetMethodNames(final Field field) {
     final List<String> prefix = new LinkedList<String>();
     prefix.addAll(appendFieldNamesWithPrefix("set", field));
-    String fieldName = field.getName();
-    if (fieldName.length() > 2 && fieldName.startsWith("is") && Character.isUpperCase(fieldName.charAt(2)))
-      prefix.add("set" + fieldName.substring(2));
-
+    prefix.addAll(appendIsNamesWithPrefix("set", field));
     return prefix;
   }
 
