@@ -24,7 +24,9 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
+import com.openpojo.reflection.impl.sample.barename.AcronymBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.CapitalizedFieldBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.ImmutableWithAWither;
@@ -88,6 +90,23 @@ public class PojoFieldBareNameAccessorsTest {
   public void shouldFindBareNameAccessorsWithoutTheFieldPrefix() {
     AttributeHelper.registerFieldPrefix("m");
     PojoField name = field(PrefixedBareNameAccessors.class, "mName");
+
+    assertThat(name.getGetter().getName(), is("name"));
+    assertThat(name.getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldKeepAnAcronymWhenStrippingTheFieldPrefix() {
+    AttributeHelper.registerFieldPrefix("m");
+    PojoField url = field(AcronymBareNameAccessors.class, "mURL");
+
+    assertThat(url.getGetter().getName(), is("URL"));
+    assertThat(url.getSetter().getName(), is("URL"));
+  }
+
+  @Test
+  public void shouldFindLowerCaseBareNameAccessorsOfACapitalizedField() {
+    PojoField name = field(CapitalizedFieldBareNameAccessors.class, "Name");
 
     assertThat(name.getGetter().getName(), is("name"));
     assertThat(name.getSetter().getName(), is("name"));
