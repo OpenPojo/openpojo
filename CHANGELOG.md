@@ -35,6 +35,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   including fluent ones that return the instance), on any class, after the `get`/`is`/`set` names (#122). The field
   prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
   only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
+- **Lombok's accessor names** (#120): for a field whose second letter is upper case, such as `aField`, Lombok names
+  the getter `getAField()` where JavaBeans names it `getaField()`. OpenPojo tries the JavaBeans name first, then
+  Lombok's, for `get`, `is` and `set`, so a class that has `getaField()` still uses it. A class with only
+  `getAField()` now passes `GetterMustExistRule` and gets it tested by `GetterTester`.
 - **Sealed classes** are refused by the subclass generator with a message naming the class, instead of a `VerifyError`.
 - **The subclass of an abstract class is defined next to it** (#177): in the class's own class loader and package,
   through `MethodHandles.privateLookupIn(..).defineClass(..)` on Java 9+ and `ClassLoader.defineClass` on Java 8. It is
