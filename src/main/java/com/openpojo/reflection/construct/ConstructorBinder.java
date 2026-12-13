@@ -66,19 +66,29 @@ public final class ConstructorBinder {
   public static ConstructorBindings bindFinalFields(final PojoClass pojoClass) {
     final Map<String, ConstructorBinding> bindings = new HashMap<String, ConstructorBinding>();
     final List<PojoField> unbound = getFinalInstanceFields(pojoClass);
+    RuntimeException asmRefusal = null;
 
     for (final PojoMethod constructor : getConstructorsMostParametersFirst(pojoClass)) {
       if (unbound.isEmpty())
         break;
-      bindThroughConstructor(pojoClass, constructor, unbound, bindings);
+      final RuntimeException refusal = bindThroughConstructor(pojoClass, constructor, unbound, bindings);
+      if (asmRefusal == null)
+        asmRefusal = refusal;
     }
+
+    if (asmRefusal != null && !unbound.isEmpty())
+      throw asmRefusal;
     return new ConstructorBindings(bindings);
   }
 
-  private static void bindThroughConstructor(final PojoClass pojoClass,
-                                             final PojoMethod constructor,
-                                             final List<PojoField> unbound,
-                                             final Map<String, ConstructorBinding> bindings) {
+  /**
+   * @return the failure to build the constructor's arguments when it was for want of a usable ASM, otherwise null; the
+   *     caller fails with it only if no other constructor binds the remaining fields.
+   */
+  private static RuntimeException bindThroughConstructor(final PojoClass pojoClass,
+                                                         final PojoMethod constructor,
+                                                         final List<PojoField> unbound,
+                                                         final Map<String, ConstructorBinding> bindings) {
     final List<PojoParameter> parameters = constructor.getPojoParameters();
     final Object[] baselineArguments;
     final Map<PojoField, Object> baselineValues;
@@ -86,10 +96,9 @@ public final class ConstructorBinder {
       baselineArguments = InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
       baselineValues = readFields(unbound, InstanceFactory.getInstance(pojoClass, baselineArguments));
     } catch (RuntimeException e) {
-      rethrowIfASMIsUnusable(e);
       LOGGER.debug("Skipping constructor [{0}] for binding final fields, it failed with random arguments [{1}]",
           constructor, String.valueOf(e));
-      return;
+      return ASMNotLoadedException.findIn(e) == null ? null : e;
     }
 
     final Object[] changedArguments = new Object[parameters.size()];
@@ -106,7 +115,6 @@ public final class ConstructorBinder {
         valuesWithArgumentChanged.set(index, readFields(unbound, InstanceFactory.getInstance(pojoClass, arguments)));
         changedArguments[index] = changedArgument;
       } catch (RuntimeException e) {
-        rethrowIfASMIsUnusable(e);
         LOGGER.debug("Constructor [{0}] failed when argument [{1}] changed [{2}]", constructor, index, String.valueOf(e));
       }
     }
@@ -119,6 +127,7 @@ public final class ConstructorBinder {
         iterator.remove();
       }
     }
+    return null;
   }
 
   private static int findBoundIndex(final PojoField field,
@@ -165,16 +174,10 @@ public final class ConstructorBinder {
         if (!areEqual(field.get(InstanceFactory.getInstance(pojoClass, arguments)), arguments[index]))
           return false;
       } catch (RuntimeException e) {
-        rethrowIfASMIsUnusable(e);
         LOGGER.debug("Constructor failed while confirming [{0}] with argument [{1}] [{2}]", field, index, String.valueOf(e));
       }
     }
     return true;
-  }
-
-  private static void rethrowIfASMIsUnusable(final RuntimeException e) {
-    if (ASMNotLoadedException.findIn(e) != null)
-      throw e;
   }
 
   private static Object getDifferentRandomValue(final PojoParameter parameter, final Object current) {

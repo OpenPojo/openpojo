@@ -26,6 +26,7 @@ import java.net.URLClassLoader;
 
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.validation.utils.sample.ANamedWithAnAbstractConvenienceArgument;
 import com.openpojo.validation.utils.sample.APersonHolder;
 import com.openpojo.validation.utils.sample.ASerializableOwner;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
@@ -82,6 +83,12 @@ public class ValidationWithoutASMTest {
     assertThat(message, containsString("org.ow2.asm:asm"));
   }
 
+  @Test
+  public void aFinalFieldBoundThroughAnotherConstructorIsTestedWithoutASM() throws Exception {
+    Throwable failure = validateWithoutASM(ANamedWithAnAbstractConvenienceArgument.class, GETTER_TESTER);
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
   private static void assertTestingWithoutASMFails(Class<?> abstractClass) throws Exception {
     String message = testWithoutASM(abstractClass).getMessage();
     assertThat(message, containsString("[" + abstractClass.getName() + "]"));
@@ -94,6 +101,12 @@ public class ValidationWithoutASMTest {
   }
 
   private static Throwable testWithoutASM(Class<?> pojoClass, String testerClassName) throws Exception {
+    Throwable failure = validateWithoutASM(pojoClass, testerClassName);
+    Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
+    return failure;
+  }
+
+  private static Throwable validateWithoutASM(Class<?> pojoClass, String testerClassName) throws Exception {
     URL openpojoClasses = ValidationHelper.class.getProtectionDomain().getCodeSource().getLocation();
     URL testClasses = pojoClass.getProtectionDomain().getCodeSource().getLocation();
     ClassLoader jdkOnly = ClassLoader.getSystemClassLoader().getParent();
@@ -104,9 +117,7 @@ public class ValidationWithoutASMTest {
     thread.setContextClassLoader(withoutASM);
     try {
       assertASMIsNotVisible(withoutASM);
-      Throwable failure = validate(withoutASM, testerClassName, pojoClass.getName());
-      Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
-      return failure;
+      return validate(withoutASM, testerClassName, pojoClass.getName());
     } finally {
       thread.setContextClassLoader(previous);
       withoutASM.close();
