@@ -25,6 +25,7 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.bytecode.asm.ASMService;
+import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.reflection.java.version.Version;
 import com.openpojo.reflection.java.version.VersionFactory;
 
@@ -51,7 +52,7 @@ public class ByteCodeFactory {
       return null;
     }
 
-    if (isSealed(clazz)) {
+    if (JavaTypes.isSealed(clazz)) {
       LOGGER.error("Cannot generate a subclass for sealed class [{0}]: the JVM only loads the subclasses it permits."
           + " Test one of its permitted subclasses instead.", clazz);
       return null;
@@ -99,17 +100,6 @@ public class ByteCodeFactory {
 
   private static <T> boolean isFinal(Class<T> clazz) {
     return Modifier.isFinal(clazz.getModifiers());
-  }
-
-  /**
-   * Class.isSealed() exists from Java 17; it is called reflectively so this class still loads on Java 8.
-   */
-  private static <T> boolean isSealed(Class<T> clazz) {
-    try {
-      return (Boolean) Class.class.getMethod("isSealed").invoke(clazz);
-    } catch (Exception beforeJava17) {
-      return false;
-    }
   }
 
   private ByteCodeFactory() {

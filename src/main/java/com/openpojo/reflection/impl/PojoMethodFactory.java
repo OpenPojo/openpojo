@@ -21,6 +21,7 @@ package com.openpojo.reflection.impl;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -29,6 +30,7 @@ import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.java.runtime.JavaTypes;
 
 import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
 
@@ -121,6 +123,9 @@ public class PojoMethodFactory {
    */
   private static List<String> generateGetMethodNames(final Field field) {
     final List<String> prefix = new LinkedList<String>();
+    // A record component's accessor has the component's name: record Point(int x) reads x through x().
+    if (!Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass()))
+      prefix.add(field.getName());
     prefix.addAll(appendFieldNamesWithPrefix("get", field));
     if (field.getType() == boolean.class || field.getType() == Boolean.class) {
       prefix.addAll(appendFieldNamesWithPrefix("is", field));

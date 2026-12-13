@@ -21,6 +21,8 @@ package com.openpojo.validation.test.impl;
 import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.IdentityHandlerStub;
@@ -38,6 +40,48 @@ public class ToStringTester implements Tester {
 
     IdentityFactory.registerIdentityHandler(identityHandlerStub);
 
-    Affirm.affirmEquals("Expected string mismatch", identityHandlerStub.getToStringReturn(), instance.toString());
+    String toString = instance.toString();
+    if (pojoClass.isRecord() && !identityHandlerStub.getToStringReturn().equals(toString)) {
+      affirmRecordToString(pojoClass, instance, toString);
+      return;
+    }
+    Affirm.affirmEquals("Expected string mismatch", identityHandlerStub.getToStringReturn(), toString);
+  }
+
+  /**
+   * A record's toString, generated or written to match, names every component with its field value:
+   * Point[x=1, y=2]. The generated form reads the fields, not the accessors, so a defensive copy is not expected here.
+   */
+  private static void affirmRecordToString(PojoClass pojoClass, Object instance, String toString) {
+    String opening = pojoClass.getClazz().getSimpleName() + "[";
+    Affirm.affirmTrue("Record toString [" + toString + "] should read [" + opening + "...]",
+        toString.startsWith(opening) && toString.endsWith("]"));
+    for (String component : JavaTypes.getRecordComponentNames(pojoClass.getClazz())) {
+      String expected = component + "=" + valueOf(pojoClass, component, instance);
+      Affirm.affirmTrue("Record toString [" + toString + "] should contain [" + expected + "]",
+          containsComponent(toString, expected));
+    }
+  }
+
+  /**
+   * @return true when expected appears as a whole component, opened by "[" or ", " and closed by "," or "]", so
+   * active=true is not found inside inactive=true.
+   */
+  private static boolean containsComponent(String toString, String expected) {
+    for (int at = toString.indexOf(expected); at >= 0; at = toString.indexOf(expected, at + 1)) {
+      boolean opened = toString.startsWith("[", at - 1) || toString.startsWith(", ", at - 2);
+      int end = at + expected.length();
+      boolean closed = toString.startsWith(",", end) || toString.startsWith("]", end);
+      if (opened && closed)
+        return true;
+    }
+    return false;
+  }
+
+  private static String valueOf(PojoClass pojoClass, String component, Object instance) {
+    for (PojoField field : pojoClass.getPojoFields())
+      if (field.getName().equals(component))
+        return String.valueOf(field.get(instance));
+    throw new IllegalStateException("No field for record component [" + component + "] in " + pojoClass);
   }
 }

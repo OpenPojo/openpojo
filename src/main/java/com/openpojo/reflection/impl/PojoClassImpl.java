@@ -33,6 +33,7 @@ import com.openpojo.reflection.PojoPackage;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.Java;
 import com.openpojo.reflection.java.packageloader.impl.URLToFileSystemAdapter;
+import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.reflection.utils.ToStringHelper;
 
 /**
@@ -69,6 +70,14 @@ public class PojoClassImpl implements PojoClass {
 
   public boolean isEnum() {
     return clazz.isEnum();
+  }
+
+  public boolean isRecord() {
+    return JavaTypes.isRecord(clazz);
+  }
+
+  public boolean isSealed() {
+    return JavaTypes.isSealed(clazz);
   }
 
   public boolean isArray() {

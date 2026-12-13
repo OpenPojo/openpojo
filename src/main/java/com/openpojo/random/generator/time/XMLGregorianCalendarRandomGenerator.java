@@ -18,9 +18,9 @@
 
 package com.openpojo.random.generator.time;
 
-import java.sql.Timestamp;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Date;
 import java.util.GregorianCalendar;
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
@@ -50,8 +50,7 @@ public class XMLGregorianCalendarRandomGenerator implements RandomGenerator {
   public Object doGenerate(final Class<?> type) {
     GregorianCalendar gregorianCalendar = new GregorianCalendar();
 
-    //noinspection ConstantConditions
-    gregorianCalendar.setTime(RandomFactory.getRandomValue(Timestamp.class));
+    gregorianCalendar.setTime(new Date(RandomFactory.getRandomValue(Long.class)));
 
     try {
       return DatatypeFactory.newInstance().newXMLGregorianCalendar(gregorianCalendar);
