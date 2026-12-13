@@ -18,10 +18,9 @@
 
 package com.openpojo.random;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -79,26 +78,25 @@ public class RandomSourceAcrossJvmsTest {
     command.add(System.getProperty("java.class.path"));
     command.add(RandomValuesProbe.class.getName());
 
-    Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-    Run run = new Run();
-    StringBuilder output = new StringBuilder();
-    BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), "UTF-8"));
-    try {
-      for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-        output.append(line).append('\n');
-        if (line.startsWith(RandomValuesProbe.VALUE_LINE))
-          run.values.add(line);
-      }
-    } finally {
-      reader.close();
-    }
+    File log = File.createTempFile("random-values-probe", ".log");
+    log.deleteOnExit();
+    Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
     if (!process.waitFor(PROBE_TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
       process.destroyForcibly();
-      Assert.fail("The probe did not finish in " + PROBE_TIMEOUT_MINUTES + " minutes:\n" + output);
+      Assert.fail("The probe did not finish in " + PROBE_TIMEOUT_MINUTES + " minutes:\n" + read(log));
     }
+
+    Run run = new Run();
     run.exitValue = process.exitValue();
-    run.output = output.toString();
+    run.output = read(log);
+    for (String line : run.output.split("\\r?\\n"))
+      if (line.startsWith(RandomValuesProbe.VALUE_LINE))
+        run.values.add(line);
     return run;
+  }
+
+  private static String read(File log) throws IOException {
+    return new String(Files.readAllBytes(log.toPath()), "UTF-8");
   }
 
   private static class Run {
