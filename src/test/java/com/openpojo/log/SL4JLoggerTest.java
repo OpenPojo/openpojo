@@ -103,6 +103,6 @@ public class SL4JLoggerTest extends AbstractLoggerBase {
     Logger log = LoggerFactory.getLogger(getCategory());
     Affirm.affirmTrue(String.format("toString() failed on [%s]!", SLF4JLogger.class.getName()),
         log.toString().startsWith("com.openpojo.log.impl.SLF4JLogger [@")
-            && log.toString().contains(": logger=org.slf4j.log4j12.Log4jLoggerAdapter@"));
+            && log.toString().contains(": logger=org.slf4j.reload4j.Reload4jLoggerAdapter@"));
   }
 }

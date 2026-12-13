@@ -41,10 +41,7 @@ public class JARPackageLoaderTest {
         packageName + ".config",
         packageName + ".helpers",
         packageName + ".jdbc",
-        packageName + ".jmx",
-        packageName + ".lf5",
         packageName + ".net",
-        packageName + ".nt",
         packageName + ".or",
         packageName + ".pattern",
         packageName + ".rewrite",
@@ -56,15 +53,15 @@ public class JARPackageLoaderTest {
     private final String[] expectedClassesNames = new String[]{
         "org.apache.log4j.Appender",
         "org.apache.log4j.AppenderSkeleton",
+        "org.apache.log4j.AsyncAppender",
         "org.apache.log4j.AsyncAppender$DiscardSummary",
         "org.apache.log4j.AsyncAppender$Dispatcher",
-        "org.apache.log4j.AsyncAppender",
         "org.apache.log4j.BasicConfigurator",
         "org.apache.log4j.Category",
         "org.apache.log4j.CategoryKey",
+        "org.apache.log4j.ConsoleAppender",
         "org.apache.log4j.ConsoleAppender$SystemErrStream",
         "org.apache.log4j.ConsoleAppender$SystemOutStream",
-        "org.apache.log4j.ConsoleAppender",
         "org.apache.log4j.DailyRollingFileAppender",
         "org.apache.log4j.DefaultCategoryFactory",
         "org.apache.log4j.DefaultThrowableRenderer",
@@ -82,9 +79,11 @@ public class JARPackageLoaderTest {
         "org.apache.log4j.LogXF",
         "org.apache.log4j.Logger",
         "org.apache.log4j.MDC",
-        "org.apache.log4j.NDC$DiagnosticContext",
         "org.apache.log4j.NDC",
+        "org.apache.log4j.NDC$DiagnosticContext",
         "org.apache.log4j.NameValue",
+        "org.apache.log4j.NewAsyncAppender",
+        "org.apache.log4j.NewAsyncAppender$Worker",
         "org.apache.log4j.PatternLayout",
         "org.apache.log4j.Priority",
         "org.apache.log4j.PropertyConfigurator",
@@ -95,7 +94,8 @@ public class JARPackageLoaderTest {
         "org.apache.log4j.SimpleLayout",
         "org.apache.log4j.SortedKeyEnumeration",
         "org.apache.log4j.TTCCLayout",
-        "org.apache.log4j.WriterAppender" };
+        "org.apache.log4j.WriterAppender"
+    };
 
   @Before
   public void setUp() {
@@ -129,7 +129,7 @@ public class JARPackageLoaderTest {
     Affirm.affirmEquals(MessageFormatter.format("Classes added/removed to {0} found[{1}]?!", packageName, classesNames),
         expectedClassesNames.length, classesNames.size());
 
-    for (String expectedClassName : classesNames) {
+    for (String expectedClassName : expectedClassesNames) {
       Affirm.affirmTrue(MessageFormatter.format("Expected class[{0}] not found", expectedClassName),
           classesNames.contains(expectedClassName));
     }
