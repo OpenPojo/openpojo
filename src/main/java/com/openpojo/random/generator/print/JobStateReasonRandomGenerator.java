@@ -24,10 +24,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 import javax.print.attribute.standard.JobStateReason;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.exception.ReflectionException;
 
 /**
@@ -38,7 +38,6 @@ import com.openpojo.reflection.exception.ReflectionException;
  */
 public class JobStateReasonRandomGenerator implements RandomGenerator {
   private static final JobStateReasonRandomGenerator INSTANCE = new JobStateReasonRandomGenerator();
-  private static final Random RANDOM = new Random();
   private final List<JobStateReason> reasons;
 
   private JobStateReasonRandomGenerator() {
@@ -64,6 +63,6 @@ public class JobStateReasonRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(Class<?> type) {
-    return reasons.get(RANDOM.nextInt(reasons.size()));
+    return reasons.get(RandomSource.getRandom().nextInt(reasons.size()));
   }
 }

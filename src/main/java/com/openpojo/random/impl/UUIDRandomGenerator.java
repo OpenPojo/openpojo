@@ -20,15 +20,21 @@ package com.openpojo.random.impl;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Random;
 import java.util.UUID;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 
 /**
  * @author oshoukry
  */
 public class UUIDRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { UUID.class };
+  private static final long VERSION_MASK = 0xF000L;
+  private static final long VERSION_4 = 0x4000L;
+  private static final long VARIANT_MASK = 0xC000000000000000L;
+  private static final long VARIANT_2 = 0x8000000000000000L;
 
   private UUIDRandomGenerator() {
 
@@ -42,8 +48,14 @@ public class UUIDRandomGenerator implements RandomGenerator {
     return Arrays.asList(TYPES);
   }
 
+  /**
+   * @return a version 4 UUID, like {@link UUID#randomUUID()}, drawn from {@link RandomSource} so the seed repeats it.
+   */
   public Object doGenerate(Class<?> type) {
-    return UUID.randomUUID();
+    final Random random = RandomSource.getRandom();
+    final long mostSignificantBits = (random.nextLong() & ~VERSION_MASK) | VERSION_4;
+    final long leastSignificantBits = (random.nextLong() & ~VARIANT_MASK) | VARIANT_2;
+    return new UUID(mostSignificantBits, leastSignificantBits);
   }
 
   private static class Instance {

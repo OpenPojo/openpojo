@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.UUID;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -90,5 +91,22 @@ public class UUIDRandomGeneratorTest {
   public void end2endTest() {
     UUID generatedUUID = RandomFactory.getRandomValue(UUID.class);
     assertNotNull(generatedUUID);
+  }
+
+  @Test
+  public void theSeededSourceRepeatsTheUUID() {
+    RandomSource.reseed("a UUID");
+    UUID first = (UUID) UUIDRandomGenerator.getInstance().doGenerate(UUID.class);
+    RandomSource.reseed("a UUID");
+
+    assertEquals(first, UUIDRandomGenerator.getInstance().doGenerate(UUID.class));
+  }
+
+  @Test
+  public void generatedUUIDIsARandomVersion4UUID() {
+    UUID generated = (UUID) UUIDRandomGenerator.getInstance().doGenerate(UUID.class);
+
+    assertEquals(4, generated.version());
+    assertEquals(2, generated.variant());
   }
 }

@@ -62,13 +62,17 @@ public final class BusinessIdentityTester implements Tester {
   }
 
   private void checkHashCode(Object firstPojoClassInstance, IdentityHandlerStub identityHandlerStub) {
-    Affirm.affirmTrue(String.format("Class=[%s] not dispatching 'hashCode()' calls to BusinessIdentity",
-        firstPojoClassInstance.getClass()), identityHandlerStub.getHashCodeReturn() == firstPojoClassInstance.hashCode());
+    String message = String.format("Class=[%s] not dispatching 'hashCode()' calls to BusinessIdentity",
+        firstPojoClassInstance.getClass());
+    Affirm.affirmTrue(SeededMessage.of(message),
+        identityHandlerStub.getHashCodeReturn() == firstPojoClassInstance.hashCode());
   }
 
   private void checkEquality(Object instance1, Object instance2, IdentityHandlerStub identityHandlerStub) {
-    Affirm.affirmTrue(String.format("Class=[%s] not dispatching 'equals()' calls to BusinessIdentity",
-        instance1.getClass()), identityHandlerStub.getAreEqualReturn() == instance1.equals(instance2));
+    String message = String.format("Class=[%s] not dispatching 'equals()' calls to BusinessIdentity",
+        instance1.getClass());
+    Affirm.affirmTrue(SeededMessage.of(message),
+        identityHandlerStub.getAreEqualReturn() == instance1.equals(instance2));
   }
 
 }

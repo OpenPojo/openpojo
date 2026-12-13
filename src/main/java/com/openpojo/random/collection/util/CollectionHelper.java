@@ -20,10 +20,9 @@ package com.openpojo.random.collection.util;
 
 import java.lang.reflect.Type;
 import java.util.Collection;
-import java.util.Date;
-import java.util.Random;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.impl.ParameterizableFactory;
 
 /**
@@ -34,7 +33,6 @@ import com.openpojo.reflection.impl.ParameterizableFactory;
  */
 public class CollectionHelper {
 
-  private static final Random RANDOM = new Random(new Date().getTime());
   public static final int MAX_RANDOM_ELEMENTS = 5;
 
   @SuppressWarnings("unchecked")
@@ -42,7 +40,7 @@ public class CollectionHelper {
     if (type == null || collection == null)
       return collection;
 
-    int counter = RANDOM.nextInt(MAX_RANDOM_ELEMENTS) + 1;
+    int counter = RandomSource.getRandom().nextInt(MAX_RANDOM_ELEMENTS) + 1;
 
     collection.clear();
     while (counter-- > 0) {

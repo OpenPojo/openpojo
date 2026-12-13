@@ -21,11 +21,16 @@ package com.openpojo.random.util;
 import java.util.concurrent.Delayed;
 import java.util.concurrent.TimeUnit;
 
+import com.openpojo.random.RandomSource;
+
 /**
  * @author oshoukry
  */
 public class ComparableDelayed implements Delayed {
-  private final long delay = (System.currentTimeMillis() % 5) - 3;
+  private static final int DELAYS = 5;
+  private static final int EARLIEST = -3;
+  private final long delay = RandomSource.getRandom().nextInt(DELAYS) + EARLIEST;
+  private final int hashCode = RandomSource.getRandom().nextInt();
 
   public long getDelay(TimeUnit unit) {
     return delay;
@@ -37,5 +42,10 @@ public class ComparableDelayed implements Delayed {
     if (this.hashCode() == other.hashCode())
       return 0;
     return -1;
+  }
+
+  @Override
+  public int hashCode() {
+    return hashCode;
   }
 }

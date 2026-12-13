@@ -28,6 +28,7 @@ import java.util.Random;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.java.type.Primitives;
 
 /**
@@ -58,7 +59,6 @@ import com.openpojo.reflection.java.type.Primitives;
  * @author oshoukry
  */
 public final class BasicRandomGenerator implements RandomGenerator {
-  private static final Random RANDOM = new Random(new Date().getTime());
   private static final int MAX_RANDOM_STRING_LENGTH = 32;
 
   private BasicRandomGenerator() {
@@ -92,57 +92,58 @@ public final class BasicRandomGenerator implements RandomGenerator {
   };
 
   public Object doGenerate(final Class<?> type) {
+    final Random random = RandomSource.getRandom();
     final Class<?> autoBoxedType = Primitives.getInstance().autoBox(type);
 
     if (autoBoxedType == Boolean.class)
-      return RANDOM.nextBoolean();
+      return random.nextBoolean();
 
     if (autoBoxedType == Integer.class)
-      return RANDOM.nextInt();
+      return random.nextInt();
 
     if (autoBoxedType == BigInteger.class)
-      return BigInteger.valueOf(RANDOM.nextLong());
+      return BigInteger.valueOf(random.nextLong());
 
     if (autoBoxedType == Float.class)
-      return RANDOM.nextFloat();
+      return random.nextFloat();
 
     if (autoBoxedType == Double.class)
-      return RANDOM.nextDouble();
+      return random.nextDouble();
 
     if (autoBoxedType == BigDecimal.class)
-      return BigDecimal.valueOf(RANDOM.nextDouble());
+      return BigDecimal.valueOf(random.nextDouble());
 
     if (autoBoxedType == Long.class)
-      return RANDOM.nextLong();
+      return random.nextLong();
 
     if (autoBoxedType == Short.class)
-      return (short) (RANDOM.nextInt(Short.MAX_VALUE + 1) * (RANDOM.nextBoolean() ? 1 : -1));
+      return (short) (random.nextInt(Short.MAX_VALUE + 1) * (random.nextBoolean() ? 1 : -1));
 
     if (autoBoxedType == Byte.class) {
       final byte[] randomByte = new byte[1];
-      RANDOM.nextBytes(randomByte);
+      random.nextBytes(randomByte);
       return randomByte[0];
     }
 
     if (autoBoxedType == Character.class)
-      return CHARACTERS[RANDOM.nextInt(CHARACTERS.length)];
+      return CHARACTERS[random.nextInt(CHARACTERS.length)];
 
     if (autoBoxedType == String.class) {
       String randomString = "";
 
       /* prevent zero length string lengths */
-      for (int count = 0; count < RANDOM.nextInt(MAX_RANDOM_STRING_LENGTH + 1) + 1; count++) {
+      for (int count = 0; count < random.nextInt(MAX_RANDOM_STRING_LENGTH + 1) + 1; count++) {
         randomString += RandomFactory.getRandomValue(Character.class);
       }
       return randomString;
     }
 
     if (autoBoxedType == Date.class)
-      return new Date(RANDOM.nextLong());
+      return new Date(random.nextLong());
 
     if (autoBoxedType == Calendar.class) {
       final Calendar calendar = Calendar.getInstance();
-      calendar.setTimeInMillis(RANDOM.nextLong());
+      calendar.setTimeInMillis(random.nextLong());
       return calendar;
     }
 

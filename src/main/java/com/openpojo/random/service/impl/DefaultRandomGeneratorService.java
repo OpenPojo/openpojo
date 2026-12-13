@@ -22,6 +22,7 @@ import java.util.*;
 
 import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
 
@@ -33,7 +34,11 @@ public class DefaultRandomGeneratorService implements RandomGeneratorService {
   private final Map<Class<?>, ParameterizableRandomGenerator> concreteParameterizableRandomGenerators = new HashMap<Class<?>,
       ParameterizableRandomGenerator>();
   private RandomGenerator defaultRandomGenerator;
-  private static final Random RANDOM = new Random(new Date().getTime());
+  private static final Comparator<Class<?>> BY_NAME = new Comparator<Class<?>>() {
+    public int compare(Class<?> first, Class<?> second) {
+      return first.getName().compareTo(second.getName());
+    }
+  };
 
   public String getName() {
     return this.getClass().getName();
@@ -74,7 +79,8 @@ public class DefaultRandomGeneratorService implements RandomGeneratorService {
       if (assignableTypes.size() == 0) {
         appropriateRandomGenerator = getDefaultRandomGenerator();
       } else {
-        final Class<?> adaptToType = (Class<?>) assignableTypes.get(RANDOM.nextInt(assignableTypes.size()));
+        final int pick = RandomSource.getRandom().nextInt(assignableTypes.size());
+        final Class<?> adaptToType = (Class<?>) assignableTypes.get(pick);
         appropriateRandomGenerator = new RandomGeneratorAdapter(type, adaptToType, (RandomGenerator) randomGenerators.get
             (adaptToType));
       }
@@ -86,13 +92,18 @@ public class DefaultRandomGeneratorService implements RandomGeneratorService {
     return Collections.unmodifiableSet(concreteRandomGenerator.keySet());
   }
 
+  /**
+   * @return the registered types assignable to type, by name, so the seeded pick among them does not depend on the
+   * iteration order of the registry.
+   */
   private List<Class<?>> getAssignableTypesForType(final Class<?> type, final Set<Class<?>> registeredTypes) {
-    final List<Class<?>> assignableTypes = new LinkedList<Class<?>>();
+    final List<Class<?>> assignableTypes = new ArrayList<Class<?>>();
     for (final Class<?> registeredType : registeredTypes) {
       if (type.isAssignableFrom(registeredType)) {
         assignableTypes.add(registeredType);
       }
     }
+    Collections.sort(assignableTypes, BY_NAME);
     return assignableTypes;
   }
 

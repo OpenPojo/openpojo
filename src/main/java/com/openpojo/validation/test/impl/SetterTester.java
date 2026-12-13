@@ -63,8 +63,8 @@ public class SetterTester implements Tester {
 
         fieldEntry.invokeSetter(classInstance, value);
 
-        Affirm.affirmEquals("Setter test failed, non equal value for field=[" + fieldEntry + "]", value,
-            fieldEntry.get(classInstance));
+        Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"),
+            value, fieldEntry.get(classInstance));
 
         SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
       } else {

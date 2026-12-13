@@ -26,6 +26,7 @@ import java.util.Random;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.java.load.ClassUtil;
 
 import static com.openpojo.random.generator.time.util.ReflectionHelper.getMethod;
@@ -33,7 +34,7 @@ import static com.openpojo.random.generator.time.util.ReflectionHelper.invokeMet
 
 /**
  * This class generates random ZonedDateTime.
- * The random generation period is within +/- 100 years
+ * The random generation period is within +/- 100 years of the start of 2000 UTC, not of now, so the seed repeats it.
  *
  * @author oshoukry
  */
@@ -41,7 +42,6 @@ public class ZonedDateTimeRandomGenerator implements RandomGenerator {
 
   private static final String TYPE = "java.time.ZonedDateTime";
   private static final ZonedDateTimeRandomGenerator INSTANCE = new ZonedDateTimeRandomGenerator();
-  private static final Random RANDOM = new Random(System.currentTimeMillis());
 
   private static final String JAVA_TIME_INSTANT_CLASS = "java.time.Instant";
   private static final String JAVA_TIME_ZONEID_CLASS = "java.time.ZoneId";
@@ -61,32 +61,15 @@ public class ZonedDateTimeRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(Class<?> type) {
-    Object randomLocalDateTime = randomizeTimeWithin100Years(getLocalDateTime());
-    return randomizeTimeZone(randomLocalDateTime);
-  }
+    final Random random = RandomSource.getRandom();
+    long epochSecond = Duration.YEAR_2000_IN_EPOCH_SECONDS + random.nextLong() % Duration.ONE_HUNDRED_YEARS_IN_SECS;
+    long nanoAdjustment = random.nextInt(Duration.NANOS_IN_A_SECOND);
+    Method ofEpochSecond = getMethod(javaTimeInstantClass, "ofEpochSecond", long.class, long.class);
+    Object instant = invokeMethod(ofEpochSecond, null, epochSecond, nanoAdjustment);
 
-  private Object getLocalDateTime() {
-    Method nowMethod = getMethod(zoneDateTimeClass, "now");
-    return invokeMethod(nowMethod, null);
-  }
-
-  private Object randomizeTimeWithin100Years(Object localDateTime) {
-    Long offset = RANDOM.nextLong() % Duration.ONE_HUNDRED_YEARS_IN_SECS;
-
-    Method plusSecondsMethod = getMethod(zoneDateTimeClass, "plusSeconds", long.class);
-    return invokeMethod(plusSecondsMethod, localDateTime, offset);
-  }
-
-  private Object randomizeTimeZone(Object randomLocalDateTime) {
     Object randomZone = RandomFactory.getRandomValue(javaTimeZoneIdClass);
-
-    Method ofInstantMethod = getMethod(zoneDateTimeClass, "ofInstant", javaTimeInstantClass, javaTimeZoneIdClass);
-    return invokeMethod(ofInstantMethod, randomLocalDateTime, getNowAsInstant(randomLocalDateTime), randomZone);
-  }
-
-  private Object getNowAsInstant(Object now) {
-    Method toInstantMethod = getMethod(zoneDateTimeClass, "toInstant");
-    return invokeMethod(toInstantMethod, now);
+    Method ofInstant = getMethod(zoneDateTimeClass, "ofInstant", javaTimeInstantClass, javaTimeZoneIdClass);
+    return invokeMethod(ofInstant, null, instant, randomZone);
   }
 
   private ZonedDateTimeRandomGenerator() {
@@ -102,5 +85,7 @@ public class ZonedDateTimeRandomGenerator implements RandomGenerator {
     long LEAP_YEARS = YEARS / 4;
     long TOTAL_DAYS = DAYS * YEARS + LEAP_YEARS;
     long ONE_HUNDRED_YEARS_IN_SECS = SECONDS_IN_A_DAY * TOTAL_DAYS;
+    long YEAR_2000_IN_EPOCH_SECONDS = 946684800L;
+    int NANOS_IN_A_SECOND = 1000000000;
   }
 }

@@ -20,6 +20,7 @@ package com.openpojo.random.dynamic;
 
 import java.util.List;
 
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.dynamic.sampleclasses.AConcreteClass;
 import com.openpojo.random.dynamic.sampleclasses.ASimpleInterface;
 import com.openpojo.random.dynamic.sampleclasses.AnAbstractClass;
@@ -136,4 +137,17 @@ public class RandomInstanceFromInterfaceRandomGeneratorTest {
     proxyGenerator.doGenerate(AConcreteClass.class);
   }
 
+  @Test
+  public void theSeededSourceRepeatsTheHashCodeAndToStringOfAProxy() {
+    RandomInstanceFromInterfaceRandomGenerator generator = RandomInstanceFromInterfaceRandomGenerator.getInstance();
+    RandomSource.reseed("a proxy");
+    ASimpleInterface first = generator.doGenerate(ASimpleInterface.class);
+    RandomSource.reseed("a proxy");
+    ASimpleInterface second = generator.doGenerate(ASimpleInterface.class);
+
+    Affirm.affirmEquals("hashCode should repeat", first.hashCode(), second.hashCode());
+    Affirm.affirmEquals("toString should repeat", first.toString(), second.toString());
+    Affirm.affirmTrue("A proxy should equal itself", first.equals(first));
+    Affirm.affirmFalse("Two proxies should not be equal", first.equals(second));
+  }
 }

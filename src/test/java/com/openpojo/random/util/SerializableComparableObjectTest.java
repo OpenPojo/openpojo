@@ -18,7 +18,14 @@
 
 package com.openpojo.random.util;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+
+import com.openpojo.random.RandomSource;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
@@ -47,5 +54,28 @@ public class SerializableComparableObjectTest {
     public int hashCode() {
       return hashCode;
     }
+  }
+
+  @Test
+  public void theSeededSourceRepeatsTheHashCode() {
+    RandomSource.reseed("an object");
+    SerializableComparableObject first = new SerializableComparableObject();
+    RandomSource.reseed("an object");
+
+    Assert.assertEquals(first.hashCode(), new SerializableComparableObject().hashCode());
+  }
+
+  @Test
+  public void aDeserializedCopyEqualsTheOriginal() throws Exception {
+    SerializableComparableObject original = new SerializableComparableObject();
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    ObjectOutputStream out = new ObjectOutputStream(bytes);
+    out.writeObject(original);
+    out.close();
+
+    Object copy = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray())).readObject();
+
+    Assert.assertEquals(original, copy);
+    Assert.assertEquals(original.hashCode(), copy.hashCode());
   }
 }

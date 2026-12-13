@@ -20,12 +20,13 @@ package com.openpojo.random.generator.time;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.java.load.ClassUtil;
 
 import static com.openpojo.random.generator.time.util.ReflectionHelper.getMethod;
@@ -37,7 +38,6 @@ import static com.openpojo.random.generator.time.util.ReflectionHelper.invokeMet
 public class ZoneIdRandomGenerator implements RandomGenerator {
   private static final String TYPE = "java.time.ZoneId";
   private static final ZoneIdRandomGenerator INSTANCE = new ZoneIdRandomGenerator();
-  private static final Random RANDOM = new Random(System.currentTimeMillis());
   private final Class<?> zoneIdClass;
 
   public static ZoneIdRandomGenerator getInstance() {
@@ -53,13 +53,15 @@ public class ZoneIdRandomGenerator implements RandomGenerator {
 
   public Object doGenerate(Class<?> type) {
     Object[] availableZoneIds = getAvailableZones();
-    return getZoneIdOf(availableZoneIds[RANDOM.nextInt(availableZoneIds.length)].toString());
+    return getZoneIdOf(availableZoneIds[RandomSource.getRandom().nextInt(availableZoneIds.length)].toString());
   }
 
   @SuppressWarnings("unchecked")
   private Object[] getAvailableZones() {
     Method getAvailableZoneIdsMethod = getMethod(zoneIdClass, "getAvailableZoneIds");
-    return ((Set<String>) invokeMethod(getAvailableZoneIdsMethod, null)).toArray();
+    Object[] zoneIds = ((Set<String>) invokeMethod(getAvailableZoneIdsMethod, null)).toArray();
+    Arrays.sort(zoneIds);
+    return zoneIds;
   }
 
   private Object getZoneIdOf(String availableZone) {

@@ -88,8 +88,8 @@ public class GetterTester implements Tester {
     LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] passed as {2}", fieldEntry,
         safeToString(value), binding);
 
-    Affirm.affirmEquals("Getter returned non equal value for field=[" + fieldEntry + "] passed as " + binding, value,
-        fieldEntry.invokeGetter(classInstance));
+    String message = "Getter returned non equal value for field=[" + fieldEntry + "] passed as " + binding;
+    Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
     SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
   }
 
@@ -109,7 +109,8 @@ public class GetterTester implements Tester {
 
     LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]", fieldEntry, safeToString(value));
 
-    Affirm.affirmEquals("Getter returned non equal value for field=[" + fieldEntry + "]", value, fieldEntry.invokeGetter(classInstance));
+    Affirm.affirmEquals(SeededMessage.of("Getter returned non equal value for field=[" + fieldEntry + "]"), value,
+        fieldEntry.invokeGetter(classInstance));
     SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
   }
 }

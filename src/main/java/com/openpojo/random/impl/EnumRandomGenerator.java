@@ -20,10 +20,9 @@ package com.openpojo.random.impl;
 
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Date;
-import java.util.Random;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.util.SomeEnum;
 
 /**
@@ -34,8 +33,6 @@ import com.openpojo.random.util.SomeEnum;
 public final class EnumRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { Enum.class };
 
-  private static final Random RANDOM = new Random(new Date().getTime());
-
   private EnumRandomGenerator() {
   }
 
@@ -44,7 +41,7 @@ public final class EnumRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(final Class<?> type) {
-    return SomeEnum.values()[RANDOM.nextInt(SomeEnum.values().length)];
+    return SomeEnum.values()[RandomSource.getRandom().nextInt(SomeEnum.values().length)];
   }
 
   public Collection<Class<?>> getTypes() {

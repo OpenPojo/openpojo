@@ -45,7 +45,8 @@ public class ToStringTester implements Tester {
       affirmRecordToString(pojoClass, instance, toString);
       return;
     }
-    Affirm.affirmEquals("Expected string mismatch", identityHandlerStub.getToStringReturn(), toString);
+    Affirm.affirmEquals(SeededMessage.of("Expected string mismatch"), identityHandlerStub.getToStringReturn(),
+        toString);
   }
 
   /**
@@ -54,11 +55,11 @@ public class ToStringTester implements Tester {
    */
   private static void affirmRecordToString(PojoClass pojoClass, Object instance, String toString) {
     String opening = pojoClass.getClazz().getSimpleName() + "[";
-    Affirm.affirmTrue("Record toString [" + toString + "] should read [" + opening + "...]",
+    Affirm.affirmTrue(SeededMessage.of("Record toString [" + toString + "] should read [" + opening + "...]"),
         toString.startsWith(opening) && toString.endsWith("]"));
     for (String component : JavaTypes.getRecordComponentNames(pojoClass.getClazz())) {
       String expected = component + "=" + valueOf(pojoClass, component, instance);
-      Affirm.affirmTrue("Record toString [" + toString + "] should contain [" + expected + "]",
+      Affirm.affirmTrue(SeededMessage.of("Record toString [" + toString + "] should contain [" + expected + "]"),
           containsComponent(toString, expected));
     }
   }

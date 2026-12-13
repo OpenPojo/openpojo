@@ -24,16 +24,20 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.impl.ParameterizableFactory;
 
 /**
  * This Class is responsible for creating on the fly random instances from Interfaces.
  * These random instances will return random data on all invocations for their methods.
- * equals, hashCode &amp; toString however will behave consistently with java's default behaviour.
+ * equals behaves like java's default; hashCode is drawn from {@link RandomSource}, so the seed repeats it, and toString
+ * is the proxy class's name, which the JVM numbers in creation order, followed by that hash code.
  *
  * @author oshoukry
  */
 public class RandomReturnInvocationHandler implements InvocationHandler, Serializable {
+
+  private final int hashCode = RandomSource.getRandom().nextInt();
 
   private RandomReturnInvocationHandler() {
   }
@@ -48,30 +52,29 @@ public class RandomReturnInvocationHandler implements InvocationHandler, Seriali
     }
 
     if (method.getName().equals("hashCode")) {
-      return objectHashCode(proxy);
+      return objectHashCode();
     }
 
     return RandomFactory.getRandomValue(ParameterizableFactory.getInstance(method.getGenericReturnType()));
   }
 
   private String objectToString(final Object proxy) {
-    return proxy.getClass().getName() + '@' + System.identityHashCode(proxy);
+    return proxy.getClass().getName() + '@' + hashCode;
   }
 
-  private int objectHashCode(final Object proxy) {
-    return System.identityHashCode(proxy);
+  private int objectHashCode() {
+    return hashCode;
   }
 
   private boolean objectEquals(final Object proxy, final Object other) {
-    return System.identityHashCode(proxy) == System.identityHashCode(other);
+    return proxy == other;
   }
 
+  /**
+   * @return a handler for one proxy, which it gives a hash code drawn from {@link RandomSource}.
+   */
   public static InvocationHandler getInstance() {
-    return Instance.INSTANCE;
-  }
-
-  private static class Instance {
-    private static final InvocationHandler INSTANCE = new RandomReturnInvocationHandler();
+    return new RandomReturnInvocationHandler();
   }
 
 }

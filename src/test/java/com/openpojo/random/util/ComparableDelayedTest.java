@@ -18,6 +18,7 @@
 
 package com.openpojo.random.util;
 
+import com.openpojo.random.RandomSource;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Test;
@@ -57,5 +58,16 @@ public class ComparableDelayedTest {
     public int hashCode() {
       return hashCode;
     }
+  }
+
+  @Test
+  public void theSeededSourceRepeatsTheDelayAndTheOrder() {
+    RandomSource.reseed("a delayed");
+    ComparableDelayed first = new ComparableDelayed();
+    RandomSource.reseed("a delayed");
+    ComparableDelayed second = new ComparableDelayed();
+
+    Assert.assertEquals(first.getDelay(null), second.getDelay(null));
+    Assert.assertEquals(first.hashCode(), second.hashCode());
   }
 }

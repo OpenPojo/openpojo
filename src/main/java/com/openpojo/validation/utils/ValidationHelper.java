@@ -22,12 +22,14 @@ import java.util.List;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -105,6 +107,9 @@ public final class ValidationHelper {
       return;
     }
 
+    if (testers.size() > 0)
+      RandomSource.reseed(pojoClass.getClazz().getName());
+
     try {
       for (final Tester tester : testers) {
         tester.run(pojoClass);
@@ -112,10 +117,27 @@ public final class ValidationHelper {
     } catch (RuntimeException failure) {
       ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
       if (asmUnusable == null)
-        throw failure;
+        throw withTheSeed(failure);
       Affirm.fail("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage() + ". To skip it "
           + "instead, " + howToSkip(pojoClass));
+    } catch (Throwable failure) {
+      withTheSeed(failure);
+      throw failure;
     }
+  }
+
+  /**
+   * A failure whose message does not name the seed gets it as a suppressed note, which the stack trace prints, so an
+   * exception from the class under test or a failure of your own tester can be repeated too.
+   */
+  private static <T extends Throwable> T withTheSeed(T failure) {
+    String flag = RandomSource.getRerunFlag();
+    if (!String.valueOf(failure.getMessage()).contains(flag)) {
+      Throwable note = ValidationException.getInstance("Random values from " + flag);
+      note.setStackTrace(new StackTraceElement[0]);
+      failure.addSuppressed(note);
+    }
+    return failure;
   }
 
   private static String howToSkip(PojoClass pojoClass) {

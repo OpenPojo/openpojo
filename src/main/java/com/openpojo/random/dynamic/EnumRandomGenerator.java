@@ -18,9 +18,7 @@
 
 package com.openpojo.random.dynamic;
 
-import java.util.Date;
-import java.util.Random;
-
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
@@ -32,7 +30,6 @@ import com.openpojo.reflection.impl.PojoClassFactory;
  * @author oshoukry
  */
 public final class EnumRandomGenerator {
-  private static final Random RANDOM = new Random(new Date().getTime());
 
   private EnumRandomGenerator() {
   }
@@ -48,7 +45,7 @@ public final class EnumRandomGenerator {
     if (values.length == 0)
       throw RandomGeneratorException.getInstance("Can't generate random value for Enum class [" + type + "] enum doesn't " +
           "define any values");
-    return values[RANDOM.nextInt(values.length)];
+    return values[RandomSource.getRandom().nextInt(values.length)];
   }
 
   private Enum<?>[] getValues(final PojoClass enumPojoClass) {

@@ -47,6 +47,24 @@ on JDK 8, 11, 17, 21, 25 and 27.
   class whose package is out of reach. The message says what to do, such as the `--add-opens` or `--add-reads` flag to
   use, or how to leave the class out. 0.9.1
   generated a subclass that failed at its first call, or none at all.
+- **Random values can be repeated with a seed** (#178). Every random value comes from one source, `RandomSource`,
+  seeded from `-Dopenpojo.random.seed=<seed>` or, when that is not set, generated. The seed is logged once per JVM at
+  INFO as the flag that repeats it, or printed to standard error when the active logger does not show INFO (as with
+  `java.util.logging` or Log4j 2 left at their defaults), and the failure messages of `GetterTester`, `SetterTester`,
+  `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. Any other failure while testers
+  run, such as an exception the class under test throws or a failure of your own tester, carries it as a suppressed
+  exception, printed with the stack trace. The validator restarts the source
+  for each class from the seed and the class's name, so a class gets the same values whichever tests ran before it,
+  and validating the same class twice in one JVM uses the same values. A seed that is not a whole number fails the run.
+  0.9.1 seeded 14 separate sources from the clock and never reported them.
+- **Generated values no longer vary with the JVM or the clock** (#178). Among several registered generators for an
+  interface, the one used is picked by class name order rather than hash order, and a random `ZoneId` or
+  `TimeZone` is picked from the zone IDs in name order (JDK 27 returns `TimeZone.getAvailableIDs()` in another order in
+  each JVM). UUIDs, `DelayQueue` elements,
+  `SerializableComparableObject`s and the `hashCode()` and `toString()` of generated interface implementations are
+  drawn from the seed. A random `ZonedDateTime`, and the `Instant` and other `java.time` values built from it, is
+  within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
+  its deserialized copy.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
 - **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
@@ -54,6 +72,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Added
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
+- `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
+  own `RandomGenerator`s, and `reseed(key)` to restart it.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
