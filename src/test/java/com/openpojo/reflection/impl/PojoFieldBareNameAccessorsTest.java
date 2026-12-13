@@ -37,6 +37,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnores
 import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
+import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
@@ -117,6 +118,22 @@ public class PojoFieldBareNameAccessorsTest {
   public void shouldNotTakeAStaticFactoryNamedAfterAnInstanceFieldAsItsAccessor() {
     assertThat(field(StaticFactoriesNamedAfterFields.class, "defaults").hasGetter(), is(false));
     assertThat(field(StaticFactoriesNamedAfterFields.class, "label").hasSetter(), is(false));
+  }
+
+  @Test
+  public void shouldTakeStaticBareNameAccessorsOfAStaticField() {
+    PojoField count = field(StaticFieldsAndBareNames.class, "count");
+
+    assertThat(count.getGetter().getName(), is("count"));
+    assertThat(count.getSetter().getName(), is("count"));
+  }
+
+  @Test
+  public void shouldNotTakeInstanceMethodsNamedAfterAStaticFieldAsItsAccessors() {
+    PojoField total = field(StaticFieldsAndBareNames.class, "total");
+
+    assertThat(total.hasGetter(), is(false));
+    assertThat(total.hasSetter(), is(false));
   }
 
   @Test
