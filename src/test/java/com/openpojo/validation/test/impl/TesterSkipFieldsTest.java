@@ -18,12 +18,21 @@
 
 package com.openpojo.validation.test.impl;
 
+import java.util.List;
+
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.FinalFields_GetterReturnsWrongField;
 import com.openpojo.validation.test.impl.sampleclasses.SkipFields_BrokenAccessors;
 import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
+import static org.hamcrest.CoreMatchers.is;
+import static org.junit.Assert.assertThat;
 
 /**
  * GetterTester and SetterTester leave out the fields named in their constructor, as #66 asked and #90 first proposed.
@@ -63,6 +72,28 @@ public class TesterSkipFieldsTest {
   @Test
   public void setterTesterShouldStillFailWhenAnotherFieldIsSkipped() {
     CommonCode.shouldFailTesterValidation(new SetterTester("name"), SkipFields_BrokenAccessors.class);
+  }
+
+  @Test
+  public void shouldLogSkippedFieldUnderTheTester() {
+    assertSkipLoggedUnder(GetterTester.class, new GetterTester("broken"));
+    assertSkipLoggedUnder(SetterTester.class, new SetterTester("broken"));
+  }
+
+  private static void assertSkipLoggedUnder(Class<?> testerClass, Tester tester) {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(testerClass);
+    try {
+      tester.run(getPojoClass(SkipFields_BrokenAccessors.class));
+      List<LogEvent> events = spyAppender.getEventsForLogger(testerClass);
+      boolean logged = false;
+      for (LogEvent event : events)
+        logged |= event.getMessage().contains("broken") && event.getMessage().contains("skip list");
+      assertThat("skip of field broken logged under " + testerClass.getName() + " in " + events, logged, is(true));
+    } finally {
+      spyAppender.stopCaptureForLogger(testerClass);
+    }
   }
 
   @Test

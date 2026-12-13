@@ -32,9 +32,11 @@ import com.openpojo.reflection.PojoField;
  * The fields of a class a tester checks: every field except those named to skip.
  */
 final class FieldSelector {
+  private final Class<?> tester;
   private final Set<String> fieldNamesToSkip;
 
-  FieldSelector(String... fieldNamesToSkip) {
+  FieldSelector(Class<?> tester, String... fieldNamesToSkip) {
+    this.tester = tester;
     this.fieldNamesToSkip = new HashSet<String>(Arrays.asList(fieldNamesToSkip));
   }
 
@@ -42,7 +44,7 @@ final class FieldSelector {
     List<PojoField> fieldsToTest = new ArrayList<PojoField>();
     for (PojoField field : pojoClass.getPojoFields()) {
       if (fieldNamesToSkip.contains(field.getName()))
-        LoggerFactory.getLogger(FieldSelector.class).debug("Field [{0}] is in the skip list, skipping", field);
+        LoggerFactory.getLogger(tester).debug("Field [{0}] is in the skip list, skipping", field);
       else
         fieldsToTest.add(field);
     }

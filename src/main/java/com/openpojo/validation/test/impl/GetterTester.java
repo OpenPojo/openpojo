@@ -49,7 +49,7 @@ public class GetterTester implements Tester {
    *     Names of fields not to test the getter of. A name applies to every class this tester runs on.
    */
   public GetterTester(String... fieldNamesToSkip) {
-    fieldSelector = new FieldSelector(fieldNamesToSkip);
+    fieldSelector = new FieldSelector(getClass(), fieldNamesToSkip);
   }
 
   public void run(final PojoClass pojoClass) {

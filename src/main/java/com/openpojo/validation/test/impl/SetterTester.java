@@ -46,7 +46,7 @@ public class SetterTester implements Tester {
    *     Names of fields not to test the setter of. A name applies to every class this tester runs on.
    */
   public SetterTester(String... fieldNamesToSkip) {
-    fieldSelector = new FieldSelector(fieldNamesToSkip);
+    fieldSelector = new FieldSelector(getClass(), fieldNamesToSkip);
   }
 
   public void run(final PojoClass pojoClass) {
