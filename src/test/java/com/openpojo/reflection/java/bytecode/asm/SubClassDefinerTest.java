@@ -20,7 +20,6 @@ package com.openpojo.reflection.java.bytecode.asm;
 
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.text.Format;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
@@ -58,13 +57,15 @@ public class SubClassDefinerTest {
   }
 
   @Test
-  public void aPackageItsModuleDoesNotOpenSendsTheSubclassToAChildLoaderAndNamesTheFlag() {
-    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+  public void aPackageItsModuleDoesNotOpenSendsTheSubclassToAChildLoaderAndNamesTheFlag() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 11);
+    Class<?> inAPackageNewerThanJava8 = Class.forName("java.net.http.HttpClient");
 
-    SubClassDefiner definer = SubClassDefiner.throughLookup(Format.class);
+    SubClassDefiner definer = SubClassDefiner.throughLookup(inAPackageNewerThanJava8);
 
     assertThat(definer.isInParentPackage(), is(false));
-    assertThat(definer.whyOutsideParentPackage(), containsString("--add-opens java.base/java.text=ALL-UNNAMED"));
+    assertThat(definer.whyOutsideParentPackage(),
+        containsString("--add-opens java.net.http/java.net.http=ALL-UNNAMED"));
   }
 
   @Test
