@@ -18,6 +18,7 @@
 
 package com.openpojo.random;
 
+import java.io.PrintStream;
 import java.util.Random;
 
 import com.openpojo.log.Logger;
@@ -28,7 +29,8 @@ import com.openpojo.random.exception.RandomGeneratorException;
  * The source every random value OpenPojo generates is drawn from, so one seed repeats them all.
  * <br>
  * The seed is read once per JVM from the system property {@value #SEED_PROPERTY}, or generated when it is not set, and
- * logged at INFO as the flag that repeats it. Each thread draws from its own {@link Random}; the validator restarts
+ * logged at INFO as the flag that repeats it; when the active logger does not show INFO, the line is printed to
+ * standard error instead, so it is seen on every logging setup. Each thread draws from its own {@link Random}; the validator restarts
  * the current thread's at a point derived from the seed and the name of each class it validates, so a class gets the
  * same values whichever tests ran before it.
  * <br>
@@ -98,11 +100,11 @@ public final class RandomSource {
 
   private static synchronized long readSeedOnce() {
     if (seed == null)
-      seed = readSeed(System.getProperty(SEED_PROPERTY), LoggerFactory.getLogger(RandomSource.class));
+      seed = readSeed(System.getProperty(SEED_PROPERTY), LoggerFactory.getLogger(RandomSource.class), System.err);
     return seed;
   }
 
-  static long readSeed(String supplied, Logger logger) {
+  static long readSeed(String supplied, Logger logger, PrintStream console) {
     final long value;
     final String origin;
     if (supplied == null) {
@@ -112,8 +114,12 @@ public final class RandomSource {
       value = parse(supplied);
       origin = "supplied";
     }
-    logger.info("Random values come from seed {0} ({1}); run with {2} to generate the same values again.",
-        String.valueOf(value), origin, asFlag(value));
+    String line = "Random values come from seed " + value + " (" + origin + "); run with " + asFlag(value)
+        + " to generate the same values again.";
+    if (logger.isInfoEnabled())
+      logger.info(line);
+    else
+      console.println("OpenPojo: " + line);
     return value;
   }
 

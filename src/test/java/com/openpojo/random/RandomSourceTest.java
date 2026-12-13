@@ -18,6 +18,8 @@
 
 package com.openpojo.random;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,12 +35,14 @@ import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class RandomSourceTest {
+  private final ByteArrayOutputStream printed = new ByteArrayOutputStream();
+  private final PrintStream console = new PrintStream(printed, true);
 
   @Test
   public void aSuppliedSeedIsUsedAndLoggedAsTheFlagThatRepeatsIt() {
     RecordingLogger logger = new RecordingLogger();
 
-    Assert.assertEquals(42L, RandomSource.readSeed("42", logger));
+    Assert.assertEquals(42L, RandomSource.readSeed("42", logger, console));
 
     Assert.assertEquals(1, logger.infos.size());
     assertThat(logger.infos.get(0), containsString("-Dopenpojo.random.seed=42"));
@@ -49,7 +53,7 @@ public class RandomSourceTest {
   public void aGeneratedSeedIsLoggedAsTheFlagThatRepeatsIt() {
     RecordingLogger logger = new RecordingLogger();
 
-    long seed = RandomSource.readSeed(null, logger);
+    long seed = RandomSource.readSeed(null, logger, console);
 
     Assert.assertEquals(1, logger.infos.size());
     assertThat(logger.infos.get(0), containsString("-Dopenpojo.random.seed=" + seed + " "));
@@ -60,14 +64,33 @@ public class RandomSourceTest {
   public void aLargeSeedIsLoggedWithoutGroupingSeparators() {
     RecordingLogger logger = new RecordingLogger();
 
-    RandomSource.readSeed("-9223372036854775808", logger);
+    RandomSource.readSeed("-9223372036854775808", logger, console);
 
     assertThat(logger.infos.get(0), containsString("-Dopenpojo.random.seed=-9223372036854775808 "));
   }
 
   @Test
+  public void whenTheLoggerShowsInfoTheSeedIsLoggedAndNotPrinted() {
+    RandomSource.readSeed("42", new RecordingLogger(), console);
+
+    Assert.assertEquals("", printed.toString());
+  }
+
+  @Test
+  public void whenTheLoggerHidesInfoTheSeedIsPrintedInstead() {
+    RecordingLogger logger = new RecordingLogger();
+    logger.infoEnabled = false;
+
+    RandomSource.readSeed("42", logger, console);
+
+    Assert.assertEquals(0, logger.infos.size());
+    assertThat(printed.toString(), containsString("-Dopenpojo.random.seed=42 "));
+    assertThat(printed.toString(), containsString("supplied"));
+  }
+
+  @Test
   public void spacesAroundASuppliedSeedAreIgnored() {
-    Assert.assertEquals(-7L, RandomSource.readSeed(" -7 ", new RecordingLogger()));
+    Assert.assertEquals(-7L, RandomSource.readSeed(" -7 ", new RecordingLogger(), console));
   }
 
   @Test
@@ -144,7 +167,7 @@ public class RandomSourceTest {
 
   private static void assertInvalid(String seed) {
     try {
-      RandomSource.readSeed(seed, new RecordingLogger());
+      RandomSource.readSeed(seed, new RecordingLogger(), new PrintStream(new ByteArrayOutputStream()));
       Assert.fail("Expected [" + seed + "] to be refused");
     } catch (RandomGeneratorException expected) {
       assertThat(expected.getMessage(), containsString("-Dopenpojo.random.seed=[" + seed + "]"));
@@ -154,10 +177,11 @@ public class RandomSourceTest {
 
   private static class RecordingLogger extends Logger {
     private final List<String> infos = new ArrayList<String>();
+    private boolean infoEnabled = true;
 
     public boolean isTraceEnabled() { return true; }
     public boolean isDebugEnabled() { return true; }
-    public boolean isInfoEnabled() { return true; }
+    public boolean isInfoEnabled() { return infoEnabled; }
     public boolean isWarnEnabled() { return true; }
     public boolean isErrorEnabled() { return true; }
     public boolean isFatalEnabled() { return true; }

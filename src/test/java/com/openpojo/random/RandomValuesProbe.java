@@ -20,6 +20,8 @@ package com.openpojo.random;
 
 import java.util.Arrays;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.JavaLogger;
 import com.openpojo.random.sampleclasses.AClassWithManyKindsOfFields;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -31,7 +33,11 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 public final class RandomValuesProbe {
   static final String VALUE_LINE = "value ";
 
+  static final String JAVA_LOGGING = "java.util.logging";
+
   public static void main(String[] args) {
+    if (args.length > 0 && args[0].equals(JAVA_LOGGING))
+      LoggerFactory.setActiveLogger(JavaLogger.class);
     for (PojoField field : PojoClassFactory.getPojoClass(AClassWithManyKindsOfFields.class).getPojoFields()) {
       Object value = RandomFactory.getRandomValue(field);
       System.out.println(VALUE_LINE + field.getName() + "=" + Arrays.deepToString(new Object[] { value }));

@@ -47,6 +47,15 @@ public class RandomSourceAcrossJvmsTest {
   }
 
   @Test
+  public void theSeedIsShownUnderTheDefaultJavaLoggingSetup() throws Exception {
+    Run supplied = probeWith(RandomValuesProbe.JAVA_LOGGING, "-Dopenpojo.random.seed=42");
+    Run generated = probeWith(RandomValuesProbe.JAVA_LOGGING);
+
+    assertThat(supplied.output, containsString("-Dopenpojo.random.seed=42 "));
+    assertThat(generated.output, containsString("(generated); run with -Dopenpojo.random.seed="));
+  }
+
+  @Test
   public void anotherSeedGeneratesOtherValues() throws Exception {
     Run first = probe("-Dopenpojo.random.seed=42");
     Run second = probe("-Dopenpojo.random.seed=43");
@@ -70,6 +79,10 @@ public class RandomSourceAcrossJvmsTest {
   }
 
   private static Run probe(String... properties) throws IOException, InterruptedException {
+    return probeWith(null, properties);
+  }
+
+  private static Run probeWith(String argument, String... properties) throws IOException, InterruptedException {
     List<String> command = new ArrayList<String>();
     command.add(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java");
     for (String property : properties)
@@ -77,6 +90,8 @@ public class RandomSourceAcrossJvmsTest {
     command.add("-cp");
     command.add(System.getProperty("java.class.path"));
     command.add(RandomValuesProbe.class.getName());
+    if (argument != null)
+      command.add(argument);
 
     File log = File.createTempFile("random-values-probe", ".log");
     log.deleteOnExit();
