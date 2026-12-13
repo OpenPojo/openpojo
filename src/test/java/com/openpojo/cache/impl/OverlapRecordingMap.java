@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * A map that records whether two threads were ever inside it at once.
  */
-class OneThreadAtATimeMap extends HashMap<String, String> {
+class OverlapRecordingMap extends HashMap<String, String> {
   private static final long serialVersionUID = 1L;
   private final transient AtomicInteger inside = new AtomicInteger();
   private final transient AtomicBoolean overlapped = new AtomicBoolean();

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.openpojo.cache.CacheStorage;
 import org.junit.Before;
@@ -62,24 +63,26 @@ public abstract class CacheStorageTest {
 
   @Test
   public void threadsUsingItAtOnceTakeTurnsOnItsMap() throws InterruptedException {
-    OneThreadAtATimeMap map = new OneThreadAtATimeMap();
+    OverlapRecordingMap map = new OverlapRecordingMap();
     final CacheStorage<String> shared = getCacheStorage(map);
     final CountDownLatch start = new CountDownLatch(1);
+    final AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
     List<Thread> threads = new ArrayList<Thread>();
     for (int t = 0; t < 8; t++) {
       final String thread = "thread" + t;
       threads.add(new Thread(new Runnable() {
         public void run() {
           try {
-            start.await(10, TimeUnit.SECONDS);
-          } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-          }
-          for (int i = 0; i < 50; i++) {
-            shared.add(thread + i, "value");
-            shared.get(thread + i);
-            if (i % 10 == 0)
-              shared.clear();
+            if (!start.await(10, TimeUnit.SECONDS))
+              throw new IllegalStateException("The threads were never started together");
+            for (int i = 0; i < 50; i++) {
+              shared.add(thread + i, "value");
+              shared.get(thread + i);
+              if (i % 10 == 0)
+                shared.clear();
+            }
+          } catch (Throwable thrown) {
+            failure.compareAndSet(null, thrown);
           }
         }
       }));
@@ -87,9 +90,12 @@ public abstract class CacheStorageTest {
     for (Thread thread : threads)
       thread.start();
     start.countDown();
-    for (Thread thread : threads)
+    for (Thread thread : threads) {
       thread.join(30000);
+      Assert.assertFalse(thread.isAlive(), "A thread was still using the cache after 30 seconds");
+    }
 
+    Assert.assertNull(failure.get(), "A thread failed while using the cache");
     Assert.assertFalse(map.overlapped(), "Two threads were inside the cache's map at once");
   }
 
