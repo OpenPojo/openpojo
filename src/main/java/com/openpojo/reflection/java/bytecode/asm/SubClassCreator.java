@@ -18,7 +18,10 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
@@ -31,20 +34,20 @@ import org.objectweb.asm.Type;
 
 import static org.objectweb.asm.Opcodes.*;
 
-/**
- * @author oshoukry
- */
 class SubClassCreator extends ClassVisitor {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(SubClassCreator.class);
   private final ClassWriter cw;
+  private final SubClassPlan plan;
+  private final Map<String, String> declaredSignatures = new HashMap<String, String>();
   private String className;
   private final String generateWithName;
 
-  SubClassCreator(ClassWriter cw, String generateWithName) {
+  SubClassCreator(ClassWriter cw, String generateWithName, SubClassPlan plan) {
     super(ASM9);
     this.cw = cw;
     this.generateWithName = generateWithName;
+    this.plan = plan;
   }
 
   /**
@@ -63,28 +66,46 @@ class SubClassCreator extends ClassVisitor {
   }
 
   /**
-   * This method will copy over the constructors to the subclass.
+   * Copies the constructors the subclass can call, and keeps the generic signature of each abstract method the class
+   * declares for its implementation.
    */
   @Override
   public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
     LOGGER.debug("Method: " + name + " access:" + access + " desc:" + desc + " signature:" + signature + " exceptions:" +
         Arrays.toString(exceptions));
-    if (name.equals("<init>") && (access & (ACC_PUBLIC | ACC_PROTECTED)) != 0 || (access & ACC_ABSTRACT) != 0)
-      handleMethod(access, name, desc, signature, exceptions);
+    if (name.equals("<init>") && plan.isCallable(access))
+      generate(name, desc, desc, signature, exceptions);
+    else if ((access & ACC_ABSTRACT) != 0)
+      declaredSignatures.put(name + desc, signature);
     return super.visitMethod(access, name, desc, signature, exceptions);
   }
 
-  private MethodVisitor handleMethod(int access, String name, String desc, String signature, String[] exceptions) {
+  /**
+   * Implements every abstract method the class declares or inherits.
+   */
+  @Override
+  public void visitEnd() {
+    for (Method method : plan.getAbstractMethods()) {
+      String desc = Type.getMethodDescriptor(method);
+      Class<?> returnType = ReturnTypes.of(method, plan.getParentClass());
+      String bodyDesc = Type.getMethodDescriptor(Type.getType(returnType), Type.getArgumentTypes(method));
+      generate(method.getName(), desc, bodyDesc, declaredSignatures.get(method.getName() + desc),
+          internalNames(method.getExceptionTypes()));
+    }
+    super.visitEnd();
+  }
+
+  private void generate(String name, String desc, String bodyDesc, String signature, String[] exceptions) {
     final MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, name, desc, signature, exceptions);
-    String returnTypeClass = getReturnTypeClass(desc);
+    String returnTypeClass = Type.getReturnType(bodyDesc).getClassName();
     MethodHandler handler = MethodHandlerFactory.getInstance().getHandler(name + desc, name, returnTypeClass);
-    handler.generateMethod(mv, className, generateWithName, access, name, desc, signature, exceptions);
-    return mv;
+    handler.generateMethod(mv, className, generateWithName, ACC_PUBLIC, name, bodyDesc, signature, exceptions);
   }
 
-  private String getReturnTypeClass(String desc) {
-    Type type = Type.getReturnType(desc);
-    return type.getClassName();
+  private static String[] internalNames(Class<?>[] types) {
+    String[] internalNames = new String[types.length];
+    for (int index = 0; index < types.length; index++)
+      internalNames[index] = Type.getInternalName(types[index]);
+    return internalNames;
   }
-
 }

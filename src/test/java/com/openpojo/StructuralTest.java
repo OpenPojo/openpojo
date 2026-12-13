@@ -28,6 +28,7 @@ import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.load.ClassUtil;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
@@ -88,6 +89,9 @@ public class StructuralTest {
       ,com.openpojo.reflection.java.runtime.Accessibility.class
       ,com.openpojo.reflection.java.runtime.JavaRuntime.class
       ,com.openpojo.reflection.java.runtime.JavaTypes.class
+      ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.AbstractMethods")
+      ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.ReturnTypes")
+      ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.RuntimePackage")
   };
 
   private Validator validator;
