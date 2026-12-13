@@ -123,24 +123,42 @@ public class PojoMethodFactory {
     // A record component's accessor has the component's name: record Point(int x) reads x through x().
     final boolean bareNamesFirst = !Modifier.isStatic(field.getModifiers())
         && JavaTypes.isRecord(field.getDeclaringClass());
-    return Candidate.of(javaBeansGetMethodNames(field), bareNames(field), bareNamesFirst);
+    return Candidate.of(concat(javaBeansGetMethodNames(field), lombokGetMethodNames(field)), bareNames(field),
+        bareNamesFirst);
   }
 
   /**
-   * get + Name, and for a boolean is + Name and isX() for a field named isX; then Lombok's names, getAField() for
-   * aField.
+   * get + Name, and for a boolean is + Name and isX() for a field named isX.
    */
   private static List<String> javaBeansGetMethodNames(final Field field) {
     final List<String> names = new LinkedList<String>();
     names.addAll(appendFieldNamesWithPrefix("get", field));
-    final boolean isBoolean = field.getType() == boolean.class || field.getType() == Boolean.class;
-    if (isBoolean) {
+    if (isBoolean(field)) {
       names.addAll(appendFieldNamesWithPrefix("is", field));
       names.addAll(appendIsNamesWithPrefix("is", field));
     }
+    return names;
+  }
+
+  /**
+   * Lombok's getter names, getAField() and for a boolean isAFlag(), where JavaBeans names them getaField() and
+   * isaFlag().
+   */
+  private static List<String> lombokGetMethodNames(final Field field) {
+    final List<String> names = new LinkedList<String>();
     names.addAll(appendLombokNamesWithPrefix("get", field));
-    if (isBoolean)
+    if (isBoolean(field))
       names.addAll(appendLombokNamesWithPrefix("is", field));
+    return names;
+  }
+
+  private static boolean isBoolean(final Field field) {
+    return field.getType() == boolean.class || field.getType() == Boolean.class;
+  }
+
+  private static List<String> concat(List<String> first, List<String> second) {
+    final List<String> names = new ArrayList<String>(first);
+    names.addAll(second);
     return names;
   }
 
@@ -245,18 +263,24 @@ public class PojoMethodFactory {
     final List<String> bareNames = Modifier.isFinal(field.getModifiers())
         ? Collections.<String>emptyList()
         : bareNames(field);
-    return Candidate.of(javaBeansSetMethodNames(field), bareNames, false);
+    return Candidate.of(concat(javaBeansSetMethodNames(field), lombokSetMethodNames(field)), bareNames, false);
   }
 
   /**
-   * set + Name, and setX(..) for a field named isX; then Lombok's name, setAField(..) for aField.
+   * set + Name, and setX(..) for a field named isX.
    */
   private static List<String> javaBeansSetMethodNames(final Field field) {
     final List<String> names = new LinkedList<String>();
     names.addAll(appendFieldNamesWithPrefix("set", field));
     names.addAll(appendIsNamesWithPrefix("set", field));
-    names.addAll(appendLombokNamesWithPrefix("set", field));
     return names;
+  }
+
+  /**
+   * Lombok's setter name, setAField(..), where JavaBeans names it setaField(..).
+   */
+  private static List<String> lombokSetMethodNames(final Field field) {
+    return appendLombokNamesWithPrefix("set", field);
   }
 
   /**
@@ -274,15 +298,15 @@ public class PojoMethodFactory {
       this.bareName = bareName;
     }
 
-    private static List<Candidate> of(List<String> javaBeansNames, List<String> bareNames, boolean bareNamesFirst) {
+    private static List<Candidate> of(List<String> prefixedNames, List<String> bareNames, boolean bareNamesFirst) {
       final Set<String> names = new LinkedHashSet<String>();
       if (bareNamesFirst)
         names.addAll(bareNames);
-      names.addAll(javaBeansNames);
+      names.addAll(prefixedNames);
       names.addAll(bareNames);
       final List<Candidate> candidates = new ArrayList<Candidate>(names.size());
       for (String name : names)
-        candidates.add(new Candidate(name, !javaBeansNames.contains(name)));
+        candidates.add(new Candidate(name, !prefixedNames.contains(name)));
       return candidates;
     }
 

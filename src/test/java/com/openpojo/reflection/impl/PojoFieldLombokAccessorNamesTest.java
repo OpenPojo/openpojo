@@ -18,12 +18,22 @@
 
 package com.openpojo.reflection.impl;
 
+import java.util.List;
+
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.lombok.BothNamingConventions;
 import com.openpojo.reflection.impl.sample.lombok.LombokStyleAccessors;
 import com.openpojo.reflection.impl.sample.lombok.PrefixedLombokStyleAccessors;
+import com.openpojo.reflection.impl.sample.lombok.broken.LombokGetterOfAnotherType;
+import com.openpojo.reflection.impl.sample.lombok.broken.LombokGetterReturnsWrongValue;
+import com.openpojo.reflection.impl.sample.lombok.broken.LombokSetterIgnoresValue;
 import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
+import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
@@ -105,6 +115,35 @@ public class PojoFieldLombokAccessorNamesTest {
         .with(new GetterTester(), new SetterTester())
         .build()
         .validate(PojoClassFactory.getPojoClass(BothNamingConventions.class));
+  }
+
+  @Test
+  public void aLombokStyleGetterThatDoesNotReturnTheFieldFailsTheGetterTester() {
+    CommonCode.shouldFailTesterValidation(new GetterTester(), LombokGetterReturnsWrongValue.class);
+  }
+
+  @Test
+  public void aLombokStyleSetterThatDoesNotStoreTheValueFailsTheSetterTester() {
+    CommonCode.shouldFailTesterValidation(new SetterTester(), LombokSetterIgnoresValue.class);
+  }
+
+  @Test
+  public void aLombokStyleGetterOfAnotherTypeIsRejectedWithAWarning() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      assertThat(field(LombokGetterOfAnotherType.class, "aField").hasGetter(), is(false));
+
+      LogEvent.Priority priority = null;
+      List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
+      for (LogEvent event : events)
+        if (event.getMessage().startsWith("Getter=[getAField]"))
+          priority = event.getPriority();
+      assertThat(priority, is(LogEvent.Priority.WARN));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {
