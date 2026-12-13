@@ -20,6 +20,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
   fail the class instead.
+- **Abstract classes fail validation when ASM is unusable** (#176). Testers on an abstract class need ASM to generate a
+  subclass. When `org.ow2.asm:asm` is missing or older than 9.0, validation now fails with a message naming the class,
+  instead of logging a warning and passing without testing it, as 0.9.1 did. Any ASM 9.x is accepted, not only up to the
+  version OpenPojo was tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being
+  tested.
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
   exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
@@ -67,7 +72,7 @@ runs on Java 8 (#171).
 
 | Dependency | 0.9.1 | 1.0.0 |
 |---|---|---|
-| ASM | 5.0 to 7.1 | 9.0 to 9.11.1 |
+| ASM | 5.0 to 7.1 | 9.x (9.0 or later; tested with 9.11.1) |
 | SLF4J | 1.7.26 | 2.0.20 |
 | Log4j 2 | not supported | 2.26.1 |
 | Log4j 1 | 1.2.17 | removed |
@@ -87,8 +92,9 @@ runs on Java 8 (#171).
 1. **Log4j 1**: if you called `LoggerFactory.setActiveLogger(Log4JLogger.class)`, switch to `Log4J2Logger`, or to
    `SLF4JLogger` with `slf4j-reload4j` to keep a Log4j 1.2 configuration. Without either, OpenPojo logs through
    `java.util.logging`.
-2. **ASM**: if your tests validate abstract classes, move `org.ow2.asm:asm` from 5.x–7.x to a version from 9.0 to
-   9.11.1.
+2. **ASM**: if your tests validate abstract classes, move `org.ow2.asm:asm` from 5.x–7.x to 9.x. A run that passed on
+   0.9.1 with the warning "ASM not loaded" now fails: add ASM 9.x, or leave abstract classes out with
+   `FilterNonConcrete`.
 3. **Getters on final fields**: a `GetterTester` failure that names a constructor argument means the getter does not
    return what the constructor stored. Fix the getter, or exclude the class.
 4. **JVM flags**: drop any `--add-opens` you added only to keep OpenPojo from failing on `java.time` or similar JDK
