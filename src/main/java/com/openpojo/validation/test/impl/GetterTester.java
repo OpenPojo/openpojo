@@ -95,15 +95,15 @@ public class GetterTester implements Tester {
    * clamp do, and still keep it unchanged for the random values the binding was found with.
    */
   private void testThroughConstructor(final PojoField fieldEntry, final ConstructorBinding binding) {
-    final Object classInstance = binding.newInstance(binding.newArguments());
+    final Object classInstance = binding.newInstance();
     final Object value = fieldEntry.get(classInstance);
 
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
     try {
-      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] passed as {2}", fieldEntry,
-          safeToString(value), binding);
+      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] built through {2}",
+          fieldEntry, safeToString(value), binding);
 
-      String message = "Getter returned non equal value for field=[" + fieldEntry + "] passed as " + binding;
+      String message = "Getter returned non equal value for field=[" + fieldEntry + "] built through " + binding;
       Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
