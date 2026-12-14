@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
@@ -39,6 +40,7 @@ import com.openpojo.random.RandomSource;
  * @author oshoukry
  */
 public final class FormatRandomGenerator implements RandomGenerator {
+  private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
   private static final Class<?>[] TYPES = new Class<?>[] { Format.class, NumberFormat.class, DecimalFormat.class,
       DateFormat.class, SimpleDateFormat.class, DateTimeFormatter.class };
   private static final List<String> NUMBER_PATTERNS = Arrays.asList("0", "#,##0.###", "0.00", "0.###E0", "#%");
@@ -61,8 +63,11 @@ public final class FormatRandomGenerator implements RandomGenerator {
   public Object doGenerate(final Class<?> type) {
     if (type == DateTimeFormatter.class)
       return pick(DATE_TIME_FORMATTERS);
-    if (type == DateFormat.class || type == SimpleDateFormat.class)
-      return new SimpleDateFormat(pick(DATE_PATTERNS), Locale.ROOT);
+    if (type == DateFormat.class || type == SimpleDateFormat.class) {
+      final SimpleDateFormat format = new SimpleDateFormat(pick(DATE_PATTERNS), Locale.ROOT);
+      format.setTimeZone(UTC);
+      return format;
+    }
     if (type == NumberFormat.class || type == DecimalFormat.class)
       return new DecimalFormat(pick(NUMBER_PATTERNS), DecimalFormatSymbols.getInstance(Locale.ROOT));
     return RandomSource.getRandom().nextBoolean() ? doGenerate(NumberFormat.class) : doGenerate(DateFormat.class);

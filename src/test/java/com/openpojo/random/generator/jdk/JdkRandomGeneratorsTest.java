@@ -18,12 +18,22 @@
 
 package com.openpojo.random.generator.jdk;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringWriter;
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
+import java.text.DateFormat;
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
@@ -77,8 +87,21 @@ public class JdkRandomGeneratorsTest {
 
   @Test
   public void twoByteBuffersDiffer() {
+    RandomSource.reseed("two byte buffers");
     final Object first = BufferRandomGenerator.getInstance().doGenerate(ByteBuffer.class);
     assertThat(BufferRandomGenerator.getInstance().doGenerate(ByteBuffer.class), not(first));
+  }
+
+  @Test
+  public void aDateFormatUsesUtcWhateverTheDefaultZone() {
+    final TimeZone defaultZone = TimeZone.getDefault();
+    try {
+      TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+      final DateFormat format = (DateFormat) FormatRandomGenerator.getInstance().doGenerate(DateFormat.class);
+      assertThat(format.getTimeZone().getID(), is("UTC"));
+    } finally {
+      TimeZone.setDefault(defaultZone);
+    }
   }
 
   @Test
@@ -96,29 +119,41 @@ public class JdkRandomGeneratorsTest {
     }
   }
 
-  private static byte[] readAll(final java.io.ByteArrayInputStream stream) {
+  private static byte[] readAll(final ByteArrayInputStream stream) {
     final byte[] bytes = new byte[stream.available()];
     stream.read(bytes, 0, bytes.length);
     return bytes;
+  }
+
+  private static String readAll(final Reader reader) {
+    final StringBuilder text = new StringBuilder();
+    try {
+      for (int next = reader.read(); next != -1; next = reader.read())
+        text.append((char) next);
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    }
+    return text.toString();
   }
 
   /**
    * Streams, readers and some other values compare by identity, so two draws are compared by their content instead.
    */
   private static String describe(final Object value) {
-    if (value instanceof java.io.ByteArrayInputStream)
-      return "stream of " + Arrays.toString(readAll((java.io.ByteArrayInputStream) value));
-    if (value instanceof java.nio.Buffer)
+    if (value instanceof ByteArrayInputStream)
+      return "stream of " + Arrays.toString(readAll((ByteArrayInputStream) value));
+    if (value instanceof Reader)
+      return "reader of " + readAll((Reader) value);
+    if (value instanceof Buffer)
       return value + " holding " + value.hashCode();
-    if (value instanceof java.util.regex.Pattern)
-      return ((java.util.regex.Pattern) value).pattern();
-    if (value instanceof java.io.StringReader || value instanceof java.io.ByteArrayOutputStream
-        || value instanceof java.io.StringWriter)
+    if (value instanceof Pattern)
+      return ((Pattern) value).pattern();
+    if (value instanceof ByteArrayOutputStream || value instanceof StringWriter)
       return value.getClass().getName();
-    if (value instanceof java.text.DecimalFormat)
-      return ((java.text.DecimalFormat) value).toPattern();
-    if (value instanceof java.text.SimpleDateFormat)
-      return ((java.text.SimpleDateFormat) value).toPattern();
+    if (value instanceof DecimalFormat)
+      return ((DecimalFormat) value).toPattern();
+    if (value instanceof SimpleDateFormat)
+      return ((SimpleDateFormat) value).toPattern();
     return String.valueOf(value);
   }
 }

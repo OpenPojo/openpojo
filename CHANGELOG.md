@@ -123,8 +123,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `--add-opens` (#194): `Optional` (holding a value of its type argument), `OptionalInt`, `OptionalLong`,
   `OptionalDouble`, `Currency`, `Pattern`, `InetAddress` and its IPv4 and IPv6 subclasses, `InetSocketAddress`, the
   `java.nio` buffers, `Charset`, `Clock` (a fixed clock), `InputStream`, `OutputStream`, `Reader` and `Writer` (in
-  memory), `NumberFormat`, `DateFormat`, `DateTimeFormatter`, `MathContext` and `Void`. Each draws from `RandomSource`,
-  so a seed repeats it.
+  memory), `NumberFormat` and `DateFormat` (in the root locale, dates in UTC), `DateTimeFormatter`, `MathContext` and
+  `Void`. Each draws from `RandomSource`, so a seed repeats it on any machine. A `CharSequence` is still always a
+  `String`.
 - `getPojoClassesRecursively("java.lang")` and other JDK package scans work on Java 9+ by reading the runtime image
   (`jrt:/`).
 - `Automatic-Module-Name: com.openpojo` in the jar manifest.
