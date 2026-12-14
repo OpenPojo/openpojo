@@ -27,6 +27,7 @@ import java.util.logging.Handler;
 import java.util.regex.Matcher;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.random.generator.jdk.sample.ABeanOfJdkTypes;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
@@ -43,6 +44,7 @@ import org.junit.Test;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.junit.Assert.assertThat;
 import static org.junit.Assert.fail;
 
@@ -99,9 +101,24 @@ public class JdkTypesTest {
 
   @Test
   public void anOptionalHoldsAValueOfItsTypeArgument() {
+    PojoField optional = null;
     for (final PojoField field : PojoClassFactory.getPojoClass(ABeanOfJdkTypes.class).getPojoFields())
       if (field.getName().equals("optional"))
-        assertThat(((Optional<?>) RandomFactory.getRandomValue(field)).get(), instanceOf(Integer.class));
+        optional = field;
+    assertThat("ABeanOfJdkTypes.optional", optional, notNullValue());
+    assertThat(((Optional<?>) RandomFactory.getRandomValue(optional)).get(), instanceOf(Integer.class));
+  }
+
+  /**
+   * CharBuffer is a CharSequence too; a setter that stores {@code toString()} relies on getting back a String.
+   */
+  @Test
+  public void aCharSequenceIsAlwaysAString() {
+    for (int attempt = 0; attempt < 50; attempt++) {
+      RandomSource.reseed("a char sequence " + attempt);
+      final Object value = RandomFactory.getRandomValue(CharSequence.class);
+      assertThat("attempt " + attempt + " made " + value.getClass().getName(), value instanceof String, is(true));
+    }
   }
 
   /**

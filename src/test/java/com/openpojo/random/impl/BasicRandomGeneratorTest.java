@@ -32,7 +32,7 @@ import static com.openpojo.random.impl.CommonCode.testDoGenerateForClass;
 
 public class BasicRandomGeneratorTest {
   private RandomGenerator basicRandomGenerator;
-  private static final int EXPECTED_BASIC_TYPES = 21;
+  private static final int EXPECTED_BASIC_TYPES = 22;
 
   @Before
   public void setUp() throws Exception {

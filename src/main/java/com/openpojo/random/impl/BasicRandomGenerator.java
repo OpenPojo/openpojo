@@ -77,7 +77,7 @@ public final class BasicRandomGenerator implements RandomGenerator {
       short.class, Short.class,
       byte.class, Byte.class,
       char.class, Character.class,
-      String.class,
+      String.class, CharSequence.class,
       Date.class,
       Calendar.class,
       BigDecimal.class,
@@ -128,7 +128,7 @@ public final class BasicRandomGenerator implements RandomGenerator {
     if (autoBoxedType == Character.class)
       return CHARACTERS[random.nextInt(CHARACTERS.length)];
 
-    if (autoBoxedType == String.class) {
+    if (autoBoxedType == String.class || autoBoxedType == CharSequence.class) {
       String randomString = "";
 
       /* prevent zero length string lengths */

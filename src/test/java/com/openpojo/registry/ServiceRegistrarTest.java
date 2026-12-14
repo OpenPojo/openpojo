@@ -129,6 +129,7 @@ public class ServiceRegistrarTest {
             ,"java.util.concurrent.TransferQueue"
 
             // JDK types with no public constructor, and abstract ones (#194)
+            ,"java.lang.CharSequence"
             ,"java.io.ByteArrayInputStream"
             ,"java.io.ByteArrayOutputStream"
             ,"java.io.InputStream"
