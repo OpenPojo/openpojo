@@ -25,7 +25,6 @@ import org.objectweb.asm.ClassReader;
  * @author oshoukry
  */
 public class DefaultSubClassDefinition implements SubClassDefinition {
-  private static final String JAVA_PACKAGE_PREFIX = "java.";
   private static final String OUTSIDE_JAVA_PREFIX = "com.openpojo.generated.";
   private final String generatedClassName;
   private final ClassReader classReader;
@@ -41,7 +40,7 @@ public class DefaultSubClassDefinition implements SubClassDefinition {
    */
   static String generatedClassNameFor(Class<?> parentClass) {
     final String name = parentClass.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
-    return name.startsWith(JAVA_PACKAGE_PREFIX) ? OUTSIDE_JAVA_PREFIX + name : name;
+    return RuntimePackage.isJdkOnly(name) ? OUTSIDE_JAVA_PREFIX + name : name;
   }
 
   public DefaultSubClassDefinition(Class<?> parentClass, String subClassName) {
