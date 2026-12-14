@@ -96,12 +96,20 @@ public class JdkRandomGeneratorsTest {
     }
   }
 
+  private static byte[] readAll(final java.io.ByteArrayInputStream stream) {
+    final byte[] bytes = new byte[stream.available()];
+    stream.read(bytes, 0, bytes.length);
+    return bytes;
+  }
+
   /**
    * Streams, readers and some other values compare by identity, so two draws are compared by their content instead.
    */
   private static String describe(final Object value) {
     if (value instanceof java.io.ByteArrayInputStream)
-      return "stream of " + ((java.io.ByteArrayInputStream) value).available();
+      return "stream of " + Arrays.toString(readAll((java.io.ByteArrayInputStream) value));
+    if (value instanceof java.nio.Buffer)
+      return value + " holding " + value.hashCode();
     if (value instanceof java.util.regex.Pattern)
       return ((java.util.regex.Pattern) value).pattern();
     if (value instanceof java.io.StringReader || value instanceof java.io.ByteArrayOutputStream

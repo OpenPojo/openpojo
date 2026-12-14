@@ -115,7 +115,7 @@ public class JdkTypesTest {
   }
 
   @Test
-  public void aConstructorTheJdkWillNotOpenIsNotAccessible() throws NoSuchMethodException {
+  public void aConstructorTheJdkWillNotOpenIsNotAccessible() {
     Assume.assumeTrue(JavaRuntime.featureVersion() >= 16);
     boolean anyAccessible = false;
     for (final PojoMethod constructor : PojoClassFactory.getPojoClass(Matcher.class).getPojoConstructors())
