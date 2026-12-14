@@ -42,6 +42,7 @@ public final class InetAddressRandomGenerator implements RandomGenerator {
       InetSocketAddress.class, SocketAddress.class };
   private static final int IPV4_LENGTH = 4;
   private static final int IPV6_LENGTH = 16;
+  private static final int NO_SCOPE_ID = -1;
   private static final int PORTS = 65536;
   private static final InetAddressRandomGenerator INSTANCE = new InetAddressRandomGenerator();
 
@@ -77,7 +78,7 @@ public final class InetAddressRandomGenerator implements RandomGenerator {
 
   private static InetAddress ipv6() {
     try {
-      return Inet6Address.getByAddress(null, randomBytes(IPV6_LENGTH), -1);
+      return Inet6Address.getByAddress(null, randomBytes(IPV6_LENGTH), NO_SCOPE_ID);
     } catch (UnknownHostException wrongLength) {
       throw RandomGeneratorException.getInstance("Failed to make an IPv6 address", wrongLength);
     }
