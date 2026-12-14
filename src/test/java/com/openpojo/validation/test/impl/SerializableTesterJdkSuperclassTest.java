@@ -18,6 +18,7 @@
 
 package com.openpojo.validation.test.impl;
 
+import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AChildOfAnExceptionWithATask;
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.ADateWithALabel;
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AListWithAName;
@@ -26,8 +27,10 @@ import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AnException
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AnExceptionWithATask;
 import org.junit.Test;
 
-import static com.openpojo.validation.CommonCode.shouldFailTesterValidation;
 import static com.openpojo.validation.CommonCode.shouldPassTesterValidation;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.junit.Assert.assertThat;
+import static org.junit.Assert.fail;
 
 /**
  * A Serializable class with a JDK superclass passes on every JDK and without --add-opens: the tester checks the fields
@@ -57,11 +60,22 @@ public class SerializableTesterJdkSuperclassTest {
 
   @Test
   public void theFieldsOfTheClassItselfAreStillChecked() {
-    shouldFailTesterValidation(new SerializableTester(true), AnExceptionWithATask.class);
+    assertStrictModeRefusesTheTaskField(AnExceptionWithATask.class);
   }
 
   @Test
   public void theFieldsOfASuperclassBelowTheJdkAreStillChecked() {
-    shouldFailTesterValidation(new SerializableTester(true), AChildOfAnExceptionWithATask.class);
+    assertStrictModeRefusesTheTaskField(AChildOfAnExceptionWithATask.class);
+  }
+
+  private static void assertStrictModeRefusesTheTaskField(Class<?> clazz) {
+    try {
+      new SerializableTester(true).run(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString(
+          "Field [task] is an interface that allows non-Serializable types on a Serializable [" + clazz + "]"));
+      return;
+    }
+    fail("strict SerializableTester passed [" + clazz + "], whose task field allows non-Serializable values");
   }
 }
