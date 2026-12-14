@@ -24,6 +24,8 @@ import com.openpojo.reflection.java.version.VersionParser;
 
 /**
  * Facts about the running JVM.
+ * <br>
+ * This class is internal to OpenPojo and may change.
  *
  * @author oshoukry
  */

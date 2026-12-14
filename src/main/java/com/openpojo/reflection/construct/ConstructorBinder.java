@@ -47,6 +47,8 @@ import com.openpojo.reflection.java.type.Primitives;
  * <br>
  * Starting with JEP 500 (JDK 26) the JDK warns on reflective writes to final fields and a later release denies them,
  * so testers use these bindings to put a value into a final field through its constructor instead.
+ * <br>
+ * This class is internal to OpenPojo and may change.
  *
  * @author oshoukry
  */

@@ -27,6 +27,8 @@ import com.openpojo.reflection.exception.ReflectionException;
 /**
  * Records (Java 16+) and sealed types (Java 17+), reached reflectively so OpenPojo still compiles and loads on Java 8.
  * On a JDK without the feature every check answers false and every list is empty.
+ * <br>
+ * This class is internal to OpenPojo and may change: ask {@code PojoClass.isRecord()} or {@code isSealed()} instead.
  *
  * @author oshoukry
  */

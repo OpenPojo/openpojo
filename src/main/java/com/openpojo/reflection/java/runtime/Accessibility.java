@@ -28,6 +28,8 @@ import java.lang.reflect.Modifier;
  * open it when the JDK refuses.
  * <p>
  * The java.lang.Module API is reached reflectively so this class still loads on Java 8.
+ * <p>
+ * This class is internal to OpenPojo and may change.
  *
  * @author oshoukry
  */
