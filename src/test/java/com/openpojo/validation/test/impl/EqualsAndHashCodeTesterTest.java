@@ -38,11 +38,14 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithN
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
-import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyCanonicalStrings;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingSuperEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildOfANullUnsafeParent;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesABigDecimalWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesABigIntegerWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesALongWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAnArrayWithDoubleEquals;
@@ -64,6 +67,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEqua
 import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.NoEqualsOverride;
 import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsNewInstancesOnceHashed;
+import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsWithACyclicCauseOnceHashed;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -255,8 +259,13 @@ public class EqualsAndHashCodeTesterTest {
 
   @Test
   public void reportsAConstructorRejectingTheEqualCopyAsSuch() {
-    assertThat(failureOf(new EqualsAndHashCodeTester(), AcceptsOnlyCanonicalStrings.class),
-        containsString("building an equal copy threw java.lang.IllegalArgumentException: not canonical"));
+    AcceptsOnlyTheFirstBoxOfEachValue.reset();
+    try {
+      assertThat(failureOf(new EqualsAndHashCodeTester(), AcceptsOnlyTheFirstBoxOfEachValue.class),
+          containsString("building an equal copy threw java.lang.IllegalArgumentException: not the first box"));
+    } finally {
+      AcceptsOnlyTheFirstBoxOfEachValue.reset();
+    }
   }
 
   @Test
@@ -270,6 +279,20 @@ public class EqualsAndHashCodeTesterTest {
           + " java.lang.IllegalStateException: no new instances once hashed"));
     } finally {
       RejectsNewInstancesOnceHashed.reset();
+    }
+  }
+
+  @Test(timeout = 10000)
+  public void namesTheLastCauseOfARejectionWhoseCausesLoop() {
+    RejectsWithACyclicCauseOnceHashed.reset();
+    try {
+      List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(),
+          RejectsWithACyclicCauseOnceHashed.class);
+
+      assertThat(eventContaining(events, "could not vary field [name]").getMessage(),
+          containsString("building an instance with another value threw"));
+    } finally {
+      RejectsWithACyclicCauseOnceHashed.reset();
     }
   }
 
@@ -293,6 +316,23 @@ public class EqualsAndHashCodeTesterTest {
         "equals() or hashCode() threw java.lang.IllegalStateException: counts differ when field [count] differs");
 
     assertThat(eventContaining(events, "takes part in equals()").getMessage(), containsString("[name]"));
+  }
+
+  @Test
+  public void skipsAClassWhoseEqualsAndHashCodeAreAbstract() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), AnAbstractEqualityContract.class);
+  }
+
+  @Test
+  public void failsWhenEqualsComparesABigDecimalFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesABigDecimalWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesABigIntegerFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesABigIntegerWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
   }
 
   @Test

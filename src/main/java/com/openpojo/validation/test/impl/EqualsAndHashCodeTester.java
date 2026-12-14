@@ -19,9 +19,15 @@
 package com.openpojo.validation.test.impl;
 
 import java.lang.reflect.Array;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +44,7 @@ import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
 import com.openpojo.reflection.construct.InstanceFactory;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.test.Tester;
 
@@ -99,8 +106,9 @@ public class EqualsAndHashCodeTester implements Tester {
 
   public void run(final PojoClass pojoClass, final Violations violations) {
     final String className = "[" + pojoClass.getClazz().getName() + "] ";
-    if (!overridesEquals(pojoClass.getClazz())) {
-      logger().debug("Class {0}keeps identity equals(), skipping", className);
+    if (!implementsEquals(pojoClass.getClazz())) {
+      logger().debug("Class {0}keeps identity equals(), or declares equals() or hashCode() abstract, skipping",
+          className);
       return;
     }
 
@@ -157,8 +165,9 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   private static Throwable rootCause(final Throwable thrown) {
+    final Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
     Throwable cause = thrown;
-    while (cause.getCause() != null && cause.getCause() != cause)
+    while (cause.getCause() != null && seen.add(cause))
       cause = cause.getCause();
     return cause;
   }
@@ -271,7 +280,7 @@ public class EqualsAndHashCodeTester implements Tester {
       final ConstructorBindings bindings = hasFinalField(fields)
           ? ConstructorBinder.bindFinalFieldsUpTheHierarchy(pojoClass)
           : null;
-      final PojoMethod constructor = chooseConstructor(pojoClass, fields, bindings);
+      final PojoMethod constructor = chooseConstructor(pojoClass, fields, bindings, selector);
       final Object[] arguments = constructor == null
           ? new Object[0]
           : InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
@@ -282,7 +291,7 @@ public class EqualsAndHashCodeTester implements Tester {
           if (!field.isFinal())
             values.put(field, differentRandomValue(field, null));
         } else if (field.isFinal()) {
-          final ConstructorBinding binding = bindings.get(field);
+          final ConstructorBinding binding = bindingOfASkippedField(bindings, field);
           if (binding != null && binding.getConstructor().equals(constructor))
             argumentsOfSkippedFields.add(binding.getParameterIndex());
         }
@@ -392,6 +401,10 @@ public class EqualsAndHashCodeTester implements Tester {
       System.arraycopy(value, 0, copy, 0, length);
       return copy;
     }
+    if (value instanceof BigDecimal)
+      return new BigDecimal(((BigDecimal) value).unscaledValue(), ((BigDecimal) value).scale());
+    if (value instanceof BigInteger)
+      return new BigInteger(((BigInteger) value).toByteArray());
     if (value instanceof Integer)
       return Integer.valueOf(((Integer) value).intValue());
     if (value instanceof Long)
@@ -434,12 +447,12 @@ public class EqualsAndHashCodeTester implements Tester {
    * fewest parameters.
    */
   private static PojoMethod chooseConstructor(final PojoClass pojoClass, final List<PojoField> fields,
-                                              final ConstructorBindings bindings) {
+                                              final ConstructorBindings bindings, final FieldSelector selector) {
     if (bindings != null) {
       final Map<PojoMethod, Integer> fieldsAssigned = new LinkedHashMap<PojoMethod, Integer>();
       PojoMethod chosen = null;
       for (final PojoField field : fields) {
-        final ConstructorBinding binding = field.isFinal() ? bindings.get(field) : null;
+        final ConstructorBinding binding = field.isFinal() && !selector.skips(field) ? bindings.get(field) : null;
         if (binding == null)
           continue;
         final Integer count = fieldsAssigned.get(binding.getConstructor());
@@ -484,9 +497,30 @@ public class EqualsAndHashCodeTester implements Tester {
     return false;
   }
 
-  private static boolean overridesEquals(final Class<?> clazz) {
+  /**
+   * A skipped field is never varied, so a constructor that would need ASM to bind it is no reason to fail.
+   */
+  private static ConstructorBinding bindingOfASkippedField(final ConstructorBindings bindings, final PojoField field) {
     try {
-      return clazz.getMethod("equals", Object.class).getDeclaringClass() != Object.class;
+      return bindings.get(field);
+    } catch (RuntimeException refusal) {
+      if (ASMNotLoadedException.findIn(refusal) == null)
+        throw refusal;
+      return null;
+    }
+  }
+
+  /**
+   * @return true when the class has a concrete equals of its own or inherited, other than Object's, and a concrete
+   * hashCode; an abstract one only obliges subclasses to write theirs.
+   */
+  private static boolean implementsEquals(final Class<?> clazz) {
+    try {
+      final Method equals = clazz.getMethod("equals", Object.class);
+      final Method hashCode = clazz.getMethod("hashCode");
+      return equals.getDeclaringClass() != Object.class
+          && !Modifier.isAbstract(equals.getModifiers())
+          && !Modifier.isAbstract(hashCode.getModifiers());
     } catch (NoSuchMethodException e) {
       return false;
     }

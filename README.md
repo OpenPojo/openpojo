@@ -98,7 +98,8 @@ ValidatorBuilder.create()
   named field is never filled or varied: it keeps what the constructor gives it, so a cached hash code is computed
   for real, and a record component `equals` compares by reference, such as an array, gets the same argument in equal
   instances. Strict mode does not fail on it.
-- **Skipped:** a class that overrides neither method keeps identity equality and is skipped.
+- **Skipped:** a class that keeps identity equality, or declares `equals` or `hashCode` abstract for its subclasses
+  to write, is skipped.
 
 ## When validation fails
 

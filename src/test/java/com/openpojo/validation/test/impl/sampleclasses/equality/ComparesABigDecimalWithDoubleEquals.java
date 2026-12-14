@@ -18,25 +18,22 @@
 
 package com.openpojo.validation.test.impl.sampleclasses.equality;
 
-/**
- * Its constructor accepts a name only when it is the JVM's canonical copy, so an equal but separate String is rejected.
- */
-public final class AcceptsOnlyCanonicalStrings {
-  private final String name;
+import java.math.BigDecimal;
 
-  public AcceptsOnlyCanonicalStrings(String name) {
-    if (name.intern() != name)
-      throw new IllegalArgumentException("not canonical");
-    this.name = name;
-  }
+/**
+ * equals compares its BigDecimal field with ==.
+ */
+public class ComparesABigDecimalWithDoubleEquals {
+  private BigDecimal amount;
 
   @Override
   public boolean equals(Object other) {
-    return other instanceof AcceptsOnlyCanonicalStrings && name.equals(((AcceptsOnlyCanonicalStrings) other).name);
+    return other instanceof ComparesABigDecimalWithDoubleEquals
+        && amount == ((ComparesABigDecimalWithDoubleEquals) other).amount;
   }
 
   @Override
   public int hashCode() {
-    return name.hashCode();
+    return String.valueOf(amount).hashCode();
   }
 }
