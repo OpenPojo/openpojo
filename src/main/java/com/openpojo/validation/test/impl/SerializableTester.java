@@ -47,6 +47,7 @@ import com.openpojo.validation.utils.ValidationHelper;
  * @author oshoukry
  */
 public class SerializableTester implements Tester {
+  private static final ClassLoader PLATFORM_CLASS_LOADER = ClassLoader.getSystemClassLoader().getParent();
   private final Logger logger = LoggerFactory.getLogger(SerializableTester.class);
   private final boolean useStrictValidation;
 
@@ -103,15 +104,19 @@ public class SerializableTester implements Tester {
   }
 
   /**
-   * Fills every null non-final field with a random value.
+   * Fills every null non-final instance field with a random value, in the class and its superclasses up to the first
+   * JDK class. A JDK superclass, such as RuntimeException, ArrayList or Date, serializes its own state, and from JDK 16
+   * its fields cannot be read without --add-opens. Static fields belong to no instance and are left alone.
    *
    * @return true if a final instance field was left null, since final fields are never written.
    */
   private boolean ensureNoFieldsAreNull(PojoClass pojoClass, Object instance) {
     boolean finalFieldsLeftNull = false;
     PojoClass currentPojo = pojoClass;
-    while (currentPojo != null) {
+    while (currentPojo != null && !isJdkClass(currentPojo.getClazz())) {
       for (PojoField field : currentPojo.getPojoFields()) {
+        if (field.isStatic())
+          continue;
         PojoClass fieldClass = PojoClassFactory.getPojoClass(field.getType());
         if (useStrictValidation && !fieldClass.extendz(Serializable.class) && fieldClass.isInterface() && !field.isTransient()) {
           Affirm.fail("Field ["
@@ -124,13 +129,21 @@ public class SerializableTester implements Tester {
         if (field.get(instance) == null) {
           if (!field.isFinal())
             field.set(instance, RandomFactory.getRandomValue(field));
-          else if (!field.isStatic())
+          else
             finalFieldsLeftNull = true;
         }
       }
       currentPojo = currentPojo.getSuperClass();
     }
     return finalFieldsLeftNull;
+  }
+
+  /**
+   * @return true for a class the JVM's boot or platform class loader loaded, which is how the JDK's own classes load.
+   */
+  private static boolean isJdkClass(Class<?> clazz) {
+    final ClassLoader loader = clazz.getClassLoader();
+    return loader == null || loader == PLATFORM_CLASS_LOADER;
   }
 
   private byte[] serialize(PojoClass pojoClass, Object object) {
