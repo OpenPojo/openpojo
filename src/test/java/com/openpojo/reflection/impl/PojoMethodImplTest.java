@@ -164,6 +164,14 @@ public class PojoMethodImplTest {
     Affirm.affirmFalse("isProtected() check on method=[" + pojoMethod + "] returned true!!", pojoMethod.isProtected());
   }
 
+  @Test
+  public void aPrivateMethodOfAClassOnTheClassPathIsAccessible() {
+    final PojoMethod privateMethod = getPojoMethodStartingWith("privateMethod");
+    Assert.assertTrue(privateMethod.isAccessible());
+    Assert.assertTrue("the answer is kept", privateMethod.isAccessible());
+    privateMethod.invoke(new PojoMethodClass());
+  }
+
   private PojoMethod getPojoMethodStartingWith(String prefix) {
     for (PojoMethod pojoMethod : pojoMethods)
       if (pojoMethod.getName().startsWith(prefix))
