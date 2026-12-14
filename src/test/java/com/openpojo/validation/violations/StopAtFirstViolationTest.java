@@ -33,6 +33,7 @@ import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.GetterTester;
+import com.openpojo.validation.utils.ValidationHelper;
 import com.openpojo.validation.violations.sample.AGoodPojo;
 import com.openpojo.validation.violations.sample.ThreeMissingGetters;
 import com.openpojo.validation.violations.sample.TwoBrokenGetters;
@@ -107,6 +108,33 @@ public class StopAtFirstViolationTest {
       Assert.assertEquals("Random values from " + RandomSource.getRerunFlag(), failure.getSuppressed()[0].getMessage());
     }
     Assert.assertEquals(Collections.<String>emptyList(), ran);
+  }
+
+  @Test
+  public void validationHelperStopsAtTheFirstViolationWhenAsked() {
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(ThreeMissingGetters.class);
+
+    try {
+      ValidationHelper.runValidation(Collections.singletonList(pojoClass),
+          Collections.<Rule>singletonList(new GetterMustExistRule()), Collections.<Tester>emptyList(), true);
+      Assert.fail("The rule should have failed validation");
+    } catch (AssertionError failure) {
+      Assert.assertEquals(String.format("[%s] is missing a getter", pojoClass.getPojoFields().get(0)),
+          failure.getMessage());
+    }
+  }
+
+  @Test
+  public void validationHelperCollectsEveryViolationOtherwise() {
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(ThreeMissingGetters.class);
+
+    try {
+      ValidationHelper.runValidation(Collections.singletonList(pojoClass),
+          Collections.<Rule>singletonList(new GetterMustExistRule()), Collections.<Tester>emptyList(), false);
+      Assert.fail("The rule should have failed validation");
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString("3 violations in 1 class:"));
+    }
   }
 
   @Test

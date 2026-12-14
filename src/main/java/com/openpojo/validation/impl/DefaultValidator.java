@@ -62,7 +62,7 @@ public class DefaultValidator implements Validator {
   }
 
   public void validate(List<PojoClass> pojoClasses) {
-    ValidationHelper.runValidation(pojoClasses, this.rules, this.testers, new ViolationReport(stopAtFirstViolation));
+    ValidationHelper.runValidation(pojoClasses, this.rules, this.testers, stopAtFirstViolation);
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {

@@ -93,8 +93,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - `Violations` (#179): where a rule or tester reports each violation, through the new default methods
   `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
   and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.
-  `ValidationHelper.runValidation(List<PojoClass>, rules, testers, report)` validates several classes into one
-  `com.openpojo.validation.impl.ViolationReport`.
+  `ValidationHelper.runValidation(List<PojoClass>, rules, testers, stopAtFirstViolation)` validates several classes
+  and reports their violations together.
 - `ValidatorBuilder.stopAtFirstViolation()` (#179): fail with the first violation and run nothing after it, as 0.9.1
   did, instead of reporting every violation of the run. `DefaultValidator` takes it as a third constructor argument.
 - `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one

@@ -97,12 +97,11 @@ public final class ValidationHelper {
    *     The testers to run.
    */
   public static void runValidation(PojoClass pojoClass, List<Rule> rules, List<Tester> testers) {
-    runValidation(Collections.singletonList(pojoClass), rules, testers, new ViolationReport());
+    runValidation(Collections.singletonList(pojoClass), rules, testers, false);
   }
 
   /**
-   * Validate every class with every rule and tester into a report, then fail if it holds any violation. A report that
-   * stops at the first violation fails as soon as one is reported, and nothing after it runs.
+   * Validate every class with every rule and tester, then fail with every violation and skip in one error.
    *
    * @param pojoClasses
    *     The classes to validate.
@@ -110,11 +109,12 @@ public final class ValidationHelper {
    *     The rules to evaluate.
    * @param testers
    *     The testers to run.
-   * @param report
-   *     Where the violations are reported.
+   * @param stopAtFirstViolation
+   *     Fail as soon as the first violation is reported, and run nothing after it.
    */
   public static void runValidation(List<PojoClass> pojoClasses, List<Rule> rules, List<Tester> testers,
-                                   ViolationReport report) {
+                                   boolean stopAtFirstViolation) {
+    final ViolationReport report = new ViolationReport(stopAtFirstViolation);
     for (PojoClass pojoClass : pojoClasses)
       validate(pojoClass, rules, testers, report);
     report.affirmNone();
