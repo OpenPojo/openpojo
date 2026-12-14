@@ -132,8 +132,8 @@ public class ConstructorBinderTest {
     Object[] arguments = binding.newArguments();
     FinalFieldsAssignedCrosswise instance = (FinalFieldsAssignedCrosswise) binding.newInstance(arguments);
 
-    assertThat(binding.getBoundArgument(arguments), notNullValue());
-    assertThat(field(pojoClass, "first").get(instance), is(binding.getBoundArgument(arguments)));
+    assertThat(arguments[binding.getParameterIndex()], notNullValue());
+    assertThat(field(pojoClass, "first").get(instance), is(arguments[binding.getParameterIndex()]));
   }
 
   @Test

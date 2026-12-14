@@ -73,15 +73,6 @@ public final class ConstructorBinding {
     return InstanceFactory.getInstance(pojoClass, arguments);
   }
 
-  /**
-   * @param arguments
-   *     arguments from {@link #newArguments()}.
-   * @return the argument the bound field is assigned from.
-   */
-  public Object getBoundArgument(final Object[] arguments) {
-    return arguments[parameterIndex];
-  }
-
   @Override
   public String toString() {
     return "argument [" + parameterIndex + "] of constructor [" + constructor + "]";
