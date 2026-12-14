@@ -113,17 +113,31 @@ public class InstanceFactory {
       throw ReflectionException.getInstance(String.format("[%s] is not a concrete class, can't create new instance", pojoClass));
     }
 
-    Object instance;
-    final List<PojoMethod> constructors = pojoClass.getPojoConstructors();
-    for (final PojoMethod constructor : constructors) {
-      if (areEquivalentParameters(upCast(constructor.getParameterTypes()), getTypes(parameters))) {
-        instance = constructor.invoke(null, parameters);
-        initializeBusinessKeys(pojoClass, instance);
-        return instance;
-      }
+    final PojoMethod constructor = getConstructorFor(pojoClass, parameters);
+    if (constructor != null) {
+      final Object instance = constructor.invoke(null, parameters);
+      initializeBusinessKeys(pojoClass, instance);
+      return instance;
     }
     throw ReflectionException.getInstance(String.format("No matching constructor for [%s] found using parameters[%s]",
         pojoClass.getClazz(), Arrays.toString(getTypes(parameters))));
+  }
+
+  /**
+   * @return the first constructor the parameters fit, preferring one the JDK lets OpenPojo call; null if none fits.
+   */
+  private static PojoMethod getConstructorFor(final PojoClass pojoClass, final Object[] parameters) {
+    final Class<?>[] parameterTypes = getTypes(parameters);
+    PojoMethod refused = null;
+    for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
+      if (!areEquivalentParameters(upCast(constructor.getParameterTypes()), parameterTypes))
+        continue;
+      if (constructor.isAccessible())
+        return constructor;
+      if (refused == null)
+        refused = constructor;
+    }
+    return refused;
   }
 
   private static void initializeBusinessKeys(PojoClass pojoClass, Object instance) {
