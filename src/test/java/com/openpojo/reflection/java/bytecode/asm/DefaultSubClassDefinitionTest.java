@@ -48,6 +48,13 @@ public class DefaultSubClassDefinitionTest {
   }
 
   @Test
+  public void aRefusalForAJavaClassSaysOnlyTheJdkMayDefineClassesThere() {
+    final SubClassDefiner definer = SubClassDefiner.forParent(AbstractList.class,
+        DefaultSubClassDefinition.generatedClassNameFor(AbstractList.class));
+    assertThat(definer.whyOutsideParentPackage(), is("only the JDK may define classes in java.* packages"));
+  }
+
+  @Test
   public void theDefinitionUsesThatName() {
     assertThat(new DefaultSubClassDefinition(AbstractList.class).getGeneratedClassName(),
         is("com.openpojo.generated.java.util.AbstractList__Generated_OpenPojo"));

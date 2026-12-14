@@ -63,6 +63,8 @@ abstract class SubClassDefiner {
    * parent's loader.
    */
   static SubClassDefiner forParent(Class<?> parent, String generatedClassName) {
+    if (RuntimePackage.of(parent).startsWith("java."))
+      return inChildLoader(parent, "only the JDK may define classes in java.* packages");
     if (!RuntimePackage.of(generatedClassName).equals(RuntimePackage.of(parent)))
       return inChildLoader(parent, "the subclass is named [" + generatedClassName + "], outside that package");
     String whyItCannotCallOpenPojo = whyItCannotCallOpenPojo(parent.getClassLoader());
