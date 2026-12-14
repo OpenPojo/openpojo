@@ -43,6 +43,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfE
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledTimestamp;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
@@ -81,6 +82,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
 
@@ -318,6 +320,18 @@ public class EqualsAndHashCodeTesterTest {
 
     assertThat(eventContaining(events, "takes part in equals()").getMessage(),
         containsString("equals() ignores [label]"));
+  }
+
+  /**
+   * Timestamp's own field nanos is readable up to JDK 15, where only stopping at the JDK superclass keeps it out.
+   */
+  @Test
+  public void leavesTheFieldsOfASuperclassThePlatformLoaderLoadsAlone() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ALabelledTimestamp.class);
+
+    String participation = eventContaining(events, "takes part in equals()").getMessage();
+    assertThat(participation, containsString("equals() ignores [label]"));
+    assertThat(participation, not(containsString("nanos")));
   }
 
   @Test
