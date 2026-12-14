@@ -34,6 +34,7 @@ import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructo
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
 import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.registry.ScopedConfiguration;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -106,15 +107,23 @@ public class ConstructorBinderTest {
   }
 
   /**
-   * A random string can survive toUpperCase (digits only, or already upper case); two such probes once bound upperName
-   * to the name argument on CI. Repeat enough times that a single unconfirmed probe pair would show up here.
+   * A string with no lower case letters survives toUpperCase, so upperName matches the name argument for such values.
+   * Here the baseline and changed values are such strings; the confirming probes, which are not, must reject the
+   * binding (#211).
    */
   @Test
-  public void shouldNeverBindADerivedFieldWhateverTheRandomValues() {
+  public void shouldNotBindADerivedFieldThatMatchesItsArgumentForTheFirstValuesTried() {
     PojoClass pojoClass = getPojoClass(FinalFieldsNotFromArguments.class);
-    PojoField upperName = field(pojoClass, "upperName");
-    for (int run = 0; run < 500; run++)
-      assertThat("Run " + run, ConstructorBinder.bindFinalFields(pojoClass).get(upperName), nullValue());
+    ScopedConfiguration previous = new ScopedConfiguration(
+        Collections.<RandomGenerator>singletonList(new DigitsFirstThenLetters(4)), Collections.<String>emptyList(), null)
+        .enter();
+    try {
+      ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
+      assertThat(bindings.get(field(pojoClass, "upperName")), nullValue());
+      assertThat(parameterIndexOf(bindings, pojoClass, "name"), is(0));
+    } finally {
+      ScopedConfiguration.leave(previous);
+    }
   }
 
   @Test
@@ -185,6 +194,27 @@ public class ConstructorBinderTest {
         throw ASM_REFUSAL;
       }
     });
+  }
+
+  /**
+   * Distinct strings: digits only for the first ones, which toUpperCase leaves unchanged, then with lower case letters.
+   */
+  private static final class DigitsFirstThenLetters implements RandomGenerator {
+    private final int digitsOnly;
+    private int drawn;
+
+    DigitsFirstThenLetters(int digitsOnly) {
+      this.digitsOnly = digitsOnly;
+    }
+
+    public Collection<Class<?>> getTypes() {
+      return Collections.<Class<?>>singletonList(String.class);
+    }
+
+    public Object doGenerate(Class<?> type) {
+      drawn++;
+      return drawn <= digitsOnly ? String.valueOf(1000 + drawn) : "value" + drawn;
+    }
   }
 
   private static final ASMNotLoadedException ASM_REFUSAL = ASMNotLoadedException.getInstance("refused for the test");
