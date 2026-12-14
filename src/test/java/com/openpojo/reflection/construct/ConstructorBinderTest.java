@@ -25,6 +25,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.sampleclasses.AChildHidingItsParentsName;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedCrosswise;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedFromConstructor;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsNotFromArguments;
@@ -53,6 +54,26 @@ public class ConstructorBinderTest {
     assertThat(parameterIndexOf(bindings, pojoClass, "name"), is(0));
     assertThat(parameterIndexOf(bindings, pojoClass, "age"), is(1));
     assertThat(parameterIndexOf(bindings, pojoClass, "active"), is(2));
+  }
+
+  @Test
+  public void shouldBindOnlyTheClassesOwnFinalFieldsUnlessAskedForTheHierarchy() {
+    PojoClass child = getPojoClass(AChildHidingItsParentsName.class);
+
+    ConstructorBindings own = ConstructorBinder.bindFinalFields(child);
+    assertThat(parameterIndexOf(own, child, "name"), is(1));
+    assertThat(own.get(field(child.getSuperClass(), "name")), nullValue());
+  }
+
+  @Test
+  public void shouldBindAnInheritedFinalFieldPassedThroughSuperApartFromTheFieldHidingIt() {
+    PojoClass child = getPojoClass(AChildHidingItsParentsName.class);
+    ConstructorBindings bindings = ConstructorBinder.bindFinalFieldsUpTheHierarchy(child);
+
+    ConstructorBinding inherited = bindings.get(field(child.getSuperClass(), "name"));
+    assertThat("No binding for the inherited field name", inherited, notNullValue());
+    assertThat(inherited.getParameterIndex(), is(0));
+    assertThat(parameterIndexOf(bindings, child, "name"), is(1));
   }
 
   @Test

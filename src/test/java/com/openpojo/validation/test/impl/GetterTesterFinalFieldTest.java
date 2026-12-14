@@ -18,6 +18,7 @@
 
 package com.openpojo.validation.test.impl;
 
+import com.openpojo.reflection.construct.sampleclasses.AChildHidingItsParentsName;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrites;
 import com.openpojo.validation.test.impl.sampleclasses.FinalFields_GetterReturnsWrongField;
 import com.openpojo.validation.test.impl.sampleclasses.FinalFields_GettersMatchConstructor;
@@ -33,6 +34,11 @@ public class GetterTesterFinalFieldTest {
   @Test
   public void shouldPassWhenFinalGettersReturnTheConstructorArguments() {
     new GetterTester().run(getPojoClass(FinalFields_GettersMatchConstructor.class));
+  }
+
+  @Test
+  public void shouldTestAFieldHidingItsParentsAgainstItsOwnArgument() {
+    new GetterTester().run(getPojoClass(AChildHidingItsParentsName.class));
   }
 
   @Test

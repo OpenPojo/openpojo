@@ -1,0 +1,417 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.validation.test.impl;
+
+import java.util.List;
+
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
+import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
+import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.test.impl.sampleclasses.ABusinessPojoDispatchingHashCodeAndEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ABrokenCachedHashCode;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ABusinessValueWithKeys;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ACachedHashCode;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AChildIgnoringItsOwnName;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingSuperEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ChildOfANullUnsafeParent;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesABigDecimalWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesABigIntegerWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesADateWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAListWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesALongWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAStringWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAnArrayWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualInstancesWithDifferentHashCodes;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualOneWayWhenCountDiffers;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualToAnotherType;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualToNull;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsCastsWithoutChecking;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsInheritedFromItsParent;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsNullThrows;
+import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsThrowsWhenCountDiffers;
+import com.openpojo.validation.test.impl.sampleclasses.equality.FinalFieldsAssignedByDifferentConstructors;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HandWrittenEquality;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeChangesOnEachCall;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeThrows;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeUsesAFieldEqualsIgnores;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAValueWithANullUnsafeEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEquality;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.NoEqualsOverride;
+import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsNewInstancesOnceHashed;
+import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsWithACyclicCauseOnceHashed;
+import org.junit.Assert;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+public class EqualsAndHashCodeTesterTest {
+
+  @Test
+  public void passesOnCorrectEqualsAndHashCode() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), HandWrittenEquality.class,
+        IdeGeneratedEquality.class, ImmutableValue.class, EqualsInheritedFromItsParent.class,
+        ABusinessPojoDispatchingHashCodeAndEquals.class, AnAbstractValue.class, ChildOfANullUnsafeParent.class,
+        HoldsAValueWithANullUnsafeEquals.class);
+  }
+
+  @Test
+  public void passesStrictlyWhenEveryFieldTakesPartInEquals() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), HandWrittenEquality.class,
+        IdeGeneratedEquality.class, ImmutableValue.class, ACircle.class);
+  }
+
+  @Test
+  public void failsWhenHashCodeUsesAFieldEqualsIgnores() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), HashCodeUsesAFieldEqualsIgnores.class),
+        containsString("hashCode() changed with field [note], which equals() ignores"));
+  }
+
+  @Test
+  public void failsWhenEqualInstancesHaveDifferentHashCodes() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualInstancesWithDifferentHashCodes.class),
+        containsString("equal instances have different hashCode() values"));
+  }
+
+  @Test
+  public void failsWhenEqualsNullIsTrue() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class),
+        containsString("equals(null) returned true"));
+  }
+
+  @Test
+  public void failsWhenEqualsNullThrows() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualsNullThrows.class),
+        containsString("equals(null) threw java.lang.NullPointerException"));
+  }
+
+  @Test
+  public void failsWhenEqualsIsNotSymmetric() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AsymmetricEquals.class),
+        containsString("equals() is not symmetric: an instance built from"));
+  }
+
+  @Test
+  public void reportsAFieldLeftOutOfEquals() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFieldLeftOutOfEquals.class);
+
+    LogEvent report = eventContaining(events, "equals() ignores [comment]");
+    Assert.assertEquals(LogEvent.Priority.INFO, report.getPriority());
+    assertThat(report.getMessage(), containsString("takes part in equals(): [name]"));
+  }
+
+  @Test
+  public void strictlyFailsOnAFieldLeftOutOfEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AFieldLeftOutOfEquals.class),
+        containsString("field [comment] does not take part in equals()"));
+  }
+
+  @Test
+  public void strictlyPassesWhenTheFieldLeftOutIsExempt() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("comment").strict(),
+        AFieldLeftOutOfEquals.class);
+  }
+
+  @Test
+  public void warnsAboutAFinalFieldItCouldNotVary() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFinalFieldWithNoBinding.class);
+
+    LogEvent warning = eventContaining(events, "could not vary field [upper]");
+    Assert.assertEquals(LogEvent.Priority.WARN, warning.getPriority());
+  }
+
+  @Test
+  public void strictlyFailsOnAFinalFieldItCouldNotVary() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AFinalFieldWithNoBinding.class),
+        containsString("could not vary field [upper]"));
+  }
+
+  @Test
+  public void strictlyPassesWhenTheFieldItCouldNotVaryIsExempt() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("upper").strict(),
+        AFinalFieldWithNoBinding.class);
+  }
+
+  @Test
+  public void skipsAClassThatKeepsIdentityEquality() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), NoEqualsOverride.class);
+  }
+
+  @Test
+  public void failsWhenEqualsIsTrueForAnotherType() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToAnotherType.class),
+        containsString("equals(an instance of another type) returned true"));
+  }
+
+  @Test
+  public void failsWhenEqualsThrowsForAnotherType() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualsCastsWithoutChecking.class),
+        containsString("equals(an instance of another type) threw java.lang.ClassCastException"));
+  }
+
+  @Test
+  public void failsWhenHashCodeChangesOnAnUnchangedInstance() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), HashCodeChangesOnEachCall.class),
+        containsString("hashCode() returned different values for the same unchanged instance"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesAReferenceFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesAStringWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsHoldsOneWayForAFieldThatDiffers() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualOneWayWhenCountDiffers.class),
+        containsString("equals() is not symmetric when field [count] differs"));
+  }
+
+  @Test
+  public void variesInheritedFields() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), ChildForgettingSuperEquals.class),
+        containsString("field [name] does not take part in equals()"));
+  }
+
+  @Test
+  public void warnsAboutAFinalFieldAssignedByAnotherConstructor() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(),
+        FinalFieldsAssignedByDifferentConstructors.class);
+
+    assertThat(eventContaining(events, "could not vary field [b]").getMessage(),
+        containsString("assigned by another constructor"));
+  }
+
+  @Test
+  public void warnsAboutAFieldWhoseTypeHasOneValue() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFieldWithOneValue.class);
+
+    assertThat(eventContaining(events, "could not vary field [kind]").getMessage(),
+        containsString("no second value of its type"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesAnArrayFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesAnArrayWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesABoxedFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesALongWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsOnACachedHashCodeItIsNotTold() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ACachedHashCode.class),
+        containsString("hashCode() changed with field [hash], which equals() ignores"));
+  }
+
+  @Test
+  public void leavesASkippedFieldAtItsConstructedValue() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("hash").strict(), ACachedHashCode.class);
+    assertThat(failureOf(new EqualsAndHashCodeTester("hash"), ABrokenCachedHashCode.class),
+        containsString("equal instances have different hashCode() values"));
+  }
+
+  @Test
+  public void strictlyFailsOnAFieldHidingItsParentsThatEqualsIgnores() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AChildIgnoringItsOwnName.class),
+        containsString("field [" + AChildIgnoringItsOwnName.class.getName() + ".name] does not take part in equals()"));
+  }
+
+  @Test
+  public void reportsHashCodeThrowingOnEqualInstances() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), HashCodeThrows.class),
+        containsString("equals() or hashCode() threw java.lang.UnsupportedOperationException: no hash"
+            + " comparing two equal instances"));
+  }
+
+  @Test
+  public void reportsAConstructorRejectingTheEqualCopyAsSuch() {
+    AcceptsOnlyTheFirstBoxOfEachValue.reset();
+    try {
+      assertThat(failureOf(new EqualsAndHashCodeTester(), AcceptsOnlyTheFirstBoxOfEachValue.class),
+          containsString("building an equal copy threw java.lang.IllegalArgumentException: not the first box"));
+    } finally {
+      AcceptsOnlyTheFirstBoxOfEachValue.reset();
+    }
+  }
+
+  @Test
+  public void warnsAboutAFieldWhoseVariationTheConstructorRejects() {
+    RejectsNewInstancesOnceHashed.reset();
+    try {
+      List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), RejectsNewInstancesOnceHashed.class);
+
+      LogEvent warning = eventContaining(events, "could not vary field [name]");
+      assertThat(warning.getMessage(), containsString("building an instance with another value threw"
+          + " java.lang.IllegalStateException: no new instances once hashed"));
+    } finally {
+      RejectsNewInstancesOnceHashed.reset();
+    }
+  }
+
+  @Test(timeout = 10000)
+  public void namesTheLastCauseOfARejectionWhoseCausesLoop() {
+    RejectsWithACyclicCauseOnceHashed.reset();
+    try {
+      List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(),
+          RejectsWithACyclicCauseOnceHashed.class);
+
+      assertThat(eventContaining(events, "could not vary field [name]").getMessage(),
+          containsString("building an instance with another value threw"));
+    } finally {
+      RejectsWithACyclicCauseOnceHashed.reset();
+    }
+  }
+
+  @Test
+  public void passesTheSameArgumentForASkippedNonFinalFieldTheConstructorAssigns() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("data"),
+        ASkippedMutableArrayFromTheConstructor.class);
+  }
+
+  @Test
+  public void leavesTheFieldsOfJdkSuperclassesAlone() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ALabelledList.class);
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(),
+        containsString("equals() ignores [label]"));
+  }
+
+  @Test
+  public void reportsEqualsThrowingWhenAFieldDiffersAndGoesOnToTheNextField() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), EqualsThrowsWhenCountDiffers.class,
+        "equals() or hashCode() threw java.lang.IllegalStateException: counts differ when field [count] differs");
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(), containsString("[name]"));
+  }
+
+  @Test
+  public void skipsAClassWhoseEqualsAndHashCodeAreAbstract() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), AnAbstractEqualityContract.class);
+  }
+
+  @Test
+  public void failsWhenEqualsComparesABigDecimalFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesABigDecimalWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesABigIntegerFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesABigIntegerWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesACollectionFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesAListWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesADateFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesADateWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void reportsTheBusinessKeysAsTheFieldsInEquals() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ABusinessValueWithKeys.class);
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(),
+        containsString("takes part in equals(): [code, region]; equals() ignores [note]"));
+  }
+
+  @Test
+  public void givesASkippedBusinessKeyTheSameValueInEveryInstance() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("code"), ABusinessValueWithKeys.class);
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("region"), ABusinessValueWithKeys.class);
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("note").strict(), ABusinessValueWithKeys.class);
+  }
+
+  @Test
+  public void namesTheSeedInItsFailures() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class), containsString("(random values from "));
+  }
+
+  @Test
+  public void namesTheClassInItsFailures() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class),
+        containsString("[" + EqualToNull.class.getName() + "]"));
+  }
+
+  private static String failureOf(Tester tester, Class<?> clazz) {
+    try {
+      tester.run(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError failure) {
+      return failure.getMessage();
+    }
+    throw new AssertionError(tester + " passed " + clazz.getName());
+  }
+
+  private static List<LogEvent> eventsWhileRunning(Tester tester, Class<?> clazz) {
+    return eventsWhileRunning(tester, clazz, null);
+  }
+
+  /**
+   * @param expectedFailure
+   *     text the run's failure must contain, or null when the run must pass.
+   */
+  private static List<LogEvent> eventsWhileRunning(Tester tester, Class<?> clazz, String expectedFailure) {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(EqualsAndHashCodeTester.class);
+    try {
+      if (expectedFailure == null)
+        tester.run(PojoClassFactory.getPojoClass(clazz));
+      else
+        assertThat(failureOf(tester, clazz), containsString(expectedFailure));
+      return spyAppender.getEventsForLogger(EqualsAndHashCodeTester.class);
+    } finally {
+      spyAppender.stopCaptureForLogger(EqualsAndHashCodeTester.class);
+    }
+  }
+
+  private static LogEvent eventContaining(List<LogEvent> events, String text) {
+    for (LogEvent event : events)
+      if (event.getMessage().contains(text))
+        return event;
+    throw new AssertionError("No log event containing [" + text + "] in " + events);
+  }
+}

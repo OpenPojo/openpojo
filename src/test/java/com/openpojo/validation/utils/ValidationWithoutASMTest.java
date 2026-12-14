@@ -26,6 +26,7 @@ import java.net.URLClassLoader;
 
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.validation.utils.sample.ANamedValueWithASkippedAbstractField;
 import com.openpojo.validation.utils.sample.ANamedWithAConstantFinalField;
 import com.openpojo.validation.utils.sample.ANamedWithAFinalFieldWithoutGetter;
 import com.openpojo.validation.utils.sample.ANamedWithASkippedAbstractField;
@@ -47,6 +48,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 public class ValidationWithoutASMTest {
   private static final String GETTER_TESTER = "com.openpojo.validation.test.impl.GetterTester";
   private static final String SERIALIZABLE_TESTER = "com.openpojo.validation.test.impl.SerializableTester";
+  private static final String EQUALS_TESTER = "com.openpojo.validation.test.impl.EqualsAndHashCodeTester";
 
   @Test
   public void testingAnAbstractClassWithoutASMFailsNamingTheClassAndBothWaysOut() throws Exception {
@@ -107,6 +109,12 @@ public class ValidationWithoutASMTest {
   @Test
   public void aFinalFieldTheTesterSkipsDoesNotNeedASM() throws Exception {
     Throwable failure = validateWithoutASM(ANamedWithASkippedAbstractField.class, GETTER_TESTER, "person");
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
+  @Test
+  public void aFinalFieldTheEqualsTesterSkipsDoesNotNeedASM() throws Exception {
+    Throwable failure = validateWithoutASM(ANamedValueWithASkippedAbstractField.class, EQUALS_TESTER, "person");
     Assert.assertNull("Expected the class to pass, got " + failure, failure);
   }
 

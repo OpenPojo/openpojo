@@ -71,6 +71,39 @@ public class PojoTest {
 }
 ```
 
+## Testing equals and hashCode
+
+`EqualsAndHashCodeTester` tests the `equals` and `hashCode` a class already has, whether hand-written,
+IDE-generated, from Lombok or a record's, with no per-class setup:
+
+```java
+ValidatorBuilder.create()
+    .with(new EqualsAndHashCodeTester())
+    .build()
+    .validate(POJO_PACKAGE, new FilterPackageInfo());
+```
+
+- **What it checks:** an instance equals itself and not `null` or another type; two instances built from equal,
+  but separate, constructor arguments and field values are equal both ways and share a hash code, which catches a
+  field compared with `==`; an unchanged instance keeps its hash code; an instance that differs in one field,
+  inherited fields included, is equal to the original both ways or neither; and a field `equals` ignores does not
+  change the hash code.
+- **Immutable classes:** to vary a final field it changes the constructor argument the field is assigned from, even
+  when the field is a parent's assigned through `super(...)`, so it never writes a final field and needs no JVM flag
+  on any JDK.
+- **What it reports:** it logs, per class, which fields take part in `equals` and which it ignores, and warns about a
+  field it could not vary, such as a final field computed in the constructor.
+- **Strict mode:** `new EqualsAndHashCodeTester().strict()` also fails on those.
+- **Fields to leave alone:** name them when you construct it, as in `new EqualsAndHashCodeTester("cachedHash")`. A
+  named field is never filled or varied: every instance gets what it holds when the first one is built. So a cached
+  hash code is computed for real, a record component `equals` compares by reference, such as an array, gets the same
+  argument in equal instances, and a `@BusinessKey` field gets the same key. Strict mode does not fail on it.
+- **With `@BusinessKey`:** on a class whose `equals` and `hashCode` dispatch to `BusinessIdentity`, the real
+  `BusinessIdentity` runs, so the report shows the key fields as the ones in `equals`. `BusinessIdentityTester`
+  still checks the dispatch itself.
+- **Skipped:** a class that keeps identity equality, or declares `equals` or `hashCode` abstract for its subclasses
+  to write, is skipped.
+
 ## When validation fails
 
 The validator runs every rule and tester on every class, then fails once with everything it found:
