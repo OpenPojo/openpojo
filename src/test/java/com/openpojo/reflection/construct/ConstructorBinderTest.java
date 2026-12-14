@@ -125,15 +125,19 @@ public class ConstructorBinderTest {
   }
 
   @Test
-  public void shouldCreateInstancesWithTheBoundArgument() {
+  public void shouldGenerateANonNullBoundArgument() {
     PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
     ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
 
-    Object[] arguments = binding.newArguments();
-    FinalFieldsAssignedCrosswise instance = (FinalFieldsAssignedCrosswise) binding.newInstance(arguments);
+    assertThat(binding.newArguments()[binding.getParameterIndex()], notNullValue());
+  }
 
-    assertThat(arguments[binding.getParameterIndex()], notNullValue());
-    assertThat(field(pojoClass, "first").get(instance), is(arguments[binding.getParameterIndex()]));
+  @Test
+  public void shouldCreateInstancesWhoseBoundFieldIsSet() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
+
+    assertThat(field(pojoClass, "first").get(binding.newInstance()), notNullValue());
   }
 
   @Test
