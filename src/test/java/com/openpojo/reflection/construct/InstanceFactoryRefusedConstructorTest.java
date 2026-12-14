@@ -24,6 +24,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -35,9 +36,11 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertThat;
+import static org.junit.Assert.fail;
 
 /**
  * A constructor the JDK refuses to open is neither chosen nor called. The refusal is simulated, so this runs on every
@@ -57,18 +60,44 @@ public class InstanceFactoryRefusedConstructorTest {
     assertThat(madeBy(InstanceFactory.getLeastCompleteInstance(pojoClass)), is("(String)"));
   }
 
+  @Test
+  public void whenEveryConstructorIsRefusedItAsksForAGenerator() {
+    final PojoClass pojoClass = aClassWhoseConstructorIsRefused("(Object)", "(String)", "(String, String)");
+    try {
+      InstanceFactory.getMostCompleteInstance(pojoClass);
+    } catch (final ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("[" + AClassMadeByOneOfItsConstructors.class.getName() + "]"));
+      assertThat(expected.getMessage(), containsString("RandomFactory.addRandomGenerator"));
+      return;
+    }
+    fail("every constructor is refused, yet an instance was made");
+  }
+
+  @Test
+  public void whenOnlyARefusedConstructorFitsItsRefusalIsReported() {
+    final PojoClass pojoClass = aClassWhoseConstructorIsRefused("(String, String)");
+    try {
+      InstanceFactory.getInstance(pojoClass, "first", "second");
+    } catch (final ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("the JDK refused"));
+      return;
+    }
+    fail("only a refused constructor fits, yet an instance was made");
+  }
+
   private static String madeBy(final Object instance) {
     return ((AClassMadeByOneOfItsConstructors) instance).getMadeBy();
   }
 
   /**
-   * @return the sample class with its constructors in a fixed order, the one named first and refused.
+   * @return the sample class with its constructors in a fixed order, the refused ones first.
    */
-  private static PojoClass aClassWhoseConstructorIsRefused(final String refusedSignature) {
+  private static PojoClass aClassWhoseConstructorIsRefused(final String... refusedSignatures) {
+    final List<String> refused = Arrays.asList(refusedSignatures);
     final PojoClass real = PojoClassFactory.getPojoClass(AClassMadeByOneOfItsConstructors.class);
     final List<PojoMethod> constructors = new ArrayList<PojoMethod>();
     for (final PojoMethod constructor : real.getPojoConstructors())
-      if (signatureOf(constructor).equals(refusedSignature))
+      if (refused.contains(signatureOf(constructor)))
         constructors.add(0, new AConstructor(constructor, true));
       else
         constructors.add(new AConstructor(constructor, false));
