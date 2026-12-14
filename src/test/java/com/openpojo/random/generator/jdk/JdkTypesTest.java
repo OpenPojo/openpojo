@@ -23,11 +23,14 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Handler;
 import java.util.regex.Matcher;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.generator.jdk.sample.ABeanOfJdkTypes;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.runtime.JavaRuntime;
@@ -99,6 +102,27 @@ public class JdkTypesTest {
     for (final PojoField field : PojoClassFactory.getPojoClass(ABeanOfJdkTypes.class).getPojoFields())
       if (field.getName().equals("optional"))
         assertThat(((Optional<?>) RandomFactory.getRandomValue(field)).get(), instanceOf(Integer.class));
+  }
+
+  /**
+   * Handler has a package-private constructor next to its protected one; its generated subclass, in a child loader,
+   * can call only the protected one.
+   */
+  @Test
+  public void anAbstractJdkClassIsBuiltThroughAConstructorItsSubclassCanCall() {
+    final Object handler = InstanceFactory.getMostCompleteInstance(PojoClassFactory.getPojoClass(Handler.class));
+    assertThat(handler instanceof Handler, is(true));
+  }
+
+  @Test
+  public void aConstructorTheJdkWillNotOpenIsNotAccessible() throws NoSuchMethodException {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 16);
+    boolean anyAccessible = false;
+    for (final PojoMethod constructor : PojoClassFactory.getPojoClass(Matcher.class).getPojoConstructors())
+      anyAccessible |= constructor.isAccessible();
+    assertThat(anyAccessible, is(false));
+    for (final PojoMethod constructor : PojoClassFactory.getPojoClass(StringBuilder.class).getPojoConstructors())
+      assertThat(constructor + " is public", constructor.isAccessible(), is(true));
   }
 
   /**

@@ -240,18 +240,17 @@ public class InstanceFactory {
 
   /**
    * A constructor the JDK will not let OpenPojo call, such as a private one in a package its module does not open,
-   * is passed over for one it can call. An abstract class is built through a generated subclass, which calls only the
-   * constructors it can reach.
+   * is passed over for one it can call. An abstract class is built through its generated subclass, which declares only
+   * the parent constructors it can call: in a child class loader, as for every java.* class, only the public and
+   * protected ones.
    */
   private static boolean isReachable(final PojoClass pojoClass, final PojoMethod pojoConstructor) {
-    if (pojoClass.isAbstract())
-      return true;
-    try {
-      return Accessibility.trySetAccessible(pojoClass.getClazz().getDeclaredConstructor(
-          pojoConstructor.getParameterTypes()));
-    } catch (NoSuchMethodException notDeclaredHere) {
-      return true;
-    }
+    if (!pojoClass.isAbstract())
+      return pojoConstructor.isAccessible();
+    for (final PojoMethod subClassConstructor : wrapAbstractClass(pojoClass).getPojoConstructors())
+      if (Arrays.equals(subClassConstructor.getParameterTypes(), pojoConstructor.getParameterTypes()))
+        return true;
+    return false;
   }
 
   private static String noReachableConstructorMessage(final Class<?> type) {
