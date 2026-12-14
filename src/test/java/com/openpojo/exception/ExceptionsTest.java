@@ -22,6 +22,7 @@ import java.util.List;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.affirm.Affirm;
@@ -36,9 +37,19 @@ public class ExceptionsTest {
   private List<PojoClass> pojoExceptionClasses;
   private static final int EXPECTED_EXCEPTION_COUNT = 5;
 
+  /**
+   * OpenPojo's own exceptions, not the sample classes its tests validate.
+   */
+  private static final PojoClassFilter OPENPOJOS_OWN = new PojoClassFilter() {
+    public boolean include(PojoClass pojoClass) {
+      return !pojoClass.getPackage().getName().contains(".sampleclasses");
+    }
+  };
+
   @Before
   public void setUp() {
-    pojoExceptionClasses = PojoClassFactory.enumerateClassesByExtendingType("com.openpojo", Throwable.class, null);
+    pojoExceptionClasses = PojoClassFactory.enumerateClassesByExtendingType("com.openpojo", Throwable.class,
+        OPENPOJOS_OWN);
   }
 
   @Test

@@ -34,10 +34,12 @@ import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_NonSeria
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_SerializableChildForSerializableParentWithNonSerializableFieldClass;
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_SerializableWithNonSerializableField;
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_SerializableWithTransientNonSerializableField;
+import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_WithNullStaticFields;
 import com.openpojo.validation.test.impl.sampleclasses.SerializationTest_SimpleSerializable;
 import com.openpojo.validation.test.impl.sampleclasses.SerializerTest_SerializableThatThrowsExceptionOnReadObject;
 import com.openpojo.validation.test.impl.sampleclasses.SerializerTest_SerializableThatThrowsExceptionOnWriteObject;
 import org.junit.After;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -106,6 +108,15 @@ public class SerializableTesterTest {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(SerializationTest_SimpleSerializable.class);
     serializableTester.run(pojoClass);
 
+  }
+
+  @Test
+  public void staticFieldsAreLeftAsTheyAreEvenInStrictMode() {
+    SerializableTest_WithNullStaticFields.shared = null;
+    SerializableTest_WithNullStaticFields.sharedTask = null;
+    CommonCode.shouldPassTesterValidation(new SerializableTester(true), SerializableTest_WithNullStaticFields.class);
+    Assert.assertNull(SerializableTest_WithNullStaticFields.shared);
+    Assert.assertNull(SerializableTest_WithNullStaticFields.sharedTask);
   }
 
   @Test

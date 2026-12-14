@@ -47,6 +47,7 @@ import com.openpojo.reflection.construct.ConstructorBindings;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.test.Tester;
 
@@ -529,7 +530,7 @@ public class EqualsAndHashCodeTester implements Tester {
    * A JDK superclass's fields are its own business: they are neither filled nor varied.
    */
   private static boolean isOutsideTheJdk(final PojoClass pojoClass) {
-    return pojoClass != null && pojoClass.getClazz().getClassLoader() != null;
+    return pojoClass != null && !JavaRuntime.isJdkClass(pojoClass.getClazz());
   }
 
   private static boolean hasFinalField(final List<PojoField> fields) {

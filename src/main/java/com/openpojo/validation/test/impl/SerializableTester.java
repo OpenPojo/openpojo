@@ -33,6 +33,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.CloseableHelper;
@@ -103,15 +104,19 @@ public class SerializableTester implements Tester {
   }
 
   /**
-   * Fills every null non-final field with a random value.
+   * Fills every null non-final instance field with a random value, in the class and its superclasses up to the first
+   * JDK class. A JDK superclass, such as RuntimeException, ArrayList or Date, serializes its own state, and from JDK 16
+   * its fields cannot be read without --add-opens. Static fields belong to no instance and are left alone.
    *
    * @return true if a final instance field was left null, since final fields are never written.
    */
   private boolean ensureNoFieldsAreNull(PojoClass pojoClass, Object instance) {
     boolean finalFieldsLeftNull = false;
     PojoClass currentPojo = pojoClass;
-    while (currentPojo != null) {
+    while (currentPojo != null && !JavaRuntime.isJdkClass(currentPojo.getClazz())) {
       for (PojoField field : currentPojo.getPojoFields()) {
+        if (field.isStatic())
+          continue;
         PojoClass fieldClass = PojoClassFactory.getPojoClass(field.getType());
         if (useStrictValidation && !fieldClass.extendz(Serializable.class) && fieldClass.isInterface() && !field.isTransient()) {
           Affirm.fail("Field ["
@@ -124,7 +129,7 @@ public class SerializableTester implements Tester {
         if (field.get(instance) == null) {
           if (!field.isFinal())
             field.set(instance, RandomFactory.getRandomValue(field));
-          else if (!field.isStatic())
+          else
             finalFieldsLeftNull = true;
         }
       }
