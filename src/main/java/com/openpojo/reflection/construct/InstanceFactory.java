@@ -85,9 +85,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getMostCompleteInstance(final PojoClass pojoClass) {
-    final PojoMethod constructor = getConstructorByCriteria(pojoClass, new GreaterThan());
-    Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
-    return getInstance(pojoClass, parameters);
+    return getInstanceByCriteria(pojoClass, new GreaterThan());
   }
 
   /**
@@ -99,9 +97,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getLeastCompleteInstance(final PojoClass pojoClass) {
-    final PojoMethod constructor = getConstructorByCriteria(pojoClass, new LessThan());
-    Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
-    return getInstance(pojoClass, parameters);
+    return getInstanceByCriteria(pojoClass, new LessThan());
   }
 
   private static PojoClass wrapAbstractClass(final PojoClass pojoClass) {
@@ -233,11 +229,22 @@ public class InstanceFactory {
     }
   }
 
-  private static PojoMethod getConstructorByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
+  /**
+   * An abstract class is built through its generated subclass, which is looked up once for both choosing the
+   * constructor and calling it.
+   */
+  private static Object getInstanceByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
+    final PojoClass subClass = pojoClass.isAbstract() ? wrapAbstractClass(pojoClass) : null;
+    final PojoMethod constructor = getConstructorByCriteria(pojoClass, subClass, comparator);
+    final Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
+    return doGetInstance(subClass != null ? subClass : pojoClass, parameters);
+  }
+
+  private static PojoMethod getConstructorByCriteria(final PojoClass pojoClass, final PojoClass subClass,
+                                                     final ArrayLengthBasedComparator comparator) {
     PojoMethod constructor = null;
     boolean anyRefused = false;
-    final List<PojoMethod> subClassConstructors =
-        pojoClass.isAbstract() ? wrapAbstractClass(pojoClass).getPojoConstructors() : null;
+    final List<PojoMethod> subClassConstructors = subClass != null ? subClass.getPojoConstructors() : null;
     for (final PojoMethod pojoConstructor : pojoClass.getPojoConstructors()) {
       if (pojoConstructor.isSynthetic() || (pojoClass.isAbstract() && pojoConstructor.isPrivate()))
         continue;
