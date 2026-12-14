@@ -39,6 +39,7 @@ import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.CoreMatchers.sameInstance;
@@ -133,11 +134,14 @@ public class ConstructorBinderTest {
   }
 
   @Test
-  public void shouldCreateInstancesWhoseBoundFieldIsSet() {
+  public void shouldCreateEachInstanceFromFreshArguments() {
     PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
-    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
+    PojoField first = field(pojoClass, "first");
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
 
-    assertThat(field(pojoClass, "first").get(binding.newInstance()), notNullValue());
+    Object firstValue = first.get(binding.newInstance());
+    assertThat(firstValue, notNullValue());
+    assertThat(first.get(binding.newInstance()), not(firstValue));
   }
 
   @Test
