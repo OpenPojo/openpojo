@@ -40,7 +40,6 @@ import com.openpojo.random.RandomSource;
  * @author oshoukry
  */
 public final class FormatRandomGenerator implements RandomGenerator {
-  private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
   private static final Class<?>[] TYPES = new Class<?>[] { Format.class, NumberFormat.class, DecimalFormat.class,
       DateFormat.class, SimpleDateFormat.class, DateTimeFormatter.class };
   private static final List<String> NUMBER_PATTERNS = Arrays.asList("0", "#,##0.###", "0.00", "0.###E0", "#%");
@@ -65,7 +64,7 @@ public final class FormatRandomGenerator implements RandomGenerator {
       return pick(DATE_TIME_FORMATTERS);
     if (type == DateFormat.class || type == SimpleDateFormat.class) {
       final SimpleDateFormat format = new SimpleDateFormat(pick(DATE_PATTERNS), Locale.ROOT);
-      format.setTimeZone(UTC);
+      format.setTimeZone(TimeZone.getTimeZone("UTC"));
       return format;
     }
     if (type == NumberFormat.class || type == DecimalFormat.class)

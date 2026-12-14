@@ -93,6 +93,14 @@ public class JdkRandomGeneratorsTest {
   }
 
   @Test
+  public void eachDateFormatHasItsOwnTimeZone() {
+    final DateFormat first = (DateFormat) FormatRandomGenerator.getInstance().doGenerate(DateFormat.class);
+    final DateFormat second = (DateFormat) FormatRandomGenerator.getInstance().doGenerate(DateFormat.class);
+    first.getTimeZone().setRawOffset(3600000);
+    assertThat(second.getTimeZone().getRawOffset(), is(0));
+  }
+
+  @Test
   public void aDateFormatUsesUtcWhateverTheDefaultZone() {
     final TimeZone defaultZone = TimeZone.getDefault();
     try {
