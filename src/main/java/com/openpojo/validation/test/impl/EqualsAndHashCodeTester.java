@@ -40,6 +40,7 @@ import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
@@ -285,7 +286,7 @@ public class EqualsAndHashCodeTester implements Tester {
       final PojoMethod constructor = chooseConstructor(pojoClass, fields, bindings, selector);
       final Object[] arguments = constructor == null
           ? new Object[0]
-          : InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
+          : randomArgumentsFor(constructor);
       final Set<Integer> argumentsOfSkippedFields = new HashSet<Integer>();
       final Map<PojoField, Object> values = new LinkedHashMap<PojoField, Object>();
       for (final PojoField field : fields) {
@@ -443,6 +444,14 @@ public class EqualsAndHashCodeTester implements Tester {
     } catch (Exception notCloneable) {
       return value;
     }
+  }
+
+  private static Object[] randomArgumentsFor(final PojoMethod constructor) {
+    final List<PojoParameter> parameters = constructor.getPojoParameters();
+    final Object[] arguments = new Object[parameters.size()];
+    for (int index = 0; index < arguments.length; index++)
+      arguments[index] = RandomFactory.getRandomValue(parameters.get(index));
+    return arguments;
   }
 
   /**
