@@ -67,22 +67,20 @@ public class GetterTester implements Tester {
         continue;
       }
 
+      Object instance = classInstance;
+      String builtThrough = "";
       if (fieldEntry.isFinal() && !fieldEntry.isStatic()) {
         if (constructorBindings == null)
           constructorBindings = ConstructorBinder.bindFinalFields(pojoClass);
 
         final ConstructorBinding binding = constructorBindings.get(fieldEntry);
         if (binding != null) {
-          try {
-            testThroughConstructor(fieldEntry, binding);
-          } catch (AssertionError failure) {
-            violations.add(failure);
-          }
-          continue;
+          instance = binding.newInstance();
+          builtThrough = " built through " + binding;
         }
       }
       try {
-        testOnInstance(classInstance, fieldEntry);
+        testOnInstance(instance, fieldEntry, builtThrough);
       } catch (AssertionError failure) {
         violations.add(failure);
       }
@@ -90,31 +88,12 @@ public class GetterTester implements Tester {
   }
 
   /**
-   * A final field gets a fresh value through the constructor argument it is assigned from, never a reflective write.
-   * The getter is judged against the field's own value: a constructor may normalise the argument, as min, max or a
-   * clamp do, and still keep it unchanged for the random values the binding was found with.
+   * A non-final field gets a random value written to it. A final field keeps the value it was constructed with, never
+   * a reflective write: a fresh one when the instance was built through the constructor argument the field is assigned
+   * from. The getter is judged against the field's own value, since a constructor may normalise the argument, as min,
+   * max or a clamp do, and still keep it unchanged for the random values the binding was found with.
    */
-  private void testThroughConstructor(final PojoField fieldEntry, final ConstructorBinding binding) {
-    final Object classInstance = binding.newInstance();
-    final Object value = fieldEntry.get(classInstance);
-
-    SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
-    try {
-      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}] built through {2}",
-          fieldEntry, safeToString(value), binding);
-
-      String message = "Getter returned non equal value for field=[" + fieldEntry + "] built through " + binding;
-      Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
-    } finally {
-      SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
-    }
-  }
-
-  /**
-   * A non-final field gets a random value written to it; a final field no constructor argument is assigned to keeps
-   * the value it was constructed with.
-   */
-  private void testOnInstance(final Object classInstance, final PojoField fieldEntry) {
+  private void testOnInstance(final Object classInstance, final PojoField fieldEntry, final String builtThrough) {
     Object value = fieldEntry.get(classInstance);
 
     if (!fieldEntry.isFinal()) {
@@ -124,11 +103,11 @@ public class GetterTester implements Tester {
 
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
     try {
-      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]", fieldEntry,
-          safeToString(value));
+      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}", fieldEntry,
+          safeToString(value), builtThrough);
 
-      Affirm.affirmEquals(SeededMessage.of("Getter returned non equal value for field=[" + fieldEntry + "]"), value,
-          fieldEntry.invokeGetter(classInstance));
+      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough;
+      Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
     }
