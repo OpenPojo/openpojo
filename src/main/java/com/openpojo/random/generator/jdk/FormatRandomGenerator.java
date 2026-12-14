@@ -20,6 +20,7 @@ package com.openpojo.random.generator.jdk;
 
 import java.text.DateFormat;
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.Format;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -63,7 +64,7 @@ public final class FormatRandomGenerator implements RandomGenerator {
     if (type == DateFormat.class || type == SimpleDateFormat.class)
       return new SimpleDateFormat(pick(DATE_PATTERNS), Locale.ROOT);
     if (type == NumberFormat.class || type == DecimalFormat.class)
-      return new DecimalFormat(pick(NUMBER_PATTERNS));
+      return new DecimalFormat(pick(NUMBER_PATTERNS), DecimalFormatSymbols.getInstance(Locale.ROOT));
     return RandomSource.getRandom().nextBoolean() ? doGenerate(NumberFormat.class) : doGenerate(DateFormat.class);
   }
 

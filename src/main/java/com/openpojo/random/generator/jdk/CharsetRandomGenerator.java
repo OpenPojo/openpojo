@@ -36,7 +36,6 @@ import com.openpojo.random.RandomSource;
 public final class CharsetRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { Charset.class };
   private static final CharsetRandomGenerator INSTANCE = new CharsetRandomGenerator();
-  private final List<Charset> charsets;
 
   public static CharsetRandomGenerator getInstance() {
     return INSTANCE;
@@ -47,10 +46,17 @@ public final class CharsetRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(final Class<?> type) {
-    return charsets.get(RandomSource.getRandom().nextInt(charsets.size()));
+    return Charsets.BY_NAME.get(RandomSource.getRandom().nextInt(Charsets.BY_NAME.size()));
   }
 
   private CharsetRandomGenerator() {
-    charsets = Collections.unmodifiableList(new ArrayList<Charset>(Charset.availableCharsets().values()));
+  }
+
+  /**
+   * Built on first use: listing the available charsets creates every one the JDK provides.
+   */
+  private static final class Charsets {
+    private static final List<Charset> BY_NAME =
+        Collections.unmodifiableList(new ArrayList<Charset>(Charset.availableCharsets().values()));
   }
 }

@@ -61,8 +61,6 @@ public final class OptionalRandomGenerator implements ParameterizableRandomGener
   }
 
   public Object doGenerate(final Parameterizable parameterizedType) {
-    if (parameterizedType.getType() != Optional.class || parameterizedType.getParameterTypes().isEmpty())
-      return doGenerate(parameterizedType.getType());
     final Type valueType = parameterizedType.getParameterTypes().get(0);
     return Optional.ofNullable(RandomFactory.getRandomValue(ParameterizableFactory.getInstance(valueType)));
   }
