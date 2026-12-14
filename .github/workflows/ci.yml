@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}
+    name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,6 +30,11 @@ jobs:
           # Proves OpenPojo never writes a final field through reflection (JEP 500).
           - java: 27
             mode: deny
+          # Users run without the --add-opens flags the build gives the tests: the suite must pass without them.
+          - java: 17
+            mode: no-opens
+          - java: 27
+            mode: no-opens
     steps:
       - uses: actions/checkout@v7
 
@@ -46,9 +51,11 @@ jobs:
         shell: bash
         env:
           EXTRA_ARGS: ${{ matrix.mode == 'deny' && '--illegal-final-field-mutation=deny' || '' }}
+          # Clears the pom's surefire.moduleArgs, the --add-opens flags the jdk9plus profile gives the tests.
+          NO_OPENS: ${{ matrix.mode == 'no-opens' && '-Dsurefire.moduleArgs=' || '' }}
           # The quality leg also fails on an API break against the last release (the api-check profile).
           REPORT: ${{ matrix.quality && 'jacoco:report -Papi-check' || '' }}
-        run: ./mvnw -B -ntp verify $REPORT "-Dsurefire.extraArgs=$EXTRA_ARGS"
+        run: ./mvnw -B -ntp verify $REPORT $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
       - name: Upload coverage to Coveralls
         if: matrix.quality
