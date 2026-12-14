@@ -33,6 +33,7 @@ import com.openpojo.reflection.construct.utils.LessThan;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
+import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.reflection.java.type.Primitives;
 
 /**
@@ -220,16 +221,45 @@ public class InstanceFactory {
 
   private static PojoMethod getConstructorByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
     PojoMethod constructor = null;
+    boolean anyRefused = false;
     for (final PojoMethod pojoConstructor : pojoClass.getPojoConstructors()) {
-      if (!pojoConstructor.isSynthetic() && !(pojoClass.isAbstract() && pojoConstructor.isPrivate()))
-        if (constructor == null)
-          constructor = pojoConstructor;
-        else {
-          if (comparator.compare(pojoConstructor.getParameterTypes(), constructor.getParameterTypes()))
-            constructor = pojoConstructor;
-        }
+      if (pojoConstructor.isSynthetic() || (pojoClass.isAbstract() && pojoConstructor.isPrivate()))
+        continue;
+      if (!isReachable(pojoClass, pojoConstructor)) {
+        anyRefused = true;
+        continue;
+      }
+      if (constructor == null
+          || comparator.compare(pojoConstructor.getParameterTypes(), constructor.getParameterTypes()))
+        constructor = pojoConstructor;
     }
+    if (constructor == null && anyRefused)
+      throw ReflectionException.getInstance(noReachableConstructorMessage(pojoClass.getClazz()));
     return constructor;
+  }
+
+  /**
+   * A constructor the JDK will not let OpenPojo call, such as a private one in a package its module does not open,
+   * is passed over for one it can call. An abstract class is built through a generated subclass, which calls only the
+   * constructors it can reach.
+   */
+  private static boolean isReachable(final PojoClass pojoClass, final PojoMethod pojoConstructor) {
+    if (pojoClass.isAbstract())
+      return true;
+    try {
+      return Accessibility.trySetAccessible(pojoClass.getClazz().getDeclaredConstructor(
+          pojoConstructor.getParameterTypes()));
+    } catch (NoSuchMethodException notDeclaredHere) {
+      return true;
+    }
+  }
+
+  private static String noReachableConstructorMessage(final Class<?> type) {
+    String message = "OpenPojo cannot make a [" + type.getName() + "]: the JDK does not let it call any of its"
+        + " constructors. Register a RandomGenerator for [" + type.getName() + "] with"
+        + " RandomFactory.addRandomGenerator(..)";
+    final String flag = Accessibility.addOpensFlag(type);
+    return message + (flag == null ? "." : ", or start the test JVM with [" + flag + "].");
   }
 
   private InstanceFactory() {
