@@ -49,10 +49,7 @@ public final class ViolationReport {
   private boolean stopped;
   private int count;
 
-  /**
-   * A report that collects every violation, and fails with them all in {@link #affirmNone()}.
-   */
-  public ViolationReport() {
+  private ViolationReport() {
     this(false);
   }
 
