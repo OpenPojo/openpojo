@@ -19,16 +19,17 @@
 package com.openpojo.validation.test.impl.sampleclasses.normalising;
 
 /**
- * Clamps its argument to 0..100.
+ * Clamps its argument to a ceiling, so it keeps most random values unchanged and lowers the rest.
  */
-public final class APercent {
-  private final int percent;
+public final class ACappedCount {
+  private static final int CEILING = Integer.MAX_VALUE / 2;
+  private final int count;
 
-  public APercent(int percent) {
-    this.percent = Math.max(0, Math.min(percent, 100));
+  public ACappedCount(int count) {
+    this.count = Math.min(count, CEILING);
   }
 
-  public int getPercent() {
-    return percent;
+  public int getCount() {
+    return count;
   }
 }

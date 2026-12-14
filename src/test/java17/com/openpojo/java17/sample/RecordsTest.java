@@ -18,8 +18,6 @@
 
 package com.openpojo.java17.sample;
 
-import java.util.Collections;
-
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -60,8 +58,7 @@ public class RecordsTest {
 
   @Test
   public void aRecordWhoseCompactConstructorReordersItsComponentsPassesGetterTesterOnEverySeed() {
-    Assert.assertEquals(Collections.<Long>emptyList(), GetterTesterNormalisingConstructorTest.seedsFailing(
-        PojoClassFactory.getPojoClass(ARecordWithANormalisingConstructor.class)));
+    GetterTesterNormalisingConstructorTest.assertPassesOnEverySeed(ARecordWithANormalisingConstructor.class, "lo");
   }
 
   @Test

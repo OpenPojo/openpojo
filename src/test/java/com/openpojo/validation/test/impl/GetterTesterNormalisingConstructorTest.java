@@ -19,13 +19,15 @@
 package com.openpojo.validation.test.impl;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.test.impl.sampleclasses.normalising.ACappedCount;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AMagnitude;
-import com.openpojo.validation.test.impl.sampleclasses.normalising.APercent;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.APeriod;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.ARange;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AShortCode;
@@ -45,35 +47,46 @@ public class GetterTesterNormalisingConstructorTest {
 
   @Test
   public void aGetterOfAMinOrMaxOfTheArgumentsPassesOnEverySeed() {
-    assertThat(seedsFailing(getPojoClass(ARange.class)), is(noSeeds()));
+    assertPassesOnEverySeed(ARange.class, "lo");
   }
 
   @Test
   public void aGetterOfAClampedArgumentPassesOnEverySeed() {
-    assertThat(seedsFailing(getPojoClass(APercent.class)), is(noSeeds()));
+    assertPassesOnEverySeed(ACappedCount.class, "count");
   }
 
   @Test
   public void aGetterOfAnAbsoluteValuePassesOnEverySeed() {
-    assertThat(seedsFailing(getPojoClass(AMagnitude.class)), is(noSeeds()));
+    assertPassesOnEverySeed(AMagnitude.class, "magnitude");
   }
 
   @Test
   public void aGetterOfAnUpperCasedCharacterPassesOnEverySeed() {
-    assertThat(seedsFailing(getPojoClass(AnInitial.class)), is(noSeeds()));
+    assertPassesOnEverySeed(AnInitial.class, "initial");
   }
 
   @Test
   public void aGetterOfATruncatedStringPassesOnEverySeed() {
-    assertThat(seedsFailing(getPojoClass(AShortCode.class)), is(noSeeds()));
+    assertPassesOnEverySeed(AShortCode.class, "code");
   }
 
   @Test
   public void gettersOfDatesSwappedIntoOrderPassOnEverySeed() {
-    assertThat(seedsFailing(getPojoClass(APeriod.class)), is(noSeeds()));
+    assertPassesOnEverySeed(APeriod.class, "start");
   }
 
-  public static List<Long> seedsFailing(final PojoClass pojoClass) {
+  /**
+   * The field must also be bound to its argument on some seeds, or the getter is only ever tested on an instance and
+   * the case proves nothing about the constructor path.
+   */
+  public static void assertPassesOnEverySeed(final Class<?> type, final String fieldName) {
+    final PojoClass pojoClass = getPojoClass(type);
+    assertThat(seedsFailing(pojoClass), is(Collections.<Long>emptyList()));
+    assertThat("[" + fieldName + "] was never bound to a constructor argument", timesBound(pojoClass, fieldName) > 0,
+        is(true));
+  }
+
+  private static List<Long> seedsFailing(final PojoClass pojoClass) {
     final List<Long> failing = new ArrayList<Long>();
     for (long seed = 0; seed < SEEDS; seed++) {
       try {
@@ -85,7 +98,16 @@ public class GetterTesterNormalisingConstructorTest {
     return failing;
   }
 
-  private static List<Long> noSeeds() {
-    return Arrays.<Long>asList();
+  private static int timesBound(final PojoClass pojoClass, final String fieldName) {
+    PojoField field = null;
+    for (final PojoField candidate : pojoClass.getPojoFields())
+      if (candidate.getName().equals(fieldName))
+        field = candidate;
+
+    int bound = 0;
+    for (int attempt = 0; attempt < SEEDS; attempt++)
+      if (ConstructorBinder.bindFinalFields(pojoClass).get(field) != null)
+        bound++;
+    return bound;
   }
 }

@@ -19,10 +19,10 @@
 package com.openpojo.validation.test.impl.sampleclasses.normalising;
 
 /**
- * Keeps at most the first three characters of its argument.
+ * Keeps at most the first eight characters of its argument.
  */
 public final class AShortCode {
-  private static final int LENGTH = 3;
+  private static final int LENGTH = 8;
   private final String code;
 
   public AShortCode(String code) {
