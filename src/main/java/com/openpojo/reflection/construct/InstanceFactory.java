@@ -222,10 +222,12 @@ public class InstanceFactory {
   private static PojoMethod getConstructorByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
     PojoMethod constructor = null;
     boolean anyRefused = false;
+    final List<PojoMethod> subClassConstructors =
+        pojoClass.isAbstract() ? wrapAbstractClass(pojoClass).getPojoConstructors() : null;
     for (final PojoMethod pojoConstructor : pojoClass.getPojoConstructors()) {
       if (pojoConstructor.isSynthetic() || (pojoClass.isAbstract() && pojoConstructor.isPrivate()))
         continue;
-      if (!isReachable(pojoClass, pojoConstructor)) {
+      if (!isReachable(pojoConstructor, subClassConstructors)) {
         anyRefused = true;
         continue;
       }
@@ -243,11 +245,13 @@ public class InstanceFactory {
    * is passed over for one it can call. An abstract class is built through its generated subclass, which declares only
    * the parent constructors it can call: in a child class loader, as for every java.* class, only the public and
    * protected ones.
+   *
+   * @param subClassConstructors the constructors of the generated subclass, or null for a concrete class.
    */
-  private static boolean isReachable(final PojoClass pojoClass, final PojoMethod pojoConstructor) {
-    if (!pojoClass.isAbstract())
+  private static boolean isReachable(final PojoMethod pojoConstructor, final List<PojoMethod> subClassConstructors) {
+    if (subClassConstructors == null)
       return pojoConstructor.isAccessible();
-    for (final PojoMethod subClassConstructor : wrapAbstractClass(pojoClass).getPojoConstructors())
+    for (final PojoMethod subClassConstructor : subClassConstructors)
       if (Arrays.equals(subClassConstructor.getParameterTypes(), pojoConstructor.getParameterTypes()))
         return true;
     return false;
