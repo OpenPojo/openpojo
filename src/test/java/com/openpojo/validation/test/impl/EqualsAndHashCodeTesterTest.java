@@ -35,7 +35,10 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyCanonicalStrings;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingSuperEquals;
@@ -54,11 +57,13 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.EqualsThrowsWhen
 import com.openpojo.validation.test.impl.sampleclasses.equality.FinalFieldsAssignedByDifferentConstructors;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HandWrittenEquality;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeChangesOnEachCall;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeThrows;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeUsesAFieldEqualsIgnores;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAValueWithANullUnsafeEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEquality;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.NoEqualsOverride;
+import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsNewInstancesOnceHashed;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -238,7 +243,48 @@ public class EqualsAndHashCodeTesterTest {
   @Test
   public void strictlyFailsOnAFieldHidingItsParentsThatEqualsIgnores() {
     assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AChildIgnoringItsOwnName.class),
-        containsString("field [name] does not take part in equals()"));
+        containsString("field [" + AChildIgnoringItsOwnName.class.getName() + ".name] does not take part in equals()"));
+  }
+
+  @Test
+  public void reportsHashCodeThrowingOnEqualInstances() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), HashCodeThrows.class),
+        containsString("equals() or hashCode() threw java.lang.UnsupportedOperationException: no hash"
+            + " comparing two equal instances"));
+  }
+
+  @Test
+  public void reportsAConstructorRejectingTheEqualCopyAsSuch() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AcceptsOnlyCanonicalStrings.class),
+        containsString("building an equal copy threw java.lang.IllegalArgumentException: not canonical"));
+  }
+
+  @Test
+  public void warnsAboutAFieldWhoseVariationTheConstructorRejects() {
+    RejectsNewInstancesOnceHashed.reset();
+    try {
+      List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), RejectsNewInstancesOnceHashed.class);
+
+      LogEvent warning = eventContaining(events, "could not vary field [name]");
+      assertThat(warning.getMessage(), containsString("building an instance with another value threw"
+          + " java.lang.IllegalStateException: no new instances once hashed"));
+    } finally {
+      RejectsNewInstancesOnceHashed.reset();
+    }
+  }
+
+  @Test
+  public void passesTheSameArgumentForASkippedNonFinalFieldTheConstructorAssigns() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("data"),
+        ASkippedMutableArrayFromTheConstructor.class);
+  }
+
+  @Test
+  public void leavesTheFieldsOfJdkSuperclassesAlone() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ALabelledList.class);
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(),
+        containsString("equals() ignores [label]"));
   }
 
   @Test

@@ -72,11 +72,12 @@ public final class ConstructorBinder {
    * @param pojoClass
    *     the class whose final instance fields, and those it inherits, to bind to its own constructors' arguments.
    * @return the bindings found; an inherited field is bound when a constructor passes an argument through to it, as
-   * through {@code super(...)}.
+   * through {@code super(...)}. The fields of JDK superclasses are left out.
    */
   public static ConstructorBindings bindFinalFieldsUpTheHierarchy(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
-    for (PojoClass current = pojoClass; current != null; current = current.getSuperClass())
+    for (PojoClass current = pojoClass; current != null && current.getClazz().getClassLoader() != null;
+         current = current.getSuperClass())
       fields.addAll(getFinalInstanceFields(current));
     return bind(pojoClass, fields);
   }

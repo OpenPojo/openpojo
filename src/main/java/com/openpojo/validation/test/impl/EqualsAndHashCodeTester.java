@@ -105,12 +105,20 @@ public class EqualsAndHashCodeTester implements Tester {
     }
 
     final List<PojoField> fields = instanceFieldsUpTheHierarchy(pojoClass);
-    final Recipe recipe = Recipe.of(pojoClass, fields, fieldSelector);
-    final Object baseline = recipe.build();
+    final Recipe baselineRecipe = Recipe.of(pojoClass, fields, fieldSelector);
+    final Object baseline = baselineRecipe.build();
+    final Recipe recipe = baselineRecipe.keepingTheArgumentsHeldBySkippedFields(baseline, fields, fieldSelector);
 
     checkAgainstItselfNullAndAnotherType(className, baseline, violations);
+    final Object copy;
     try {
-      if (!checkTheCopy(className, baseline, recipe.twin().build(), violations))
+      copy = recipe.twin().build();
+    } catch (RuntimeException thrown) {
+      violations.add(SeededMessage.of(className + "building an equal copy threw " + rootCause(thrown)));
+      return;
+    }
+    try {
+      if (!checkTheCopy(className, baseline, copy, violations))
         return;
     } catch (RuntimeException thrown) {
       violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown
@@ -120,37 +128,54 @@ public class EqualsAndHashCodeTester implements Tester {
 
     final List<String> inEquals = new ArrayList<String>();
     final List<String> ignored = new ArrayList<String>();
-    final Map<PojoField, String> notVaried = new LinkedHashMap<PojoField, String>();
+    final Map<String, String> notVaried = new LinkedHashMap<String, String>();
     for (final PojoField field : fieldSelector.fieldsToTest(fields)) {
+      final String name = nameOf(field, fields);
       final Variation variation = recipe.differingIn(field);
       if (variation.reasonNotVaried != null) {
-        notVaried.put(field, variation.reasonNotVaried);
+        notVaried.put(name, variation.reasonNotVaried);
         continue;
       }
       try {
-        compare(className, field, baseline, variation.instance, inEquals, ignored, violations);
+        compare(className, name, baseline, variation.instance, inEquals, ignored, violations);
       } catch (RuntimeException thrown) {
         violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown + " when field ["
-            + field.getName() + "] differs"));
+            + name + "] differs"));
       }
     }
     report(className, inEquals, ignored, notVaried, violations);
   }
 
-  private static void compare(final String className, final PojoField field, final Object baseline,
+  /**
+   * The field's name, qualified by its declaring class when another field of the hierarchy has the same name.
+   */
+  private static String nameOf(final PojoField field, final List<PojoField> fields) {
+    for (final PojoField other : fields)
+      if (other != field && other.getName().equals(field.getName()))
+        return field.getDeclaringPojoClass().getName() + "." + field.getName();
+    return field.getName();
+  }
+
+  private static Throwable rootCause(final Throwable thrown) {
+    Throwable cause = thrown;
+    while (cause.getCause() != null && cause.getCause() != cause)
+      cause = cause.getCause();
+    return cause;
+  }
+
+  private static void compare(final String className, final String field, final Object baseline,
                               final Object differing, final List<String> inEquals, final List<String> ignored,
                               final Violations violations) {
     final boolean equalFromBaseline = baseline.equals(differing);
     if (equalFromBaseline != differing.equals(baseline)) {
-      violations.add(SeededMessage.of(className + "equals() is not symmetric when field [" + field.getName()
-          + "] differs"));
+      violations.add(SeededMessage.of(className + "equals() is not symmetric when field [" + field + "] differs"));
     } else if (equalFromBaseline) {
-      ignored.add(field.getName());
+      ignored.add(field);
       if (baseline.hashCode() != differing.hashCode())
-        violations.add(SeededMessage.of(className + "hashCode() changed with field [" + field.getName()
+        violations.add(SeededMessage.of(className + "hashCode() changed with field [" + field
             + "], which equals() ignores; if it caches the hash code, name it in the tester's constructor"));
     } else {
-      inEquals.add(field.getName());
+      inEquals.add(field);
     }
   }
 
@@ -198,10 +223,10 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   private void report(final String className, final List<String> inEquals, final List<String> ignored,
-                      final Map<PojoField, String> notVaried, final Violations violations) {
+                      final Map<String, String> notVaried, final Violations violations) {
     logger().info("Class {0}takes part in equals(): {1}; equals() ignores {2}", className, inEquals, ignored);
-    for (final Map.Entry<PojoField, String> field : notVaried.entrySet()) {
-      final String message = className + "could not vary field [" + field.getKey().getName() + "], so whether it"
+    for (final Map.Entry<String, String> field : notVaried.entrySet()) {
+      final String message = className + "could not vary field [" + field.getKey() + "], so whether it"
           + " takes part in equals() is not checked: " + field.getValue();
       logger().warn(message);
       if (strict)
@@ -263,6 +288,24 @@ public class EqualsAndHashCodeTester implements Tester {
         }
       }
       return new Recipe(pojoClass, constructor, bindings, arguments, argumentsOfSkippedFields, values);
+    }
+
+    /**
+     * @return this recipe, also passing unchanged to equal instances each argument a skipped field holds in the
+     * baseline, final or not.
+     */
+    Recipe keepingTheArgumentsHeldBySkippedFields(final Object baseline, final List<PojoField> fields,
+                                                  final FieldSelector selector) {
+      final Set<Integer> kept = new HashSet<Integer>(argumentsOfSkippedFields);
+      for (final PojoField field : fields) {
+        if (!selector.skips(field))
+          continue;
+        final Object held = field.get(baseline);
+        for (int i = 0; i < arguments.length; i++)
+          if (held != null && held == arguments[i])
+            kept.add(i);
+      }
+      return new Recipe(pojoClass, constructor, bindings, arguments, kept, values);
     }
 
     private Recipe with(final Object[] otherArguments, final Map<PojoField, Object> otherValues) {
@@ -331,7 +374,7 @@ public class EqualsAndHashCodeTester implements Tester {
       try {
         return new Variation(recipe.build(), null);
       } catch (RuntimeException thrown) {
-        return notVaried("building an instance with another value threw " + thrown);
+        return notVaried("building an instance with another value threw " + rootCause(thrown));
       }
     }
 
@@ -420,11 +463,18 @@ public class EqualsAndHashCodeTester implements Tester {
 
   private static List<PojoField> instanceFieldsUpTheHierarchy(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
-    for (PojoClass current = pojoClass; current != null; current = current.getSuperClass())
+    for (PojoClass current = pojoClass; isOutsideTheJdk(current); current = current.getSuperClass())
       for (final PojoField field : current.getPojoFields())
         if (!field.isStatic() && !field.isSynthetic() && field.isAccessible())
           fields.add(field);
     return fields;
+  }
+
+  /**
+   * A JDK superclass's fields are its own business: they are neither filled nor varied.
+   */
+  private static boolean isOutsideTheJdk(final PojoClass pojoClass) {
+    return pojoClass != null && pojoClass.getClazz().getClassLoader() != null;
   }
 
   private static boolean hasFinalField(final List<PojoField> fields) {
