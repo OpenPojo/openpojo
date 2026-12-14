@@ -89,7 +89,7 @@ public class PojoMethodImpl implements PojoMethod {
   }
 
   public Object invoke(final Object instance, final Object... parameters) {
-    final boolean opened = allowAccessibility();
+    final boolean opened = isAccessible();
     if (isConstructor()) {
       try {
         return getAsConstructor().newInstance(parameters);
