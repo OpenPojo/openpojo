@@ -40,6 +40,7 @@ import com.openpojo.reflection.java.runtime.Accessibility;
  */
 public class PojoMethodImpl implements PojoMethod {
   private final AccessibleObject accessibleObject;
+  private volatile Boolean accessible;
 
   PojoMethodImpl(final Method method) {
     this((AccessibleObject) method);
@@ -55,6 +56,16 @@ public class PojoMethodImpl implements PojoMethod {
 
   private boolean allowAccessibility() {
     return Accessibility.trySetAccessible(accessibleObject);
+  }
+
+  @Override
+  public boolean isAccessible() {
+    Boolean opened = accessible;
+    if (opened == null) {
+      opened = allowAccessibility();
+      accessible = opened;
+    }
+    return opened;
   }
 
   private ReflectionException accessDenied(boolean opened, IllegalAccessException e) {
@@ -78,7 +89,7 @@ public class PojoMethodImpl implements PojoMethod {
   }
 
   public Object invoke(final Object instance, final Object... parameters) {
-    final boolean opened = allowAccessibility();
+    final boolean opened = isAccessible();
     if (isConstructor()) {
       try {
         return getAsConstructor().newInstance(parameters);

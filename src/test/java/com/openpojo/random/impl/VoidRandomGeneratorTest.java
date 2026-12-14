@@ -26,7 +26,7 @@ import org.junit.Test;
 public class VoidRandomGeneratorTest {
   RandomGenerator voidRandomGenerator;
   Class<?> voidClass = void.class;
-  private static final int EXPECTED_COUNT = 1;
+  private static final int EXPECTED_COUNT = 2;
 
   @Before
   public void setUp() throws Exception {
@@ -44,6 +44,11 @@ public class VoidRandomGeneratorTest {
   @Test
   public void testDoGenerate() {
     Assert.assertNull("Non null returned when invoking void random generation", voidRandomGenerator.doGenerate(voidClass));
+  }
+
+  @Test
+  public void aVoidIsNull() {
+    Assert.assertNull(voidRandomGenerator.doGenerate(Void.class));
   }
 
   @Test

@@ -29,7 +29,7 @@ import com.openpojo.random.RandomGenerator;
  * @author oshoukry
  */
 public class VoidRandomGenerator implements RandomGenerator {
-  private static final Class<?>[] TYPES = new Class<?>[] { void.class };
+  private static final Class<?>[] TYPES = new Class<?>[] { void.class, Void.class };
 
   private VoidRandomGenerator() {
 

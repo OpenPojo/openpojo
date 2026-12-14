@@ -115,10 +115,17 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
 - `PojoClass.isRecord()` and `PojoClass.isSealed()`, false on JDKs without records or sealed types.
-- `PojoField.isAccessible()`.
+- `PojoField.isAccessible()`, and `PojoMethod.isAccessible()` for methods and constructors (#194).
 - `NoInaccessibleFieldsRule`.
 - Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,
   `Year`, `YearMonth`, `MonthDay` and `ZoneOffset`, built through their public factory methods, and for `JobStateReason`.
+- Random generators for JDK types with no public constructor, or abstract ones, so fields of these types need no
+  `--add-opens` (#194): `Optional` (holding a value of its type argument), `OptionalInt`, `OptionalLong`,
+  `OptionalDouble`, `Currency`, `Pattern`, `InetAddress` and its IPv4 and IPv6 subclasses, `InetSocketAddress`, the
+  `java.nio` buffers, `Charset`, `Clock` (a fixed clock), `InputStream`, `OutputStream`, `Reader` and `Writer` (in
+  memory), `NumberFormat` and `DateFormat` (in the root locale, dates in UTC), `DateTimeFormatter`, `MathContext` and
+  `Void`. Each draws from `RandomSource`, so a seed repeats it on any machine. A `CharSequence` is still always a
+  `String`.
 - `getPojoClassesRecursively("java.lang")` and other JDK package scans work on Java 9+ by reading the runtime image
   (`jrt:/`).
 - `Automatic-Module-Name: com.openpojo` in the jar manifest.
@@ -140,6 +147,12 @@ on JDK 8, 11, 17, 21, 25 and 27.
   extends classes that are not public, have package-private abstract methods or are loaded by a loader other than the
   system class loader. 0.9.1 failed these with `AbstractMethodError`, `IllegalAccessError` or `NoClassDefFoundError`.
 - Random `java.time` values on JDK 16+ (#149, #131).
+- A field whose type is an abstract JDK class, such as `TimerTask`, `ResourceBundle`, `MessageDigest` or `Certificate`,
+  failed on every JDK with "Prohibited package name" (#194). The generated subclass of a `java.*` class is now named
+  under `com.openpojo.generated`.
+- A JDK class whose only constructors OpenPojo cannot call, such as `java.util.regex.Matcher` on JDK 16+, fails with a
+  message that names it and says to register a `RandomGenerator` for it (#194). When the class has a public
+  constructor, such as `StackTraceElement` or `ThreadGroup`, OpenPojo uses that one instead of failing on a private one.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
@@ -160,8 +173,9 @@ runs on Java 8 (#171).
 
 ### Build and release
 
-- Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes and a
-  check that fails on an API break against the last release.
+- Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
+  on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
+  API break against the last release.
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
   within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.

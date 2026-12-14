@@ -28,6 +28,16 @@ import com.openpojo.random.collection.CollectionRandomGenerator;
 import com.openpojo.random.collection.list.*;
 import com.openpojo.random.collection.queue.*;
 import com.openpojo.random.collection.set.*;
+import com.openpojo.random.generator.jdk.BufferRandomGenerator;
+import com.openpojo.random.generator.jdk.CharsetRandomGenerator;
+import com.openpojo.random.generator.jdk.ClockRandomGenerator;
+import com.openpojo.random.generator.jdk.CurrencyRandomGenerator;
+import com.openpojo.random.generator.jdk.FormatRandomGenerator;
+import com.openpojo.random.generator.jdk.InetAddressRandomGenerator;
+import com.openpojo.random.generator.jdk.MathContextRandomGenerator;
+import com.openpojo.random.generator.jdk.OptionalRandomGenerator;
+import com.openpojo.random.generator.jdk.PatternRandomGenerator;
+import com.openpojo.random.generator.jdk.StreamRandomGenerator;
 import com.openpojo.random.generator.print.JobStateReasonRandomGenerator;
 import com.openpojo.random.generator.security.CredentialsRandomGenerator;
 import com.openpojo.random.generator.security.EncryptionKeyRandomGenerator;
@@ -121,6 +131,18 @@ public class ServiceRegistrar {
     newRandomGeneratorService.registerRandomGenerator(TimeZoneRandomGenerator.getInstance());
     registerWhenPresent(newRandomGeneratorService, "javax.xml.datatype.XMLGregorianCalendar",
         () -> XMLGregorianCalendarRandomGenerator.getInstance());
+
+    // JDK value types with no public constructor, and abstract ones
+    newRandomGeneratorService.registerRandomGenerator(OptionalRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(CurrencyRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(PatternRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(InetAddressRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(BufferRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(CharsetRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(ClockRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(StreamRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(FormatRandomGenerator.getInstance());
+    newRandomGeneratorService.registerRandomGenerator(MathContextRandomGenerator.getInstance());
 
     // Security
     newRandomGeneratorService.registerRandomGenerator(CredentialsRandomGenerator.getInstance());

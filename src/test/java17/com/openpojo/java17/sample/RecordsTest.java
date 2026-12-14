@@ -62,6 +62,12 @@ public class RecordsTest {
   }
 
   @Test
+  public void aRecordOfJdkTypesPassesTheGetterTesterWithoutAddOpens() {
+    ValidatorBuilder.create().with(new GetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(ARecordOfJdkTypes.class));
+  }
+
+  @Test
   public void pojoClassKnowsARecordAndASealedType() {
     Assert.assertTrue(PojoClassFactory.getPojoClass(ARecord.class).isRecord());
     Assert.assertFalse(PojoClassFactory.getPojoClass(ACircle.class).isRecord());

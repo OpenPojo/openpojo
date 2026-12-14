@@ -106,6 +106,16 @@ public interface PojoMethod extends PojoElement, Accessible {
   boolean isAbstract();
 
   /**
+   * @return false when the JDK refuses to let OpenPojo call this method or constructor. Since JDK 16, strong
+   * encapsulation refuses a member that is not public in a package its module does not open, for example the private
+   * constructor of java.util.Optional. {@link #invoke} then throws a ReflectionException naming the --add-opens flag
+   * that would open the package. An implementation that never opens members itself keeps the default, true.
+   */
+  default boolean isAccessible() {
+    return true;
+  }
+
+  /**
    * @return Returns the return type.
    */
   Class<?> getReturnType();

@@ -33,6 +33,7 @@ import com.openpojo.reflection.construct.utils.LessThan;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
+import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.reflection.java.type.Primitives;
 
 /**
@@ -84,9 +85,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getMostCompleteInstance(final PojoClass pojoClass) {
-    final PojoMethod constructor = getConstructorByCriteria(pojoClass, new GreaterThan());
-    Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
-    return getInstance(pojoClass, parameters);
+    return getInstanceByCriteria(pojoClass, new GreaterThan());
   }
 
   /**
@@ -98,9 +97,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getLeastCompleteInstance(final PojoClass pojoClass) {
-    final PojoMethod constructor = getConstructorByCriteria(pojoClass, new LessThan());
-    Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
-    return getInstance(pojoClass, parameters);
+    return getInstanceByCriteria(pojoClass, new LessThan());
   }
 
   private static PojoClass wrapAbstractClass(final PojoClass pojoClass) {
@@ -112,17 +109,31 @@ public class InstanceFactory {
       throw ReflectionException.getInstance(String.format("[%s] is not a concrete class, can't create new instance", pojoClass));
     }
 
-    Object instance;
-    final List<PojoMethod> constructors = pojoClass.getPojoConstructors();
-    for (final PojoMethod constructor : constructors) {
-      if (areEquivalentParameters(upCast(constructor.getParameterTypes()), getTypes(parameters))) {
-        instance = constructor.invoke(null, parameters);
-        initializeBusinessKeys(pojoClass, instance);
-        return instance;
-      }
+    final PojoMethod constructor = getConstructorFor(pojoClass, parameters);
+    if (constructor != null) {
+      final Object instance = constructor.invoke(null, parameters);
+      initializeBusinessKeys(pojoClass, instance);
+      return instance;
     }
     throw ReflectionException.getInstance(String.format("No matching constructor for [%s] found using parameters[%s]",
         pojoClass.getClazz(), Arrays.toString(getTypes(parameters))));
+  }
+
+  /**
+   * @return the first constructor the parameters fit, preferring one the JDK lets OpenPojo call; null if none fits.
+   */
+  private static PojoMethod getConstructorFor(final PojoClass pojoClass, final Object[] parameters) {
+    final Class<?>[] parameterTypes = getTypes(parameters);
+    PojoMethod refused = null;
+    for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
+      if (!areEquivalentParameters(upCast(constructor.getParameterTypes()), parameterTypes))
+        continue;
+      if (constructor.isAccessible())
+        return constructor;
+      if (refused == null)
+        refused = constructor;
+    }
+    return refused;
   }
 
   private static void initializeBusinessKeys(PojoClass pojoClass, Object instance) {
@@ -218,18 +229,61 @@ public class InstanceFactory {
     }
   }
 
-  private static PojoMethod getConstructorByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
+  /**
+   * An abstract class is built through its generated subclass, which is looked up once for both choosing the
+   * constructor and calling it.
+   */
+  private static Object getInstanceByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
+    final PojoClass subClass = pojoClass.isAbstract() ? wrapAbstractClass(pojoClass) : null;
+    final PojoMethod constructor = getConstructorByCriteria(pojoClass, subClass, comparator);
+    final Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
+    return doGetInstance(subClass != null ? subClass : pojoClass, parameters);
+  }
+
+  private static PojoMethod getConstructorByCriteria(final PojoClass pojoClass, final PojoClass subClass,
+                                                     final ArrayLengthBasedComparator comparator) {
     PojoMethod constructor = null;
+    boolean anyRefused = false;
+    final List<PojoMethod> subClassConstructors = subClass != null ? subClass.getPojoConstructors() : null;
     for (final PojoMethod pojoConstructor : pojoClass.getPojoConstructors()) {
-      if (!pojoConstructor.isSynthetic() && !(pojoClass.isAbstract() && pojoConstructor.isPrivate()))
-        if (constructor == null)
-          constructor = pojoConstructor;
-        else {
-          if (comparator.compare(pojoConstructor.getParameterTypes(), constructor.getParameterTypes()))
-            constructor = pojoConstructor;
-        }
+      if (pojoConstructor.isSynthetic() || (pojoClass.isAbstract() && pojoConstructor.isPrivate()))
+        continue;
+      if (!isReachable(pojoConstructor, subClassConstructors)) {
+        anyRefused = true;
+        continue;
+      }
+      if (constructor == null
+          || comparator.compare(pojoConstructor.getParameterTypes(), constructor.getParameterTypes()))
+        constructor = pojoConstructor;
     }
+    if (constructor == null && anyRefused)
+      throw ReflectionException.getInstance(noReachableConstructorMessage(pojoClass.getClazz()));
     return constructor;
+  }
+
+  /**
+   * A constructor the JDK will not let OpenPojo call, such as a private one in a package its module does not open,
+   * is passed over for one it can call. An abstract class is built through its generated subclass, which declares only
+   * the parent constructors it can call: in a child class loader, as for every java.* class, only the public and
+   * protected ones.
+   *
+   * @param subClassConstructors the constructors of the generated subclass, or null for a concrete class.
+   */
+  private static boolean isReachable(final PojoMethod pojoConstructor, final List<PojoMethod> subClassConstructors) {
+    if (subClassConstructors == null)
+      return pojoConstructor.isAccessible();
+    for (final PojoMethod subClassConstructor : subClassConstructors)
+      if (Arrays.equals(subClassConstructor.getParameterTypes(), pojoConstructor.getParameterTypes()))
+        return true;
+    return false;
+  }
+
+  private static String noReachableConstructorMessage(final Class<?> type) {
+    String message = "OpenPojo cannot make a [" + type.getName() + "]: the JDK does not let it call any of its"
+        + " constructors. Register a RandomGenerator for [" + type.getName() + "] with"
+        + " RandomFactory.addRandomGenerator(..)";
+    final String flag = Accessibility.addOpensFlag(type);
+    return message + (flag == null ? "." : ", or start the test JVM with [" + flag + "].");
   }
 
   private InstanceFactory() {

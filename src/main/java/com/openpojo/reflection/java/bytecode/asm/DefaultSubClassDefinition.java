@@ -25,11 +25,22 @@ import org.objectweb.asm.ClassReader;
  * @author oshoukry
  */
 public class DefaultSubClassDefinition implements SubClassDefinition {
+  private static final String OUTSIDE_JAVA_PREFIX = "com.openpojo.generated.";
   private final String generatedClassName;
   private final ClassReader classReader;
 
   public DefaultSubClassDefinition(Class<?> parentClass) {
-    this(parentClass, parentClass.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX);
+    this(parentClass, generatedClassNameFor(parentClass));
+  }
+
+  /**
+   * Only the boot class loader may define a class in a java.* package, so the subclass of a JDK class goes under
+   * {@value #OUTSIDE_JAVA_PREFIX}: it is then defined in a child loader and can extend only what is public or
+   * protected.
+   */
+  static String generatedClassNameFor(Class<?> parentClass) {
+    final String name = parentClass.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    return RuntimePackage.isJdkOnly(name) ? OUTSIDE_JAVA_PREFIX + name : name;
   }
 
   public DefaultSubClassDefinition(Class<?> parentClass, String subClassName) {

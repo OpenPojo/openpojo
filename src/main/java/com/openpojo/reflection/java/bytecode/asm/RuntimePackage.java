@@ -31,6 +31,15 @@ final class RuntimePackage {
     return lastDot < 0 ? "" : className.substring(0, lastDot);
   }
 
+  /**
+   * @param className a class's binary name.
+   * @return true when only the JDK may define a class of that name: the JVM refuses every java.* name from any other
+   * class loader.
+   */
+  static boolean isJdkOnly(String className) {
+    return className.startsWith("java.");
+  }
+
   static String of(Class<?> type) {
     return of(type.getName());
   }

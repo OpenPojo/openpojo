@@ -18,15 +18,18 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.security.ProtectionDomain;
 import java.util.AbstractList;
 
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
+import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.reflection.java.runtime.JavaRuntime;
 import org.junit.Assume;
 import org.junit.Test;
@@ -46,6 +49,8 @@ public class SubClassDefinerTest {
 
   @Test
   public void throughTheClassLoaderTheSubclassIsDefinedInItsParentsPackage() throws Exception {
+    Assume.assumeTrue("java.lang is not open to OpenPojo", isOpenToOpenPojo(ClassLoader.class.getDeclaredMethod(
+        "defineClass", String.class, byte[].class, int.class, int.class, ProtectionDomain.class)));
     Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(NON_PUBLIC_ABSTRACT_NAMED);
 
     assertDefinedInItsParentsPackage(SubClassDefiner.throughClassLoader(parent), parent);
@@ -72,8 +77,10 @@ public class SubClassDefinerTest {
   }
 
   @Test
-  public void aModuleThatDoesNotReadOpenPojoSendsTheSubclassToAChildLoaderAndNamesTheFlag() {
+  public void aModuleThatDoesNotReadOpenPojoSendsTheSubclassToAChildLoaderAndNamesTheFlag() throws Exception {
     Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Assume.assumeTrue("java.util is not open to OpenPojo",
+        isOpenToOpenPojo(AbstractList.class.getDeclaredField("modCount")));
 
     SubClassDefiner definer = SubClassDefiner.throughLookup(AbstractList.class);
 
@@ -151,6 +158,13 @@ public class SubClassDefinerTest {
 
     assertThat(subClassLoader.loadClass(RandomFactory.class.getName()), sameInstance((Object) RandomFactory.class));
     assertThat(subClassLoader.loadClass(AnAbstractNamed.class.getName()).getClassLoader(), sameInstance(isolated));
+  }
+
+  /**
+   * The build opens java.lang and java.util to the tests; a run without those flags skips what needs them.
+   */
+  private static boolean isOpenToOpenPojo(AccessibleObject member) {
+    return Accessibility.trySetAccessible(member);
   }
 
   private static ClassLoader withItsOwnOpenPojo() {
