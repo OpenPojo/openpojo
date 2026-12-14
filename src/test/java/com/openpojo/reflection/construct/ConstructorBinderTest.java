@@ -39,6 +39,7 @@ import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.CoreMatchers.sameInstance;
@@ -125,15 +126,22 @@ public class ConstructorBinderTest {
   }
 
   @Test
-  public void shouldCreateInstancesWithTheBoundArgument() {
+  public void shouldGenerateANonNullBoundArgument() {
     PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
     ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
 
-    Object[] arguments = binding.newArguments();
-    FinalFieldsAssignedCrosswise instance = (FinalFieldsAssignedCrosswise) binding.newInstance(arguments);
+    assertThat(binding.newArguments()[binding.getParameterIndex()], notNullValue());
+  }
 
-    assertThat(binding.getBoundArgument(arguments), notNullValue());
-    assertThat(field(pojoClass, "first").get(instance), is(binding.getBoundArgument(arguments)));
+  @Test
+  public void shouldCreateEachInstanceFromFreshArguments() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    PojoField first = field(pojoClass, "first");
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
+
+    Object firstValue = first.get(binding.newInstance());
+    assertThat(firstValue, notNullValue());
+    assertThat(first.get(binding.newInstance()), not(firstValue));
   }
 
   @Test

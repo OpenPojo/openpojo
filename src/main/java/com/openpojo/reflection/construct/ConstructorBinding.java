@@ -52,9 +52,14 @@ public final class ConstructorBinding {
   }
 
   /**
-   * @return fresh random arguments for the constructor; the bound argument is never null.
+   * @return a new instance built through this constructor from fresh random arguments; the bound argument is never
+   * null.
    */
-  public Object[] newArguments() {
+  public Object newInstance() {
+    return InstanceFactory.getInstance(pojoClass, newArguments());
+  }
+
+  Object[] newArguments() {
     final Object[] arguments = InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
     for (int attempt = 0; arguments[parameterIndex] == null && attempt < ATTEMPTS_FOR_A_NON_NULL_VALUE; attempt++)
       arguments[parameterIndex] = RandomFactory.getRandomValue(constructor.getPojoParameters().get(parameterIndex));
@@ -62,24 +67,6 @@ public final class ConstructorBinding {
     if (arguments[parameterIndex] == null)
       throw ReflectionException.getInstance("Could not generate a non-null value for " + this);
     return arguments;
-  }
-
-  /**
-   * @param arguments
-   *     arguments from {@link #newArguments()}.
-   * @return a new instance built through this constructor.
-   */
-  public Object newInstance(final Object[] arguments) {
-    return InstanceFactory.getInstance(pojoClass, arguments);
-  }
-
-  /**
-   * @param arguments
-   *     arguments from {@link #newArguments()}.
-   * @return the argument the bound field is assigned from.
-   */
-  public Object getBoundArgument(final Object[] arguments) {
-    return arguments[parameterIndex];
   }
 
   @Override

@@ -28,6 +28,7 @@ import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
+import com.openpojo.validation.test.impl.GetterTesterNormalisingConstructorTest;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.ToStringTester;
 import org.junit.Assert;
@@ -53,6 +54,11 @@ public class RecordsTest {
       return;
     }
     Assert.fail("A record comparing its array by reference passed");
+  }
+
+  @Test
+  public void aRecordWhoseCompactConstructorReordersItsComponentsPassesGetterTesterOnEverySeed() {
+    GetterTesterNormalisingConstructorTest.assertPassesOnEverySeed(ARecordWithANormalisingConstructor.class, "lo");
   }
 
   @Test
