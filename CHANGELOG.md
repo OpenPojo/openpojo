@@ -151,7 +151,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `ArrayList` or `Date` (#195). On JDK 16+ it failed every such class with "OpenPojo cannot reach [...serialVersionUID]",
   and a subclass of `Date` failed on every JDK. It now fills the fields of the class and of its own superclasses up to
   the first JDK class, which serializes its own state, and leaves static fields alone; it used to write a random value
-  into a null static field.
+  into a null static field. A JDK class is one the boot or platform class loader loads, such as `java.sql.Timestamp`;
+  `EqualsAndHashCodeTester` and `ConstructorBinder.bindFinalFieldsUpTheHierarchy` stop at the same classes.
 - A field whose type is an abstract JDK class, such as `TimerTask`, `ResourceBundle`, `MessageDigest` or `Certificate`,
   failed on every JDK with "Prohibited package name" (#194). The generated subclass of a `java.*` class is now named
   under `com.openpojo.generated`.

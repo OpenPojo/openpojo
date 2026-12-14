@@ -38,8 +38,31 @@ public final class JavaTypes {
   private static final Method GET_RECORD_COMPONENTS = classMethod("getRecordComponents");
   private static final Method RECORD_COMPONENT_GET_NAME = recordComponentMethod("getName");
 
+  private static final ClassLoader PLATFORM_CLASS_LOADER = platformClassLoader();
+
   private JavaTypes() {
     throw new UnsupportedOperationException(JavaTypes.class.getName() + " should not be constructed!");
+  }
+
+  /**
+   * @param type a class.
+   * @return true for a class of the JDK itself: one the boot class loader or the platform class loader (the extension
+   * class loader on JDK 8) loaded. Its fields are its own business; from JDK 16 most cannot be read without --add-opens.
+   */
+  public static boolean isJdkClass(Class<?> type) {
+    final ClassLoader loader = type.getClassLoader();
+    return loader == null || loader == PLATFORM_CLASS_LOADER;
+  }
+
+  /**
+   * @return the loader just below the boot loader in the system class loader's chain, whatever custom loader
+   * -Djava.system.class.loader puts in it.
+   */
+  private static ClassLoader platformClassLoader() {
+    ClassLoader loader = ClassLoader.getSystemClassLoader();
+    while (loader != null && loader.getParent() != null)
+      loader = loader.getParent();
+    return loader;
   }
 
   /**

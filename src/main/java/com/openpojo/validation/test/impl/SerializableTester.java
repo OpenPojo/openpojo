@@ -32,6 +32,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
@@ -47,7 +48,6 @@ import com.openpojo.validation.utils.ValidationHelper;
  * @author oshoukry
  */
 public class SerializableTester implements Tester {
-  private static final ClassLoader PLATFORM_CLASS_LOADER = ClassLoader.getSystemClassLoader().getParent();
   private final Logger logger = LoggerFactory.getLogger(SerializableTester.class);
   private final boolean useStrictValidation;
 
@@ -113,7 +113,7 @@ public class SerializableTester implements Tester {
   private boolean ensureNoFieldsAreNull(PojoClass pojoClass, Object instance) {
     boolean finalFieldsLeftNull = false;
     PojoClass currentPojo = pojoClass;
-    while (currentPojo != null && !isJdkClass(currentPojo.getClazz())) {
+    while (currentPojo != null && !JavaTypes.isJdkClass(currentPojo.getClazz())) {
       for (PojoField field : currentPojo.getPojoFields()) {
         if (field.isStatic())
           continue;
@@ -136,14 +136,6 @@ public class SerializableTester implements Tester {
       currentPojo = currentPojo.getSuperClass();
     }
     return finalFieldsLeftNull;
-  }
-
-  /**
-   * @return true for a class the JVM's boot or platform class loader loaded, which is how the JDK's own classes load.
-   */
-  private static boolean isJdkClass(Class<?> clazz) {
-    final ClassLoader loader = clazz.getClassLoader();
-    return loader == null || loader == PLATFORM_CLASS_LOADER;
   }
 
   private byte[] serialize(PojoClass pojoClass, Object object) {
