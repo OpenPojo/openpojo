@@ -18,46 +18,50 @@
 
 package com.openpojo.validation.test.impl;
 
-import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AChildOfAnExceptionWithATask;
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.ADateWithALabel;
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AListWithAName;
-import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.ASerializableWithANullStatic;
+import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.ATimestampWithANote;
 import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AnExceptionWithACode;
+import com.openpojo.validation.test.impl.sampleclasses.jdksuperclass.AnExceptionWithATask;
 import org.junit.Test;
 
-import static org.hamcrest.CoreMatchers.nullValue;
-import static org.junit.Assert.assertThat;
+import static com.openpojo.validation.CommonCode.shouldFailTesterValidation;
+import static com.openpojo.validation.CommonCode.shouldPassTesterValidation;
 
 /**
- * A Serializable class with a JDK superclass passes on every JDK and without --add-opens: the tester fills the fields
+ * A Serializable class with a JDK superclass passes on every JDK and without --add-opens: the tester checks the fields
  * the class and its own superclasses declare, and leaves the JDK superclass, which serializes its own state (#195).
  */
 public class SerializableTesterJdkSuperclassTest {
 
   @Test
   public void aCustomExceptionPasses() {
-    validate(AnExceptionWithACode.class);
+    shouldPassTesterValidation(new SerializableTester(), AnExceptionWithACode.class);
   }
 
   @Test
   public void aSubclassOfArrayListPasses() {
-    validate(AListWithAName.class);
+    shouldPassTesterValidation(new SerializableTester(), AListWithAName.class);
   }
 
   @Test
   public void aSubclassOfDatePasses() {
-    validate(ADateWithALabel.class);
+    shouldPassTesterValidation(new SerializableTester(), ADateWithALabel.class);
   }
 
   @Test
-  public void aNullStaticFieldIsLeftAlone() {
-    ASerializableWithANullStatic.shared = null;
-    validate(ASerializableWithANullStatic.class);
-    assertThat(ASerializableWithANullStatic.shared, nullValue());
+  public void aSubclassOfAClassThePlatformLoaderLoadsPasses() {
+    shouldPassTesterValidation(new SerializableTester(), ATimestampWithANote.class);
   }
 
-  private static void validate(Class<?> clazz) {
-    ValidatorBuilder.create().with(new SerializableTester()).build().validate(PojoClassFactory.getPojoClass(clazz));
+  @Test
+  public void theFieldsOfTheClassItselfAreStillChecked() {
+    shouldFailTesterValidation(new SerializableTester(true), AnExceptionWithATask.class);
+  }
+
+  @Test
+  public void theFieldsOfASuperclassBelowTheJdkAreStillChecked() {
+    shouldFailTesterValidation(new SerializableTester(true), AChildOfAnExceptionWithATask.class);
   }
 }

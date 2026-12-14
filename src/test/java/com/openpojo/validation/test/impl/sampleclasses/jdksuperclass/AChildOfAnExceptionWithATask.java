@@ -18,20 +18,8 @@
 
 package com.openpojo.validation.test.impl.sampleclasses.jdksuperclass;
 
-import java.io.Serializable;
-
 /**
- * Its static field is not part of any instance, so the tester must leave it as it is.
+ * Inherits the field strict SerializableTester refuses from a superclass that is not a JDK class.
  */
-public class ASerializableWithANullStatic implements Serializable {
-  public static String shared;
-  private String name;
-
-  public String getName() {
-    return name;
-  }
-
-  public void setName(String name) {
-    this.name = name;
-  }
+public class AChildOfAnExceptionWithATask extends AnExceptionWithATask {
 }
