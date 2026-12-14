@@ -47,6 +47,14 @@ public class JavaRuntimeJdkClassTest {
     assertThat(JavaRuntime.isJdkClass(Timestamp.class), is(true));
   }
 
+  /**
+   * The extension class loader loads SunJCE on JDK 8, the boot class loader from JDK 9.
+   */
+  @Test
+  public void aClassOfTheExtensionClassLoaderIsAJdkClass() throws ClassNotFoundException {
+    assertThat(JavaRuntime.isJdkClass(Class.forName("com.sun.crypto.provider.SunJCE")), is(true));
+  }
+
   @Test
   public void aClassOnTheClassPathIsNot() {
     assertThat(JavaRuntime.isJdkClass(JavaRuntimeJdkClassTest.class), is(false));
