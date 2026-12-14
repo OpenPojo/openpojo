@@ -95,9 +95,12 @@ ValidatorBuilder.create()
   field it could not vary, such as a final field computed in the constructor.
 - **Strict mode:** `new EqualsAndHashCodeTester().strict()` also fails on those.
 - **Fields to leave alone:** name them when you construct it, as in `new EqualsAndHashCodeTester("cachedHash")`. A
-  named field is never filled or varied: it keeps what the constructor gives it, so a cached hash code is computed
-  for real, and a record component `equals` compares by reference, such as an array, gets the same argument in equal
-  instances. Strict mode does not fail on it.
+  named field is never filled or varied: every instance gets what it holds when the first one is built. So a cached
+  hash code is computed for real, a record component `equals` compares by reference, such as an array, gets the same
+  argument in equal instances, and a `@BusinessKey` field gets the same key. Strict mode does not fail on it.
+- **With `@BusinessKey`:** on a class whose `equals` and `hashCode` dispatch to `BusinessIdentity`, the real
+  `BusinessIdentity` runs, so the report shows the key fields as the ones in `equals`. `BusinessIdentityTester`
+  still checks the dispatch itself.
 - **Skipped:** a class that keeps identity equality, or declares `equals` or `hashCode` abstract for its subclasses
   to write, is skipped.
 

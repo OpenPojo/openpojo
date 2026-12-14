@@ -78,9 +78,9 @@ public class EqualsAndHashCodeTester implements Tester {
 
   /**
    * @param fieldNamesToSkip
-   *     fields not to vary or fill, such as a cached hash code or an array a record compares by reference: they keep
-   *     the value the constructor gives them, the same argument in equal instances, and strict mode does not fail on
-   *     them.
+   *     fields not to vary or fill, such as a cached hash code or an array a record compares by reference: every
+   *     instance gets what the field holds when the first is built, the same constructor argument and the same value,
+   *     and strict mode does not fail on them.
    */
   public EqualsAndHashCodeTester(String... fieldNamesToSkip) {
     this(false, fieldNamesToSkip);
@@ -115,7 +115,7 @@ public class EqualsAndHashCodeTester implements Tester {
     final List<PojoField> fields = instanceFieldsUpTheHierarchy(pojoClass);
     final Recipe baselineRecipe = Recipe.of(pojoClass, fields, fieldSelector);
     final Object baseline = baselineRecipe.build();
-    final Recipe recipe = baselineRecipe.keepingTheArgumentsHeldBySkippedFields(baseline, fields, fieldSelector);
+    final Recipe recipe = baselineRecipe.keepingWhatSkippedFieldsHold(baseline, fields, fieldSelector);
 
     checkAgainstItselfNullAndAnotherType(className, baseline, violations);
     final Object copy;
@@ -260,16 +260,18 @@ public class EqualsAndHashCodeTester implements Tester {
     private final Object[] arguments;
     private final Set<Integer> argumentsOfSkippedFields;
     private final Map<PojoField, Object> values;
+    private final Map<PojoField, Object> heldBySkippedFields;
 
     private Recipe(final PojoClass pojoClass, final PojoMethod constructor, final ConstructorBindings bindings,
                    final Object[] arguments, final Set<Integer> argumentsOfSkippedFields,
-                   final Map<PojoField, Object> values) {
+                   final Map<PojoField, Object> values, final Map<PojoField, Object> heldBySkippedFields) {
       this.pojoClass = pojoClass;
       this.constructor = constructor;
       this.bindings = bindings;
       this.arguments = arguments;
       this.argumentsOfSkippedFields = argumentsOfSkippedFields;
       this.values = values;
+      this.heldBySkippedFields = heldBySkippedFields;
     }
 
     /**
@@ -296,34 +298,42 @@ public class EqualsAndHashCodeTester implements Tester {
             argumentsOfSkippedFields.add(binding.getParameterIndex());
         }
       }
-      return new Recipe(pojoClass, constructor, bindings, arguments, argumentsOfSkippedFields, values);
+      return new Recipe(pojoClass, constructor, bindings, arguments, argumentsOfSkippedFields, values,
+          Collections.<PojoField, Object>emptyMap());
     }
 
     /**
-     * @return this recipe, also passing unchanged to equal instances each argument a skipped field holds in the
-     * baseline, final or not.
+     * @return this recipe, also giving every instance it builds what each skipped field holds in the freshly built
+     * baseline: the same constructor argument, final or not, and for a non-final field the same value, so a value
+     * the constructor or InstanceFactory randomizes, such as a {@code @BusinessKey}, is the same in equal instances.
      */
-    Recipe keepingTheArgumentsHeldBySkippedFields(final Object baseline, final List<PojoField> fields,
-                                                  final FieldSelector selector) {
+    Recipe keepingWhatSkippedFieldsHold(final Object baseline, final List<PojoField> fields,
+                                        final FieldSelector selector) {
       final Set<Integer> kept = new HashSet<Integer>(argumentsOfSkippedFields);
+      final Map<PojoField, Object> held = new LinkedHashMap<PojoField, Object>();
       for (final PojoField field : fields) {
         if (!selector.skips(field))
           continue;
-        final Object held = field.get(baseline);
+        final Object value = field.get(baseline);
+        if (!field.isFinal())
+          held.put(field, value);
         for (int i = 0; i < arguments.length; i++)
-          if (held != null && held == arguments[i])
+          if (value != null && value == arguments[i])
             kept.add(i);
       }
-      return new Recipe(pojoClass, constructor, bindings, arguments, kept, values);
+      return new Recipe(pojoClass, constructor, bindings, arguments, kept, values, held);
     }
 
     private Recipe with(final Object[] otherArguments, final Map<PojoField, Object> otherValues) {
-      return new Recipe(pojoClass, constructor, bindings, otherArguments, argumentsOfSkippedFields, otherValues);
+      return new Recipe(pojoClass, constructor, bindings, otherArguments, argumentsOfSkippedFields, otherValues,
+          heldBySkippedFields);
     }
 
     Object build() {
       final Object instance = InstanceFactory.getInstance(pojoClass, arguments.clone());
       for (final Map.Entry<PojoField, Object> value : values.entrySet())
+        value.getKey().set(instance, value.getValue());
+      for (final Map.Entry<PojoField, Object> value : heldBySkippedFields.entrySet())
         value.getKey().set(instance, value.getValue());
       return instance;
     }

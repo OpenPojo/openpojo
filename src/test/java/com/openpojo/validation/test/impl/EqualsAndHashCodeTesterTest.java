@@ -29,6 +29,7 @@ import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.ABusinessPojoDispatchingHashCodeAndEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ABrokenCachedHashCode;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ABusinessValueWithKeys;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACachedHashCode;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AChildIgnoringItsOwnName;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
@@ -347,6 +348,21 @@ public class EqualsAndHashCodeTesterTest {
   public void failsWhenEqualsComparesADateFieldWithDoubleEquals() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesADateWithDoubleEquals.class),
         containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void reportsTheBusinessKeysAsTheFieldsInEquals() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ABusinessValueWithKeys.class);
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(),
+        containsString("takes part in equals(): [code, region]; equals() ignores [note]"));
+  }
+
+  @Test
+  public void givesASkippedBusinessKeyTheSameValueInEveryInstance() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("code"), ABusinessValueWithKeys.class);
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("region"), ABusinessValueWithKeys.class);
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("note").strict(), ABusinessValueWithKeys.class);
   }
 
   @Test
