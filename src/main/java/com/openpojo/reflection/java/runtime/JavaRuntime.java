@@ -56,7 +56,8 @@ public final class JavaRuntime {
   }
 
   /**
-   * @return ClassLoader.getPlatformClassLoader() from JDK 9, the extension class loader on JDK 8.
+   * @return ClassLoader.getPlatformClassLoader() from JDK 9, the extension class loader on JDK 8; null when a
+   * SecurityManager denies looking either up, so that only the boot loader's classes are the JDK's.
    */
   private static ClassLoader platformClassLoader() {
     try {
@@ -67,6 +68,8 @@ public final class JavaRuntime {
       return extensionClassLoaderOf(ClassLoader.getSystemClassLoader());
     } catch (InvocationTargetException e) {
       return extensionClassLoaderOf(ClassLoader.getSystemClassLoader());
+    } catch (SecurityException deniedGetClassLoader) {
+      return null;
     }
   }
 
