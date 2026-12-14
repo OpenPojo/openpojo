@@ -26,16 +26,20 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.ACappedCount;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AMagnitude;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.APeriod;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.ARange;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AShortCode;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AnInitial;
+import com.openpojo.validation.utils.ValidationHelper;
 import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.junit.Assert.assertThat;
 
 /**
@@ -76,14 +80,20 @@ public class GetterTesterNormalisingConstructorTest {
   }
 
   /**
-   * The field must also be bound to its argument on some seeds, or the getter is only ever tested on an instance and
-   * the case proves nothing about the constructor path.
+   * The field must also be bound to its argument on some of the same seeds, or the getter is only ever tested on an
+   * instance and the case proves nothing about the constructor path.
    */
   public static void assertPassesOnEverySeed(final Class<?> type, final String fieldName) {
     final PojoClass pojoClass = getPojoClass(type);
+    PojoField field = null;
+    for (final PojoField candidate : pojoClass.getPojoFields())
+      if (candidate.getName().equals(fieldName))
+        field = candidate;
+    assertThat("no field [" + fieldName + "] in " + type, field, notNullValue());
+
     assertThat(seedsFailing(pojoClass), is(Collections.<Long>emptyList()));
-    assertThat("[" + fieldName + "] was never bound to a constructor argument", timesBound(pojoClass, fieldName) > 0,
-        is(true));
+    assertThat("[" + fieldName + "] was not bound to a constructor argument on any seed",
+        seedsBinding(field, pojoClass), is(not(Collections.<Long>emptyList())));
   }
 
   private static List<Long> seedsFailing(final PojoClass pojoClass) {
@@ -98,16 +108,32 @@ public class GetterTesterNormalisingConstructorTest {
     return failing;
   }
 
-  private static int timesBound(final PojoClass pojoClass, final String fieldName) {
-    PojoField field = null;
-    for (final PojoField candidate : pojoClass.getPojoFields())
-      if (candidate.getName().equals(fieldName))
-        field = candidate;
+  private static List<Long> seedsBinding(final PojoField field, final PojoClass pojoClass) {
+    final List<Long> binding = new ArrayList<Long>();
+    for (long seed = 0; seed < SEEDS; seed++) {
+      final BindingProbe probe = new BindingProbe(field);
+      ValidatorBuilder.create().with(probe).withSeed(seed).build().validate(pojoClass);
+      if (probe.bound)
+        binding.add(seed);
+    }
+    return binding;
+  }
 
-    int bound = 0;
-    for (int attempt = 0; attempt < SEEDS; attempt++)
-      if (ConstructorBinder.bindFinalFields(pojoClass).get(field) != null)
-        bound++;
-    return bound;
+  /**
+   * Draws what GetterTester draws before it binds, a basic instance and then the bindings, so a seed binds here exactly
+   * when it binds there.
+   */
+  private static final class BindingProbe implements Tester {
+    private final PojoField field;
+    private boolean bound;
+
+    private BindingProbe(final PojoField field) {
+      this.field = field;
+    }
+
+    public void run(final PojoClass pojoClass) {
+      ValidationHelper.getBasicInstance(pojoClass);
+      bound = ConstructorBinder.bindFinalFields(pojoClass).get(field) != null;
+    }
   }
 }
