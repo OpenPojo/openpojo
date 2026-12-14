@@ -32,8 +32,8 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.CloseableHelper;
@@ -113,7 +113,7 @@ public class SerializableTester implements Tester {
   private boolean ensureNoFieldsAreNull(PojoClass pojoClass, Object instance) {
     boolean finalFieldsLeftNull = false;
     PojoClass currentPojo = pojoClass;
-    while (currentPojo != null && !JavaTypes.isJdkClass(currentPojo.getClazz())) {
+    while (currentPojo != null && !JavaRuntime.isJdkClass(currentPojo.getClazz())) {
       for (PojoField field : currentPojo.getPojoFields()) {
         if (field.isStatic())
           continue;

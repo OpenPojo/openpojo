@@ -18,6 +18,7 @@
 
 package com.openpojo.reflection.java.runtime;
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import com.openpojo.reflection.java.version.VersionParser;
@@ -31,6 +32,7 @@ import com.openpojo.reflection.java.version.VersionParser;
  */
 public final class JavaRuntime {
   private static final int FEATURE_VERSION = parseFeatureVersion(System.getProperty("java.specification.version"));
+  private static final ClassLoader PLATFORM_CLASS_LOADER = platformClassLoader();
 
   private JavaRuntime() {
     throw new UnsupportedOperationException(JavaRuntime.class.getName() + " should not be constructed!");
@@ -41,6 +43,43 @@ public final class JavaRuntime {
    */
   public static int featureVersion() {
     return FEATURE_VERSION;
+  }
+
+  /**
+   * @param type a class.
+   * @return true for a class of the JDK itself: one the boot class loader or the platform class loader (the extension
+   * class loader on JDK 8) loaded. Its fields are its own business; from JDK 16 most cannot be read without --add-opens.
+   */
+  public static boolean isJdkClass(Class<?> type) {
+    final ClassLoader loader = type.getClassLoader();
+    return loader == null || loader == PLATFORM_CLASS_LOADER;
+  }
+
+  /**
+   * @return ClassLoader.getPlatformClassLoader() from JDK 9, the extension class loader on JDK 8.
+   */
+  private static ClassLoader platformClassLoader() {
+    try {
+      return (ClassLoader) ClassLoader.class.getMethod("getPlatformClassLoader").invoke(null);
+    } catch (NoSuchMethodException onJava8) {
+      return extensionClassLoaderOf(ClassLoader.getSystemClassLoader());
+    } catch (IllegalAccessException e) {
+      return extensionClassLoaderOf(ClassLoader.getSystemClassLoader());
+    } catch (InvocationTargetException e) {
+      return extensionClassLoaderOf(ClassLoader.getSystemClassLoader());
+    }
+  }
+
+  /**
+   * @param systemClassLoader the system class loader, which -Djava.system.class.loader may replace.
+   * @return the ancestor just below the boot loader, or null when the system class loader has no parent: then only the
+   * boot loader's classes are the JDK's.
+   */
+  static ClassLoader extensionClassLoaderOf(ClassLoader systemClassLoader) {
+    ClassLoader loader = systemClassLoader;
+    while (loader.getParent() != null)
+      loader = loader.getParent();
+    return loader == systemClassLoader ? null : loader;
   }
 
   static int parseFeatureVersion(String specificationVersion) {

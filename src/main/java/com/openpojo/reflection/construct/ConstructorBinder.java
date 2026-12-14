@@ -35,7 +35,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.runtime.JavaTypes;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.reflection.java.type.Primitives;
 
 /**
@@ -79,7 +79,7 @@ public final class ConstructorBinder {
    */
   public static ConstructorBindings bindFinalFieldsUpTheHierarchy(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
-    for (PojoClass current = pojoClass; current != null && !JavaTypes.isJdkClass(current.getClazz());
+    for (PojoClass current = pojoClass; current != null && !JavaRuntime.isJdkClass(current.getClazz());
          current = current.getSuperClass())
       fields.addAll(getFinalInstanceFields(current));
     return bind(pojoClass, fields);
