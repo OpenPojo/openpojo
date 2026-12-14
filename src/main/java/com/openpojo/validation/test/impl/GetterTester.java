@@ -90,12 +90,13 @@ public class GetterTester implements Tester {
   }
 
   /**
-   * A final field gets its value through the constructor argument it is assigned from, never a reflective write.
+   * A final field gets a fresh value through the constructor argument it is assigned from, never a reflective write.
+   * The getter is judged against the field's own value: a constructor may normalise the argument, as min, max or a
+   * clamp do, and still keep it unchanged for the random values the binding was found with.
    */
   private void testThroughConstructor(final PojoField fieldEntry, final ConstructorBinding binding) {
-    final Object[] arguments = binding.newArguments();
-    final Object value = binding.getBoundArgument(arguments);
-    final Object classInstance = binding.newInstance(arguments);
+    final Object classInstance = binding.newInstance(binding.newArguments());
+    final Object value = fieldEntry.get(classInstance);
 
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
     try {

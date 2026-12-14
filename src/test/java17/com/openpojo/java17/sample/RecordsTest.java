@@ -18,6 +18,8 @@
 
 package com.openpojo.java17.sample;
 
+import java.util.Collections;
+
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -28,6 +30,7 @@ import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
+import com.openpojo.validation.test.impl.GetterTesterNormalisingConstructorTest;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.ToStringTester;
 import org.junit.Assert;
@@ -53,6 +56,12 @@ public class RecordsTest {
       return;
     }
     Assert.fail("A record comparing its array by reference passed");
+  }
+
+  @Test
+  public void aRecordWhoseCompactConstructorReordersItsComponentsPassesGetterTesterOnEverySeed() {
+    Assert.assertEquals(Collections.<Long>emptyList(), GetterTesterNormalisingConstructorTest.seedsFailing(
+        PojoClassFactory.getPojoClass(ARecordWithANormalisingConstructor.class)));
   }
 
   @Test

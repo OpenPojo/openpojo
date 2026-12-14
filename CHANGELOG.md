@@ -12,8 +12,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Behaviour changes
 
 - **Final fields are set through the constructor, never by reflection** (#153, #154). `GetterTester` finds the
-  constructor argument each final field is assigned from and passes a fresh value through it. A getter that returns the
-  wrong argument now fails, even when the no-argument constructor leaves every field null; 0.9.1 passed it.
+  constructor argument each final field is assigned from, builds an instance with a fresh value for it, and checks the
+  getter against the field's value, so a constructor may normalise the argument, as min, max or a clamp do (#193). A
+  getter that returns the wrong field now fails, even when the no-argument constructor leaves every field null; 0.9.1
+  passed it.
   `InstanceFactory` no longer randomizes final `@BusinessKey` fields after construction, and `SerializableTester` skips
   null final fields instead of filling them.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
