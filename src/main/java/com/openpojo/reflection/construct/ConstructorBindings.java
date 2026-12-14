@@ -25,6 +25,8 @@ import com.openpojo.reflection.PojoField;
 
 /**
  * The constructor arguments that a class's final fields are assigned from, as found by {@link ConstructorBinder}.
+ * <br>
+ * This class is internal to OpenPojo and may change.
  *
  * @author oshoukry
  */

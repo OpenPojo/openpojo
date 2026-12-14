@@ -93,8 +93,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - `Violations` (#179): where a rule or tester reports each violation, through the new default methods
   `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
   and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.
-  `ValidationHelper.runValidation(List<PojoClass>, rules, testers, report)` validates several classes into one
-  `com.openpojo.validation.impl.ViolationReport`.
+  `ValidationHelper.runValidation(List<PojoClass>, rules, testers, stopAtFirstViolation)` validates several classes
+  and reports their violations together.
 - `ValidatorBuilder.stopAtFirstViolation()` (#179): fail with the first violation and run nothing after it, as 0.9.1
   did, instead of reporting every violation of the run. `DefaultValidator` takes it as a third constructor argument.
 - `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one
@@ -107,9 +107,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
   constructor, which the tester also leaves at their constructed values.
-  `InstanceFactory.generateRandomValuesForParameters(PojoClass, PojoMethod)` is now public, to build equal instances
-  from the same arguments, and `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final
-  fields a class inherits, such as one its constructor passes to `super(...)`.
+  `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
+  one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.

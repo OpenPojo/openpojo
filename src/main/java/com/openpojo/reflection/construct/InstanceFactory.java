@@ -199,16 +199,7 @@ public class InstanceFactory {
     return types;
   }
 
-  /**
-   * @param pojoClass
-   *     the class the constructor belongs to.
-   * @param constructor
-   *     the constructor to generate arguments for.
-   * @return one random value for each of the constructor's parameters, to pass to
-   * {@link #getInstance(PojoClass, Object...)}, which calls the first constructor their types fit, not necessarily
-   * this one; pass arguments for the constructor that call would choose.
-   */
-  public static Object[] generateRandomValuesForParameters(final PojoClass pojoClass, final PojoMethod constructor) {
+  static Object[] generateRandomValuesForParameters(final PojoClass pojoClass, final PojoMethod constructor) {
     try {
       List<PojoParameter> pojoParameterTypes = constructor.getPojoParameters();
 

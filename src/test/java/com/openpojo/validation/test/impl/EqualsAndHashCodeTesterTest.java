@@ -18,14 +18,19 @@
 
 package com.openpojo.validation.test.impl;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.Validator;
+import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.ABusinessPojoDispatchingHashCodeAndEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ABrokenCachedHashCode;
@@ -33,6 +38,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ABusinessValueWi
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACachedHashCode;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AChildIgnoringItsOwnName;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AConstructorTakingAnUnmakeableSource;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
@@ -75,6 +81,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class EqualsAndHashCodeTesterTest {
@@ -368,6 +375,34 @@ public class EqualsAndHashCodeTesterTest {
   @Test
   public void namesTheSeedInItsFailures() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class), containsString("(random values from "));
+  }
+
+  @Test
+  public void aConstructorArgumentThatCannotBeMadeIsReportedWithTheClassAndConstructor() {
+    final IllegalStateException cannotMakeOne = new IllegalStateException("cannot make a Source");
+    Validator validator = ValidatorBuilder.create()
+        .with(new EqualsAndHashCodeTester())
+        .withRandomGenerator(new RandomGenerator() {
+          public Collection<Class<?>> getTypes() {
+            return Collections.<Class<?>>singletonList(AConstructorTakingAnUnmakeableSource.Source.class);
+          }
+
+          public Object doGenerate(Class<?> type) {
+            throw cannotMakeOne;
+          }
+        })
+        .build();
+
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(AConstructorTakingAnUnmakeableSource.class));
+    } catch (RuntimeException failure) {
+      String className = AConstructorTakingAnUnmakeableSource.class.getName();
+      assertThat(failure.getMessage(), containsString("[" + className + "]"));
+      assertThat(failure.getMessage(), containsString(AConstructorTakingAnUnmakeableSource.Source.class.getName()));
+      assertThat(failure.getCause(), sameInstance((Throwable) cannotMakeOne));
+      return;
+    }
+    throw new AssertionError("Expected the generator's failure");
   }
 
   @Test

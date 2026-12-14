@@ -37,6 +37,9 @@ import com.openpojo.validation.test.Tester;
  * violation fails with that violation as it is, with anything skipped attached as a suppressed note. The same failure
  * twice on one class, such as two testers that cannot construct it, is reported once: the same message, thrown from the
  * same place.
+ * <br>
+ * This class is internal to OpenPojo and may change: report through {@link Violations}, and run one rule or tester with
+ * {@link Violations#evaluate(Rule, PojoClass)} or {@link Violations#run(Tester, PojoClass)}.
  */
 public final class ViolationReport {
   private final Map<String, List<Violation>> byClass = new LinkedHashMap<String, List<Violation>>();
@@ -46,10 +49,7 @@ public final class ViolationReport {
   private boolean stopped;
   private int count;
 
-  /**
-   * A report that collects every violation, and fails with them all in {@link #affirmNone()}.
-   */
-  public ViolationReport() {
+  private ViolationReport() {
     this(false);
   }
 

@@ -18,5 +18,7 @@
 
 /**
  * How OpenPojo copes with the running JVM: its version and strong encapsulation.
+ * <br>
+ * Internal to OpenPojo and may change.
  */
 package com.openpojo.reflection.java.runtime;

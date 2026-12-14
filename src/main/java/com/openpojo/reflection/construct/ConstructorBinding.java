@@ -25,6 +25,8 @@ import com.openpojo.reflection.exception.ReflectionException;
 
 /**
  * One final field's link to the constructor argument it is assigned from.
+ * <br>
+ * This class is internal to OpenPojo and may change.
  *
  * @author oshoukry
  */
