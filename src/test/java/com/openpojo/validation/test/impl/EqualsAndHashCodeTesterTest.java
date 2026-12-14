@@ -46,6 +46,8 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingS
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildOfANullUnsafeParent;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesABigDecimalWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesABigIntegerWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesADateWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAListWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesALongWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAnArrayWithDoubleEquals;
@@ -332,6 +334,18 @@ public class EqualsAndHashCodeTesterTest {
   @Test
   public void failsWhenEqualsComparesABigIntegerFieldWithDoubleEquals() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesABigIntegerWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesACollectionFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesAListWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesADateFieldWithDoubleEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ComparesADateWithDoubleEquals.class),
         containsString("an instance built from the same constructor arguments and equal field values is not equal"));
   }
 

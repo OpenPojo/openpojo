@@ -401,6 +401,8 @@ public class EqualsAndHashCodeTester implements Tester {
       System.arraycopy(value, 0, copy, 0, length);
       return copy;
     }
+    if (isCloneableJdkUtil(value))
+      return cloneOf(value);
     if (value instanceof BigDecimal)
       return new BigDecimal(((BigDecimal) value).unscaledValue(), ((BigDecimal) value).scale());
     if (value instanceof BigInteger)
@@ -416,6 +418,21 @@ public class EqualsAndHashCodeTester implements Tester {
     if (value instanceof Float)
       return Float.valueOf(((Float) value).floatValue());
     return value;
+  }
+
+  /**
+   * The java.util collections and Date are Cloneable with a public clone() that keeps their class and comparator.
+   */
+  private static boolean isCloneableJdkUtil(final Object value) {
+    return value instanceof Cloneable && value.getClass().getName().startsWith("java.util.");
+  }
+
+  private static Object cloneOf(final Object value) {
+    try {
+      return value.getClass().getMethod("clone").invoke(value);
+    } catch (Exception notCloneable) {
+      return value;
+    }
   }
 
   /**
