@@ -19,6 +19,9 @@
 package com.openpojo.reflection.java.bytecode;
 
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
@@ -63,6 +66,27 @@ public class ByteCodeFactory {
 
     LOGGER.info("Generating subclass for class [{0}]", clazz);
     return ASMService.getInstance().createSubclassFor(clazz);
+  }
+
+  /**
+   * Picks a subclass to instantiate a sealed class or interface from: a concrete permitted subclass, or the
+   * resolution of a sealed permitted subclass. Returns null when none of the permitted subclasses can be instantiated.
+   */
+  @SuppressWarnings("unchecked")
+  public static <T> Class<? extends T> getPermittedSubclass(final Class<T> sealed) {
+    final List<Class<? extends T>> candidates = new ArrayList<Class<? extends T>>();
+    for (final Class<?> permitted : JavaTypes.getPermittedSubclasses(sealed)) {
+      if (JavaTypes.isSealed(permitted)) {
+        final Class<? extends T> resolved = getPermittedSubclass((Class<T>) permitted);
+        if (resolved != null)
+          candidates.add(resolved);
+      } else if (!permitted.isInterface() && !Modifier.isAbstract(permitted.getModifiers()) && !permitted.isEnum()) {
+        candidates.add((Class<? extends T>) permitted);
+      }
+    }
+    if (candidates.isEmpty())
+      return null;
+    return candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
   }
 
   /**

@@ -35,6 +35,7 @@ import com.openpojo.reflection.exception.ReflectionException;
 public final class JavaTypes {
   private static final Method IS_RECORD = classMethod("isRecord");
   private static final Method IS_SEALED = classMethod("isSealed");
+  private static final Method GET_PERMITTED_SUBCLASSES = classMethod("getPermittedSubclasses");
   private static final Method GET_RECORD_COMPONENTS = classMethod("getRecordComponents");
   private static final Method RECORD_COMPONENT_GET_NAME = recordComponentMethod("getName");
 
@@ -56,6 +57,19 @@ public final class JavaTypes {
    */
   public static boolean isSealed(Class<?> type) {
     return invokeFlag(IS_SEALED, type);
+  }
+
+  /**
+   * @param type a class, may be null.
+   * @return the direct permitted subclasses of a sealed class or interface; empty if the type is not sealed.
+   */
+  public static List<Class<?>> getPermittedSubclasses(Class<?> type) {
+    List<Class<?>> permitted = new ArrayList<Class<?>>();
+    if (!isSealed(type) || GET_PERMITTED_SUBCLASSES == null)
+      return permitted;
+    for (Object subclass : (Object[]) invoke(GET_PERMITTED_SUBCLASSES, type))
+      permitted.add((Class<?>) subclass);
+    return permitted;
   }
 
   /**

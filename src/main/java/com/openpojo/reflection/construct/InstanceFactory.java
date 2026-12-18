@@ -101,7 +101,15 @@ public class InstanceFactory {
   }
 
   private static PojoClass wrapAbstractClass(final PojoClass pojoClass) {
-    return PojoClassFactory.getPojoClass(ByteCodeFactory.getSubClass(pojoClass.getClazz()));
+    final Class<?> clazz = pojoClass.getClazz();
+    final Class<?> subClass = pojoClass.isSealed()
+        ? ByteCodeFactory.getPermittedSubclass(clazz)
+        : ByteCodeFactory.getSubClass(clazz);
+    if (subClass == null)
+      throw ReflectionException.getInstance("OpenPojo cannot make a [" + clazz.getName() + "]: "
+          + (pojoClass.isSealed() ? "none of its permitted subclasses can be instantiated."
+              : "no subclass could be generated."));
+    return PojoClassFactory.getPojoClass(subClass);
   }
 
   private static Object doGetInstance(PojoClass pojoClass, Object[] parameters) {

@@ -23,7 +23,9 @@ import java.lang.reflect.Proxy;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
 
 /**
  * This Factory returns a proxy pojo for any provided interface.
@@ -53,6 +55,15 @@ public class RandomInstanceFromInterfaceRandomGenerator {
     if (!pojoClass.isInterface()) {
       throw ReflectionException.getInstance(
           String.format("[%s] is not an interface, can't create a proxy for concrete or abstract types.", pojoClass.getName()));
+    }
+
+    if (pojoClass.isSealed()) {
+      final Class<? extends T> permitted = ByteCodeFactory.getPermittedSubclass(clazz);
+      if (permitted == null) {
+        throw ReflectionException.getInstance("OpenPojo cannot make a [" + clazz.getName()
+            + "]: none of its permitted subclasses can be instantiated.");
+      }
+      return (T) InstanceFactory.getLeastCompleteInstance(PojoClassFactory.getPojoClass(permitted));
     }
 
     InvocationHandler handler = RandomReturnInvocationHandler.getInstance();
