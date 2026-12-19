@@ -19,9 +19,9 @@
 package com.openpojo.reflection.impl.sample.barename.broken;
 
 /**
- * name(String) is found as the setter of name, since it writes the field, but it does not store its argument.
+ * name(String) assigns its parameter to itself, not to the field: a broken setter, which SetterTester must fail.
  */
-public class BareNameSetterStoresWrongValue {
+public class BareNameSetterAssignsItsParameter {
   private String name;
 
   public String name() {
@@ -29,6 +29,6 @@ public class BareNameSetterStoresWrongValue {
   }
 
   public void name(String name) {
-    this.name = "not " + name;
+    name = name;
   }
 }

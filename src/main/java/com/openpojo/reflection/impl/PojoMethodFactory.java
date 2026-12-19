@@ -340,12 +340,14 @@ public class PojoMethodFactory {
     }
 
     /**
-     * A method named after the field that never reads it, for a getter, or never writes it, for a setter, has another
-     * job: size() that counts a list's items, name(..) that returns a changed copy. Its bytecode is read with ASM;
-     * without ASM, or when the class file cannot be read, the method is taken.
+     * A method named after the field that never reads it, for a getter, has another job: size() that counts a list's
+     * items. So has one that returns something and never writes it, for a setter: name(..) that returns a changed
+     * copy. A void name(..) can only be a setter, so a broken one is still found and fails SetterTester. Its bytecode
+     * is read with ASM; without ASM, or when the class file cannot be read, the method is taken.
      */
     private boolean leavesTheFieldAlone(String accessor, PojoMethod pojoMethod, Field field, boolean write) {
-      if (!bareName || isRecordComponent(field) || FieldUses.mayUse(field, pojoMethod, write))
+      if (!bareName || isRecordComponent(field) || write && pojoMethod.getReturnType() == void.class
+          || FieldUses.mayUse(field, pojoMethod, write))
         return false;
       return rejectBareName(accessor, pojoMethod, field, (write ? "it never writes" : "it never reads")
           + " field=[{3}]");

@@ -36,7 +36,8 @@ import com.openpojo.reflection.impl.sample.barename.WrongTypedGetterAndBareName;
 import com.openpojo.reflection.impl.sample.barename.broken.AbstractAccessors;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
-import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterStoresWrongValue;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterAssignsItsParameter;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
 import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
@@ -268,7 +269,8 @@ public class PojoFieldBareNameAccessorsTest {
 
   @Test
   public void shouldFailSetterTesterWhenBareNameSetterDoesNotStoreTheValue() {
-    CommonCode.shouldFailTesterValidation(new SetterTester(), BareNameSetterStoresWrongValue.class);
+    CommonCode.shouldFailTesterValidation(new SetterTester(), BareNameSetterIgnoresValue.class,
+        BareNameSetterAssignsItsParameter.class);
   }
 
   @Test
