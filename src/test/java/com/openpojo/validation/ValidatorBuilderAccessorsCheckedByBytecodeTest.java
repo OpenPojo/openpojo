@@ -19,6 +19,7 @@
 package com.openpojo.validation;
 
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.version.VersionFactory;
 import com.openpojo.validation.test.impl.GetterTester;
 import org.junit.Assert;
 import org.junit.Test;
@@ -35,27 +36,44 @@ public class ValidatorBuilderAccessorsCheckedByBytecodeTest {
   }
 
   @Test
-  public void theBytecodeCheckFailsTheBuildWithAnASMOtherThan9() {
+  public void theBytecodeCheckFailsTheBuildWithAnASMOlderThan9NamingTheVersionFound() {
     boolean asmLoaded = true;
-    boolean asm9 = false;
     try {
-      ValidatorBuilder.requireASM(asmLoaded, asm9, "7.3.1");
+      ValidatorBuilder.requireASM(asmLoaded, VersionFactory.getVersion("7.3.1"), false);
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("found [7.3.1] of ASM"));
+      assertThat(expected.getMessage(), containsString("Replace it with org.ow2.asm:asm 9.0 or later, before 10"));
       assertThat(expected.getMessage(), not(containsString("not on the classpath")));
       return;
     }
     Assert.fail("The bytecode check with ASM 7 did not fail");
   }
 
+  /**
+   * The same ASM versions as for a generated subclass: ASM 10 is refused though it has the ASM 9 API.
+   */
+  @Test
+  public void theBytecodeCheckFailsTheBuildWithASM10() {
+    boolean asmLoaded = true;
+    boolean asm9Api = true;
+    try {
+      ValidatorBuilder.requireASM(asmLoaded, VersionFactory.getVersion("10.0"), asm9Api);
+    } catch (ASMNotLoadedException expected) {
+      assertThat(expected.getMessage(), containsString("found [10.0] of ASM"));
+      return;
+    }
+    Assert.fail("The bytecode check with ASM 10 did not fail");
+  }
+
   @Test
   public void theBytecodeCheckFailsTheBuildWithoutASM() {
     boolean asmLoaded = false;
     try {
-      ValidatorBuilder.requireASM(asmLoaded, false, null);
+      ValidatorBuilder.requireASM(asmLoaded, VersionFactory.getVersion(null), false);
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("withAccessorsCheckedByBytecode()"));
-      assertThat(expected.getMessage(), containsString("org.ow2.asm:asm"));
+      assertThat(expected.getMessage(), containsString("ASM is not on the classpath. Add org.ow2.asm:asm 9.0 or later,"
+          + " before 10"));
       return;
     }
     Assert.fail("The bytecode check without ASM did not fail");

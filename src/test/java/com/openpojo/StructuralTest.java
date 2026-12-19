@@ -86,6 +86,7 @@ public class StructuralTest {
       ,com.openpojo.random.collection.util.CollectionHelper.class
       ,com.openpojo.reflection.java.bytecode.asm.ClassReaderFactory.class
       ,com.openpojo.reflection.java.bytecode.asm.FieldAccessReader.class
+      ,com.openpojo.reflection.java.bytecode.asm.ASMRequirement.class
       ,com.openpojo.reflection.java.packageloader.utils.Helper.class
       ,com.openpojo.random.generator.time.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class

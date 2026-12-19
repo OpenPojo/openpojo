@@ -28,6 +28,7 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.version.VersionFactory;
 import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.Opcodes;
@@ -56,7 +57,7 @@ public class FieldUsesTest {
     boolean asmLoaded = false;
     try {
       FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size"), asmLoaded,
-          false, null);
+          VersionFactory.getVersion(null), false);
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("[" + ItemsWithASizeField.class.getName() + ".size]"));
       assertThat(expected.getMessage(), containsString("ASM is not on the classpath"));
@@ -69,10 +70,9 @@ public class FieldUsesTest {
   @Test
   public void withAnASMOtherThan9ReadingFailsNamingTheVersionFound() throws Exception {
     boolean asmLoaded = true;
-    boolean asm9 = false;
     try {
       FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size"), asmLoaded,
-          asm9, "7.3.1");
+          VersionFactory.getVersion("7.3.1"), false);
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("found [7.3.1] of ASM"));
       assertThat(expected.getMessage(), not(containsString("not on the classpath")));

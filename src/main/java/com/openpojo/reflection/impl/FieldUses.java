@@ -23,7 +23,9 @@ import java.lang.reflect.Field;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMRequirement;
 import com.openpojo.reflection.java.bytecode.asm.FieldAccessReader;
+import com.openpojo.reflection.java.version.Version;
 
 /**
  * Whether a method reads a field, from its bytecode, for {@code ValidatorBuilder.withAccessorsCheckedByBytecode()}.
@@ -31,8 +33,8 @@ import com.openpojo.reflection.java.bytecode.asm.FieldAccessReader;
  */
 final class FieldUses {
   private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
+  private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
   private static final boolean ASM_IS_ASM9 = ASM_LOADED && ASMDetector.getInstance().isASM9();
-  private static final String ASM_VERSION = ASMDetector.getInstance().getVersion().getVersion();
 
   private FieldUses() {
     throw new UnsupportedOperationException(FieldUses.class.getName() + " should not be constructed!");
@@ -44,17 +46,13 @@ final class FieldUses {
    *     when ASM 9 is not on the classpath, or OpenPojo's class loader cannot reach it.
    */
   static boolean reads(Field field, PojoMethod pojoMethod) {
-    return reads(field, pojoMethod, ASM_LOADED, ASM_IS_ASM9, ASM_VERSION);
+    return reads(field, pojoMethod, ASM_LOADED, ASM_VERSION, ASM_IS_ASM9);
   }
 
-  static boolean reads(Field field, PojoMethod pojoMethod, boolean asmLoaded, boolean asm9, String asmVersion) {
-    if (!asmLoaded)
-      throw ASMNotLoadedException.getInstance(cannotRead(field, pojoMethod) + "ASM is not on the classpath. Add ASM 9.x"
-          + " (org.ow2.asm:asm) to the test classpath, or validate without withAccessorsCheckedByBytecode()");
-    if (!asm9)
-      throw ASMNotLoadedException.getInstance(cannotRead(field, pojoMethod) + "found [" + (asmVersion == null
-          ? "an unreadable version" : asmVersion) + "] of ASM. Replace it with ASM 9.x (org.ow2.asm:asm), or validate"
-          + " without withAccessorsCheckedByBytecode()");
+  static boolean reads(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
+                       boolean asmIsASM9) {
+    ASMRequirement.require(cannotRead(field, pojoMethod), ", or validate without withAccessorsCheckedByBytecode()",
+        asmLoaded, asmVersion, asmIsASM9);
     try {
       return FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
     } catch (LinkageError asmOutOfReach) {

@@ -25,7 +25,8 @@ import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMRequirement;
+import com.openpojo.reflection.java.version.Version;
 import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
@@ -157,8 +158,8 @@ public class ValidatorBuilder {
     if (rules.size() == 0 && testers.size() == 0)
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
     if (accessorsCheckedByBytecode)
-      requireASM(ASMDetector.getInstance().isASMLoaded(), ASMDetector.getInstance().isASM9(),
-          ASMDetector.getInstance().getVersion().getVersion());
+      requireASM(ASMDetector.getInstance().isASMLoaded(), ASMDetector.getInstance().getVersion(),
+          ASMDetector.getInstance().isASMLoaded() && ASMDetector.getInstance().isASM9());
     Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
     if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null && !accessorsCheckedByBytecode)
       return validator;
@@ -166,15 +167,10 @@ public class ValidatorBuilder {
         new ScopedConfiguration(randomGenerators, fieldPrefixes, seed, accessorsCheckedByBytecode));
   }
 
-  static void requireASM(boolean asmLoaded, boolean asm9, String asmVersion) {
-    if (!asmLoaded)
-      throw ASMNotLoadedException.getInstance("withAccessorsCheckedByBytecode() reads bytecode with ASM, which is not"
-          + " on the classpath. Add ASM 9.x (org.ow2.asm:asm) to the test classpath, or build the validator without"
-          + " withAccessorsCheckedByBytecode()");
-    if (!asm9)
-      throw ASMNotLoadedException.getInstance("withAccessorsCheckedByBytecode() reads bytecode with ASM 9, and found ["
-          + (asmVersion == null ? "an unreadable version" : asmVersion) + "] of ASM. Replace it with ASM 9.x"
-          + " (org.ow2.asm:asm), or build the validator without withAccessorsCheckedByBytecode()");
+  static void requireASM(boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {
+    ASMRequirement.require("withAccessorsCheckedByBytecode() reads bytecode with ASM: ", ", or build the validator"
+        + " without withAccessorsCheckedByBytecode()", asmLoaded, asmVersion, asmIsASM9);
   }
+
 
 }

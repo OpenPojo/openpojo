@@ -23,11 +23,10 @@ import java.lang.reflect.Modifier;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMRequirement;
 import com.openpojo.reflection.java.bytecode.asm.ASMService;
 import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.reflection.java.version.Version;
-import com.openpojo.reflection.java.version.VersionFactory;
 
 /**
  * This factory is to be used to generate a subclass for a given PojoClass.
@@ -36,11 +35,6 @@ import com.openpojo.reflection.java.version.VersionFactory;
  */
 public class ByteCodeFactory {
   private static final Logger LOGGER = LoggerFactory.getLogger(ByteCodeFactory.class);
-  /** The oldest ASM OpenPojo accepts: the subclass generator uses the ASM9 API. */
-  private static final Version ASM_MIN_VERSION = VersionFactory.getVersion("9.0");
-  /** The first ASM release that is not accepted: the generator is written against the ASM 9 API. */
-  private static final Version ASM_NEXT_MAJOR_VERSION = VersionFactory.getVersion("10");
-
   private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
   private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
   private static final boolean ASM_IS_ASM9 = ASM_LOADED && ASMDetector.getInstance().isASM9();
@@ -65,32 +59,12 @@ public class ByteCodeFactory {
     return ASMService.getInstance().createSubclassFor(clazz);
   }
 
-  /**
-   * An ASM whose version cannot be read, because its jar's manifest names none, is accepted when its API is that of ASM 9.
-   */
   static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {
-    if (!asmLoaded)
-      throw ASMNotLoadedException.getInstance(cannotSubclass(clazz) + "ASM is not on the classpath. Add "
-          + supportedASM() + ", to the test classpath");
-
-    boolean versionUnreadable = asmVersion.getVersion() == null;
-    if (versionUnreadable ? !asmIsASM9 : !isSupported(asmVersion)) {
-      String found = versionUnreadable ? "an unreadable version" : asmVersion.getVersion();
-      throw ASMNotLoadedException.getInstance(cannotSubclass(clazz) + "found [" + found + "] of ASM. Replace it with "
-          + supportedASM());
-    }
-  }
-
-  private static boolean isSupported(Version asmVersion) {
-    return ASM_MIN_VERSION.compareTo(asmVersion) <= 0 && ASM_NEXT_MAJOR_VERSION.compareTo(asmVersion) > 0;
+    ASMRequirement.require(cannotSubclass(clazz), "", asmLoaded, asmVersion, asmIsASM9);
   }
 
   private static String cannotSubclass(Class<?> clazz) {
     return "Cannot generate a subclass of [" + clazz.getName() + "]: ";
-  }
-
-  private static String supportedASM() {
-    return "org.ow2.asm:asm " + ASM_MIN_VERSION.getVersion() + " or later, before " + ASM_NEXT_MAJOR_VERSION.getVersion();
   }
 
   private static <T> boolean isNull(Class<T> clazz) {
