@@ -179,6 +179,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and
   extends classes that are not public, have package-private abstract methods or are loaded by a loader other than the
   system class loader. 0.9.1 failed these with `AbstractMethodError`, `IllegalAccessError` or `NoClassDefFoundError`.
+- The generated subclass of an abstract class returns, from each method it implements, the same value on every call to
+  the same instance (#200). A new random value on each call made the inherited `hashCode()` of an abstract
+  `AbstractList` subclass, whose `size()` was generated, loop for ever.
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `SerializableTester` on a class whose superclass is a JDK class, such as a custom exception or a subclass of
   `ArrayList` or `Date` (#195). On JDK 16+ it failed every such class with "OpenPojo cannot reach [...serialVersionUID]",

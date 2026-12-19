@@ -40,6 +40,7 @@ class SubClassCreator extends ClassVisitor {
   private final ClassWriter cw;
   private final SubClassPlan plan;
   private String className;
+  private int classVersion;
   private final String generateWithName;
 
   SubClassCreator(ClassWriter cw, String generateWithName, SubClassPlan plan) {
@@ -56,6 +57,7 @@ class SubClassCreator extends ClassVisitor {
   public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
     LOGGER.debug("Visiting class: " + name);
     this.className = name;
+    this.classVersion = version;
     LOGGER.debug("Class Major Version: " + version);
     cw.visit(version, ACC_PUBLIC + ACC_SUPER, generateWithName, null, name, null);
 
@@ -72,13 +74,15 @@ class SubClassCreator extends ClassVisitor {
     LOGGER.debug("Method: " + name + " access:" + access + " desc:" + desc + " signature:" + signature + " exceptions:" +
         Arrays.toString(exceptions));
     if (name.equals("<init>") && plan.isCallable(access))
-      generate(name, desc, desc, signature, exceptions);
+      generate(cw.visitMethod(ACC_PUBLIC, name, desc, signature, exceptions), name, desc, desc, signature,
+          exceptions);
     return super.visitMethod(access, name, desc, signature, exceptions);
   }
 
   /**
    * Implements every abstract method the class declares or inherits. An implementation has no generic signature: the
-   * subclass declares no type variables, and its body already returns the class a variable is bound to.
+   * subclass declares no type variables, and its body already returns the class a variable is bound to. It returns
+   * the same value on every call to the same instance.
    */
   @Override
   public void visitEnd() {
@@ -89,13 +93,16 @@ class SubClassCreator extends ClassVisitor {
         continue;
       Class<?> returnType = ReturnTypes.of(method, plan.getParentClass(), plan.isInParentPackage());
       String bodyDesc = Type.getMethodDescriptor(Type.getType(returnType), Type.getArgumentTypes(method));
-      generate(method.getName(), desc, bodyDesc, null, internalNames(method.getExceptionTypes()));
+      String[] exceptions = internalNames(method.getExceptionTypes());
+      MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, method.getName(), desc, null, exceptions);
+      generate(new StableStubValue(mv, cw, generateWithName, "openpojo$value" + implemented.size(), bodyDesc,
+          classVersion), method.getName(), desc, bodyDesc, null, exceptions);
     }
     super.visitEnd();
   }
 
-  private void generate(String name, String desc, String bodyDesc, String signature, String[] exceptions) {
-    final MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, name, desc, signature, exceptions);
+  private void generate(MethodVisitor mv, String name, String desc, String bodyDesc, String signature,
+                        String[] exceptions) {
     String returnTypeClass = Type.getReturnType(bodyDesc).getClassName();
     MethodHandler handler = MethodHandlerFactory.getInstance().getHandler(name + desc, name, returnTypeClass);
     handler.generateMethod(mv, className, generateWithName, ACC_PUBLIC, name, bodyDesc, signature, exceptions);
