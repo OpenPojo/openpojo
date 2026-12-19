@@ -20,12 +20,12 @@ package com.openpojo.validation.violations.sample;
 
 /**
  * The first instance is built; building the second, such as the equal copy EqualsAndHashCodeTester makes, runs out of
- * memory, wrapped in a RuntimeException when {@link #wrapped} is set. Set {@link #constructed} to 0 before using it.
+ * memory, wrapped in a RuntimeException if asked. Call {@link #reset(boolean)} before and after using it.
  */
 public class ASecondConstructionThatRunsOutOfMemory {
   public static final OutOfMemoryError FATAL = new OutOfMemoryError("pretend the second construction ran the heap out");
-  public static int constructed;
-  public static boolean wrapped;
+  private static int constructed;
+  private static boolean wrapped;
 
   private final String a;
 
@@ -35,6 +35,14 @@ public class ASecondConstructionThatRunsOutOfMemory {
     if (constructed == 2)
       throw FATAL;
     this.a = a;
+  }
+
+  /**
+   * @param wrapOutOfMemory true to throw the error wrapped in a RuntimeException.
+   */
+  public static void reset(boolean wrapOutOfMemory) {
+    constructed = 0;
+    wrapped = wrapOutOfMemory;
   }
 
   public String getA() {

@@ -126,8 +126,7 @@ public class FailureMessagesTest {
   }
 
   private static void assertTheSecondConstructionStopsTheRun(boolean wrapped) {
-    ASecondConstructionThatRunsOutOfMemory.constructed = 0;
-    ASecondConstructionThatRunsOutOfMemory.wrapped = wrapped;
+    ASecondConstructionThatRunsOutOfMemory.reset(wrapped);
     final List<String> ran = new ArrayList<String>();
     Validator validator = ValidatorBuilder.create()
         .with(new EqualsAndHashCodeTester(), recordingTester(ran))
@@ -138,6 +137,8 @@ public class FailureMessagesTest {
       Assert.fail("The error should have stopped validation");
     } catch (OutOfMemoryError failure) {
       Assert.assertSame(ASecondConstructionThatRunsOutOfMemory.FATAL, failure);
+    } finally {
+      ASecondConstructionThatRunsOutOfMemory.reset(false);
     }
     Assert.assertEquals(Collections.<String>emptyList(), ran);
   }
