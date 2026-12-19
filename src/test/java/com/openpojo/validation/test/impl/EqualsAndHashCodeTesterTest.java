@@ -49,7 +49,9 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ASequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingSuperEquals;
@@ -81,6 +83,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.NoEqualsOverride;
 import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsNewInstancesOnceHashed;
 import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsWithACyclicCauseOnceHashed;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ThrowsWhenAbstractCountsDiffer;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -468,6 +471,47 @@ public class EqualsAndHashCodeTesterTest {
   public void failsWhenHashCodeUsesAFieldTheConstructorGeneratesAndEqualsIgnores() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), HashesItsSequenceNumber.class),
         containsString("hashCode() changed with field [number], which equals() ignores"));
+  }
+
+  /**
+   * AbstractList's hashCode() loops up to size() and its equals() compares get(int), which the generated subclass
+   * implements; equals() throws when the random size is negative.
+   */
+  @Test(timeout = 60000)
+  public void warnsThatTheGeneratedMethodsOfAnAbstractClassKeepInstancesApart() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AnAbstractList.class);
+
+    LogEvent warning = eventContaining(events, "so equals() is checked only against the instance itself");
+    Assert.assertEquals(LogEvent.Priority.WARN, warning.getPriority());
+    assertThat(warning.getMessage(), containsString("null and another type: the subclass generated for it implements"
+        + " [get(int), size()] with a new random value in each instance"));
+  }
+
+  @Test(timeout = 60000)
+  public void strictlyFailsWhenTheGeneratedMethodsOfAnAbstractClassKeepInstancesApart() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AnAbstractList.class),
+        containsString("so equals() is checked only against the instance itself, null and another type: the subclass"
+            + " generated for it implements [get(int), size()]"));
+  }
+
+  @Test
+  public void warnsThatNoTwoInstancesAreEqualWhenEqualsComparesAGeneratedMethod() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AnAbstractCounter.class);
+
+    assertThat(eventContaining(events, "so equals() is checked only").getMessage(),
+        containsString("no two instances are equal, so equals() is checked only against the instance itself, null and"
+            + " another type: the subclass generated for it implements [count()] with a new random value in each"
+            + " instance"));
+  }
+
+  @Test
+  public void warnsWithWhatComparingTwoInstancesThrewWhenEqualsComparesAGeneratedMethod() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ThrowsWhenAbstractCountsDiffer.class);
+
+    assertThat(eventContaining(events, "so equals() is checked only").getMessage(),
+        containsString("comparing two instances threw java.lang.IllegalStateException: counts differ, so equals() is"
+            + " checked only against the instance itself, null and another type: the subclass generated for it"
+            + " implements [count()]"));
   }
 
   private static String failureOf(Tester tester, Class<?> clazz) {

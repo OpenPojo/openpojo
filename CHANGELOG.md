@@ -125,7 +125,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   A final field the constructor gives a new value in each instance, such as a random UUID or the next number of a
   sequence, counts as left out of `equals` when instances that differ in it are equal; when it keeps any two instances
   from being equal, the tester warns that it checks `equals` only against the instance itself, null and another type,
-  and `strict()` fails unless the field is named in its constructor (#200).
+  and `strict()` fails unless the field is named in its constructor (#200). It warns the same way about an abstract
+  class whose `equals` uses an abstract method, such as the `size()` and `get(int)` of an `AbstractList`, which the
+  generated subclass implements with a random value per instance.
   `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
   one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example

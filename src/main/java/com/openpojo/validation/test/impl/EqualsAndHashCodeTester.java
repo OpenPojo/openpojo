@@ -47,6 +47,7 @@ import com.openpojo.reflection.construct.ConstructorBindings;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.SubClassDefinition;
 import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.test.Tester;
@@ -72,7 +73,8 @@ import com.openpojo.validation.test.Tester;
  * A final field the constructor gives a new value in each instance, such as a random UUID, makes the copy differ from
  * the baseline in it: when they are still equal, {@code equals} ignores the field; when they are not, no two instances
  * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another
- * type, which {@link #strict()} fails on unless the field is named.
+ * type, which {@link #strict()} fails on unless the field is named. The same goes for an abstract class whose
+ * {@code equals} uses a method the subclass generated for it implements, which returns a random value per instance.
  */
 public class EqualsAndHashCodeTester implements Tester {
   private static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
@@ -134,13 +136,17 @@ public class EqualsAndHashCodeTester implements Tester {
       return;
     }
     final List<PojoField> generated = finalFieldsThatDiffer(fields, baseline, copy);
+    final Apart apart = new Apart(names(generated, fields), anyNotSkipped(generated),
+        generatedMethodsThatDiffer(baseline, copy));
     try {
-      if (!checkTheCopy(className, baseline, copy, names(generated, fields), anyNotSkipped(generated),
-          violations))
+      if (!checkTheCopy(className, baseline, copy, apart, violations))
         return;
     } catch (RuntimeException thrown) {
-      violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown
-          + " comparing two equal instances"));
+      if (apart.isEmpty())
+        violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown
+            + " comparing two equal instances"));
+      else
+        reportApart(className + "comparing two instances threw " + thrown, apart, violations);
       return;
     }
 
@@ -237,21 +243,10 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
-   * @param generated
-   *     the final fields in which the copy differs from the baseline, because the constructor gives them a new value in
-   *     each instance, such as a random UUID or the next number of a sequence.
-   * @param strictAboutGenerated
-   *     true when strict mode fails on a generated field that keeps instances from being equal: one is not skipped.
    * @return true when the baseline and its copy are equal, so that varying a field says something.
    */
-  private boolean checkTheCopy(final String className, final Object baseline, final Object copy,
-                               final List<String> generated, final boolean strictAboutGenerated,
+  private boolean checkTheCopy(final String className, final Object baseline, final Object copy, final Apart apart,
                                final Violations violations) {
-    final int hashCode = baseline.hashCode();
-    if (hashCode != baseline.hashCode())
-      violations.add(SeededMessage.of(className
-          + "hashCode() returned different values for the same unchanged instance"));
-
     final boolean equal = baseline.equals(copy);
     if (equal != copy.equals(baseline)) {
       violations.add(SeededMessage.of(className + "equals() is not symmetric: an instance built from the same"
@@ -259,25 +254,116 @@ public class EqualsAndHashCodeTester implements Tester {
       return false;
     }
     if (!equal) {
-      if (generated.isEmpty()) {
+      if (apart.isEmpty())
         violations.add(SeededMessage.of(className + "an instance built from the same constructor arguments and equal"
             + " field values is not equal to another"));
-        return false;
-      }
-      final String message = className + "no two instances are equal, so equals() is checked only against the"
-          + " instance itself, null and another type: the constructor gives " + describe(generated)
-          + " a new value in each instance";
-      logger().warn(message);
-      if (strict && strictAboutGenerated)
-        violations.add(SeededMessage.of(message));
+      else
+        reportApart(className + "no two instances are equal", apart, violations);
       return false;
     }
+
+    final int hashCode = baseline.hashCode();
+    if (hashCode != baseline.hashCode())
+      violations.add(SeededMessage.of(className
+          + "hashCode() returned different values for the same unchanged instance"));
     if (hashCode != copy.hashCode())
-      violations.add(SeededMessage.of(className + (generated.isEmpty()
+      violations.add(SeededMessage.of(className + (apart.generatedFields.isEmpty()
           ? "equal instances have different hashCode() values"
-          : "hashCode() changed with " + describe(generated) + ", which equals() ignores; the constructor gives it a"
-              + " new value in each instance")));
+          : "hashCode() changed with " + describe(apart.generatedFields) + ", which equals() ignores; the constructor"
+              + " gives it a new value in each instance")));
     return true;
+  }
+
+  /**
+   * Two instances built alike that the tester cannot make equal: it warns, and strict mode fails unless every field
+   * involved is skipped.
+   */
+  private void reportApart(final String what, final Apart apart, final Violations violations) {
+    final String message = what + ", so equals() is checked only against the instance itself, null and another"
+        + " type: " + apart.why();
+    logger().warn(message);
+    if (strict && apart.failsStrictly)
+      violations.add(SeededMessage.of(message));
+  }
+
+  /**
+   * What makes two instances built alike differ: final fields the constructor gives a new value in each instance, such
+   * as a random UUID or the next number of a sequence, and methods the subclass generated for an abstract class
+   * implements with a random value per instance.
+   */
+  private static final class Apart {
+    private final List<String> generatedFields;
+    private final boolean failsStrictly;
+    private final List<String> generatedMethods;
+
+    /**
+     * @param anyGeneratedFieldNotSkipped
+     *     true when strict mode fails on the generated fields: one of them is not skipped.
+     */
+    Apart(final List<String> generatedFields, final boolean anyGeneratedFieldNotSkipped,
+          final List<String> generatedMethods) {
+      this.generatedFields = generatedFields;
+      this.generatedMethods = generatedMethods;
+      this.failsStrictly = anyGeneratedFieldNotSkipped || !generatedMethods.isEmpty();
+    }
+
+    boolean isEmpty() {
+      return generatedFields.isEmpty() && generatedMethods.isEmpty();
+    }
+
+    String why() {
+      final List<String> reasons = new ArrayList<String>();
+      if (!generatedFields.isEmpty())
+        reasons.add("the constructor gives " + describe(generatedFields) + " a new value in each instance");
+      if (!generatedMethods.isEmpty())
+        reasons.add("the subclass generated for it implements [" + join(generatedMethods) + "] with a new random"
+            + " value in each instance");
+      return join(reasons, "; ");
+    }
+  }
+
+  /**
+   * @return the methods the subclass generated for an abstract class implements that return different values in the
+   * two instances, such as {@code size()}; none when the instances are not of a generated subclass.
+   */
+  private static List<String> generatedMethodsThatDiffer(final Object first, final Object second) {
+    final Class<?> type = first.getClass();
+    final List<String> differing = new ArrayList<String>();
+    if (!type.getName().endsWith(SubClassDefinition.GENERATED_CLASS_POSTFIX) || type != second.getClass())
+      return differing;
+    for (final Method method : type.getDeclaredMethods()) {
+      if (method.isSynthetic() || Modifier.isStatic(method.getModifiers()) || method.getReturnType() == void.class)
+        continue;
+      try {
+        final Object[] arguments = defaultArgumentsFor(method);
+        if (!areEqual(method.invoke(first, arguments), method.invoke(second, arguments)))
+          differing.add(signatureOf(method));
+      } catch (Exception notCallable) {
+        LoggerFactory.getLogger(EqualsAndHashCodeTester.class).debug("Could not call generated method [{0}]: {1}",
+            method, notCallable);
+      }
+    }
+    Collections.sort(differing);
+    return differing;
+  }
+
+  private static Object[] defaultArgumentsFor(final Method method) {
+    final Class<?>[] types = method.getParameterTypes();
+    final Object[] arguments = new Object[types.length];
+    for (int index = 0; index < types.length; index++)
+      if (types[index].isPrimitive())
+        arguments[index] = Array.get(Array.newInstance(types[index], 1), 0);
+    return arguments;
+  }
+
+  /**
+   * @return the method's name and the simple names of its parameter types, as in {@code get(int)}.
+   */
+  private static String signatureOf(final Method method) {
+    final List<String> parameters = new ArrayList<String>();
+    for (final Class<?> type : method.getParameterTypes())
+      parameters.add(type.getSimpleName());
+    return method.getName() + "(" + join(parameters) + ")";
   }
 
   /**
@@ -314,9 +400,13 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   private static String join(final List<String> names) {
+    return join(names, ", ");
+  }
+
+  private static String join(final List<String> parts, final String separator) {
     final StringBuilder joined = new StringBuilder();
-    for (final String name : names)
-      joined.append(joined.length() == 0 ? "" : ", ").append(name);
+    for (final String part : parts)
+      joined.append(joined.length() == 0 ? "" : separator).append(part);
     return joined.toString();
   }
 
