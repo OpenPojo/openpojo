@@ -33,6 +33,7 @@ import java.util.Set;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.registry.ScopedConfiguration;
 
@@ -368,11 +369,13 @@ public class PojoMethodFactory {
     /**
      * Under ValidatorBuilder.withAccessorsCheckedByBytecode(), a getter that never reads the field has another job:
      * size() or getSize() that counts a list's items. The next candidate is tried. Otherwise it is taken, and
-     * GetterTester fails it if it does not return the field. A record's accessor is its component's getter.
+     * GetterTester fails it if it does not return the field. A record's accessor is its component's getter. A JDK
+     * class's getters, met when a random value is built, are taken as they are: its bytecode is not read, so it may be
+     * newer than ASM, and nothing of OpenPojo's is kept for it.
      */
     private boolean neverReads(PojoMethod pojoMethod, Field field) {
       if (isRecordComponent(field) || !ScopedConfiguration.currentlyChecksAccessorsByBytecode()
-          || FieldUses.reads(field, pojoMethod))
+          || JavaRuntime.isJdkClass(field.getDeclaringClass()) || FieldUses.reads(field, pojoMethod))
         return false;
       logRejection("Getter=[{0}] in class=[{1}] rejected: it never reads field=[{2}]", pojoMethod.getName(),
           field.getDeclaringClass().getName(), field.getName());

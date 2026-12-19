@@ -18,6 +18,10 @@
 
 package com.openpojo.reflection.impl;
 
+import java.awt.image.BufferedImage;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -28,6 +32,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.bytecode.ConstantFields;
+import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeReturnsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithAGetSize;
 import com.openpojo.registry.ScopedConfiguration;
@@ -134,6 +139,55 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       return;
     }
     Assert.fail(ItemsWithAGetSize.class + " passed GetterTester");
+  }
+
+  @Test
+  public void underTheBytecodeCheckAFailingBareNameSaysTheGetXItHasNeverReadsTheField() {
+    try {
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(GetSizeCountsAndSizeIsWrong.class));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString("[getSize()] was passed over: it never reads the field"));
+      assertThat(failure.getMessage(), not(containsString("add getSize()")));
+      return;
+    }
+    Assert.fail(GetSizeCountsAndSizeIsWrong.class + " passed GetterTester");
+  }
+
+  /**
+   * OpenPojo in a class loader without ASM: a JDK class's bytecode is not read, so its getters need no ASM.
+   */
+  @Test
+  public void theBytecodeOfAJdkClassIsNotRead() throws Exception {
+    URL openPojo = PojoMethodFactory.class.getProtectionDomain().getCodeSource().getLocation();
+    URLClassLoader withoutASM = new URLClassLoader(new URL[] { openPojo },
+        ClassLoader.getSystemClassLoader().getParent());
+    Thread thread = Thread.currentThread();
+    ClassLoader contextClassLoader = thread.getContextClassLoader();
+    thread.setContextClassLoader(withoutASM);
+    try {
+      Class<?> scopedConfiguration = withoutASM.loadClass(ScopedConfiguration.class.getName());
+      Object checkedByBytecode = scopedConfiguration
+          .getConstructor(Collection.class, Collection.class, Long.class, boolean.class)
+          .newInstance(Collections.emptyList(), Collections.emptyList(), null, true);
+      Object previous = scopedConfiguration.getMethod("enter").invoke(checkedByBytecode);
+      try {
+        Object pojoClass = withoutASM.loadClass(PojoClassFactory.class.getName())
+            .getMethod("getPojoClass", Class.class).invoke(null, BufferedImage.class);
+        Class<?> pojoField = withoutASM.loadClass(PojoField.class.getName());
+        for (Object field : (List<?>) pojoClass.getClass().getMethod("getPojoFields").invoke(pojoClass))
+          if ("colorModel".equals(pojoField.getMethod("getName").invoke(field))) {
+            assertThat(pojoField.getMethod("hasGetter").invoke(field), is((Object) true));
+            return;
+          }
+        Assert.fail("No field colorModel in " + BufferedImage.class);
+      } finally {
+        scopedConfiguration.getMethod("leave", scopedConfiguration).invoke(null, previous);
+      }
+    } finally {
+      thread.setContextClassLoader(contextClassLoader);
+      withoutASM.close();
+    }
   }
 
   @Test

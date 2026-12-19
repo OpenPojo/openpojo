@@ -130,6 +130,10 @@ public class GetterTester implements Tester {
           + "], validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a getter that never"
           + " reads its field";
     final String getX = "get" + Character.toUpperCase(getter.charAt(0)) + getter.substring(1) + "()";
+    if (checkedByBytecode && PojoMethodFactory.getMethod(fieldEntry.getDeclaringPojoClass().getClazz(),
+        getX.substring(0, getX.length() - 2)) != null)
+      return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter; [" + getX
+          + "] was passed over: it never reads the field";
     if (checkedByBytecode)
       return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter: if it is not,"
           + " add " + getX;
