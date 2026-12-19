@@ -25,8 +25,10 @@ import java.util.List;
 import java.util.Set;
 
 import com.openpojo.java17.sample.SealedSamples.ABicycle;
+import com.openpojo.java17.sample.SealedSamples.AConcreteSealedPojo;
 import com.openpojo.java17.sample.SealedSamples.ALeaf;
 import com.openpojo.java17.sample.SealedSamples.ANode;
+import com.openpojo.java17.sample.SealedSamples.AnOperation;
 import com.openpojo.java17.sample.SealedSamples.ABoat;
 import com.openpojo.java17.sample.SealedSamples.ACar;
 import com.openpojo.java17.sample.SealedSamples.ADog;
@@ -178,6 +180,22 @@ public class SealedTypesTest {
       ANode node = RandomFactory.getRandomValue(ANode.class);
       Assert.assertTrue(String.valueOf(node.child()), node.child() instanceof ALeaf);
     }
+  }
+
+  @Test
+  public void anEnumWhoseConstantsHaveBodiesIsMadeFromItsConstants() {
+    Assert.assertTrue(AnOperation.class.isSealed());
+    Assert.assertFalse(PermittedSubclasses.areNeededFor(AnOperation.class));
+    Set<Object> drawn = new HashSet<Object>();
+    for (int i = 0; i < DRAWS; i++)
+      drawn.add(RandomFactory.getRandomValue(AnOperation.class));
+    Assert.assertEquals(Set.of(AnOperation.PLUS, AnOperation.MINUS), drawn);
+  }
+
+  @Test
+  public void aSealedClassThatIsNotAbstractIsMadeAsItself() {
+    Assert.assertFalse(PermittedSubclasses.areNeededFor(AConcreteSealedPojo.class));
+    Assert.assertEquals(Set.of(AConcreteSealedPojo.class), classesDrawn(AConcreteSealedPojo.class));
   }
 
   @Test

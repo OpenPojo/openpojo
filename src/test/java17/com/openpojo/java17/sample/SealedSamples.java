@@ -158,6 +158,42 @@ public final class SealedSamples {
   public record ALeaf(int value) implements ATree {
   }
 
+  /**
+   * Its constants have bodies, which makes it sealed and, with its abstract method, abstract.
+   */
+  public enum AnOperation {
+    PLUS {
+      int apply(int a, int b) {
+        return a + b;
+      }
+    },
+    MINUS {
+      int apply(int a, int b) {
+        return a - b;
+      }
+    };
+
+    abstract int apply(int a, int b);
+  }
+
+  /**
+   * A sealed class that is not abstract, so it is made as itself.
+   */
+  public static sealed class AConcreteSealedPojo {
+    private String name;
+
+    public String getName() {
+      return name;
+    }
+
+    public void setName(String name) {
+      this.name = name;
+    }
+  }
+
+  public static final class AConcretePermittedPojo extends AConcreteSealedPojo {
+  }
+
   public static class AGarage {
     private AVehicle vehicle;
     private AnAnimal pet;
