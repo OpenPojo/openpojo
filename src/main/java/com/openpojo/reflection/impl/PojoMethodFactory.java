@@ -32,7 +32,6 @@ import java.util.Set;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.reflection.java.runtime.JavaTypes;
 
 import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
@@ -338,7 +337,8 @@ public class PojoMethodFactory {
         return rejectBareName(accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
       if (pojoMethod.isPrivate())
         return rejectBareName(accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
-      if (!isRecordComponent(field) && declaredByTheJdk(field.getDeclaringClass(), pojoMethod))
+      if (!isRecordComponent(field) && JdkDeclaredMethods.declares(field.getDeclaringClass(), pojoMethod.getName(),
+          pojoMethod.getParameterTypes()))
         return rejectBareName(accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
             + "field=[{3}]");
       return false;
@@ -364,40 +364,6 @@ public class PojoMethodFactory {
           || FieldUses.mayWrite(field, pojoMethod))
         return false;
       return rejectBareName("Setter", pojoMethod, field, "it returns [{4}] and never writes field=[{3}]");
-    }
-
-    /**
-     * @return true when a JDK class or interface above the class declares a method it can override with this name and
-     * these parameters.
-     */
-    private static boolean declaredByTheJdk(Class<?> clazz, PojoMethod pojoMethod) {
-      final Set<Class<?>> supertypes = new LinkedHashSet<Class<?>>();
-      addSupertypes(clazz, supertypes);
-      for (Class<?> supertype : supertypes)
-        if (JavaRuntime.isJdkClass(supertype) && declaresOverridable(supertype, pojoMethod))
-          return true;
-      return false;
-    }
-
-    private static void addSupertypes(Class<?> type, Set<Class<?>> supertypes) {
-      if (type.getSuperclass() != null && supertypes.add(type.getSuperclass()))
-        addSupertypes(type.getSuperclass(), supertypes);
-      for (Class<?> anInterface : type.getInterfaces())
-        if (supertypes.add(anInterface))
-          addSupertypes(anInterface, supertypes);
-    }
-
-    /**
-     * Only a public or protected instance method of the JDK can be overridden outside the JDK's packages.
-     */
-    private static boolean declaresOverridable(Class<?> type, PojoMethod pojoMethod) {
-      try {
-        final Method method = type.getDeclaredMethod(pojoMethod.getName(), pojoMethod.getParameterTypes());
-        final int modifiers = method.getModifiers();
-        return !Modifier.isStatic(modifiers) && (Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers));
-      } catch (NoSuchMethodException notDeclared) {
-        return false;
-      }
     }
 
     private static boolean rejectBareName(String accessor, PojoMethod pojoMethod, Field field, String reason) {
