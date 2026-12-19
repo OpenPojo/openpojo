@@ -105,7 +105,17 @@ public class FailureMessagesTest {
 
   @Test
   public void anOutOfMemoryErrorIsNotTakenForAFailureByATesterThatHandlesExceptions() {
+    assertTheSecondConstructionStopsTheRun(false);
+  }
+
+  @Test
+  public void anOutOfMemoryErrorTheMemberWrapsIsNotTakenForAFailureByATesterThatHandlesExceptions() {
+    assertTheSecondConstructionStopsTheRun(true);
+  }
+
+  private static void assertTheSecondConstructionStopsTheRun(boolean wrapped) {
     ASecondConstructionThatRunsOutOfMemory.constructed = 0;
+    ASecondConstructionThatRunsOutOfMemory.wrapped = wrapped;
     final List<String> ran = new ArrayList<String>();
     Validator validator = ValidatorBuilder.create()
         .with(new EqualsAndHashCodeTester(), recordingTester(ran))

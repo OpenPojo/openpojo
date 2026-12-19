@@ -158,8 +158,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
   com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1
   reported a bare `ReflectionException` with no message. `PojoMethod.invoke` throws a `VirtualMachineError` other than
-  `StackOverflowError` from the method as it is, instead of wrapping it in a `ReflectionException`, so a tester that
-  handles exceptions can no longer report an `OutOfMemoryError` as a violation and go on.
+  `StackOverflowError` that the method throws, or that causes what it throws, as it is, instead of wrapping it in a
+  `ReflectionException`, so a tester that handles exceptions can no longer report an `OutOfMemoryError` as a violation
+  and go on.
 - The `PojoClass` cache (#197) is keyed by the class, not its name, so a class of the same name from another class
   loader no longer gets the first loader's `PojoClass`. An entry is kept while its class is reachable instead of being
   dropped by every garbage collection, and never keeps a class loader alive. Registering or unregistering a field

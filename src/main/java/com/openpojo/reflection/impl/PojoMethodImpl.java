@@ -125,13 +125,13 @@ public class PojoMethodImpl implements PojoMethod {
   }
 
   /**
-   * A {@link VirtualMachineError} other than {@link StackOverflowError} is thrown as it is, so that a caller that
-   * handles a {@link RuntimeException} does not take it for an ordinary failure.
+   * A {@link VirtualMachineError} other than {@link StackOverflowError} is thrown as it is, also when what the member
+   * threw wraps it, so that a caller that handles a {@link RuntimeException} does not take it for an ordinary failure.
    */
   private static void rethrowIfFatal(InvocationTargetException e) {
-    Throwable thrown = e.getCause();
-    if (thrown instanceof VirtualMachineError && !(thrown instanceof StackOverflowError))
-      throw (VirtualMachineError) thrown;
+    for (Throwable cause : causeChain(e.getCause()))
+      if (cause instanceof VirtualMachineError && !(cause instanceof StackOverflowError))
+        throw (VirtualMachineError) cause;
   }
 
   /**
@@ -141,21 +141,22 @@ public class PojoMethodImpl implements PojoMethod {
   private ReflectionException threw(InvocationTargetException e) {
     Throwable thrown = e.getCause();
     String message = "[" + accessibleObject + "] threw " + thrown;
-    Throwable root = rootCause(thrown);
+    List<Throwable> chain = causeChain(thrown);
+    Throwable root = chain.get(chain.size() - 1);
     if (root != thrown)
       message += ", caused by " + root;
     return ReflectionException.getInstance(message, e);
   }
 
   /**
-   * @return the last cause in the chain, or the last one not seen before when the chain loops.
+   * @return the failure, then its cause, and so on, stopping before a cause seen already.
    */
-  private static Throwable rootCause(Throwable thrown) {
+  private static List<Throwable> causeChain(Throwable failure) {
     Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
-    Throwable root = thrown;
-    for (Throwable cause = thrown; cause != null && seen.add(cause); cause = cause.getCause())
-      root = cause;
-    return root;
+    List<Throwable> chain = new ArrayList<Throwable>();
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause())
+      chain.add(cause);
+    return chain;
   }
 
   public List<PojoParameter> getPojoParameters() {
