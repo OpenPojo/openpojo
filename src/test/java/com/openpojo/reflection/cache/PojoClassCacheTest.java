@@ -145,6 +145,13 @@ public class PojoClassCacheTest {
     Assert.assertFalse(titleField().hasGetter());
   }
 
+  @Test
+  public void aPojoClassAlreadyCachedIsKeptWhenAnotherIsAdded() {
+    PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
+    PojoCache.addPojoClass(APrefixedPojo.class, PojoClassFactory.getPojoClass(String.class));
+    Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
+  }
+
   private static WeakReference<ClassLoader> loadAndLookUpInAThrowawayLoader() throws Exception {
     ClassLoader loader = new IsolatedLoader();
     Class<?> clazz = loader.loadClass(APrefixedPojo.class.getName());

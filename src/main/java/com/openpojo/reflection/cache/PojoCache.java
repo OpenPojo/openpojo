@@ -58,11 +58,12 @@ public class PojoCache {
    * @param clazz
    *     The class the PojoClass was built for.
    * @param pojoClass
-   *     The entry to add to the cache; null is not cached.
+   *     The entry to add to the cache; null is not cached. An entry already cached for the class and prefixes is kept,
+   *     so threads that build the same PojoClass at once all get the first one from {@link #getPojoClass(Class)}.
    */
   public static void addPojoClass(final Class<?> clazz, final PojoClass pojoClass) {
     if (pojoClass != null)
-      pojoClasses.get(clazz).put(currentFieldPrefixes(), pojoClass);
+      pojoClasses.get(clazz).putIfAbsent(currentFieldPrefixes(), pojoClass);
   }
 
   /**
