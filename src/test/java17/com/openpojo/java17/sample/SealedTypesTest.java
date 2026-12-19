@@ -119,11 +119,10 @@ public class SealedTypesTest {
   public void aSealedTypeNoPermittedSubclassCanMakeIsRefusedByName() {
     try {
       RandomFactory.getRandomValue(AnUnbuildable.class);
-    } catch (RuntimeException expected) {
-      ReflectionException refusal = findReflectionException(expected);
-      Assert.assertNotNull("No ReflectionException in " + expected, refusal);
+    } catch (ReflectionException refusal) {
       Assert.assertTrue(refusal.getMessage(), refusal.getMessage().contains(AnUnbuildable.class.getName()));
       Assert.assertTrue(refusal.getMessage(), refusal.getMessage().contains(SealedSamples.ABrokenPart.class.getName()));
+      Assert.assertTrue(describe(refusal), describe(refusal).contains("IllegalStateException: broken on purpose"));
       return;
     }
     Assert.fail("A sealed interface whose only permitted subclass throws was made");
@@ -264,13 +263,6 @@ public class SealedTypesTest {
     for (Throwable cause = failure; cause != null; cause = cause.getCause())
       report.append(cause).append('\n');
     return report.toString();
-  }
-
-  private static ReflectionException findReflectionException(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause())
-      if (cause instanceof ReflectionException)
-        return (ReflectionException) cause;
-    return null;
   }
 
   private static void validateGettersAndSetters(Class<?> type) {
