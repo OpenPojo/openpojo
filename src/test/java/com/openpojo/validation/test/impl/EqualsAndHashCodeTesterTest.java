@@ -46,10 +46,12 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithN
 import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedId;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledTimestamp;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ALockedComparingAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractComparingAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractList;
@@ -251,6 +253,18 @@ public class EqualsAndHashCodeTesterTest {
         containsString("could not vary field [address], so whether it takes part in equals() is not checked: no second"
             + " value of its type: none of the 20 random values made for [" + AnAddress.class.getName() + "] differed"
             + " from the one it holds; a RandomGenerator registered for that type can make different ones"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesAFieldWithDoubleEqualsInAnAbstractClassWithAGeneratedMethod() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AnAbstractComparingAStringWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesAFieldWithDoubleEqualsInAClassWithALockOfItsOwn() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), ALockedComparingAStringWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
   }
 
   @Test
@@ -491,7 +505,7 @@ public class EqualsAndHashCodeTesterTest {
 
   /**
    * AbstractList's hashCode() loops up to size() and its equals() compares get(int), which the generated subclass
-   * implements; equals() throws when the random size is negative.
+   * implements; equals() throws, having called only size(), when the random size is negative.
    */
   @Test(timeout = 60000)
   public void warnsThatTheGeneratedMethodsOfAnAbstractClassKeepInstancesApart() {
@@ -500,14 +514,17 @@ public class EqualsAndHashCodeTesterTest {
     LogEvent warning = eventContaining(events, "so equals() is checked only against the instance itself");
     Assert.assertEquals(LogEvent.Priority.WARN, warning.getPriority());
     assertThat(warning.getMessage(), containsString("null and another type: the subclass generated for it implements"
-        + " [get(int), size()] with a new random value in each instance"));
+        + " ["));
+    assertThat(warning.getMessage(), containsString("size()] with a new random value in each instance"));
   }
 
   @Test(timeout = 60000)
   public void strictlyFailsWhenTheGeneratedMethodsOfAnAbstractClassKeepInstancesApart() {
-    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AnAbstractList.class),
-        containsString("so equals() is checked only against the instance itself, null and another type: the subclass"
-            + " generated for it implements [get(int), size()]"));
+    String failure = failureOf(new EqualsAndHashCodeTester().strict(), AnAbstractList.class);
+
+    assertThat(failure, containsString("so equals() is checked only against the instance itself, null and another"
+        + " type: the subclass generated for it implements ["));
+    assertThat(failure, containsString("size()] with a new random value in each instance"));
   }
 
   @Test
