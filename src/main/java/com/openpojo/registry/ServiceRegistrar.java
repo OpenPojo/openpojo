@@ -53,6 +53,7 @@ import com.openpojo.random.impl.*;
 import com.openpojo.random.map.*;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
+import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterServiceFactory;
 import com.openpojo.reflection.java.load.ClassUtil;
@@ -242,8 +243,16 @@ public class ServiceRegistrar {
     return pojoCoverageFilterService;
   }
 
+  /**
+   * Replace the coverage filter service; the PojoClasses cached so far were adapted by the old one, so
+   * {@link PojoCache} is cleared.
+   *
+   * @param pojoCoverageFilterService
+   *     The service that adapts every PojoClass built from now on.
+   */
   public void setPojoCoverageFilterService(PojoCoverageFilterService pojoCoverageFilterService) {
     this.pojoCoverageFilterService = pojoCoverageFilterService;
+    PojoCache.clear();
   }
 
   @Override
