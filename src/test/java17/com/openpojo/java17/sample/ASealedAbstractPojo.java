@@ -19,7 +19,8 @@
 package com.openpojo.java17.sample;
 
 /**
- * A sealed abstract class: the JVM refuses to load any subclass it does not permit, so OpenPojo cannot generate one.
+ * A sealed abstract class: the JVM refuses to load any subclass it does not permit, so OpenPojo cannot generate one,
+ * and makes it from its permitted subclass instead.
  */
 public abstract sealed class ASealedAbstractPojo permits APermittedPojo {
   private String name;

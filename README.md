@@ -35,7 +35,8 @@ OpenPojo is compiled for Java 8 and tested on every pull request on JDK 8, 11, 1
 reflective final-field writes denied. A weekly job runs the suite on the next early-access JDK.
 
 Records are recognised on JDK 16+ (`PojoClass.isRecord()`) and sealed types on JDK 17+ (`isSealed()`). A record's
-accessors count as its getters, and its components are only ever set through the canonical constructor.
+accessors count as its getters, and its components are only ever set through the canonical constructor. A sealed
+interface or abstract class is made from one of its permitted subclasses, chosen at random.
 
 ## Testing Example
 ```java

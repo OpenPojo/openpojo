@@ -71,6 +71,8 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getInstance(final PojoClass pojoClass, final Object... parameters) {
+    if (isSealedAbstractClass(pojoClass))
+      throw ReflectionException.getInstance(sealedAbstractClassMessage(pojoClass.getClazz()));
     if (pojoClass.isAbstract())
       return doGetInstance(wrapAbstractClass(pojoClass), parameters);
     return doGetInstance(pojoClass, parameters);
@@ -98,6 +100,10 @@ public class InstanceFactory {
    */
   public static Object getLeastCompleteInstance(final PojoClass pojoClass) {
     return getInstanceByCriteria(pojoClass, new LessThan());
+  }
+
+  private static boolean isSealedAbstractClass(final PojoClass pojoClass) {
+    return pojoClass.isAbstract() && PermittedSubclasses.areNeededFor(pojoClass.getClazz());
   }
 
   private static PojoClass wrapAbstractClass(final PojoClass pojoClass) {
@@ -231,9 +237,17 @@ public class InstanceFactory {
 
   /**
    * An abstract class is built through its generated subclass, which is looked up once for both choosing the
-   * constructor and calling it.
+   * constructor and calling it. A sealed abstract class is built as one of its permitted subclasses, by the same
+   * criteria.
    */
   private static Object getInstanceByCriteria(final PojoClass pojoClass, final ArrayLengthBasedComparator comparator) {
+    if (isSealedAbstractClass(pojoClass)) {
+      return PermittedSubclasses.makeOne(pojoClass.getClazz(), new PermittedSubclasses.Maker() {
+        public Object make(Class<?> permittedSubclass) {
+          return getInstanceByCriteria(PojoClassFactory.getPojoClass(permittedSubclass), comparator);
+        }
+      });
+    }
     final PojoClass subClass = pojoClass.isAbstract() ? wrapAbstractClass(pojoClass) : null;
     final PojoMethod constructor = getConstructorByCriteria(pojoClass, subClass, comparator);
     final Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
@@ -276,6 +290,13 @@ public class InstanceFactory {
       if (Arrays.equals(subClassConstructor.getParameterTypes(), pojoConstructor.getParameterTypes()))
         return true;
     return false;
+  }
+
+  private static String sealedAbstractClassMessage(final Class<?> type) {
+    return "OpenPojo cannot call a constructor of [" + type.getName() + "] directly: it is sealed, so OpenPojo makes"
+        + " it from one of its permitted subclasses, whose constructors are their own. Test those subclasses instead,"
+        + " and leave abstract classes out of validation with FilterNonConcrete; in your own code, use"
+        + " getLeastCompleteInstance or getMostCompleteInstance.";
   }
 
   private static String noReachableConstructorMessage(final Class<?> type) {

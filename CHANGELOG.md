@@ -41,7 +41,14 @@ on JDK 8, 11, 17, 21, 25 and 27.
   the getter `getAField()` where JavaBeans names it `getaField()`. OpenPojo tries the JavaBeans name first, then
   Lombok's, for `get`, `is` and `set`, so a class that has `getaField()` still uses it. A class with only
   `getAField()` now passes `GetterMustExistRule` and gets it tested by `GetterTester`.
-- **Sealed classes** are refused by the subclass generator with a message naming the class, instead of a `VerifyError`.
+- **Sealed classes and interfaces are made from one of their permitted subclasses** (#196), chosen at random, so the
+  seed repeats the choice: a field, record component or constructor argument of a sealed type gets one, and testers
+  run on a sealed abstract class through one. A permitted subclass that cannot be made is passed over for another; when
+  none can, the failure names the sealed type and each subclass tried. 0.9.1 failed with a `VerifyError`, or with an
+  `IllegalArgumentException` from `Proxy` for a sealed interface.
+  `InstanceFactory.getInstance(..)` refuses a sealed abstract class, since its arguments are meant for a constructor of
+  that class; `getLeastCompleteInstance` and `getMostCompleteInstance` make it. The subclass generator itself still
+  refuses a sealed class.
 - **The subclass of an abstract class is defined next to it** (#177): in the class's own class loader and package,
   through `MethodHandles.privateLookupIn(..).defineClass(..)` on Java 9+ and `ClassLoader.defineClass` on Java 8. It is
   generated once per class, not once per class name, so two classes of the same name in two loaders each get their own.
