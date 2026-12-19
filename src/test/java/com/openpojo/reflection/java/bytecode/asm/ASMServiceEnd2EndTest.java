@@ -22,6 +22,7 @@ import java.util.List;
 
 import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithAbstractNonInheritedToString;
 import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithAbstractToString;
+import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithAbstractToStringAndAValue;
 import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithConstructorArgs;
 import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithPrivateConstructor;
 import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithVariousAbstractMethods;
@@ -33,6 +34,7 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Test;
 
 import static com.openpojo.random.RandomFactory.getRandomValue;
+import static org.hamcrest.CoreMatchers.endsWith;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
@@ -61,6 +63,15 @@ public class ASMServiceEnd2EndTest {
 
     assertThat(actual, notNullValue());
     assertThat(actual, startsWith(expected));
+  }
+
+  @Test
+  public void aGeneratedToStringLeavesOutTheFieldsKeepingTheValuesOfTheOtherMethods() {
+    AbstractClassWithAbstractToStringAndAValue instance =
+        getRandomValue(AbstractClassWithAbstractToStringAndAValue.class);
+    instance.count();
+
+    assertThat(instance.toString(), endsWith(" [@" + Integer.toHexString(System.identityHashCode(instance)) + ": ]"));
   }
 
   @Test

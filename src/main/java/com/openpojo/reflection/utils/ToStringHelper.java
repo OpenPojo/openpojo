@@ -18,10 +18,12 @@
 
 package com.openpojo.reflection.utils;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.java.bytecode.asm.SubClassDefinition;
 
 /**
  * This class is a collection of commonly used functions used for various toString(Object) calls.
@@ -61,7 +63,20 @@ public final class ToStringHelper {
     return String.format(POJO_CLASS_TO_STRING_FORMAT,
         pojoClass.getName(),
         Integer.toHexString(System.identityHashCode(instance)),
-        PojoFieldsToString(pojoClass.getPojoFields(), instance));
+        PojoFieldsToString(fieldsToShow(pojoClass), instance));
+  }
+
+  /**
+   * The synthetic fields of a subclass OpenPojo generated, which keep the values of its methods, are not shown.
+   */
+  private static List<PojoField> fieldsToShow(final PojoClass pojoClass) {
+    if (!pojoClass.getName().endsWith(SubClassDefinition.GENERATED_CLASS_POSTFIX))
+      return pojoClass.getPojoFields();
+    final List<PojoField> fields = new ArrayList<PojoField>();
+    for (final PojoField field : pojoClass.getPojoFields())
+      if (!field.isSynthetic())
+        fields.add(field);
+    return fields;
   }
 
   /**
