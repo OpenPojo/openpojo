@@ -19,6 +19,8 @@
 package com.openpojo.validation.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
@@ -81,6 +83,39 @@ public class DefaultValidatorTest {
     assertInvokedClasses(filterSpy.getInvocations(), DummyClass.class.getName(), AnotherDummyClass.class.getName());
   }
 
+  @Test
+  public void eachValidateOverloadRunsWithoutCallingAnother() {
+    RuleSpy ruleSpy = new RuleSpy();
+    OverloadSpy validator = new OverloadSpy(ruleSpy);
+    String packageName = this.getClass().getPackage().getName() + ".sample";
+    PojoClass dummyClass = PojoClassFactory.getPojoClass(DummyClass.class);
+
+    validator.validate(dummyClass);
+    validator.validate(Collections.singletonList(dummyClass));
+    validator.validate(packageName);
+    validator.validateRecursively(packageName);
+
+    Assert.assertEquals(Arrays.asList("validate(PojoClass)", "validate(List)", "validate(String)",
+        "validateRecursively(String)"), validator.calls);
+    String dummy = DummyClass.class.getName();
+    Assert.assertEquals(Arrays.asList(dummy, dummy, dummy, dummy, AnotherDummyClass.class.getName()),
+        ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aSubclassThatValidatesAListOneClassAtATimeDoesNotRecurse() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new OneAtATimeValidator(ruleSpy);
+    PojoClass dummyClass = PojoClassFactory.getPojoClass(DummyClass.class);
+    PojoClass anotherDummyClass = PojoClassFactory.getPojoClass(AnotherDummyClass.class);
+
+    validator.validate(dummyClass);
+    validator.validate(Arrays.asList(dummyClass, anotherDummyClass));
+
+    Assert.assertEquals(Arrays.asList(DummyClass.class.getName(), DummyClass.class.getName(),
+        AnotherDummyClass.class.getName()), ruleSpy.getInvocations());
+  }
+
   private void assertInvokedClasses(List<String> invocations, String... classNames) {
     Assert.assertEquals(classNames.length, invocations.size());
 
@@ -122,6 +157,61 @@ public class DefaultValidatorTest {
 
     List<String> getInvocations() {
       return invocations;
+    }
+  }
+
+  private static List<Rule> rules(Rule rule) {
+    List<Rule> rules = new ArrayList<Rule>();
+    rules.add(rule);
+    return rules;
+  }
+
+  private static class OverloadSpy extends DefaultValidator {
+    private final List<String> calls = new ArrayList<String>();
+
+    OverloadSpy(Rule rule) {
+      super(rules(rule), new ArrayList<Tester>());
+    }
+
+    @Override
+    public void validate(PojoClass pojoClass) {
+      calls.add("validate(PojoClass)");
+      super.validate(pojoClass);
+    }
+
+    @Override
+    public void validate(List<PojoClass> pojoClasses) {
+      calls.add("validate(List)");
+      super.validate(pojoClasses);
+    }
+
+    @Override
+    public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
+      calls.add("validate(String)");
+      return super.validate(packageName, filters);
+    }
+
+    @Override
+    public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
+      calls.add("validateRecursively(String)");
+      return super.validateRecursively(packageName, filters);
+    }
+  }
+
+  private static class OneAtATimeValidator extends DefaultValidator {
+    OneAtATimeValidator(Rule rule) {
+      super(rules(rule), new ArrayList<Tester>());
+    }
+
+    @Override
+    public void validate(PojoClass pojoClass) {
+      super.validate(pojoClass);
+    }
+
+    @Override
+    public void validate(List<PojoClass> pojoClasses) {
+      for (PojoClass pojoClass : pojoClasses)
+        validate(pojoClass);
     }
   }
 }
