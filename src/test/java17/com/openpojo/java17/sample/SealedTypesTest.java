@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.openpojo.java17.sample.SealedSamples.ABicycle;
+import com.openpojo.java17.sample.SealedSamples.ALeaf;
+import com.openpojo.java17.sample.SealedSamples.ANode;
 import com.openpojo.java17.sample.SealedSamples.ABoat;
 import com.openpojo.java17.sample.SealedSamples.ACar;
 import com.openpojo.java17.sample.SealedSamples.ADog;
@@ -168,6 +170,14 @@ public class SealedTypesTest {
       return;
     }
     Assert.fail("EqualsAndHashCodeTester passed on a sealed abstract class it cannot build");
+  }
+
+  @Test
+  public void aPermittedSubclassAlreadyBeingMadeIsPassedOverForAnother() {
+    for (int i = 0; i < DRAWS; i++) {
+      ANode node = RandomFactory.getRandomValue(ANode.class);
+      Assert.assertTrue(String.valueOf(node.child()), node.child() instanceof ALeaf);
+    }
   }
 
   @Test

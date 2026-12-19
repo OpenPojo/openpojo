@@ -64,25 +64,33 @@ public final class PermittedSubclasses {
   }
 
   /**
-   * Tries the permitted subclasses in a random order and returns the first instance made. A subclass that fails is
-   * passed over for the next.
+   * Tries the permitted subclasses in a random order and returns the first instance made. A subclass that fails, or
+   * that the maker returns null for, as RandomFactory does for a type it is already making, is passed over for the
+   * next.
    *
    * @param sealed a type for which {@link #areNeededFor(Class)} is true.
    * @param maker makes an instance of one permitted subclass.
-   * @return an instance of one of the permitted subclasses.
+   * @return an instance of one of the permitted subclasses, or null if the maker returned null for every one it did
+   * not fail on.
    * @throws ReflectionException naming the sealed type, if none of its permitted subclasses could be made.
    */
   public static Object makeOne(final Class<?> sealed, final Maker maker) {
     final List<Class<?>> permitted = JavaTypes.getPermittedSubclasses(sealed);
     Collections.shuffle(permitted, RandomSource.getRandom());
     final List<RuntimeException> failures = new ArrayList<RuntimeException>();
+    boolean madeNull = false;
     for (final Class<?> subclass : permitted) {
       try {
-        return maker.make(subclass);
+        final Object instance = maker.make(subclass);
+        if (instance != null)
+          return instance;
+        madeNull = true;
       } catch (RuntimeException failure) {
         failures.add(failure);
       }
     }
+    if (madeNull)
+      return null;
     throw refusal(sealed, permitted, failures);
   }
 

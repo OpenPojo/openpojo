@@ -146,6 +146,18 @@ public final class SealedSamples {
   public static final class AFinalValue extends ASealedValue {
   }
 
+  /**
+   * A sealed interface whose record refers back to it.
+   */
+  public sealed interface ATree {
+  }
+
+  public record ANode(ATree child) implements ATree {
+  }
+
+  public record ALeaf(int value) implements ATree {
+  }
+
   public static class AGarage {
     private AVehicle vehicle;
     private AnAnimal pet;
