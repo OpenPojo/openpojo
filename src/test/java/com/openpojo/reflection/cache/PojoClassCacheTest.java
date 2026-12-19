@@ -27,6 +27,7 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.sample.APrefixedPojo;
+import com.openpojo.reflection.cache.sample.AnUnlinkablePojo;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
@@ -166,6 +167,13 @@ public class PojoClassCacheTest {
     } finally {
       registrar.setPojoCoverageFilterService(original);
     }
+  }
+
+  @Test
+  public void aClassThatFailsToLinkIsLookedUpAgainWithoutBeingCached() throws Exception {
+    Class<?> unlinkable = new IsolatedLoader().loadClass(AnUnlinkablePojo.class.getName());
+    Assert.assertNull(PojoClassFactory.getPojoClass(unlinkable));
+    Assert.assertNull(PojoClassFactory.getPojoClass(unlinkable));
   }
 
   private static WeakReference<ClassLoader> loadAndLookUpInAThrowawayLoader() throws Exception {
