@@ -41,6 +41,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.LinkedIterator;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.PrivateBareNameHelpers;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterOfAnInterface;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterReturningObject;
@@ -136,6 +137,14 @@ public class PojoFieldBareNameAccessorsTest {
     assertThat(name.hasSetter(), is(false));
     CommonCode.shouldFailRuleValidation(new GetterMustExistRule(), PrivateBareNameHelpers.class);
     CommonCode.shouldFailRuleValidation(new SetterMustExistRule(), PrivateBareNameHelpers.class);
+  }
+
+  @Test
+  public void shouldNotTakeAMethodAJdkTypeDeclaresAsAnAccessor() {
+    assertThat(field(LinkedIterator.class, "next").hasGetter(), is(false));
+
+    ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(LinkedIterator.class));
   }
 
   @Test

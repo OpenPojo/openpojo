@@ -32,6 +32,7 @@ import java.util.Set;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.reflection.java.runtime.JavaTypes;
 
 import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
@@ -315,7 +316,10 @@ public class PojoMethodFactory {
      * <ul>
      * <li>both are static or both are not: a static factory defaults() is not the getter of an instance field
      * defaults;</li>
-     * <li>it is not private: a private name() is a helper of the class, which no caller outside it can use.</li>
+     * <li>it is not private: a private name() is a helper of the class, which no caller outside it can use;</li>
+     * <li>no JDK class or interface the class extends declares it: next() of an Iterator and size() of a Collection
+     * keep that meaning, whatever the field next or size holds. A record's accessor is the accessor of its component,
+     * whatever it implements.</li>
      * </ul>
      */
     private boolean cannotAccess(String accessor, PojoMethod pojoMethod, Field field) {
@@ -325,7 +329,48 @@ public class PojoMethodFactory {
         return rejectBareName(accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
       if (pojoMethod.isPrivate())
         return rejectBareName(accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
+      if (!isRecordComponent(field) && declaredByTheJdk(field.getDeclaringClass(), pojoMethod))
+        return rejectBareName(accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
+            + "field=[{3}]");
       return false;
+    }
+
+    private static boolean isRecordComponent(Field field) {
+      return !Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass());
+    }
+
+    /**
+     * @return true when a JDK class or interface above the class declares a method it can override with this name and
+     * these parameters.
+     */
+    private static boolean declaredByTheJdk(Class<?> clazz, PojoMethod pojoMethod) {
+      final Set<Class<?>> supertypes = new LinkedHashSet<Class<?>>();
+      addSupertypes(clazz, supertypes);
+      for (Class<?> supertype : supertypes)
+        if (JavaRuntime.isJdkClass(supertype) && declaresOverridable(supertype, pojoMethod))
+          return true;
+      return false;
+    }
+
+    private static void addSupertypes(Class<?> type, Set<Class<?>> supertypes) {
+      if (type.getSuperclass() != null && supertypes.add(type.getSuperclass()))
+        addSupertypes(type.getSuperclass(), supertypes);
+      for (Class<?> anInterface : type.getInterfaces())
+        if (supertypes.add(anInterface))
+          addSupertypes(anInterface, supertypes);
+    }
+
+    /**
+     * Only a public or protected instance method of the JDK can be overridden outside the JDK's packages.
+     */
+    private static boolean declaresOverridable(Class<?> type, PojoMethod pojoMethod) {
+      try {
+        final Method method = type.getDeclaredMethod(pojoMethod.getName(), pojoMethod.getParameterTypes());
+        final int modifiers = method.getModifiers();
+        return !Modifier.isStatic(modifiers) && (Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers));
+      } catch (NoSuchMethodException notDeclared) {
+        return false;
+      }
     }
 
     private static boolean rejectBareName(String accessor, PojoMethod pojoMethod, Field field, String reason) {

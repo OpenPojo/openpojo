@@ -107,6 +107,14 @@ public class RecordsTest {
   }
 
   @Test
+  public void anAccessorAJdkInterfaceDeclaresIsStillTheGetterOfARecordComponent() {
+    PojoField get = PojoClassFactory.getPojoClass(ARecordThatIsASupplier.class).getPojoFields().get(0);
+    Assert.assertEquals("get", get.getGetter().getName());
+    ValidatorBuilder.create().with(new GetterMustExistRule()).with(new GetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(ARecordThatIsASupplier.class));
+  }
+
+  @Test
   public void aWitherIsNotTheSetterOfARecordComponent() {
     for (PojoField field : PojoClassFactory.getPojoClass(ARecordWithAWither.class).getPojoFields())
       Assert.assertFalse(field + " should have no setter", field.hasSetter());
