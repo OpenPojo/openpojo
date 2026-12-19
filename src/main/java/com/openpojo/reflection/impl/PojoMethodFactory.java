@@ -33,6 +33,7 @@ import java.util.Set;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.java.runtime.JavaTypes;
+import com.openpojo.registry.ScopedConfiguration;
 
 import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
 
@@ -246,8 +247,6 @@ public class PojoMethodFactory {
             pojoMethod.getName(), clazz.getName());
         return null;
       }
-      if (candidate.isAWither(pojoMethod, field))
-        continue;
       return pojoMethod;
     }
     return null;
@@ -345,31 +344,20 @@ public class PojoMethodFactory {
     }
 
     /**
-     * A method named after the field that never reads it has another job than its getter: size() that counts a list's
-     * items. Its bytecode is read with ASM; without ASM, or when the class file cannot be read, the method is taken.
+     * Under ValidatorBuilder.withBareNamesCheckedByBytecode(), a method named after the field that never reads it has
+     * another job than its getter: size() that counts a list's items. Otherwise it is taken, and GetterTester fails it
+     * if it does not return the field.
      */
     private boolean neverReads(PojoMethod pojoMethod, Field field) {
-      if (!bareName || isRecordComponent(field) || FieldUses.mayRead(field, pojoMethod))
+      if (!bareName || isRecordComponent(field) || !ScopedConfiguration.currentlyChecksBareNamesByBytecode()
+          || FieldUses.reads(field, pojoMethod))
         return false;
       return rejectBareName("Getter", pojoMethod, field, "it never reads field=[{3}]");
     }
 
-    /**
-     * A method named after the field that returns something and never writes the field is a wither, not its setter:
-     * name(..) that returns a changed copy. A void name(..) can only be a setter, so a broken one is still found and
-     * fails SetterTester. The bytecode is read as for {@link #neverReads(PojoMethod, Field)}.
-     */
-    private boolean isAWither(PojoMethod pojoMethod, Field field) {
-      if (!bareName || isRecordComponent(field) || pojoMethod.getReturnType() == void.class
-          || FieldUses.mayWrite(field, pojoMethod))
-        return false;
-      return rejectBareName("Setter", pojoMethod, field, "it returns [{4}] and never writes field=[{3}]");
-    }
-
     private static boolean rejectBareName(String accessor, PojoMethod pojoMethod, Field field, String reason) {
       LoggerFactory.getLogger(PojoMethodFactory.class).debug("{0}=[{1}] in class=[{2}] rejected: " + reason,
-          accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName(),
-          pojoMethod.getReturnType().getName());
+          accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName());
       return true;
     }
 

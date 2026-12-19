@@ -18,10 +18,12 @@
 
 package com.openpojo.reflection.impl;
 
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.AcronymBareNameAccessors;
@@ -33,6 +35,7 @@ import com.openpojo.reflection.impl.sample.barename.CapitalizedFieldBareNameAcce
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.ImmutableWithAWither;
+import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.NonPublicBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.WrongTypedGetterAndBareName;
@@ -49,11 +52,11 @@ import com.openpojo.reflection.impl.sample.barename.notaccessors.CachedHashCode;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.FixedSizeCollection;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.LinkedIterator;
-import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.PrivateBareNameHelpers;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterOfAnInterface;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterReturningObject;
 import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
@@ -130,9 +133,9 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
-  public void shouldFindBareNameAccessorsThatUseTheFieldThroughALambdaOrAHelper() {
+  public void shouldFindBareNameAccessorsThatReadTheFieldThroughALambdaOrAHelperUnderTheBytecodeCheck() {
     for (String fieldName : new String[] { "name", "label" }) {
-      PojoField pojoField = field(BareNameAccessorsThroughHelpers.class, fieldName);
+      PojoField pojoField = fieldCheckedByBytecode(BareNameAccessorsThroughHelpers.class, fieldName);
 
       assertThat(fieldName, pojoField.getGetter().getName(), is(fieldName));
       assertThat(fieldName, pojoField.getSetter().getName(), is(fieldName));
@@ -140,10 +143,10 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
-  public void shouldFindBareNameAccessorsThatUseTheFieldThroughANestedClass() {
+  public void shouldFindBareNameAccessorsThatReadTheFieldThroughANestedClassUnderTheBytecodeCheck() {
     for (Class<?> clazz : new Class<?>[] { BareNameAccessorsThroughAnonymousClasses.class,
         BareNameAccessorsThroughMethodReferences.class }) {
-      PojoField name = field(clazz, "name");
+      PojoField name = fieldCheckedByBytecode(clazz, "name");
 
       assertThat(clazz.getName(), name.getGetter().getName(), is("name"));
       assertThat(clazz.getName(), name.getSetter().getName(), is("name"));
@@ -179,19 +182,27 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
-  public void shouldNotTakeAMethodNamedAfterTheFieldThatDoesNotReadItAsItsGetter() {
-    assertThat(field(ItemsWithASizeField.class, "size").hasGetter(), is(false));
+  public void shouldTakeAMethodNamedAfterTheFieldThatNeverReadsItAsItsGetterByDefault() {
+    assertThat(field(ItemsWithASizeField.class, "size").getGetter().getName(), is("size"));
 
-    ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
+    CommonCode.shouldFailTesterValidation(new GetterTester(), ItemsWithASizeField.class);
+  }
+
+  @Test
+  public void shouldNotTakeAMethodNamedAfterTheFieldThatNeverReadsItAsItsGetterUnderTheBytecodeCheck() {
+    assertThat(fieldCheckedByBytecode(ItemsWithASizeField.class, "size").hasGetter(), is(false));
+    assertThat(field(ItemsWithASizeField.class, "size").hasGetter(), is(true));
+
+    ValidatorBuilder.create().withBareNamesCheckedByBytecode().with(new GetterTester(), new SetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(ItemsWithASizeField.class));
   }
 
   @Test
-  public void shouldNotTakeAWitherOfAFieldThatIsNotFinalAsItsSetter() {
+  public void shouldTestAWitherOfAFieldThatIsNotFinalOnTheInstanceItReturns() {
     PojoField name = field(MutableWithAWither.class, "name");
 
     assertThat(name.getGetter().getName(), is("name"));
-    assertThat(name.hasSetter(), is(false));
+    assertThat(name.getSetter().getName(), is("name"));
     ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(MutableWithAWither.class));
   }
@@ -360,6 +371,16 @@ public class PojoFieldBareNameAccessorsTest {
       if (event.getMessage().startsWith(getter))
         return event.getPriority();
     throw new AssertionError("No log event for " + getter + " in " + events);
+  }
+
+  private static PojoField fieldCheckedByBytecode(Class<?> clazz, String fieldName) {
+    ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
+        Collections.<String>emptyList(), null, true).enter();
+    try {
+      return field(clazz, fieldName);
+    } finally {
+      ScopedConfiguration.leave(previous);
+    }
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {

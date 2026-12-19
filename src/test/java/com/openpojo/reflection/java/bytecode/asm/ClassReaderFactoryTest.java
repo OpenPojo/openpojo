@@ -27,7 +27,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
+import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import org.junit.Assert;
 import org.junit.Test;
 

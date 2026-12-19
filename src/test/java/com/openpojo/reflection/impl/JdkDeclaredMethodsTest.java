@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 import com.openpojo.reflection.impl.sample.barename.notaccessors.LinkedIterator;
-import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
+import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.is;

@@ -23,47 +23,52 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.util.List;
 
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
-import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.Opcodes;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
 public class FieldUsesTest {
 
   @Test
-  public void withASMAWitherIsSeenToLeaveTheFieldAlone() throws Exception {
-    assertThat(FieldUses.mayWrite(nameField(), wither()), is(false));
-    assertThat(FieldUses.mayRead(nameField(), PojoMethodFactory.getMethod(MutableWithAWither.class, "name")), is(true));
-  }
-
-  @Test
-  public void withoutASMEveryMethodIsTakenToUseTheField() throws Exception {
-    boolean asmUsable = false;
-    assertThat(FieldUses.mayWrite(nameField(), wither(), asmUsable), is(true));
+  public void withASMAGetterIsSeenToReadTheField() throws Exception {
+    assertThat(FieldUses.reads(field(MutableWithAWither.class, "name"), method(MutableWithAWither.class, "name")),
+        is(true));
   }
 
   @Test
   public void withASMACountIsSeenNotToReadTheField() throws Exception {
-    assertThat(FieldUses.mayRead(sizeField(), size()), is(false));
+    assertThat(FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size")),
+        is(false));
   }
 
   @Test
-  public void withoutASMEveryMethodIsTakenToReadTheField() throws Exception {
+  public void withoutASMReadingFailsNamingTheMethodAndTheFix() throws Exception {
     boolean asmUsable = false;
-    assertThat(FieldUses.mayRead(sizeField(), size(), asmUsable), is(true));
+    try {
+      FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size"), asmUsable);
+    } catch (ASMNotLoadedException expected) {
+      assertThat(expected.getMessage(), containsString("[" + ItemsWithASizeField.class.getName() + ".size]"));
+      assertThat(expected.getMessage(), containsString("ASM is not on the classpath"));
+      assertThat(expected.getMessage(), containsString("withBareNamesCheckedByBytecode()"));
+      return;
+    }
+    Assert.fail("Reading without ASM did not fail");
   }
 
   /**
    * OpenPojo in a parent class loader without ASM, ASM only in the thread's context class loader, its child.
    */
   @Test
-  public void whenOnlyTheContextClassLoaderSeesASMEveryMethodIsTakenToUseTheField() throws Exception {
+  public void whenOnlyTheContextClassLoaderSeesASMReadingFails() throws Exception {
     URL openPojo = PojoMethodFactory.class.getProtectionDomain().getCodeSource().getLocation();
     URL samples = MutableWithAWither.class.getProtectionDomain().getCodeSource().getLocation();
     URL asm = Opcodes.class.getProtectionDomain().getCodeSource().getLocation();
@@ -75,15 +80,18 @@ public class FieldUsesTest {
     thread.setContextClassLoader(withASM);
     try {
       Class<?> sample = withoutASM.loadClass(MutableWithAWither.class.getName());
-      Object pojoClass = withoutASM.loadClass(PojoClassFactory.class.getName())
-          .getMethod("getPojoClass", Class.class).invoke(null, sample);
+      Object getter = withoutASM.loadClass(PojoMethodFactory.class.getName())
+          .getMethod("getMethod", Class.class, String.class, Class[].class)
+          .invoke(null, sample, "name", new Class<?>[0]);
+      Method reads = withoutASM.loadClass(FieldUses.class.getName())
+          .getDeclaredMethod("reads", Field.class, withoutASM.loadClass(PojoMethod.class.getName()));
+      reads.setAccessible(true);
 
-      Object name = ((List<?>) pojoClass.getClass().getMethod("getPojoFields").invoke(pojoClass)).get(0);
-      Method hasSetter = name.getClass().getMethod("hasSetter");
-      hasSetter.setAccessible(true);
-      assertThat(hasSetter.invoke(name), is((Object) true));
+      reads.invoke(null, sample.getDeclaredField("name"), getter);
+      Assert.fail("Reading with ASM out of OpenPojo's reach did not fail");
     } catch (InvocationTargetException e) {
-      throw new AssertionError("Building the PojoClass failed with " + e.getCause(), e.getCause());
+      assertThat(e.getCause().getClass().getName(), is(ASMNotLoadedException.class.getName()));
+      assertThat(e.getCause().getMessage(), containsString("out of the reach of OpenPojo's class loader"));
     } finally {
       thread.setContextClassLoader(contextClassLoader);
       withASM.close();
@@ -91,19 +99,11 @@ public class FieldUsesTest {
     }
   }
 
-  private static Field sizeField() throws NoSuchFieldException {
-    return ItemsWithASizeField.class.getDeclaredField("size");
+  private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {
+    return clazz.getDeclaredField(name);
   }
 
-  private static PojoMethod size() {
-    return PojoMethodFactory.getMethod(ItemsWithASizeField.class, "size");
-  }
-
-  private static Field nameField() throws NoSuchFieldException {
-    return MutableWithAWither.class.getDeclaredField("name");
-  }
-
-  private static PojoMethod wither() {
-    return PojoMethodFactory.getMethod(MutableWithAWither.class, "name", String.class);
+  private static PojoMethod method(Class<?> clazz, String name) {
+    return PojoMethodFactory.getMethod(clazz, name);
   }
 }

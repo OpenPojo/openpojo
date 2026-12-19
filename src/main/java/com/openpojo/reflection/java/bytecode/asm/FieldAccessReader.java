@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.openpojo.log.LoggerFactory;
+import com.openpojo.reflection.exception.ReflectionException;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.Handle;
@@ -37,7 +37,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * Reads a class's bytecode with ASM to tell whether a method reads or writes a field.
+ * Reads a class's bytecode with ASM to tell whether a method reads a field.
  * <br>
  * This class is internal to OpenPojo and may change. It needs ASM 9 on the classpath.
  */
@@ -56,37 +56,19 @@ public final class FieldAccessReader {
    *     its parameters. Every method of the class with this name and these parameters is read, whatever it returns, so
    *     a bridge method the compiler added counts as the method it calls.
    * @return true when the method reads the field, itself or through a method of its class it calls (a lambda body
-   * included, a constructor not), when it makes or calls an anonymous or nested class of the class, whose class file
-   * is not read, or when the class file cannot be read.
+   * included, a constructor not), or when it makes or calls an anonymous or nested class of the class, whose class
+   * file is not read.
+   * @throws ReflectionException
+   *     when the class file cannot be read, as for a class defined at run time.
    */
   public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
-    return uses(field, methodName, parameterTypes, false);
-  }
-
-  /**
-   * @param field
-   *     a field.
-   * @param methodName
-   *     the name of a method of the field's class.
-   * @param parameterTypes
-   *     its parameters, as for {@link #reads(Field, String, Class[])}.
-   * @return true when the method writes the field, itself or as for {@link #reads(Field, String, Class[])}, or when
-   * the class file cannot be read.
-   */
-  public static boolean writes(Field field, String methodName, Class<?>[] parameterTypes) {
-    return uses(field, methodName, parameterTypes, true);
-  }
-
-  private static boolean uses(Field field, String methodName, Class<?>[] parameterTypes, boolean write) {
     final Class<?> clazz = field.getDeclaringClass();
-    final FieldUseFinder finder = new FieldUseFinder(field, write);
+    final FieldReadFinder finder = new FieldReadFinder(field);
     try {
       ClassReaderFactory.getClassReader(clazz).accept(finder, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
     } catch (RuntimeException unreadable) {
-      LoggerFactory.getLogger(FieldAccessReader.class).debug(
-          "Cannot read the bytecode of class=[{0}], so method=[{1}] is taken to use field=[{2}]: {3}", clazz.getName(),
-          methodName, field.getName(), unreadable);
-      return true;
+      throw ReflectionException.getInstance("Cannot read the bytecode of class [" + clazz.getName() + "] to tell"
+          + " whether [" + methodName + "] reads field [" + field.getName() + "]", unreadable);
     }
     return finder.reaches(methodName, parametersDescriptor(parameterTypes));
   }
@@ -99,23 +81,21 @@ public final class FieldAccessReader {
   }
 
   /**
-   * Notes, for each method of the class, whether it uses the field itself and which methods of the class it calls,
+   * Notes, for each method of the class, whether it reads the field itself and which methods of the class it calls,
    * lambda bodies included.
    */
-  private static final class FieldUseFinder extends ClassVisitor {
+  private static final class FieldReadFinder extends ClassVisitor {
     private final String owner;
     private final String fieldName;
     private final String fieldDescriptor;
-    private final boolean write;
     private final Map<String, List<String>> calls = new HashMap<String, List<String>>();
-    private final Set<String> usersOfTheField = new HashSet<String>();
+    private final Set<String> readersOfTheField = new HashSet<String>();
 
-    private FieldUseFinder(Field field, boolean write) {
+    private FieldReadFinder(Field field) {
       super(Opcodes.ASM9);
       this.owner = Type.getInternalName(field.getDeclaringClass());
       this.fieldName = field.getName();
       this.fieldDescriptor = Type.getDescriptor(field.getType());
-      this.write = write;
     }
 
     @Override
@@ -127,23 +107,23 @@ public final class FieldAccessReader {
       return new MethodVisitor(Opcodes.ASM9) {
         @Override
         public void visitFieldInsn(int opcode, String insnOwner, String insnName, String insnDescriptor) {
-          final boolean writes = opcode == Opcodes.PUTFIELD || opcode == Opcodes.PUTSTATIC;
-          if (writes == write && owner.equals(insnOwner) && fieldName.equals(insnName)
+          final boolean reads = opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC;
+          if (reads && owner.equals(insnOwner) && fieldName.equals(insnName)
               && fieldDescriptor.equals(insnDescriptor))
-            usersOfTheField.add(method);
+            readersOfTheField.add(method);
         }
 
         @Override
         public void visitTypeInsn(int opcode, String type) {
           if (isNested(type))
-            usersOfTheField.add(method);
+            readersOfTheField.add(method);
         }
 
         @Override
         public void visitMethodInsn(int opcode, String insnOwner, String insnName, String insnDescriptor,
                                     boolean isInterface) {
           if (isNested(insnOwner))
-            usersOfTheField.add(method);
+            readersOfTheField.add(method);
           noteCall(called, insnOwner, insnName, insnDescriptor);
         }
 
@@ -154,7 +134,7 @@ public final class FieldAccessReader {
             if (argument instanceof Handle) {
               final Handle handle = (Handle) argument;
               if (isNested(handle.getOwner()))
-                usersOfTheField.add(method);
+                readersOfTheField.add(method);
               noteCall(called, handle.getOwner(), handle.getName(), handle.getDesc());
             }
         }
@@ -170,7 +150,7 @@ public final class FieldAccessReader {
     }
 
     /**
-     * A constructor of the class is not followed: what it writes belongs to a new instance, as in a wither.
+     * A constructor of the class is not followed: it works on a new instance, not the one the method is called on.
      */
     private void noteCall(List<String> called, String insnOwner, String insnName, String insnDescriptor) {
       if (owner.equals(insnOwner) && !insnName.startsWith("<"))
@@ -191,7 +171,7 @@ public final class FieldAccessReader {
         final String method = toVisit.poll();
         if (!visited.add(method) || !calls.containsKey(method))
           continue;
-        if (usersOfTheField.contains(method))
+        if (readersOfTheField.contains(method))
           return true;
         toVisit.addAll(calls.get(method));
       }

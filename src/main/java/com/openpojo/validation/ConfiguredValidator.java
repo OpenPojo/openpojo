@@ -68,7 +68,7 @@ final class ConfiguredValidator implements Validator {
   }
 
   private List<PojoClass> builtWithThisConfiguration(List<PojoClass> pojoClasses) {
-    if (configuration.getFieldPrefixes().isEmpty())
+    if (configuration.getFieldPrefixes().isEmpty() && !configuration.areBareNamesCheckedByBytecode())
       return pojoClasses;
     List<PojoClass> rebuilt = new ArrayList<PojoClass>(pojoClasses.size());
     for (PojoClass pojoClass : pojoClasses)

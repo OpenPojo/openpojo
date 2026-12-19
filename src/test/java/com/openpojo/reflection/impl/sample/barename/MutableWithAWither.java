@@ -16,11 +16,11 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.impl.sample.barename.notaccessors;
+package com.openpojo.reflection.impl.sample.barename;
 
 /**
- * name(String) returns a new instance with the name changed and leaves this one alone: a wither, not a setter, even
- * though the field is not final.
+ * name(String) returns a new instance with the name changed and leaves this one alone: a wither, which SetterTester
+ * tests on the instance it returns.
  */
 public class MutableWithAWither {
   private String name;

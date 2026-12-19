@@ -35,7 +35,8 @@ import com.openpojo.registry.ScopedConfiguration;
  * An entry belongs to its class, not to the class's name: two class loaders that each load a class of the same name get
  * an entry each. It is kept while the class is reachable and never keeps the class's loader alive, nor, through a JDK
  * class, OpenPojo's own. A class has one entry for the field prefixes registered with {@code AttributeHelper} and one
- * for each set of prefixes a validator is built with; changing the registered prefixes clears them all.
+ * for each set of prefixes a validator is built with, and for whether it checks methods named after fields by their
+ * bytecode; changing the registered prefixes clears them all.
  *
  * @author oshoukry
  */
@@ -48,11 +49,11 @@ public class PojoCache {
    *
    * @param clazz
    *     The class the PojoClass was built for.
-   * @return the PojoClass cached for the class under the field prefixes of the validator running on this thread, or
-   * under the registered ones alone when none is; null if none is cached.
+   * @return the PojoClass cached for the class under the configuration of the validator running on this thread, or
+   * under the registered field prefixes alone when none is; null if none is cached.
    */
   public static PojoClass getPojoClass(final Class<?> clazz) {
-    return entries.of(clazz).get(currentFieldPrefixes());
+    return entries.of(clazz).get(currentVariant());
   }
 
   /**
@@ -67,15 +68,15 @@ public class PojoCache {
    * @return the PojoClass cached for the class under the current field prefixes, or the one the builder built.
    */
   public static PojoClass getPojoClass(final Class<?> clazz, final Function<Class<?>, PojoClass> builder) {
-    final ConcurrentMap<List<String>, PojoClass> forClass = entries.of(clazz);
-    final List<String> prefixes = currentFieldPrefixes();
-    final PojoClass cached = forClass.get(prefixes);
+    final ConcurrentMap<Variant, PojoClass> forClass = entries.of(clazz);
+    final Variant variant = currentVariant();
+    final PojoClass cached = forClass.get(variant);
     if (cached != null)
       return cached;
     final PojoClass built = builder.apply(clazz);
     if (built == null)
       return null;
-    final PojoClass first = forClass.putIfAbsent(prefixes, built);
+    final PojoClass first = forClass.putIfAbsent(variant, built);
     return first != null ? first : built;
   }
 
@@ -88,9 +89,39 @@ public class PojoCache {
     entries = new Entries();
   }
 
-  private static List<String> currentFieldPrefixes() {
+  private static Variant currentVariant() {
     final ScopedConfiguration scope = ScopedConfiguration.current();
-    return scope == null ? Collections.<String>emptyList() : scope.getFieldPrefixes();
+    return scope == null
+        ? new Variant(Collections.<String>emptyList(), false)
+        : new Variant(scope.getFieldPrefixes(), scope.areBareNamesCheckedByBytecode());
+  }
+
+  /**
+   * What the accessors of a PojoClass were found with: a validator's field prefixes, and whether it reads the bytecode
+   * of methods named after fields.
+   */
+  private static final class Variant {
+    private final List<String> fieldPrefixes;
+    private final boolean bareNamesCheckedByBytecode;
+
+    private Variant(List<String> fieldPrefixes, boolean bareNamesCheckedByBytecode) {
+      this.fieldPrefixes = fieldPrefixes;
+      this.bareNamesCheckedByBytecode = bareNamesCheckedByBytecode;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      if (!(other instanceof Variant))
+        return false;
+      final Variant variant = (Variant) other;
+      return bareNamesCheckedByBytecode == variant.bareNamesCheckedByBytecode
+          && fieldPrefixes.equals(variant.fieldPrefixes);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * fieldPrefixes.hashCode() + (bareNamesCheckedByBytecode ? 1 : 0);
+    }
   }
 
   /**
@@ -118,22 +149,22 @@ public class PojoCache {
    * ClassValue, so they go when it does; a JDK class keeping them would keep OpenPojo's loader alive for good.
    */
   private static final class Entries {
-    private final ConcurrentMap<Class<?>, ConcurrentMap<List<String>, PojoClass>> ofOpenPojosLoaders =
-        new ConcurrentHashMap<Class<?>, ConcurrentMap<List<String>, PojoClass>>();
-    private final ClassValue<ConcurrentMap<List<String>, PojoClass>> ofOtherLoaders =
-        new ClassValue<ConcurrentMap<List<String>, PojoClass>>() {
+    private final ConcurrentMap<Class<?>, ConcurrentMap<Variant, PojoClass>> ofOpenPojosLoaders =
+        new ConcurrentHashMap<Class<?>, ConcurrentMap<Variant, PojoClass>>();
+    private final ClassValue<ConcurrentMap<Variant, PojoClass>> ofOtherLoaders =
+        new ClassValue<ConcurrentMap<Variant, PojoClass>>() {
           @Override
-          protected ConcurrentMap<List<String>, PojoClass> computeValue(Class<?> type) {
-            return new ConcurrentHashMap<List<String>, PojoClass>();
+          protected ConcurrentMap<Variant, PojoClass> computeValue(Class<?> type) {
+            return new ConcurrentHashMap<Variant, PojoClass>();
           }
         };
 
-    ConcurrentMap<List<String>, PojoClass> of(final Class<?> clazz) {
+    ConcurrentMap<Variant, PojoClass> of(final Class<?> clazz) {
       if (!OPENPOJOS_LOADERS.contains(clazz.getClassLoader()))
         return ofOtherLoaders.get(clazz);
-      ConcurrentMap<List<String>, PojoClass> forClass = ofOpenPojosLoaders.get(clazz);
+      ConcurrentMap<Variant, PojoClass> forClass = ofOpenPojosLoaders.get(clazz);
       if (forClass == null) {
-        ofOpenPojosLoaders.putIfAbsent(clazz, new ConcurrentHashMap<List<String>, PojoClass>());
+        ofOpenPojosLoaders.putIfAbsent(clazz, new ConcurrentHashMap<Variant, PojoClass>());
         forClass = ofOpenPojosLoaders.get(clazz);
       }
       return forClass;

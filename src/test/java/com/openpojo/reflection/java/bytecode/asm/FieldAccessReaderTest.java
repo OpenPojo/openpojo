@@ -24,12 +24,14 @@ import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.net.URL;
 
-import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
+import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
-import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
+import org.junit.Assert;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
@@ -48,31 +50,15 @@ public class FieldAccessReaderTest {
   }
 
   @Test
-  public void aMethodThatReadsTheFieldDoesNotWriteIt() throws Exception {
-    assertThat(FieldAccessReader.writes(field(ItemsWithASizeField.class, "size"), "isChanged", new Class<?>[0]),
+  public void aMethodThatOnlyWritesTheFieldDoesNotReadIt() throws Exception {
+    assertThat(FieldAccessReader.reads(field(ItemsWithASizeField.class, "size"), "save", new Class<?>[0]),
         is(false));
-    assertThat(FieldAccessReader.writes(field(ItemsWithASizeField.class, "size"), "save", new Class<?>[0]),
+  }
+
+  @Test
+  public void aStaticAccessorReadsAStaticField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(StaticFieldsAndBareNames.class, "count"), "count", new Class<?>[0]),
         is(true));
-  }
-
-  @Test
-  public void aWitherDoesNotWriteTheField() throws Exception {
-    assertThat(FieldAccessReader.writes(field(MutableWithAWither.class, "name"), "name",
-        new Class<?>[] { String.class }), is(false));
-  }
-
-  @Test
-  public void aFluentSetterWritesTheField() throws Exception {
-    assertThat(FieldAccessReader.writes(field(FluentBareNameAccessors.class, "name"), "name",
-        new Class<?>[] { String.class }), is(true));
-  }
-
-  @Test
-  public void staticAccessorsReadAndWriteAStaticField() throws Exception {
-    Field count = field(StaticFieldsAndBareNames.class, "count");
-
-    assertThat(FieldAccessReader.reads(count, "count", new Class<?>[0]), is(true));
-    assertThat(FieldAccessReader.writes(count, "count", new Class<?>[] { int.class }), is(true));
   }
 
   @Test
@@ -82,11 +68,17 @@ public class FieldAccessReaderTest {
   }
 
   @Test
-  public void aMethodOfAClassWhoseBytecodeCannotBeReadIsTakenToUseTheField() throws Exception {
+  public void failsForAClassWhoseBytecodeCannotBeRead() throws Exception {
     Class<?> withoutClassFile = new ClassFileHidingLoader().define(MutableWithAWither.class);
 
-    assertThat(FieldAccessReader.writes(field(withoutClassFile, "name"), "name", new Class<?>[] { String.class }),
-        is(true));
+    try {
+      FieldAccessReader.reads(field(withoutClassFile, "name"), "name", new Class<?>[0]);
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("Cannot read the bytecode of class [" + MutableWithAWither.class
+          .getName() + "]"));
+      return;
+    }
+    Assert.fail("Reading a class without a class file did not fail");
   }
 
   private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {

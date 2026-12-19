@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
@@ -41,6 +43,7 @@ public class ValidatorBuilder {
   private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
   private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
   private Long seed;
+  private boolean bareNamesCheckedByBytecode;
 
   private ValidatorBuilder() {
   }
@@ -119,6 +122,24 @@ public class ValidatorBuilder {
   }
 
   /**
+   * Read the bytecode of a method named after a field, such as {@code size()} for a field {@code size}, before taking
+   * it as the field's getter, while the built validator runs: a method that never reads the field, as a
+   * {@code size()} that returns {@code items.size()}, is passed over, so {@code GetterTester} does not test it and
+   * {@code GetterMustExistRule} reports the field as having no getter. Without it, such a method is taken as the getter
+   * and {@code GetterTester} fails it. A record's accessors are always its components' getters. Other validators and
+   * later tests are not affected.
+   * <br>
+   * The bytecode is read with ASM: {@link #build()} fails without ASM 9 ({@code org.ow2.asm:asm}) on the classpath.
+   * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
+   *
+   * @return this builder.
+   */
+  public ValidatorBuilder withBareNamesCheckedByBytecode() {
+    bareNamesCheckedByBytecode = true;
+    return this;
+  }
+
+  /**
    * Draw the random values of the built validator from this seed instead of the JVM's, so its runs repeat whatever ran
    * before them. A failure names it as {@code ValidatorBuilder.withSeed(<seed>)}. The JVM's seed is not affected.
    *
@@ -134,10 +155,20 @@ public class ValidatorBuilder {
   public Validator build() {
     if (rules.size() == 0 && testers.size() == 0)
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
+    if (bareNamesCheckedByBytecode)
+      requireASM(ASMDetector.getInstance().isASMLoaded() && ASMDetector.getInstance().isASM9());
     Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
-    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null)
+    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null && !bareNamesCheckedByBytecode)
       return validator;
-    return new ConfiguredValidator(validator, new ScopedConfiguration(randomGenerators, fieldPrefixes, seed));
+    return new ConfiguredValidator(validator,
+        new ScopedConfiguration(randomGenerators, fieldPrefixes, seed, bareNamesCheckedByBytecode));
+  }
+
+  static void requireASM(boolean asmUsable) {
+    if (!asmUsable)
+      throw ASMNotLoadedException.getInstance("withBareNamesCheckedByBytecode() reads bytecode with ASM, which is not"
+          + " on the classpath. Add ASM 9.x (org.ow2.asm:asm) to the test classpath, or build the validator without"
+          + " withBareNamesCheckedByBytecode()");
   }
 
 }
