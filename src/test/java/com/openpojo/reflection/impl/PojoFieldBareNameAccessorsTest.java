@@ -30,6 +30,7 @@ import com.openpojo.reflection.impl.sample.barename.CapitalizedFieldBareNameAcce
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.ImmutableWithAWither;
+import com.openpojo.reflection.impl.sample.barename.NonPublicBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.PrefixedBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.WrongTypedGetterAndBareName;
 import com.openpojo.reflection.impl.sample.barename.broken.AbstractAccessors;
@@ -40,6 +41,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.PrivateBareNameHelpers;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterOfAnInterface;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterReturningObject;
 import com.openpojo.reflection.utils.AttributeHelper;
@@ -116,6 +118,24 @@ public class PojoFieldBareNameAccessorsTest {
 
     assertThat(name.getGetter().getName(), is("name"));
     assertThat(name.getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldFindPackagePrivateAndProtectedBareNameAccessors() {
+    PojoField name = field(NonPublicBareNameAccessors.class, "name");
+
+    assertThat(name.getGetter().getName(), is("name"));
+    assertThat(name.getSetter().getName(), is("name"));
+  }
+
+  @Test
+  public void shouldNotTakeAPrivateMethodNamedAfterTheFieldAsItsAccessor() {
+    PojoField name = field(PrivateBareNameHelpers.class, "name");
+
+    assertThat(name.hasGetter(), is(false));
+    assertThat(name.hasSetter(), is(false));
+    CommonCode.shouldFailRuleValidation(new GetterMustExistRule(), PrivateBareNameHelpers.class);
+    CommonCode.shouldFailRuleValidation(new SetterMustExistRule(), PrivateBareNameHelpers.class);
   }
 
   @Test

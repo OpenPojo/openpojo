@@ -95,7 +95,7 @@ public class PojoMethodFactory {
     final Class<?> clazz = field.getDeclaringClass();
     for (final Candidate candidate : generateGetMethodNames(field)) {
       final PojoMethod pojoMethod = PojoMethodFactory.getMethod(clazz, candidate.name);
-      if (pojoMethod == null || candidate.differsInStaticness("Getter", pojoMethod, field))
+      if (pojoMethod == null || candidate.cannotAccess("Getter", pojoMethod, field))
         continue;
       if (!pojoMethod.getReturnType().isAssignableFrom(field.getType())) {
         candidate.logRejection("Getter=[{0}] in class=[{1}] rejected due non-equal return types [{2} != {3}]",
@@ -226,7 +226,7 @@ public class PojoMethodFactory {
     final Class<?> clazz = field.getDeclaringClass();
     for (final Candidate candidate : generateSetMethodNames(field)) {
       final PojoMethod pojoMethod = PojoMethodFactory.getMethod(clazz, candidate.name, field.getType());
-      if (pojoMethod == null || candidate.differsInStaticness("Setter", pojoMethod, field))
+      if (pojoMethod == null || candidate.cannotAccess("Setter", pojoMethod, field))
         continue;
       if (candidate.bareName && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
         candidate.logRejection(
@@ -311,15 +311,26 @@ public class PojoMethodFactory {
     }
 
     /**
-     * A method named after the field accesses it only if both are static or both are not: a static factory
-     * defaults() is not the getter of an instance field defaults.
+     * A method named after the field accesses it only if:
+     * <ul>
+     * <li>both are static or both are not: a static factory defaults() is not the getter of an instance field
+     * defaults;</li>
+     * <li>it is not private: a private name() is a helper of the class, which no caller outside it can use.</li>
+     * </ul>
      */
-    private boolean differsInStaticness(String accessor, PojoMethod pojoMethod, Field field) {
-      if (!bareName || pojoMethod.isStatic() == Modifier.isStatic(field.getModifiers()))
+    private boolean cannotAccess(String accessor, PojoMethod pojoMethod, Field field) {
+      if (!bareName)
         return false;
-      LoggerFactory.getLogger(PojoMethodFactory.class).debug(
-          "{0}=[{1}] in class=[{2}] rejected: static-ness differs from field=[{3}]", accessor, pojoMethod.getName(),
-          field.getDeclaringClass().getName(), field.getName());
+      if (pojoMethod.isStatic() != Modifier.isStatic(field.getModifiers()))
+        return rejectBareName(accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
+      if (pojoMethod.isPrivate())
+        return rejectBareName(accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
+      return false;
+    }
+
+    private static boolean rejectBareName(String accessor, PojoMethod pojoMethod, Field field, String reason) {
+      LoggerFactory.getLogger(PojoMethodFactory.class).debug("{0}=[{1}] in class=[{2}] rejected: " + reason,
+          accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName());
       return true;
     }
 
