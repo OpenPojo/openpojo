@@ -206,6 +206,18 @@ public class PojoClassCacheTest {
   }
 
   @Test
+  public void aPojoClassCachedWhileAnotherIsBuiltIsTheOneReturnedAndKept() {
+    final PojoClass winner = PojoClassFactory.getPojoClass(String.class);
+    final PojoClass loser = PojoClassFactory.getPojoClass(Integer.class);
+    PojoClass returned = PojoCache.getPojoClass(APrefixedPojo.class, type -> {
+      PojoCache.getPojoClass(type, sameType -> winner);
+      return loser;
+    });
+    Assert.assertSame(winner, returned);
+    Assert.assertSame(winner, PojoCache.getPojoClass(APrefixedPojo.class));
+  }
+
+  @Test
   public void theBuilderIsNotCalledForACachedPojoClass() {
     PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
     Assert.assertSame(first, PojoCache.getPojoClass(APrefixedPojo.class, type -> {
