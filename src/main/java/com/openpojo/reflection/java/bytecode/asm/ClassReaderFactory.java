@@ -18,6 +18,10 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.Java;
 import org.objectweb.asm.ClassReader;
@@ -33,10 +37,28 @@ public class ClassReaderFactory {
 
   public static ClassReader getClassReader(Class clazz) {
     try {
-      return new ClassReader(clazz.getResourceAsStream(Java.PATH_DELIMITER + clazz.getName().replace(Java.PACKAGE_DELIMITER,
-          Java.PATH_DELIMITER) + Java.CLASS_EXTENSION));
+      return new ClassReader(readClassFile(clazz));
     } catch (Throwable t) {
       throw ReflectionException.getInstance("Failed to create ClassReader for class [" + clazz + "]", t);
+    }
+  }
+
+  /**
+   * ASM's ClassReader reads a stream it is given without closing it.
+   */
+  private static byte[] readClassFile(Class<?> clazz) throws IOException {
+    final InputStream classFile = clazz.getResourceAsStream(Java.PATH_DELIMITER
+        + clazz.getName().replace(Java.PACKAGE_DELIMITER, Java.PATH_DELIMITER) + Java.CLASS_EXTENSION);
+    if (classFile == null)
+      throw new IOException("No class file found");
+    try {
+      final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+      final byte[] buffer = new byte[8192];
+      for (int read = classFile.read(buffer); read != -1; read = classFile.read(buffer))
+        bytes.write(buffer, 0, read);
+      return bytes.toByteArray();
+    } finally {
+      classFile.close();
     }
   }
 
