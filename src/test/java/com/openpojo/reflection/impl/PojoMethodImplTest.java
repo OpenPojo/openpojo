@@ -378,4 +378,16 @@ public class PojoMethodImplTest {
           + " the wrapper, caused by java.lang.IllegalArgumentException: the root"));
     }
   }
+
+  @Test
+  public void aWrapperThatTakesItsCausesTextListsTheRootCauseOnce() throws NoSuchMethodException {
+    PojoMethod method = new PojoMethodImpl(AClassThatThrows.class.getMethod("wrapsWithoutAMessage"));
+    try {
+      method.invoke(null);
+      Assert.fail("The method should have thrown");
+    } catch (ReflectionException thrown) {
+      Assert.assertEquals("[public static void " + AClassThatThrows.class.getName() + ".wrapsWithoutAMessage()] threw"
+          + " java.lang.IllegalStateException: java.lang.IllegalArgumentException: the root", thrown.getMessage());
+    }
+  }
 }

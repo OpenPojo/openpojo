@@ -45,4 +45,8 @@ public class AClassThatThrows {
     wrapper.initCause(new IllegalArgumentException("the root", wrapper));
     throw wrapper;
   }
+
+  public static void wrapsWithoutAMessage() {
+    throw new IllegalStateException(new IllegalArgumentException("the root"));
+  }
 }

@@ -135,7 +135,7 @@ public class PojoMethodImpl implements PojoMethod {
   }
 
   /**
-   * The message names this method or constructor, what it threw and, when that wraps another, the root cause. The
+   * The message names this method or constructor, what it threw and, when that leaves it out, the root cause. The
    * {@link InvocationTargetException} stays the cause.
    */
   private ReflectionException threw(InvocationTargetException e) {
@@ -143,7 +143,7 @@ public class PojoMethodImpl implements PojoMethod {
     String message = "[" + accessibleObject + "] threw " + thrown;
     List<Throwable> chain = causeChain(thrown);
     Throwable root = chain.get(chain.size() - 1);
-    if (root != thrown)
+    if (!message.contains(root.toString()))
       message += ", caused by " + root;
     return ReflectionException.getInstance(message, e);
   }
