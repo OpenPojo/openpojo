@@ -38,6 +38,7 @@ import com.openpojo.validation.violations.sample.AGoodPojo;
 import com.openpojo.validation.violations.sample.ASecondConstructionThatRunsOutOfMemory;
 import com.openpojo.validation.violations.sample.ASetterThatRunsOutOfMemory;
 import com.openpojo.validation.violations.sample.ASetterThatThrows;
+import com.openpojo.validation.violations.sample.ASetterThatThrowsAWrapper;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -72,6 +73,17 @@ public class FailureMessagesTest {
 
     assertThat(report, startsWith("2 violations in 1 class:"));
     assertThat(report, containsString(SETTER));
+  }
+
+  @Test
+  public void aCollectedReportListsTheRootCauseOfWhatTheSetterThrewOnce() {
+    Validator validator = ValidatorBuilder.create().with(new SetterTester(), testerFailingWith("another")).build();
+
+    String report = failureOf(validator, ASetterThatThrowsAWrapper.class).getMessage();
+
+    assertThat(report, containsString("[public void " + ASetterThatThrowsAWrapper.class.getName()
+        + ".setA(java.lang.String)] threw java.lang.IllegalStateException: the wrapper, caused by"
+        + " java.lang.IllegalArgumentException: the root\n"));
   }
 
   @Test
