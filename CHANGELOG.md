@@ -39,10 +39,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
   Such a method is passed over (#201) when it is private, when a JDK class or interface the class extends declares it
   (`next()` of an `Iterator`, `size()` of a `Collection`, `hashCode()`), and, with ASM on the classpath, when it never
-  reads the field (for a getter) or returns something and never writes it (for a setter): `size()` returning
-  `items.size()` next to a field `size`, or a wither `name(..)` returning a new instance. A `void` `name(..)` is still
-  the setter, so `SetterTester` fails one that does not store its argument. Without ASM, or when a class's class file
-  cannot be read, that last check is left out. A record's accessors are always the getters of its components.
+  reads the field (for a getter) or returns something and never writes it (for a setter), neither itself nor through
+  a lambda or another method of its class: `size()` returning `items.size()` next to a field `size`, or a wither
+  `name(..)` returning a new instance. A `void` `name(..)` is still the setter, so `SetterTester` fails one that does
+  not store its argument. Without ASM, or when a class's class file cannot be read, that last check is left out. A
+  record's accessors are always the getters of its components.
 - **Lombok's accessor names** (#120): for a field whose second letter is upper case, such as `aField`, Lombok names
   the getter `getAField()` where JavaBeans names it `getaField()`. OpenPojo tries the JavaBeans name first, then
   Lombok's, for `get`, `is` and `set`, so a class that has `getaField()` still uses it. A class with only
