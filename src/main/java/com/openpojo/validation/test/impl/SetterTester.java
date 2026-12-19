@@ -71,7 +71,7 @@ public class SetterTester implements Tester {
           final Object before = fieldEntry.get(classInstance);
           final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
 
-          if (isAnotherInstance(pojoClass, classInstance, returned)) {
+          if (isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, non equal value on the instance it returned for"
                 + " field=[" + fieldEntry + "]"), value, fieldEntry.get(returned));
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
@@ -93,9 +93,12 @@ public class SetterTester implements Tester {
 
   /**
    * A setter that returns another instance of the class is a wither: it leaves the instance it was called on alone and
-   * returns a copy with the value. A fluent setter returns the instance itself.
+   * returns a copy with the value. A fluent setter returns the instance itself, and the setter of a field of the
+   * class's own type may return the value it was given or the one it replaced.
    */
-  private static boolean isAnotherInstance(PojoClass pojoClass, Object classInstance, Object returned) {
-    return returned != null && returned != classInstance && pojoClass.getClazz().isInstance(returned);
+  private static boolean isAnotherInstance(PojoClass pojoClass, Object classInstance, Object returned, Object before,
+                                           Object value) {
+    return returned != null && returned != classInstance && returned != before && returned != value
+        && pojoClass.getClazz().isInstance(returned);
   }
 }
