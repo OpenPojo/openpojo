@@ -157,6 +157,8 @@ public class SealedTypesTest {
     } catch (ReflectionException expected) {
       Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof IllegalStateException);
       Assert.assertEquals(5, expected.getSuppressed().length);
+      for (Class<?> tried : AVehicle.class.getPermittedSubclasses())
+        Assert.assertTrue(expected.getMessage(), expected.getMessage().contains(tried.getName()));
       return;
     }
     Assert.fail("A sealed interface was made when no permitted subclass could be");
