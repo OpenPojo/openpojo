@@ -366,4 +366,16 @@ public class PojoMethodImplTest {
       Assert.assertTrue(thrown.getCause() instanceof InstantiationException);
     }
   }
+
+  @Test
+  public void aCauseChainThatLoopsEndsAtTheLastCauseNotSeenBefore() throws NoSuchMethodException {
+    PojoMethod method = new PojoMethodImpl(AClassThatThrows.class.getMethod("throwsACycle"));
+    try {
+      method.invoke(null);
+      Assert.fail("The method should have thrown");
+    } catch (ReflectionException thrown) {
+      assertThat(thrown.getMessage(), containsString("throwsACycle()] threw java.lang.IllegalStateException:"
+          + " the wrapper, caused by java.lang.IllegalArgumentException: the root"));
+    }
+  }
 }

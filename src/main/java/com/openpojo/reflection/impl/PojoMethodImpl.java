@@ -139,12 +139,15 @@ public class PojoMethodImpl implements PojoMethod {
     return ReflectionException.getInstance(message, e);
   }
 
+  /**
+   * @return the last cause in the chain, or the last one not seen before when the chain loops.
+   */
   private static Throwable rootCause(Throwable thrown) {
     Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
-    Throwable cause = thrown;
-    while (cause.getCause() != null && seen.add(cause))
-      cause = cause.getCause();
-    return cause;
+    Throwable root = thrown;
+    for (Throwable cause = thrown; cause != null && seen.add(cause); cause = cause.getCause())
+      root = cause;
+    return root;
   }
 
   public List<PojoParameter> getPojoParameters() {

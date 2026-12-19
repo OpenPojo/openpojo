@@ -39,4 +39,10 @@ public class AClassThatThrows {
   public static void overflowsTheStack() {
     throw new StackOverflowError("too deep");
   }
+
+  public static void throwsACycle() {
+    IllegalStateException wrapper = new IllegalStateException("the wrapper");
+    wrapper.initCause(new IllegalArgumentException("the root", wrapper));
+    throw wrapper;
+  }
 }

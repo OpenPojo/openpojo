@@ -179,6 +179,20 @@ public class FailureMessagesTest {
     assertThat(report, containsString("java.lang.IllegalStateException: the root\n"));
   }
 
+  @Test
+  public void aCauseChainThatLoopsIsReportedWithTheLastCauseNotSeenBefore() {
+    IllegalStateException wrapper = new IllegalStateException("the wrapper");
+    wrapper.initCause(new IllegalArgumentException("the root", wrapper));
+    Validator validator = ValidatorBuilder.create()
+        .with(testerThrowing(wrapper), testerFailingWith("another"))
+        .build();
+
+    String report = failureOf(validator, AGoodPojo.class).getMessage();
+
+    assertThat(report, containsString(
+        "java.lang.IllegalStateException: the wrapper, caused by java.lang.IllegalArgumentException: the root"));
+  }
+
   private static Tester testerThrowing(final RuntimeException thrown) {
     return new Tester() {
       public void run(PojoClass pojoClass) {
