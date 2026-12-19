@@ -27,6 +27,7 @@ import com.openpojo.random.dynamic.ArrayRandomGenerator;
 import com.openpojo.random.dynamic.EnumRandomGenerator;
 import com.openpojo.random.dynamic.RandomInstanceFromInterfaceRandomGenerator;
 import com.openpojo.random.exception.RandomGeneratorException;
+import com.openpojo.random.thread.GeneratedRandomValues;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.construct.PermittedSubclasses;
@@ -50,6 +51,8 @@ public class DefaultRandomGenerator implements RandomGenerator {
     if (PermittedSubclasses.areNeededFor(type)) {
       return PermittedSubclasses.makeOne(type, new PermittedSubclasses.Maker() {
         public Object make(Class<?> permittedSubclass) {
+          if (GeneratedRandomValues.contains(permittedSubclass))
+            return null;
           return RandomFactory.getRandomValue(permittedSubclass);
         }
       });
