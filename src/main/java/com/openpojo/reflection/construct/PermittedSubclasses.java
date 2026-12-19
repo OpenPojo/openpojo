@@ -62,8 +62,8 @@ public final class PermittedSubclasses {
    * bodies, is made from its constants instead.
    */
   public static boolean areNeededFor(final Class<?> type) {
-    return JavaTypes.isSealed(type) && !type.isEnum()
-        && (type.isInterface() || Modifier.isAbstract(type.getModifiers()));
+    return type != null && !type.isEnum() && (type.isInterface() || Modifier.isAbstract(type.getModifiers()))
+        && JavaTypes.isSealed(type);
   }
 
   /**
