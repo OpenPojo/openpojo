@@ -29,11 +29,13 @@ import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.DefaultValuesNullTester;
+import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.ToStringTester;
 import com.openpojo.validation.violations.sample.AConstructorThatThrows;
 import com.openpojo.validation.violations.sample.AGoodPojo;
+import com.openpojo.validation.violations.sample.ASecondConstructionThatRunsOutOfMemory;
 import com.openpojo.validation.violations.sample.ASetterThatRunsOutOfMemory;
 import com.openpojo.validation.violations.sample.ASetterThatThrows;
 import org.junit.Assert;
@@ -97,6 +99,23 @@ public class FailureMessagesTest {
       Assert.fail("The error should have stopped validation");
     } catch (OutOfMemoryError failure) {
       Assert.assertSame(ASetterThatRunsOutOfMemory.FATAL, failure);
+    }
+    Assert.assertEquals(Collections.<String>emptyList(), ran);
+  }
+
+  @Test
+  public void anOutOfMemoryErrorIsNotTakenForAFailureByATesterThatHandlesExceptions() {
+    ASecondConstructionThatRunsOutOfMemory.constructed = 0;
+    final List<String> ran = new ArrayList<String>();
+    Validator validator = ValidatorBuilder.create()
+        .with(new EqualsAndHashCodeTester(), recordingTester(ran))
+        .build();
+
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(ASecondConstructionThatRunsOutOfMemory.class));
+      Assert.fail("The error should have stopped validation");
+    } catch (OutOfMemoryError failure) {
+      Assert.assertSame(ASecondConstructionThatRunsOutOfMemory.FATAL, failure);
     }
     Assert.assertEquals(Collections.<String>emptyList(), ran);
   }

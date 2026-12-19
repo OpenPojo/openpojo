@@ -40,6 +40,7 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 
@@ -315,6 +316,28 @@ public class PojoMethodImplTest {
       assertThat(thrown.getMessage(), startsWith("[public static void " + AClassThatThrows.class.getName()
           + ".takesAString(java.lang.String)] could not be called: java.lang.IllegalArgumentException"));
       Assert.assertTrue(thrown.getCause() instanceof IllegalArgumentException);
+    }
+  }
+
+  @Test
+  public void anOutOfMemoryErrorIsThrownAsItIs() throws NoSuchMethodException {
+    PojoMethod method = new PojoMethodImpl(AClassThatThrows.class.getMethod("runsOutOfMemory"));
+    try {
+      method.invoke(null);
+      Assert.fail("The method should have thrown");
+    } catch (OutOfMemoryError thrown) {
+      Assert.assertSame(AClassThatThrows.FATAL, thrown);
+    }
+  }
+
+  @Test
+  public void aStackOverflowErrorIsWrappedLikeAnyFailure() throws NoSuchMethodException {
+    PojoMethod method = new PojoMethodImpl(AClassThatThrows.class.getMethod("overflowsTheStack"));
+    try {
+      method.invoke(null);
+      Assert.fail("The method should have thrown");
+    } catch (ReflectionException thrown) {
+      assertThat(thrown.getMessage(), containsString("overflowsTheStack()] threw java.lang.StackOverflowError"));
     }
   }
 }

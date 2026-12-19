@@ -19,6 +19,8 @@
 package com.openpojo.reflection.impl.sample.classes;
 
 public class AClassThatThrows {
+  public static final OutOfMemoryError FATAL = new OutOfMemoryError("pretend the heap ran out");
+
   public AClassThatThrows(String value) {
     throw new IllegalStateException("ctor boom");
   }
@@ -28,5 +30,13 @@ public class AClassThatThrows {
   }
 
   public static void takesAString(String value) {
+  }
+
+  public static void runsOutOfMemory() {
+    throw FATAL;
+  }
+
+  public static void overflowsTheStack() {
+    throw new StackOverflowError("too deep");
   }
 }

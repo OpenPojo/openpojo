@@ -46,7 +46,9 @@ public interface PojoMethod extends PojoElement, Accessible {
    *
    * If the underlying method return type is void, the invocation returns null.
    *
-   * note: If an exception occurs, it will be thrown as ReflectionException.
+   * note: If an exception occurs, it will be thrown as ReflectionException, with a message naming this method and what
+   * it threw. A {@link VirtualMachineError} other than {@link StackOverflowError}, such as {@link OutOfMemoryError},
+   * thrown by the method is thrown as it is.
    *
    * @param instance
    *     The class instance to invoke the method on.

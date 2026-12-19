@@ -124,10 +124,14 @@ public class PojoMethodImpl implements PojoMethod {
 
   /**
    * The message names this method or constructor, what it threw and, when that wraps another, the root cause. The
-   * {@link InvocationTargetException} stays the cause.
+   * {@link InvocationTargetException} stays the cause. A {@link VirtualMachineError} other than
+   * {@link StackOverflowError} is thrown as it is, so that a caller that handles a {@link RuntimeException} does not
+   * take it for an ordinary failure.
    */
   private ReflectionException threw(InvocationTargetException e) {
     Throwable thrown = e.getCause();
+    if (thrown instanceof VirtualMachineError && !(thrown instanceof StackOverflowError))
+      throw (VirtualMachineError) thrown;
     String message = "[" + accessibleObject + "] threw " + thrown;
     Throwable root = rootCause(thrown);
     if (root != thrown)
