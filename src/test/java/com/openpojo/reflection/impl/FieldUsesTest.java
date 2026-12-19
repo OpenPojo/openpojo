@@ -31,13 +31,14 @@ public class FieldUsesTest {
 
   @Test
   public void withASMAWitherIsSeenToLeaveTheFieldAlone() throws Exception {
-    assertThat(FieldUses.mayUse(nameField(), wither(), true), is(false));
-    assertThat(FieldUses.mayUse(nameField(), wither(), true, true), is(false));
+    assertThat(FieldUses.mayWrite(nameField(), wither()), is(false));
+    assertThat(FieldUses.mayRead(nameField(), PojoMethodFactory.getMethod(MutableWithAWither.class, "name")), is(true));
   }
 
   @Test
   public void withoutASMEveryMethodIsTakenToUseTheField() throws Exception {
-    assertThat(FieldUses.mayUse(nameField(), wither(), true, false), is(true));
+    boolean asmUsable = false;
+    assertThat(FieldUses.mayWrite(nameField(), wither(), asmUsable), is(true));
   }
 
   private static Field nameField() throws NoSuchFieldException {

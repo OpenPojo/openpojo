@@ -37,14 +37,20 @@ final class FieldUses {
   }
 
   /**
-   * @return false only when ASM shows that the method does not read the field, or does not write it when write is
-   * true.
+   * @return false only when ASM shows that the method never reads the field.
    */
-  static boolean mayUse(Field field, PojoMethod pojoMethod, boolean write) {
-    return mayUse(field, pojoMethod, write, ASM_USABLE);
+  static boolean mayRead(Field field, PojoMethod pojoMethod) {
+    return !ASM_USABLE || FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
   }
 
-  static boolean mayUse(Field field, PojoMethod pojoMethod, boolean write, boolean asmUsable) {
-    return !asmUsable || FieldAccessReader.uses(field, pojoMethod.getName(), pojoMethod.getParameterTypes(), write);
+  /**
+   * @return false only when ASM shows that the method never writes the field.
+   */
+  static boolean mayWrite(Field field, PojoMethod pojoMethod) {
+    return mayWrite(field, pojoMethod, ASM_USABLE);
+  }
+
+  static boolean mayWrite(Field field, PojoMethod pojoMethod, boolean asmUsable) {
+    return !asmUsable || FieldAccessReader.writes(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
   }
 }

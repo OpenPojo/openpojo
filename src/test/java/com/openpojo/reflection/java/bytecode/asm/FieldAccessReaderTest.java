@@ -37,56 +37,56 @@ public class FieldAccessReaderTest {
 
   @Test
   public void aMethodThatReadsTheFieldReadsIt() throws Exception {
-    assertThat(FieldAccessReader.uses(field(MutableWithAWither.class, "name"), "name", new Class<?>[0], false),
+    assertThat(FieldAccessReader.reads(field(MutableWithAWither.class, "name"), "name", new Class<?>[0]),
         is(true));
   }
 
   @Test
   public void aMethodThatOnlyReadsAnotherFieldDoesNotReadIt() throws Exception {
-    assertThat(FieldAccessReader.uses(field(ItemsWithASizeField.class, "size"), "size", new Class<?>[0], false),
+    assertThat(FieldAccessReader.reads(field(ItemsWithASizeField.class, "size"), "size", new Class<?>[0]),
         is(false));
   }
 
   @Test
   public void aMethodThatReadsTheFieldDoesNotWriteIt() throws Exception {
-    assertThat(FieldAccessReader.uses(field(ItemsWithASizeField.class, "size"), "isChanged", new Class<?>[0], true),
+    assertThat(FieldAccessReader.writes(field(ItemsWithASizeField.class, "size"), "isChanged", new Class<?>[0]),
         is(false));
-    assertThat(FieldAccessReader.uses(field(ItemsWithASizeField.class, "size"), "save", new Class<?>[0], true),
+    assertThat(FieldAccessReader.writes(field(ItemsWithASizeField.class, "size"), "save", new Class<?>[0]),
         is(true));
   }
 
   @Test
   public void aWitherDoesNotWriteTheField() throws Exception {
-    assertThat(FieldAccessReader.uses(field(MutableWithAWither.class, "name"), "name",
-        new Class<?>[] { String.class }, true), is(false));
+    assertThat(FieldAccessReader.writes(field(MutableWithAWither.class, "name"), "name",
+        new Class<?>[] { String.class }), is(false));
   }
 
   @Test
   public void aFluentSetterWritesTheField() throws Exception {
-    assertThat(FieldAccessReader.uses(field(FluentBareNameAccessors.class, "name"), "name",
-        new Class<?>[] { String.class }, true), is(true));
+    assertThat(FieldAccessReader.writes(field(FluentBareNameAccessors.class, "name"), "name",
+        new Class<?>[] { String.class }), is(true));
   }
 
   @Test
   public void staticAccessorsReadAndWriteAStaticField() throws Exception {
     Field count = field(StaticFieldsAndBareNames.class, "count");
 
-    assertThat(FieldAccessReader.uses(count, "count", new Class<?>[0], false), is(true));
-    assertThat(FieldAccessReader.uses(count, "count", new Class<?>[] { int.class }, true), is(true));
+    assertThat(FieldAccessReader.reads(count, "count", new Class<?>[0]), is(true));
+    assertThat(FieldAccessReader.writes(count, "count", new Class<?>[] { int.class }), is(true));
   }
 
   @Test
   public void aMethodWithOtherParametersIsNotRead() throws Exception {
-    assertThat(FieldAccessReader.uses(field(MutableWithAWither.class, "name"), "name",
-        new Class<?>[] { Object.class }, false), is(false));
+    assertThat(FieldAccessReader.reads(field(MutableWithAWither.class, "name"), "name",
+        new Class<?>[] { Object.class }), is(false));
   }
 
   @Test
   public void aMethodOfAClassWhoseBytecodeCannotBeReadIsTakenToUseTheField() throws Exception {
     Class<?> withoutClassFile = new ClassFileHidingLoader().define(MutableWithAWither.class);
 
-    assertThat(FieldAccessReader.uses(field(withoutClassFile, "name"), "name", new Class<?>[] { String.class },
-        true), is(true));
+    assertThat(FieldAccessReader.writes(field(withoutClassFile, "name"), "name", new Class<?>[] { String.class }),
+        is(true));
   }
 
   private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {

@@ -46,11 +46,26 @@ public final class FieldAccessReader {
    * @param parameterTypes
    *     its parameters. Every method of the class with this name and these parameters is read, whatever it returns, so
    *     a bridge method the compiler added counts as the method it calls.
-   * @param write
-   *     true to ask whether the method writes the field, false whether it reads it.
-   * @return true when the method reads (or writes) the field, or when the class file cannot be read.
+   * @return true when the method reads the field, or when the class file cannot be read.
    */
-  public static boolean uses(Field field, String methodName, Class<?>[] parameterTypes, boolean write) {
+  public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
+    return uses(field, methodName, parameterTypes, false);
+  }
+
+  /**
+   * @param field
+   *     a field.
+   * @param methodName
+   *     the name of a method of the field's class.
+   * @param parameterTypes
+   *     its parameters, as for {@link #reads(Field, String, Class[])}.
+   * @return true when the method writes the field, or when the class file cannot be read.
+   */
+  public static boolean writes(Field field, String methodName, Class<?>[] parameterTypes) {
+    return uses(field, methodName, parameterTypes, true);
+  }
+
+  private static boolean uses(Field field, String methodName, Class<?>[] parameterTypes, boolean write) {
     final Class<?> clazz = field.getDeclaringClass();
     final FieldUseFinder finder = new FieldUseFinder(field, methodName, parameterTypes, write);
     try {

@@ -108,7 +108,7 @@ public class PojoMethodFactory {
             pojoMethod.getName(), clazz.getName());
         return null;
       }
-      if (candidate.leavesTheFieldAlone("Getter", pojoMethod, field, false))
+      if (candidate.neverReads(pojoMethod, field))
         continue;
       return pojoMethod;
     }
@@ -242,7 +242,7 @@ public class PojoMethodFactory {
             pojoMethod.getName(), clazz.getName());
         return null;
       }
-      if (candidate.leavesTheFieldAlone("Setter", pojoMethod, field, true))
+      if (candidate.isAWither(pojoMethod, field))
         continue;
       return pojoMethod;
     }
@@ -340,17 +340,25 @@ public class PojoMethodFactory {
     }
 
     /**
-     * A method named after the field that never reads it, for a getter, has another job: size() that counts a list's
-     * items. So has one that returns something and never writes it, for a setter: name(..) that returns a changed
-     * copy. A void name(..) can only be a setter, so a broken one is still found and fails SetterTester. Its bytecode
-     * is read with ASM; without ASM, or when the class file cannot be read, the method is taken.
+     * A method named after the field that never reads it has another job than its getter: size() that counts a list's
+     * items. Its bytecode is read with ASM; without ASM, or when the class file cannot be read, the method is taken.
      */
-    private boolean leavesTheFieldAlone(String accessor, PojoMethod pojoMethod, Field field, boolean write) {
-      if (!bareName || isRecordComponent(field) || write && pojoMethod.getReturnType() == void.class
-          || FieldUses.mayUse(field, pojoMethod, write))
+    private boolean neverReads(PojoMethod pojoMethod, Field field) {
+      if (!bareName || isRecordComponent(field) || FieldUses.mayRead(field, pojoMethod))
         return false;
-      return rejectBareName(accessor, pojoMethod, field, (write ? "it never writes" : "it never reads")
-          + " field=[{3}]");
+      return rejectBareName("Getter", pojoMethod, field, "it never reads field=[{3}]");
+    }
+
+    /**
+     * A method named after the field that returns something and never writes the field is a wither, not its setter:
+     * name(..) that returns a changed copy. A void name(..) can only be a setter, so a broken one is still found and
+     * fails SetterTester. The bytecode is read as for {@link #neverReads(PojoMethod, Field)}.
+     */
+    private boolean isAWither(PojoMethod pojoMethod, Field field) {
+      if (!bareName || isRecordComponent(field) || pojoMethod.getReturnType() == void.class
+          || FieldUses.mayWrite(field, pojoMethod))
+        return false;
+      return rejectBareName("Setter", pojoMethod, field, "it returns [{4}] and never writes field=[{3}]");
     }
 
     private static boolean isRecordComponent(Field field) {
@@ -393,7 +401,8 @@ public class PojoMethodFactory {
 
     private static boolean rejectBareName(String accessor, PojoMethod pojoMethod, Field field, String reason) {
       LoggerFactory.getLogger(PojoMethodFactory.class).debug("{0}=[{1}] in class=[{2}] rejected: " + reason,
-          accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName());
+          accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName(),
+          pojoMethod.getReturnType().getName());
       return true;
     }
 
