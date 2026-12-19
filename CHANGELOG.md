@@ -130,7 +130,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   generated subclass implements with a random value per instance. A final field no constructor argument is assigned
   to as it is, such as one the constructor clamps, is varied through an argument of a type that can hold it, changed
   until the field differs; a field it still cannot vary is reported with the reason, such as an enum with one
-  constant or a nested bean whose random values are all alike.
+  constant, a nested bean whose random values are all alike, or a new object whose `equals` is identity, such as an
+  `AtomicLong` the constructor makes.
   `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
   one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example

@@ -77,6 +77,8 @@ import com.openpojo.validation.test.Tester;
  * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another
  * type, which {@link #strict()} fails on unless the field is named. The same goes for an abstract class whose
  * {@code equals} uses a method the subclass generated for it implements, which returns a random value per instance.
+ * A final field the constructor gives a new object whose {@code equals} is identity, such as a lock or an
+ * {@code AtomicLong}, is a field it could not vary.
  */
 public class EqualsAndHashCodeTester implements Tester {
   private static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
@@ -138,9 +140,17 @@ public class EqualsAndHashCodeTester implements Tester {
       return;
     }
     final Object sameObjects = finalFieldsThatDiffer(fields, baseline, copy).isEmpty() ? null : buildQuietly(recipe);
-    final List<PojoField> generated = sameObjects == null
-        ? Collections.<PojoField>emptyList()
-        : finalFieldsThatDiffer(fields, baseline, sameObjects);
+    final List<PojoField> generated = new ArrayList<PojoField>();
+    final Map<PojoField, String> madeNew = new LinkedHashMap<PojoField, String>();
+    if (sameObjects != null)
+      for (final PojoField field : finalFieldsThatDiffer(fields, baseline, sameObjects)) {
+        final Object value = field.get(baseline);
+        if (keepsIdentityEquals(value) && keepsIdentityEquals(field.get(sameObjects)))
+          madeNew.put(field, "the constructor makes a new [" + value.getClass().getName() + "], whose equals() is"
+              + " identity, in each instance");
+        else
+          generated.add(field);
+      }
     try {
       if (!checkTheCopy(className, baseline, copy, sameObjects, generated, fields, violations))
         return;
@@ -156,8 +166,13 @@ public class EqualsAndHashCodeTester implements Tester {
     final List<PojoField> toTest = fieldSelector.fieldsToTest(fields);
     final List<PojoField> comparable = new ArrayList<PojoField>(toTest);
     comparable.removeAll(generated);
+    comparable.removeAll(madeNew.keySet());
     for (final PojoField field : toTest) {
       final String name = nameOf(field, fields);
+      if (madeNew.containsKey(field)) {
+        notVaried.put(name, madeNew.get(field));
+        continue;
+      }
       if (generated.contains(field)) {
         ignored.add(name);
         continue;
@@ -342,6 +357,20 @@ public class EqualsAndHashCodeTester implements Tester {
     try {
       return instance.equals(other);
     } catch (RuntimeException thrown) {
+      return false;
+    }
+  }
+
+  /**
+   * @return true for an object other than an array whose class keeps {@link Object#equals(Object)}, so that no two
+   * such objects are equal.
+   */
+  private static boolean keepsIdentityEquals(final Object value) {
+    if (value == null || value.getClass().isArray())
+      return false;
+    try {
+      return value.getClass().getMethod("equals", Object.class).getDeclaringClass() == Object.class;
+    } catch (NoSuchMethodException e) {
       return false;
     }
   }

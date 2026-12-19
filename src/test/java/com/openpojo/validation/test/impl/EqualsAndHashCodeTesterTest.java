@@ -40,6 +40,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AChildIgnoringIt
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AClampedCount;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AConstructorTakingAnUnmakeableSource;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ACountFromAStart;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
@@ -503,6 +504,21 @@ public class EqualsAndHashCodeTesterTest {
     assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AGeneratedId.class),
         containsString("no two instances are equal, so equals() is checked only against the instance itself, null and"
             + " another type: the constructor gives field [id] a new value in each instance"));
+  }
+
+  @Test
+  public void strictlyFailsWithTheTrueReasonWhenTheConstructorMakesAnObjectWhoseEqualsIsIdentity() {
+    String failure = failureOf(new EqualsAndHashCodeTester().strict(), ACountFromAStart.class);
+    assertThat(failure, containsString("could not vary field [count], so whether it takes part in equals() is not"
+        + " checked: the constructor makes a new [java.util.concurrent.atomic.AtomicLong], whose equals() is"
+        + " identity, in each instance"));
+    assertThat(failure, not(containsString("does not take part in equals()")));
+  }
+
+  @Test
+  public void passesWhenTheConstructorMakesAnObjectWhoseEqualsIsIdentity() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), ACountFromAStart.class);
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("count").strict(), ACountFromAStart.class);
   }
 
   @Test
