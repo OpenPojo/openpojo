@@ -56,7 +56,7 @@ public final class FieldAccessReader {
    *     its parameters. Every method of the class with this name and these parameters is read, whatever it returns, so
    *     a bridge method the compiler added counts as the method it calls.
    * @return true when the method reads the field, itself or through a method of its class it calls (a lambda body
-   * included, a constructor not), when it makes or calls an anonymous or inner class of the class, whose class file
+   * included, a constructor not), when it makes or calls an anonymous or nested class of the class, whose class file
    * is not read, or when the class file cannot be read.
    */
   public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
@@ -153,6 +153,8 @@ public final class FieldAccessReader {
           for (Object argument : bootstrapArguments)
             if (argument instanceof Handle) {
               final Handle handle = (Handle) argument;
+              if (isNested(handle.getOwner()))
+                usersOfTheField.add(method);
               noteCall(called, handle.getOwner(), handle.getName(), handle.getDesc());
             }
         }
@@ -160,8 +162,8 @@ public final class FieldAccessReader {
     }
 
     /**
-     * An anonymous or inner class of the class has a class file of its own, which is not read: a method that makes one
-     * or calls it is taken to use the field, as when the class file cannot be read.
+     * An anonymous or nested class of the class has a class file of its own, which is not read: a method that makes
+     * one, calls it or refers to its method is taken to use the field, as when the class file cannot be read.
      */
     private boolean isNested(String type) {
       return type.startsWith(owner + "$");

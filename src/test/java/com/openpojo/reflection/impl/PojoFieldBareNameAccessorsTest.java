@@ -28,6 +28,7 @@ import com.openpojo.reflection.impl.sample.barename.AcronymBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessorsThroughAnonymousClasses;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessorsThroughHelpers;
+import com.openpojo.reflection.impl.sample.barename.BareNameAccessorsThroughMethodReferences;
 import com.openpojo.reflection.impl.sample.barename.CapitalizedFieldBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.GetAndBareNameAccessors;
@@ -139,11 +140,14 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
-  public void shouldFindBareNameAccessorsThatUseTheFieldThroughAnAnonymousClass() {
-    PojoField name = field(BareNameAccessorsThroughAnonymousClasses.class, "name");
+  public void shouldFindBareNameAccessorsThatUseTheFieldThroughANestedClass() {
+    for (Class<?> clazz : new Class<?>[] { BareNameAccessorsThroughAnonymousClasses.class,
+        BareNameAccessorsThroughMethodReferences.class }) {
+      PojoField name = field(clazz, "name");
 
-    assertThat(name.getGetter().getName(), is("name"));
-    assertThat(name.getSetter().getName(), is("name"));
+      assertThat(clazz.getName(), name.getGetter().getName(), is("name"));
+      assertThat(clazz.getName(), name.getSetter().getName(), is("name"));
+    }
   }
 
   @Test
