@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.validation.test.impl;
+
+import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesTheOriginalToo;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_Good;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_ReturnsACopyWithoutTheValue;
+import org.junit.Assert;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+/**
+ * A setter that returns another instance of its class is a wither: the value is checked on the instance it returns,
+ * and the instance it was called on must keep its own.
+ */
+public class SetterTesterWitherTest {
+
+  @Test
+  public void passesWithersThatReturnANewInstanceWithTheValue() {
+    new SetterTester().run(PojoClassFactory.getPojoClass(Withers_Good.class));
+  }
+
+  @Test
+  public void failsAWitherWhoseNewInstanceLacksTheValue() {
+    CommonCode.shouldFailTesterValidation(new SetterTester(), Withers_ReturnsACopyWithoutTheValue.class);
+    assertFailureContains(Withers_ReturnsACopyWithoutTheValue.class, "the instance it returned");
+  }
+
+  @Test
+  public void failsAWitherThatAlsoChangesTheInstanceItWasCalledOn() {
+    CommonCode.shouldFailTesterValidation(new SetterTester(), Withers_ChangesTheOriginalToo.class);
+    assertFailureContains(Withers_ChangesTheOriginalToo.class, "the instance it was called on");
+  }
+
+  private static void assertFailureContains(Class<?> clazz, String text) {
+    try {
+      new SetterTester().run(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString(text));
+      return;
+    }
+    Assert.fail(clazz + " passed SetterTester");
+  }
+}

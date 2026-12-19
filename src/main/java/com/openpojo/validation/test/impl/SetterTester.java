@@ -31,7 +31,8 @@ import com.openpojo.validation.utils.ValidationHelper;
 import static com.openpojo.validation.utils.ToStringHelper.safeToString;
 
 /**
- * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined.
+ * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined. A setter that
+ * returns another instance of the class, a wither, must return one with the value and leave its own instance alone.
  *
  * @author oshoukry
  */
@@ -67,10 +68,18 @@ public class SetterTester implements Tester {
           LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]",
               fieldEntry, safeToString(value));
 
-          fieldEntry.invokeSetter(classInstance, value);
+          final Object before = fieldEntry.get(classInstance);
+          final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
 
-          Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"),
-              value, fieldEntry.get(classInstance));
+          if (isAnotherInstance(pojoClass, classInstance, returned)) {
+            Affirm.affirmEquals(SeededMessage.of("Wither test failed, non equal value on the instance it returned for"
+                + " field=[" + fieldEntry + "]"), value, fieldEntry.get(returned));
+            Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
+                + " field=[" + fieldEntry + "]"), before, fieldEntry.get(classInstance));
+          } else {
+            Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"),
+                value, fieldEntry.get(classInstance));
+          }
         } catch (AssertionError failure) {
           violations.add(failure);
         } finally {
@@ -80,5 +89,13 @@ public class SetterTester implements Tester {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no setter skipping", fieldEntry);
       }
     }
+  }
+
+  /**
+   * A setter that returns another instance of the class is a wither: it leaves the instance it was called on alone and
+   * returns a copy with the value. A fluent setter returns the instance itself.
+   */
+  private static boolean isAnotherInstance(PojoClass pojoClass, Object classInstance, Object returned) {
+    return returned != null && returned != classInstance && pojoClass.getClazz().isInstance(returned);
   }
 }
