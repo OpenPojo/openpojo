@@ -29,7 +29,10 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.sample.APrefixedPojo;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
+import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
+import com.openpojo.reflection.coverage.service.impl.DefaultPojoCoverageFilterService;
 import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.ServiceRegistrar;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -150,6 +153,19 @@ public class PojoClassCacheTest {
     PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
     PojoCache.addPojoClass(APrefixedPojo.class, PojoClassFactory.getPojoClass(String.class));
     Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
+  }
+
+  @Test
+  public void replacingTheCoverageFilterServiceClearsTheCache() {
+    ServiceRegistrar registrar = ServiceRegistrar.getInstance();
+    PojoCoverageFilterService original = registrar.getPojoCoverageFilterService();
+    PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
+    try {
+      registrar.setPojoCoverageFilterService(new DefaultPojoCoverageFilterService());
+      Assert.assertNotSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
+    } finally {
+      registrar.setPojoCoverageFilterService(original);
+    }
   }
 
   private static WeakReference<ClassLoader> loadAndLookUpInAThrowawayLoader() throws Exception {
