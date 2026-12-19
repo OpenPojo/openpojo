@@ -123,11 +123,16 @@ public class PojoMethodFactory {
    * @return List of candidate method names.
    */
   private static List<Candidate> generateGetMethodNames(final Field field) {
-    // A record component's accessor has the component's name: record Point(int x) reads x through x().
-    final boolean bareNamesFirst = !Modifier.isStatic(field.getModifiers())
-        && JavaTypes.isRecord(field.getDeclaringClass());
     return Candidate.of(concat(javaBeansGetMethodNames(field), lombokGetMethodNames(field)), bareNames(field),
-        bareNamesFirst);
+        isRecordComponent(field));
+  }
+
+  /**
+   * A record component's accessor has the component's name: record Point(int x) reads x through x(). Its bare name is
+   * tried first, and it is the accessor whatever it implements or reads.
+   */
+  private static boolean isRecordComponent(Field field) {
+    return !Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass());
   }
 
   /**
@@ -359,10 +364,6 @@ public class PojoMethodFactory {
           || FieldUses.mayWrite(field, pojoMethod))
         return false;
       return rejectBareName("Setter", pojoMethod, field, "it returns [{4}] and never writes field=[{3}]");
-    }
-
-    private static boolean isRecordComponent(Field field) {
-      return !Modifier.isStatic(field.getModifiers()) && JavaTypes.isRecord(field.getDeclaringClass());
     }
 
     /**
