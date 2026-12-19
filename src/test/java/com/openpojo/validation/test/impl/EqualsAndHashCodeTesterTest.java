@@ -44,6 +44,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfE
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedId;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedIdHashedByCalls;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledTimestamp;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALockedComparingAStringWithDoubleEquals;
@@ -208,6 +209,12 @@ public class EqualsAndHashCodeTesterTest {
   @Test
   public void failsWhenHashCodeChangesOnAnUnchangedInstance() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), HashCodeChangesOnEachCall.class),
+        containsString("hashCode() returned different values for the same unchanged instance"));
+  }
+
+  @Test
+  public void failsWhenHashCodeChangesOnAnUnchangedInstanceThatNoOtherInstanceEquals() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AGeneratedIdHashedByCalls.class),
         containsString("hashCode() returned different values for the same unchanged instance"));
   }
 

@@ -252,6 +252,8 @@ public class EqualsAndHashCodeTester implements Tester {
                                final List<PojoField> generated, final List<PojoField> fields,
                                final Violations violations) {
     final GeneratedMethods generatedMethods = GeneratedMethods.of(baseline, copy);
+    if (!generatedMethods.exist())
+      checkHashCodeIsStable(className, baseline, violations);
     final boolean equal;
     try {
       equal = baseline.equals(copy);
@@ -274,7 +276,8 @@ public class EqualsAndHashCodeTester implements Tester {
       return false;
     }
 
-    checkHashCodeIsStable(className, baseline, violations);
+    if (generatedMethods.exist())
+      checkHashCodeIsStable(className, baseline, violations);
     if (baseline.hashCode() != copy.hashCode())
       violations.add(SeededMessage.of(className + (generated.isEmpty()
           ? "equal instances have different hashCode() values"
@@ -283,7 +286,10 @@ public class EqualsAndHashCodeTester implements Tester {
     return true;
   }
 
-
+  /**
+   * A generated method, such as the {@code size()} of an abstract {@code AbstractList}, can make {@code hashCode()}
+   * run for ever, so the instance of a generated subclass is hashed only once it is known to equal its copy.
+   */
   private static void checkHashCodeIsStable(final String className, final Object instance,
                                             final Violations violations) {
     if (instance.hashCode() != instance.hashCode())
