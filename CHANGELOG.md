@@ -37,6 +37,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   including fluent ones that return the instance), on any class, after the `get`/`is`/`set` names (#122). The field
   prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
   only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
+  Such a method is passed over (#201) when it is private, when a JDK class or interface the class extends declares it
+  (`next()` of an `Iterator`, `size()` of a `Collection`, `hashCode()`), and, with ASM on the classpath, when it never
+  reads the field (for a getter) or never writes it (for a setter): `size()` returning `items.size()` next to a field
+  `size`, or a wither `name(..)` returning a new instance. Without ASM, or when a class's class file cannot be read,
+  that last check is left out. A record's accessors are always the getters of its components.
 - **Lombok's accessor names** (#120): for a field whose second letter is upper case, such as `aField`, Lombok names
   the getter `getAField()` where JavaBeans names it `getaField()`. OpenPojo tries the JavaBeans name first, then
   Lombok's, for `get`, `is` and `set`, so a class that has `getaField()` still uses it. A class with only
