@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
+import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.registry.ScopedConfiguration;
 
@@ -39,15 +40,15 @@ public class AttributeHelper {
 
   /**
    * If your fields are prefixed with some pre-defined string register them here. You can register more than one
-   * prefix.
+   * prefix. Registering or unregistering one clears {@link PojoCache}, so PojoClasses are built again with the change.
    *
    * @param prefix
    *     The prefix to register.
    */
   public static void registerFieldPrefix(final String prefix) {
     // don't allow null, empty or duplicate prefixes.
-    if (prefix != null && prefix.length() > 0) {
-      fieldPrefixes.add(prefix);
+    if (prefix != null && prefix.length() > 0 && fieldPrefixes.add(prefix)) {
+      PojoCache.clear();
     }
   }
 
@@ -58,14 +59,18 @@ public class AttributeHelper {
    *     The prefix to un-register.
    */
   public static void unregisterFieldPrefix(final String prefix) {
-    fieldPrefixes.remove(prefix);
+    if (fieldPrefixes.remove(prefix))
+      PojoCache.clear();
   }
 
   /**
    * This method removes all registered values.
    */
   public static void clearRegistry() {
-    fieldPrefixes.clear();
+    if (!fieldPrefixes.isEmpty()) {
+      fieldPrefixes.clear();
+      PojoCache.clear();
+    }
   }
 
   public static List<String> getFieldNameVariations(final Field field) {
