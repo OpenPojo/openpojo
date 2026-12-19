@@ -57,6 +57,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCompar
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractList;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractToStringComparingAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAddress;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
@@ -281,6 +282,12 @@ public class EqualsAndHashCodeTesterTest {
         containsString("an instance built from the same constructor arguments and equal field values is not equal"));
     assertThat(failureOf(new EqualsAndHashCodeTester("id").strict(),
         AGeneratedIdIgnoredComparingAStringWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesAFieldWithDoubleEqualsInAnAbstractClassWithAnAbstractToString() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AnAbstractToStringComparingAStringWithDoubleEquals.class),
         containsString("an instance built from the same constructor arguments and equal field values is not equal"));
   }
 

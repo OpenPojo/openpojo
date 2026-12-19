@@ -72,7 +72,7 @@ final class GeneratedMethods {
     if (!exist())
       return called;
     for (final Method method : first.instance.getClass().getDeclaredMethods()) {
-      if (method.isSynthetic() || Modifier.isStatic(method.getModifiers()) || method.getReturnType() == void.class)
+      if (method.isSynthetic() || Modifier.isStatic(method.getModifiers()) || !keepsAValue(method))
         continue;
       try {
         final Object[] arguments = defaultArgumentsFor(method);
@@ -87,6 +87,15 @@ final class GeneratedMethods {
     }
     Collections.sort(called);
     return called;
+  }
+
+  /**
+   * @return false for a method that returns nothing, and for toString(), which the subclass implements by describing
+   * the instance instead of with a random value.
+   */
+  private static boolean keepsAValue(final Method method) {
+    return method.getReturnType() != void.class
+        && !(method.getName().equals("toString") && method.getParameterTypes().length == 0);
   }
 
   private static Object[] defaultArgumentsFor(final Method method) {
