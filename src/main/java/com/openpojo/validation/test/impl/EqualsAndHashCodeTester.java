@@ -68,6 +68,11 @@ import com.openpojo.validation.test.Tester;
  * </ul>
  * It logs which fields take part in {@code equals}, and warns about a field it could not vary. {@link #strict()} also
  * fails on those, except for the fields named when it was constructed.
+ * <br>
+ * A final field the constructor gives a new value in each instance, such as a random UUID, makes the copy differ from
+ * the baseline in it: when they are still equal, {@code equals} ignores the field; when they are not, no two instances
+ * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another
+ * type, which {@link #strict()} fails on unless the field is named.
  */
 public class EqualsAndHashCodeTester implements Tester {
   private static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
@@ -128,8 +133,10 @@ public class EqualsAndHashCodeTester implements Tester {
       violations.add(SeededMessage.of(className + "building an equal copy " + whyBuildingFailed(thrown)));
       return;
     }
+    final List<PojoField> generated = finalFieldsThatDiffer(fields, baseline, copy);
     try {
-      if (!checkTheCopy(className, baseline, copy, violations))
+      if (!checkTheCopy(className, baseline, copy, names(generated, fields), anyNotSkipped(generated),
+          violations))
         return;
     } catch (RuntimeException thrown) {
       violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown
@@ -142,6 +149,10 @@ public class EqualsAndHashCodeTester implements Tester {
     final Map<String, String> notVaried = new LinkedHashMap<String, String>();
     for (final PojoField field : fieldSelector.fieldsToTest(fields)) {
       final String name = nameOf(field, fields);
+      if (generated.contains(field)) {
+        ignored.add(name);
+        continue;
+      }
       final Variation variation = recipe.differingIn(field);
       if (variation.reasonNotVaried != null) {
         notVaried.put(name, variation.reasonNotVaried);
@@ -226,10 +237,16 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
+   * @param generated
+   *     the final fields in which the copy differs from the baseline, because the constructor gives them a new value in
+   *     each instance, such as a random UUID or the next number of a sequence.
+   * @param strictAboutGenerated
+   *     true when strict mode fails on a generated field that keeps instances from being equal: one is not skipped.
    * @return true when the baseline and its copy are equal, so that varying a field says something.
    */
-  private static boolean checkTheCopy(final String className, final Object baseline, final Object copy,
-                                      final Violations violations) {
+  private boolean checkTheCopy(final String className, final Object baseline, final Object copy,
+                               final List<String> generated, final boolean strictAboutGenerated,
+                               final Violations violations) {
     final int hashCode = baseline.hashCode();
     if (hashCode != baseline.hashCode())
       violations.add(SeededMessage.of(className
@@ -242,13 +259,65 @@ public class EqualsAndHashCodeTester implements Tester {
       return false;
     }
     if (!equal) {
-      violations.add(SeededMessage.of(className + "an instance built from the same constructor arguments and equal"
-          + " field values is not equal to another"));
+      if (generated.isEmpty()) {
+        violations.add(SeededMessage.of(className + "an instance built from the same constructor arguments and equal"
+            + " field values is not equal to another"));
+        return false;
+      }
+      final String message = className + "no two instances are equal, so equals() is checked only against the"
+          + " instance itself, null and another type: the constructor gives " + describe(generated)
+          + " a new value in each instance";
+      logger().warn(message);
+      if (strict && strictAboutGenerated)
+        violations.add(SeededMessage.of(message));
       return false;
     }
     if (hashCode != copy.hashCode())
-      violations.add(SeededMessage.of(className + "equal instances have different hashCode() values"));
+      violations.add(SeededMessage.of(className + (generated.isEmpty()
+          ? "equal instances have different hashCode() values"
+          : "hashCode() changed with " + describe(generated) + ", which equals() ignores; the constructor gives it a"
+              + " new value in each instance")));
     return true;
+  }
+
+  /**
+   * @return the final fields whose values differ between two instances built from the same recipe.
+   */
+  private static List<PojoField> finalFieldsThatDiffer(final List<PojoField> fields, final Object first,
+                                                       final Object second) {
+    final List<PojoField> differing = new ArrayList<PojoField>();
+    for (final PojoField field : fields)
+      if (field.isFinal() && !areEqual(field.get(first), field.get(second)))
+        differing.add(field);
+    return differing;
+  }
+
+  private boolean anyNotSkipped(final List<PojoField> some) {
+    for (final PojoField field : some)
+      if (!fieldSelector.skips(field))
+        return true;
+    return false;
+  }
+
+  private static List<String> names(final List<PojoField> some, final List<PojoField> fields) {
+    final List<String> names = new ArrayList<String>();
+    for (final PojoField field : some)
+      names.add(nameOf(field, fields));
+    return names;
+  }
+
+  /**
+   * @return "field [a]" for one name, "fields [a, b]" for several.
+   */
+  private static String describe(final List<String> names) {
+    return (names.size() == 1 ? "field [" + names.get(0) : "fields [" + join(names)) + "]";
+  }
+
+  private static String join(final List<String> names) {
+    final StringBuilder joined = new StringBuilder();
+    for (final String name : names)
+      joined.append(joined.length() == 0 ? "" : ", ").append(name);
+    return joined.toString();
   }
 
   private void report(final String className, final List<String> inEquals, final List<String> ignored,

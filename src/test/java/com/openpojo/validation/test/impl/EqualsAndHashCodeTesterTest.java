@@ -42,8 +42,10 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AConstructorTaki
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedId;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledTimestamp;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ASequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
@@ -72,6 +74,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.HandWrittenEqual
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeChangesOnEachCall;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeThrows;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeUsesAFieldEqualsIgnores;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HashesItsSequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAValueWithANullUnsafeEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEquality;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
@@ -427,6 +430,44 @@ public class EqualsAndHashCodeTesterTest {
   public void namesTheClassInItsFailures() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class),
         containsString("[" + EqualToNull.class.getName() + "]"));
+  }
+
+  @Test
+  public void warnsThatAFieldTheConstructorGeneratesKeepsInstancesApart() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AGeneratedId.class);
+
+    LogEvent warning = eventContaining(events, "no two instances are equal");
+    Assert.assertEquals(LogEvent.Priority.WARN, warning.getPriority());
+    assertThat(warning.getMessage(), containsString("the constructor gives field [id] a new value in each instance"));
+  }
+
+  @Test
+  public void strictlyFailsWhenAFieldTheConstructorGeneratesKeepsInstancesApart() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), AGeneratedId.class),
+        containsString("no two instances are equal, so equals() is checked only against the instance itself, null and"
+            + " another type: the constructor gives field [id] a new value in each instance"));
+  }
+
+  @Test
+  public void strictlyPassesWhenTheFieldTheConstructorGeneratesIsExempt() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("id").strict(), AGeneratedId.class);
+  }
+
+  @Test
+  public void reportsAFieldTheConstructorGeneratesAsIgnoredWhenInstancesDifferingInItAreEqual() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), ASequenceNumber.class);
+
+    assertThat(eventContaining(events, "takes part in equals()").getMessage(),
+        containsString("takes part in equals(): [name]; equals() ignores [number]"));
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), ASequenceNumber.class),
+        containsString("field [number] does not take part in equals()"));
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("number").strict(), ASequenceNumber.class);
+  }
+
+  @Test
+  public void failsWhenHashCodeUsesAFieldTheConstructorGeneratesAndEqualsIgnores() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), HashesItsSequenceNumber.class),
+        containsString("hashCode() changed with field [number], which equals() ignores"));
   }
 
   private static String failureOf(Tester tester, Class<?> clazz) {
