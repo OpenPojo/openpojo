@@ -43,6 +43,8 @@ import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.CachedHashCode;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.FixedSizeCollection;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.LinkedIterator;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
@@ -156,6 +158,8 @@ public class PojoFieldBareNameAccessorsTest {
   @Test
   public void shouldNotTakeAMethodAJdkTypeDeclaresAsAnAccessor() {
     assertThat(field(LinkedIterator.class, "next").hasGetter(), is(false));
+    assertThat(field(FixedSizeCollection.class, "size").hasGetter(), is(false));
+    assertThat(field(CachedHashCode.class, "hashCode").hasGetter(), is(false));
 
     ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(LinkedIterator.class));
