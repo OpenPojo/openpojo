@@ -249,17 +249,33 @@ public final class ViolationReport {
    *     however deeply it is wrapped; null if there is none.
    */
   private static VirtualMachineError fatalErrorIn(Throwable failure) {
-    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
-    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause())
+    for (Throwable cause : causeChain(failure))
       if (cause instanceof VirtualMachineError && !(cause instanceof StackOverflowError))
         return (VirtualMachineError) cause;
     return null;
   }
 
+  /**
+   * The failure as it reads, followed by its root cause when that is not already part of it.
+   */
   private static String describe(Throwable failure) {
     if (failure instanceof AssertionError && failure.getMessage() != null)
       return failure.getMessage();
-    return failure.toString();
+    String text = failure.toString();
+    List<Throwable> chain = causeChain(failure);
+    String root = chain.get(chain.size() - 1).toString();
+    return text.contains(root) ? text : text + ", caused by " + root;
+  }
+
+  /**
+   * @return the failure, then its cause, and so on, stopping before a cause seen already.
+   */
+  private static List<Throwable> causeChain(Throwable failure) {
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+    List<Throwable> chain = new ArrayList<Throwable>();
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause())
+      chain.add(cause);
+    return chain;
   }
 
   private static final class Violation {

@@ -148,8 +148,23 @@ public class FailureMessagesTest {
     AssertionError failure = failureOf(validator, AGoodPojo.class);
 
     assertThat(failure.getMessage(), startsWith("2 violations in 1 class:"));
+    assertThat(failure.getMessage(), containsString(
+        "java.lang.IllegalStateException: outer, caused by java.lang.StackOverflowError: too deep"));
     Assert.assertTrue(Arrays.asList(failure.getSuppressed()).contains(thrown));
     Assert.assertEquals(Collections.singletonList(AGoodPojo.class.getName()), ran);
+  }
+
+  @Test
+  public void aFailureWithoutAMessageIsReportedWithItsRootCause() {
+    Validator validator = ValidatorBuilder.create()
+        .with(testerThrowing(new IllegalStateException(null, new IllegalArgumentException("the root"))),
+            testerFailingWith("another"))
+        .build();
+
+    String report = failureOf(validator, AGoodPojo.class).getMessage();
+
+    assertThat(report, containsString(
+        "java.lang.IllegalStateException, caused by java.lang.IllegalArgumentException: the root"));
   }
 
   private static Tester testerThrowing(final RuntimeException thrown) {
