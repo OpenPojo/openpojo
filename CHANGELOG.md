@@ -127,7 +127,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   from being equal, the tester warns that it checks `equals` only against the instance itself, null and another type,
   and `strict()` fails unless the field is named in its constructor (#200). It warns the same way about an abstract
   class whose `equals` uses an abstract method, such as the `size()` and `get(int)` of an `AbstractList`, which the
-  generated subclass implements with a random value per instance.
+  generated subclass implements with a random value per instance. A final field no constructor argument is assigned
+  to as it is, such as one the constructor clamps, is varied through an argument of a type that can hold it, changed
+  until the field differs; a field it still cannot vary is reported with the reason, such as an enum with one
+  constant or a nested bean whose random values are all alike.
   `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
   one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example

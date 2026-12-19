@@ -38,6 +38,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ABusinessValueWi
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACachedHashCode;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AChildIgnoringItsOwnName;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AClampedCount;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AConstructorTakingAnUnmakeableSource;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
@@ -52,8 +53,8 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFi
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractList;
-import com.openpojo.validation.test.impl.sampleclasses.equality.AnAddress;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAddress;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingSuperEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildOfANullUnsafeParent;
@@ -64,6 +65,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAListWit
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesALongWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ComparesAnArrayWithDoubleEquals;
+import com.openpojo.validation.test.impl.sampleclasses.equality.DerivesALabelFromANumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.EqualInstancesWithDifferentHashCodes;
 import com.openpojo.validation.test.impl.sampleclasses.equality.EqualOneWayWhenCountDiffers;
 import com.openpojo.validation.test.impl.sampleclasses.equality.EqualToAnotherType;
@@ -78,9 +80,12 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeChangesO
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeThrows;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeUsesAFieldEqualsIgnores;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashesItsSequenceNumber;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAFinalNestedBean;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAFinalSingleConstantEnum;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsANestedBean;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAValueWithANullUnsafeEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEquality;
+import com.openpojo.validation.test.impl.sampleclasses.equality.IgnoresItsArgument;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.NoEqualsOverride;
 import com.openpojo.validation.test.impl.sampleclasses.equality.RejectsNewInstancesOnceHashed;
@@ -523,6 +528,52 @@ public class EqualsAndHashCodeTesterTest {
         containsString("comparing two instances threw java.lang.IllegalStateException: counts differ, so equals() is"
             + " checked only against the instance itself, null and another type: the subclass generated for it"
             + " implements [count()]"));
+  }
+
+  @Test
+  public void strictlySaysWhyItCouldNotVaryAFinalNestedBeanWhoseRandomValuesAreAllEqual() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), HoldsAFinalNestedBean.class),
+        containsString("could not vary field [address], so whether it takes part in equals() is not checked:"
+            + " constructor argument 0 has no second value of its type: none of the 20 random values made for ["
+            + AnAddress.class.getName() + "] differed from the argument"));
+  }
+
+  @Test
+  public void strictlySaysWhyItCouldNotVaryAFinalFieldWhoseEnumHasOneConstant() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), HoldsAFinalSingleConstantEnum.class),
+        containsString("could not vary field [kind], so whether it takes part in equals() is not checked: constructor"
+            + " argument 0 has no second value of its type: [" + AFieldWithOneValue.OnlyKind.class.getName()
+            + "] has one constant"));
+  }
+
+  @Test
+  public void variesAFieldTheConstructorClampsByTryingArgumentsUntilItDiffers() {
+    for (int run = 0; run < 10; run++)
+      CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), AClampedCount.class);
+  }
+
+  @Test
+  public void saysNoArgumentTheConstructorTakesChangesAFieldItSetsToAConstant() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), IgnoresItsArgument.class),
+        containsString("could not vary field [count], so whether it takes part in equals() is not checked: the 20"
+            + " other values tried for constructor argument 0 all left it unchanged"));
+  }
+
+  @Test
+  public void saysWhichOtherFieldChangesWithTheArgumentADerivedFieldComesFrom() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFinalFieldWithNoBinding.class);
+
+    assertThat(eventContaining(events, "could not vary field [upper]").getMessage(),
+        containsString("changing constructor argument 0 also changes field [name]"));
+  }
+
+  @Test
+  public void saysTheConstructorTakesNoArgumentOfTheTypeOfADerivedField() {
+    List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), DerivesALabelFromANumber.class);
+
+    assertThat(eventContaining(events, "could not vary field [label]").getMessage(),
+        containsString("the constructor used, [public " + DerivesALabelFromANumber.class.getName() + "(int)], takes no"
+            + " argument of a type that can hold it"));
   }
 
   private static String failureOf(Tester tester, Class<?> clazz) {
