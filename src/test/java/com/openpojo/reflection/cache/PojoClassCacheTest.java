@@ -194,6 +194,13 @@ public class PojoClassCacheTest {
     Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
   }
 
+  @Test
+  public void clearingNoRegisteredPrefixesKeepsTheCache() {
+    PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
+    AttributeHelper.clearRegistry();
+    Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
+  }
+
   /**
    * A second copy of OpenPojo, in a loader of its own, looks up JDK classes on a thread of its own, so nothing on this
    * thread refers to it afterwards.

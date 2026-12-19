@@ -67,8 +67,10 @@ public class AttributeHelper {
    * This method removes all registered values.
    */
   public static void clearRegistry() {
-    fieldPrefixes.clear();
-    PojoCache.clear();
+    if (!fieldPrefixes.isEmpty()) {
+      fieldPrefixes.clear();
+      PojoCache.clear();
+    }
   }
 
   public static List<String> getFieldNameVariations(final Field field) {
