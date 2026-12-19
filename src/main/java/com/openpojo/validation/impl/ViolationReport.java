@@ -256,15 +256,18 @@ public final class ViolationReport {
   }
 
   /**
-   * The failure as it reads, followed by its root cause when that is not already part of it.
+   * The failure as it reads, followed by its root cause when that is not already part of it: neither in its text nor
+   * its message copied, as a wrapper made with {@code getInstance(cause.getMessage(), cause)} has it.
    */
   private static String describe(Throwable failure) {
     if (failure instanceof AssertionError && failure.getMessage() != null)
       return failure.getMessage();
     String text = failure.toString();
     List<Throwable> chain = causeChain(failure);
-    String root = chain.get(chain.size() - 1).toString();
-    return text.contains(root) ? text : text + ", caused by " + root;
+    Throwable root = chain.get(chain.size() - 1);
+    if (text.contains(root.toString()) || (root.getMessage() != null && root.getMessage().equals(failure.getMessage())))
+      return text;
+    return text + ", caused by " + root;
   }
 
   /**

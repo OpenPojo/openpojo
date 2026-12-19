@@ -167,6 +167,18 @@ public class FailureMessagesTest {
         "java.lang.IllegalStateException, caused by java.lang.IllegalArgumentException: the root"));
   }
 
+  @Test
+  public void aFailureThatRepeatsItsCausesMessageIsReportedOnce() {
+    Validator validator = ValidatorBuilder.create()
+        .with(testerThrowing(new IllegalStateException("the root", new IllegalArgumentException("the root"))),
+            testerFailingWith("another"))
+        .build();
+
+    String report = failureOf(validator, AGoodPojo.class).getMessage();
+
+    assertThat(report, containsString("java.lang.IllegalStateException: the root\n"));
+  }
+
   private static Tester testerThrowing(final RuntimeException thrown) {
     return new Tester() {
       public void run(PojoClass pojoClass) {
