@@ -85,6 +85,7 @@ public class StructuralTest {
       ,com.openpojo.random.map.util.MapHelper.class
       ,com.openpojo.random.collection.util.CollectionHelper.class
       ,com.openpojo.reflection.java.bytecode.asm.ClassReaderFactory.class
+      ,com.openpojo.reflection.java.bytecode.asm.FieldAccessReader.class
       ,com.openpojo.reflection.java.packageloader.utils.Helper.class
       ,com.openpojo.random.generator.time.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class
@@ -93,6 +94,7 @@ public class StructuralTest {
       ,com.openpojo.reflection.java.runtime.JavaTypes.class
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.AbstractMethods")
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.ReturnTypes")
+      ,ClassUtil.loadClass("com.openpojo.reflection.impl.FieldUses")
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.RuntimePackage")
       ,ClassUtil.loadClass("com.openpojo.validation.test.impl.SeededMessage")
   };

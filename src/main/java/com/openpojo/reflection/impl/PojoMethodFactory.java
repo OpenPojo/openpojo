@@ -108,6 +108,8 @@ public class PojoMethodFactory {
             pojoMethod.getName(), clazz.getName());
         return null;
       }
+      if (candidate.leavesTheFieldAlone("Getter", pojoMethod, field, false))
+        continue;
       return pojoMethod;
     }
     return null;
@@ -240,6 +242,8 @@ public class PojoMethodFactory {
             pojoMethod.getName(), clazz.getName());
         return null;
       }
+      if (candidate.leavesTheFieldAlone("Setter", pojoMethod, field, true))
+        continue;
       return pojoMethod;
     }
     return null;
@@ -333,6 +337,18 @@ public class PojoMethodFactory {
         return rejectBareName(accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
             + "field=[{3}]");
       return false;
+    }
+
+    /**
+     * A method named after the field that never reads it, for a getter, or never writes it, for a setter, has another
+     * job: size() that counts a list's items, name(..) that returns a changed copy. Its bytecode is read with ASM;
+     * without ASM, or when the class file cannot be read, the method is taken.
+     */
+    private boolean leavesTheFieldAlone(String accessor, PojoMethod pojoMethod, Field field, boolean write) {
+      if (!bareName || isRecordComponent(field) || FieldUses.mayUse(field, pojoMethod, write))
+        return false;
+      return rejectBareName(accessor, pojoMethod, field, (write ? "it never writes" : "it never reads")
+          + " field=[{3}]");
     }
 
     private static boolean isRecordComponent(Field field) {

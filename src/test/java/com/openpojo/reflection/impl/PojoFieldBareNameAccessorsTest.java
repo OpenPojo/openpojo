@@ -36,12 +36,14 @@ import com.openpojo.reflection.impl.sample.barename.WrongTypedGetterAndBareName;
 import com.openpojo.reflection.impl.sample.barename.broken.AbstractAccessors;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameGetterReturnsWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.BareNameQueryIsNotASetter;
-import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterStoresWrongValue;
 import com.openpojo.reflection.impl.sample.barename.broken.GettersOfAnotherType;
 import com.openpojo.reflection.impl.sample.barename.broken.JavaBeansIsNames;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFactoriesNamedAfterFields;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.LinkedIterator;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.PrivateBareNameHelpers;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterOfAnInterface;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterReturningObject;
@@ -148,6 +150,24 @@ public class PojoFieldBareNameAccessorsTest {
   }
 
   @Test
+  public void shouldNotTakeAMethodNamedAfterTheFieldThatDoesNotReadItAsItsGetter() {
+    assertThat(field(ItemsWithASizeField.class, "size").hasGetter(), is(false));
+
+    ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(ItemsWithASizeField.class));
+  }
+
+  @Test
+  public void shouldNotTakeAWitherOfAFieldThatIsNotFinalAsItsSetter() {
+    PojoField name = field(MutableWithAWither.class, "name");
+
+    assertThat(name.getGetter().getName(), is("name"));
+    assertThat(name.hasSetter(), is(false));
+    ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(MutableWithAWither.class));
+  }
+
+  @Test
   public void shouldNotTakeAStaticFactoryNamedAfterAnInstanceFieldAsItsAccessor() {
     assertThat(field(StaticFactoriesNamedAfterFields.class, "defaults").hasGetter(), is(false));
     assertThat(field(StaticFactoriesNamedAfterFields.class, "label").hasSetter(), is(false));
@@ -248,7 +268,7 @@ public class PojoFieldBareNameAccessorsTest {
 
   @Test
   public void shouldFailSetterTesterWhenBareNameSetterDoesNotStoreTheValue() {
-    CommonCode.shouldFailTesterValidation(new SetterTester(), BareNameSetterIgnoresValue.class);
+    CommonCode.shouldFailTesterValidation(new SetterTester(), BareNameSetterStoresWrongValue.class);
   }
 
   @Test

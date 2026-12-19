@@ -16,19 +16,31 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.impl.sample.barename.broken;
+package com.openpojo.reflection.impl.sample.barename.notaccessors;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * name(String) is found as the setter of name but does not store its argument.
+ * size() counts the items, while the field size holds how many there were when last saved: size() never reads it.
  */
-public class BareNameSetterIgnoresValue {
-  private String name;
+public class ItemsWithASizeField {
+  private final List<String> items = new ArrayList<String>();
+  private int size;
 
-  public String name() {
-    return name;
+  public void add(String item) {
+    items.add(item);
   }
 
-  @SuppressWarnings("unused")
-  public void name(String ignored) {
+  public int size() {
+    return items.size();
+  }
+
+  public void save() {
+    size = items.size();
+  }
+
+  public boolean isChanged() {
+    return size != items.size();
   }
 }
