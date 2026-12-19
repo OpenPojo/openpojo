@@ -86,10 +86,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `DefaultValuesNullTester` report every offending field, also when called directly. An exception is kept as a
   suppressed exception of the report, with its stack trace; the same failure twice on one class, thrown from the same
   place, is reported once. A rule or tester called directly through `Violations.evaluate` or `Violations.run` reports
-  the same way. An `Error` other than `StackOverflowError`, such as `OutOfMemoryError`, stops the run at once. Rules and
-  testers written against 0.9.1 work unchanged and report their first violation, and a subclass of a built-in rule or
-  tester that overrides only `evaluate(PojoClass)` or `run(PojoClass)` is still called through it. Skips are still
-  logged at WARN. `ValidatorBuilder.stopAtFirstViolation()` keeps 0.9.1's behaviour.
+  the same way. A `VirtualMachineError` other than `StackOverflowError`, such as `OutOfMemoryError`, stops the run at
+  once, also when it arrives wrapped in another exception (#198). Rules and testers written against 0.9.1 work unchanged
+  and report their first violation, and a subclass of a built-in rule or tester that overrides only
+  `evaluate(PojoClass)` or `run(PojoClass)` is still called through it. Skips are still logged at WARN.
+  `ValidatorBuilder.stopAtFirstViolation()` keeps 0.9.1's behaviour.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
 - **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
@@ -153,6 +154,12 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 ### Fixed
 
+- An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
+  with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
+  com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1
+  reported a bare `ReflectionException` with no message. `PojoMethod.invoke` throws a `VirtualMachineError` other than
+  `StackOverflowError` from the method as it is, instead of wrapping it in a `ReflectionException`, so a tester that
+  handles exceptions can no longer report an `OutOfMemoryError` as a violation and go on.
 - The `PojoClass` cache (#197) is keyed by the class, not its name, so a class of the same name from another class
   loader no longer gets the first loader's `PojoClass`. An entry is kept while its class is reachable instead of being
   dropped by every garbage collection, and never keeps a class loader alive. Registering or unregistering a field
