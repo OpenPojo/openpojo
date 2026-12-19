@@ -72,10 +72,7 @@ public class InstanceFactory {
    */
   public static Object getInstance(final PojoClass pojoClass, final Object... parameters) {
     if (isSealedAbstractClass(pojoClass))
-      throw ReflectionException.getInstance("OpenPojo cannot call a constructor of [" + pojoClass.getName()
-          + "] directly: it is sealed, so OpenPojo makes it from one of its permitted subclasses, whose constructors"
-          + " are their own. Test those subclasses instead, and leave abstract classes out of validation with"
-          + " FilterNonConcrete; in your own code, use getLeastCompleteInstance or getMostCompleteInstance.");
+      throw ReflectionException.getInstance(sealedAbstractClassMessage(pojoClass.getClazz()));
     if (pojoClass.isAbstract())
       return doGetInstance(wrapAbstractClass(pojoClass), parameters);
     return doGetInstance(pojoClass, parameters);
@@ -293,6 +290,13 @@ public class InstanceFactory {
       if (Arrays.equals(subClassConstructor.getParameterTypes(), pojoConstructor.getParameterTypes()))
         return true;
     return false;
+  }
+
+  private static String sealedAbstractClassMessage(final Class<?> type) {
+    return "OpenPojo cannot call a constructor of [" + type.getName() + "] directly: it is sealed, so OpenPojo makes"
+        + " it from one of its permitted subclasses, whose constructors are their own. Test those subclasses instead,"
+        + " and leave abstract classes out of validation with FilterNonConcrete; in your own code, use"
+        + " getLeastCompleteInstance or getMostCompleteInstance.";
   }
 
   private static String noReachableConstructorMessage(final Class<?> type) {
