@@ -535,7 +535,7 @@ public class EqualsAndHashCodeTester implements Tester {
       if (!field.isFinal()) {
         final Object different = differentRandomValue(field, values.get(field));
         if (different == null)
-          return Variation.notVaried("no second value of its type");
+          return Variation.notVaried(noSecondValueOf(field.getType()));
         final Map<PojoField, Object> differentValues = new LinkedHashMap<PojoField, Object>(values);
         differentValues.put(field, different);
         return Variation.buildFrom(with(arguments, differentValues));
@@ -547,9 +547,10 @@ public class EqualsAndHashCodeTester implements Tester {
       if (!binding.getConstructor().equals(constructor))
         return Variation.notVaried("it is assigned by another constructor than the other fields, " + binding);
       final int index = binding.getParameterIndex();
-      final Object different = differentRandomValue(constructor.getPojoParameters().get(index), arguments[index]);
+      final PojoParameter parameter = constructor.getPojoParameters().get(index);
+      final Object different = differentRandomValue(parameter, arguments[index]);
       if (different == null)
-        return Variation.notVaried("no second value of its type");
+        return Variation.notVaried(noSecondValueOf(parameter.getType()));
       final Object[] differentArguments = arguments.clone();
       differentArguments[index] = different;
       return Variation.buildFrom(with(differentArguments, values));
@@ -647,6 +648,18 @@ public class EqualsAndHashCodeTester implements Tester {
         return candidate;
     }
     return null;
+  }
+
+  /**
+   * Why {@link #differentRandomValue} found none: the type has one value, or its random values are all alike, as those
+   * of a bean whose fields are left null.
+   */
+  private static String noSecondValueOf(final Class<?> type) {
+    if (type.isEnum() && type.getEnumConstants().length == 1)
+      return "no second value of its type: [" + type.getName() + "] has one constant";
+    return "no second value of its type: none of the " + ATTEMPTS_FOR_A_DIFFERENT_VALUE + " random values made for ["
+        + type.getName() + "] differed from the one it holds; a RandomGenerator registered for that type can make"
+        + " different ones";
   }
 
   private static boolean areEqual(final Object first, final Object second) {

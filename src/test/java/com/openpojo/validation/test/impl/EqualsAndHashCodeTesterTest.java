@@ -52,6 +52,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFi
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractEqualityContract;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractList;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AnAddress;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AsymmetricEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ChildForgettingSuperEquals;
@@ -77,6 +78,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeChangesO
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeThrows;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashCodeUsesAFieldEqualsIgnores;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HashesItsSequenceNumber;
+import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsANestedBean;
 import com.openpojo.validation.test.impl.sampleclasses.equality.HoldsAValueWithANullUnsafeEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.IdeGeneratedEquality;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ImmutableValue;
@@ -234,7 +236,16 @@ public class EqualsAndHashCodeTesterTest {
     List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), AFieldWithOneValue.class);
 
     assertThat(eventContaining(events, "could not vary field [kind]").getMessage(),
-        containsString("no second value of its type"));
+        containsString("no second value of its type: [" + AFieldWithOneValue.OnlyKind.class.getName()
+            + "] has one constant"));
+  }
+
+  @Test
+  public void strictlySaysWhyItCouldNotVaryANestedBeanWhoseRandomValuesAreAllEqual() {
+    assertThat(failureOf(new EqualsAndHashCodeTester().strict(), HoldsANestedBean.class),
+        containsString("could not vary field [address], so whether it takes part in equals() is not checked: no second"
+            + " value of its type: none of the 20 random values made for [" + AnAddress.class.getName() + "] differed"
+            + " from the one it holds; a RandomGenerator registered for that type can make different ones"));
   }
 
   @Test
