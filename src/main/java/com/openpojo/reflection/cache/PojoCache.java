@@ -19,7 +19,9 @@
 package com.openpojo.reflection.cache;
 
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -30,14 +32,15 @@ import com.openpojo.registry.ScopedConfiguration;
  * This is the Cache to hold references for PojoClasses, to prevent looking them up over and over.
  * <br>
  * An entry belongs to its class, not to the class's name: two class loaders that each load a class of the same name get
- * an entry each. It is kept while the class is reachable and never keeps the class's loader alive. A class has one
- * entry for the field prefixes registered with {@code AttributeHelper} and one for each set of prefixes a validator
- * is built with; changing the registered prefixes clears them all.
+ * an entry each. It is kept while the class is reachable and never keeps the class's loader alive, nor, through a JDK
+ * class, OpenPojo's own. A class has one entry for the field prefixes registered with {@code AttributeHelper} and one
+ * for each set of prefixes a validator is built with; changing the registered prefixes clears them all.
  *
  * @author oshoukry
  */
 public class PojoCache {
-  private static volatile ClassValue<ConcurrentMap<List<String>, PojoClass>> pojoClasses = newCache();
+  private static final Set<ClassLoader> OPENPOJOS_LOADERS = loadersOf(PojoCache.class);
+  private static volatile Entries entries = new Entries();
 
   /**
    * Retrieve an implementation from Cache.
@@ -48,7 +51,7 @@ public class PojoCache {
    * under the registered ones alone when none is; null if none is cached.
    */
   public static PojoClass getPojoClass(final Class<?> clazz) {
-    return pojoClasses.get(clazz).get(currentFieldPrefixes());
+    return entries.of(clazz).get(currentFieldPrefixes());
   }
 
   /**
@@ -63,7 +66,7 @@ public class PojoCache {
    */
   public static void addPojoClass(final Class<?> clazz, final PojoClass pojoClass) {
     if (pojoClass != null)
-      pojoClasses.get(clazz).putIfAbsent(currentFieldPrefixes(), pojoClass);
+      entries.of(clazz).putIfAbsent(currentFieldPrefixes(), pojoClass);
   }
 
   /**
@@ -72,7 +75,7 @@ public class PojoCache {
    * Note: Calling this under a heavy loads can have negatively impact performance.
    */
   public static void clear() {
-    pojoClasses = newCache();
+    entries = new Entries();
   }
 
   private static List<String> currentFieldPrefixes() {
@@ -80,13 +83,51 @@ public class PojoCache {
     return scope == null ? Collections.<String>emptyList() : scope.getFieldPrefixes();
   }
 
-  private static ClassValue<ConcurrentMap<List<String>, PojoClass>> newCache() {
-    return new ClassValue<ConcurrentMap<List<String>, PojoClass>>() {
-      @Override
-      protected ConcurrentMap<List<String>, PojoClass> computeValue(Class<?> type) {
-        return new ConcurrentHashMap<List<String>, PojoClass>();
+  /**
+   * @return OpenPojo's class loader and its ancestors, the bootstrap loader as null.
+   */
+  private static Set<ClassLoader> loadersOf(final Class<?> type) {
+    final Set<ClassLoader> loaders = Collections.newSetFromMap(new IdentityHashMap<ClassLoader, Boolean>());
+    loaders.add(null);
+    for (ClassLoader loader = type.getClassLoader(); loader != null; loader = parentOf(loader))
+      loaders.add(loader);
+    return loaders;
+  }
+
+  private static ClassLoader parentOf(final ClassLoader loader) {
+    try {
+      return loader.getParent();
+    } catch (SecurityException denied) {
+      return null;
+    }
+  }
+
+  /**
+   * A class that OpenPojo's loader or one of its ancestors loaded, such as a JDK class, lives at least as long as
+   * OpenPojo, so its entries are kept in a map of OpenPojo's own. Any other class keeps its entries itself, through a
+   * ClassValue, so they go when it does; a JDK class keeping them would keep OpenPojo's loader alive for good.
+   */
+  private static final class Entries {
+    private final ConcurrentMap<Class<?>, ConcurrentMap<List<String>, PojoClass>> ofOpenPojosLoaders =
+        new ConcurrentHashMap<Class<?>, ConcurrentMap<List<String>, PojoClass>>();
+    private final ClassValue<ConcurrentMap<List<String>, PojoClass>> ofOtherLoaders =
+        new ClassValue<ConcurrentMap<List<String>, PojoClass>>() {
+          @Override
+          protected ConcurrentMap<List<String>, PojoClass> computeValue(Class<?> type) {
+            return new ConcurrentHashMap<List<String>, PojoClass>();
+          }
+        };
+
+    ConcurrentMap<List<String>, PojoClass> of(final Class<?> clazz) {
+      if (!OPENPOJOS_LOADERS.contains(clazz.getClassLoader()))
+        return ofOtherLoaders.get(clazz);
+      ConcurrentMap<List<String>, PojoClass> forClass = ofOpenPojosLoaders.get(clazz);
+      if (forClass == null) {
+        ofOpenPojosLoaders.putIfAbsent(clazz, new ConcurrentHashMap<List<String>, PojoClass>());
+        forClass = ofOpenPojosLoaders.get(clazz);
       }
-    };
+      return forClass;
+    }
   }
 
   private PojoCache() {

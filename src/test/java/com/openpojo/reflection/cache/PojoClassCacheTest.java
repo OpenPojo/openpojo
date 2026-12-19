@@ -19,6 +19,7 @@
 package com.openpojo.reflection.cache;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.Collections;
@@ -103,6 +104,14 @@ public class PojoClassCacheTest {
   }
 
   @Test
+  public void lookingUpJdkClassesDoesNotKeepOpenPojosOwnLoaderAlive() throws Exception {
+    WeakReference<ClassLoader> openPojoLoader = lookUpJdkClassesWithAnotherCopyOfOpenPojo();
+    for (int i = 0; i < GC_ATTEMPTS && openPojoLoader.get() != null; i++)
+      collectGarbage();
+    Assert.assertNull("OpenPojo's class loader is still reachable", openPojoLoader.get());
+  }
+
+  @Test
   public void aPrefixRegisteredAfterThePojoClassWasBuiltTakesEffect() {
     Assert.assertFalse(nameField().hasGetter());
     AttributeHelper.registerFieldPrefix("m");
@@ -183,6 +192,34 @@ public class PojoClassCacheTest {
     AttributeHelper.registerFieldPrefix("m");
     AttributeHelper.unregisterFieldPrefix("unknown");
     Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
+  }
+
+  /**
+   * A second copy of OpenPojo, in a loader of its own, looks up JDK classes on a thread of its own, so nothing on this
+   * thread refers to it afterwards.
+   */
+  private static WeakReference<ClassLoader> lookUpJdkClassesWithAnotherCopyOfOpenPojo() throws Exception {
+    final ClassLoader loader = new URLClassLoader(
+        new URL[] { PojoClassFactory.class.getProtectionDomain().getCodeSource().getLocation() },
+        ClassLoader.getSystemClassLoader().getParent());
+    final Method getPojoClass = loader.loadClass(PojoClassFactory.class.getName()).getMethod("getPojoClass", Class.class);
+    final Object[] failure = new Object[1];
+    Thread lookUp = new Thread(new Runnable() {
+      public void run() {
+        try {
+          for (Class<?> jdkClass : new Class<?>[] { Object.class, String.class, java.util.ArrayList.class })
+            Assert.assertNotNull(getPojoClass.invoke(null, jdkClass));
+        } catch (Throwable t) {
+          failure[0] = t;
+        }
+      }
+    });
+    lookUp.setContextClassLoader(loader);
+    lookUp.start();
+    lookUp.join();
+    if (failure[0] != null)
+      throw new AssertionError(failure[0]);
+    return new WeakReference<ClassLoader>(loader);
   }
 
   private static WeakReference<ClassLoader> loadAndLookUpInAThrowawayLoader() throws Exception {
