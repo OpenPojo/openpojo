@@ -45,6 +45,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneVal
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedId;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedIdHashedByCalls;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AGeneratedIdIgnoredComparingAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledList;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALabelledTimestamp;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ALockedComparingAStringWithDoubleEquals;
@@ -271,6 +272,15 @@ public class EqualsAndHashCodeTesterTest {
   @Test
   public void failsWhenEqualsComparesAFieldWithDoubleEqualsInAClassWithALockOfItsOwn() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), ALockedComparingAStringWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+  }
+
+  @Test
+  public void failsWhenEqualsComparesAFieldWithDoubleEqualsInAClassWithAGeneratedFieldEqualsIgnores() {
+    assertThat(failureOf(new EqualsAndHashCodeTester(), AGeneratedIdIgnoredComparingAStringWithDoubleEquals.class),
+        containsString("an instance built from the same constructor arguments and equal field values is not equal"));
+    assertThat(failureOf(new EqualsAndHashCodeTester("id").strict(),
+        AGeneratedIdIgnoredComparingAStringWithDoubleEquals.class),
         containsString("an instance built from the same constructor arguments and equal field values is not equal"));
   }
 

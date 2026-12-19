@@ -137,9 +137,12 @@ public class EqualsAndHashCodeTester implements Tester {
       violations.add(SeededMessage.of(className + "building an equal copy " + whyBuildingFailed(thrown)));
       return;
     }
-    final List<PojoField> generated = finalFieldsThatDiffer(fields, baseline, copy);
+    final Object sameObjects = finalFieldsThatDiffer(fields, baseline, copy).isEmpty() ? null : buildQuietly(recipe);
+    final List<PojoField> generated = sameObjects == null
+        ? Collections.<PojoField>emptyList()
+        : finalFieldsThatDiffer(fields, baseline, sameObjects);
     try {
-      if (!checkTheCopy(className, baseline, copy, generated, fields, violations))
+      if (!checkTheCopy(className, baseline, copy, sameObjects, generated, fields, violations))
         return;
     } catch (RuntimeException thrown) {
       violations.add(SeededMessage.of(className + "equals() or hashCode() threw " + thrown
@@ -243,13 +246,16 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
+   * @param sameObjects
+   *     an instance built from the very argument and value objects the baseline was, so it differs from the baseline
+   *     only in what the constructor makes itself; null when the copy differs from the baseline in no final field.
    * @param generated
-   *     the final fields in which the copy differs from the baseline, because the constructor gives them a new value in
-   *     each instance, such as a random UUID or the next number of a sequence.
+   *     the final fields in which sameObjects differs from the baseline, because the constructor gives them a new value
+   *     in each instance, such as a random UUID or the next number of a sequence.
    * @return true when the baseline and its copy are equal, so that varying a field says something.
    */
   private boolean checkTheCopy(final String className, final Object baseline, final Object copy,
-                               final List<PojoField> generated, final List<PojoField> fields,
+                               final Object sameObjects, final List<PojoField> generated, final List<PojoField> fields,
                                final Violations violations) {
     final GeneratedMethods generatedMethods = GeneratedMethods.of(baseline, copy);
     if (!generatedMethods.exist())
@@ -263,13 +269,13 @@ public class EqualsAndHashCodeTester implements Tester {
         return false;
       }
     } catch (RuntimeException thrown) {
-      if (!reportedApart(className + "comparing two instances threw " + thrown, baseline, copy, generated, fields,
-          generatedMethods, violations))
+      if (!reportedApart(className + "comparing two instances threw " + thrown, baseline, sameObjects, generated,
+          fields, generatedMethods, violations))
         throw thrown;
       return false;
     }
     if (!equal) {
-      if (!reportedApart(className + "no two instances are equal", baseline, copy, generated, fields,
+      if (!reportedApart(className + "no two instances are equal", baseline, sameObjects, generated, fields,
           generatedMethods, violations))
         violations.add(SeededMessage.of(className + "an instance built from the same constructor arguments and equal"
             + " field values is not equal to another"));
@@ -279,7 +285,7 @@ public class EqualsAndHashCodeTester implements Tester {
     if (generatedMethods.exist())
       checkHashCodeIsStable(className, baseline, violations);
     if (baseline.hashCode() != copy.hashCode())
-      violations.add(SeededMessage.of(className + (generated.isEmpty()
+      violations.add(SeededMessage.of(className + (generated.isEmpty() || !hashCodeDiffers(baseline, sameObjects)
           ? "equal instances have different hashCode() values"
           : "hashCode() changed with " + describe(names(generated, fields)) + ", which equals() ignores; the"
               + " constructor gives it a new value in each instance")));
@@ -298,19 +304,19 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
-   * Reports two instances built alike that the tester cannot make equal, when what keeps them apart can explain it: a
-   * final field the constructor gives a new value in each instance, whose class has an {@code equals} of its own, or a
-   * generated method the comparison called. The tester warns; strict mode fails unless every such field is skipped.
+   * Reports two instances built alike that the tester cannot make equal, when what keeps them apart explains it: final
+   * fields the constructor gives a new value in each instance, when the baseline is not equal to sameObjects either,
+   * or generated methods the comparison called. The tester warns; strict mode fails unless every such field is
+   * skipped.
    *
    * @return false when nothing explains it, so the class fails as usual.
    */
-  private boolean reportedApart(final String what, final Object baseline, final Object copy,
+  private boolean reportedApart(final String what, final Object baseline, final Object sameObjects,
                                 final List<PojoField> generated, final List<PojoField> fields,
                                 final GeneratedMethods generatedMethods, final Violations violations) {
-    final List<PojoField> apartFields = new ArrayList<PojoField>();
-    for (final PojoField field : generated)
-      if (hasEqualsOfItsOwn(field.get(baseline)) || hasEqualsOfItsOwn(field.get(copy)))
-        apartFields.add(field);
+    final List<PojoField> apartFields = generated.isEmpty() || isEqualTo(baseline, sameObjects)
+        ? Collections.<PojoField>emptyList()
+        : generated;
     final List<String> apartMethods = generatedMethods.calledSinceThatDiffer(logger());
     if (apartFields.isEmpty() && apartMethods.isEmpty())
       return false;
@@ -330,18 +336,32 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
-   * @return true for an array, compared by content, or an instance of a class that overrides {@code equals}, such as
-   * a UUID; false for null or an object compared by identity, such as a lock.
+   * @return true when the instance equals the other; false when it does not, or equals() throws.
    */
-  private static boolean hasEqualsOfItsOwn(final Object value) {
-    if (value == null)
-      return false;
-    if (value.getClass().isArray())
-      return true;
+  private static boolean isEqualTo(final Object instance, final Object other) {
     try {
-      return value.getClass().getMethod("equals", Object.class).getDeclaringClass() != Object.class;
-    } catch (NoSuchMethodException cannotHappen) {
+      return instance.equals(other);
+    } catch (RuntimeException thrown) {
       return false;
+    }
+  }
+
+  private static boolean hashCodeDiffers(final Object instance, final Object other) {
+    try {
+      return instance.hashCode() != other.hashCode();
+    } catch (RuntimeException thrown) {
+      return false;
+    }
+  }
+
+  /**
+   * @return an instance built from the recipe, or null when building it fails.
+   */
+  private static Object buildQuietly(final Recipe recipe) {
+    try {
+      return recipe.build();
+    } catch (RuntimeException thrown) {
+      return null;
     }
   }
 
