@@ -125,7 +125,7 @@ public class EqualsAndHashCodeTester implements Tester {
     try {
       copy = recipe.twin().build();
     } catch (RuntimeException thrown) {
-      violations.add(SeededMessage.of(className + "building an equal copy threw " + rootCause(thrown)));
+      violations.add(SeededMessage.of(className + "building an equal copy " + whyBuildingFailed(thrown)));
       return;
     }
     try {
@@ -167,12 +167,29 @@ public class EqualsAndHashCodeTester implements Tester {
     return field.getName();
   }
 
+  /**
+   * A {@link ReflectionException}'s message, which names the constructor or method that threw, followed by the root
+   * cause when the message leaves it out; for any other exception, its root cause.
+   */
+  private static String whyBuildingFailed(final RuntimeException thrown) {
+    final Throwable root = rootCause(thrown);
+    if (!(thrown instanceof ReflectionException) || thrown.getMessage() == null)
+      return "threw " + root;
+    final String message = thrown.getMessage();
+    if (root == thrown || message.contains(root.toString()))
+      return "failed: " + message;
+    return "failed: " + message + ", caused by " + root;
+  }
+
+  /**
+   * @return the last cause in the chain, or the last one not seen before when the chain loops.
+   */
   private static Throwable rootCause(final Throwable thrown) {
     final Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
-    Throwable cause = thrown;
-    while (cause.getCause() != null && seen.add(cause))
-      cause = cause.getCause();
-    return cause;
+    Throwable root = thrown;
+    for (Throwable cause = thrown; cause != null && seen.add(cause); cause = cause.getCause())
+      root = cause;
+    return root;
   }
 
   private static void compare(final String className, final String field, final Object baseline,
@@ -396,7 +413,7 @@ public class EqualsAndHashCodeTester implements Tester {
       try {
         return new Variation(recipe.build(), null);
       } catch (RuntimeException thrown) {
-        return notVaried("building an instance with another value threw " + rootCause(thrown));
+        return notVaried("building an instance with another value " + whyBuildingFailed(thrown));
       }
     }
 

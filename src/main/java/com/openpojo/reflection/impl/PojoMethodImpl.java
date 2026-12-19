@@ -28,7 +28,10 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
@@ -94,25 +97,66 @@ public class PojoMethodImpl implements PojoMethod {
       try {
         return getAsConstructor().newInstance(parameters);
       } catch (final IllegalArgumentException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        throw notCalled(e);
       } catch (final InstantiationException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        throw notCalled(e);
       } catch (final IllegalAccessException e) {
         throw accessDenied(opened, e);
       } catch (final InvocationTargetException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        rethrowIfFatal(e);
+        throw threw(e);
       }
     }
 
     try {
       return getAsMethod().invoke(instance, parameters);
     } catch (final IllegalArgumentException e) {
-      throw ReflectionException.getInstance(e.getMessage(), e);
+      throw notCalled(e);
     } catch (final IllegalAccessException e) {
       throw accessDenied(opened, e);
     } catch (final InvocationTargetException e) {
-      throw ReflectionException.getInstance(e.getMessage(), e);
+      rethrowIfFatal(e);
+      throw threw(e);
     }
+  }
+
+  private ReflectionException notCalled(Exception e) {
+    return ReflectionException.getInstance("[" + accessibleObject + "] could not be called: " + e, e);
+  }
+
+  /**
+   * A {@link VirtualMachineError} other than {@link StackOverflowError} is thrown as it is, also when what the member
+   * threw wraps it, so that a caller that handles a {@link RuntimeException} does not take it for an ordinary failure.
+   */
+  private static void rethrowIfFatal(InvocationTargetException e) {
+    for (Throwable cause : causeChain(e.getCause()))
+      if (cause instanceof VirtualMachineError && !(cause instanceof StackOverflowError))
+        throw (VirtualMachineError) cause;
+  }
+
+  /**
+   * The message names this method or constructor, what it threw and, when that leaves it out, the root cause. The
+   * {@link InvocationTargetException} stays the cause.
+   */
+  private ReflectionException threw(InvocationTargetException e) {
+    Throwable thrown = e.getCause();
+    String message = "[" + accessibleObject + "] threw " + thrown;
+    List<Throwable> chain = causeChain(thrown);
+    Throwable root = chain.get(chain.size() - 1);
+    if (!message.contains(root.toString()))
+      message += ", caused by " + root;
+    return ReflectionException.getInstance(message, e);
+  }
+
+  /**
+   * @return the failure, then its cause, and so on, stopping before a cause seen already.
+   */
+  private static List<Throwable> causeChain(Throwable failure) {
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+    List<Throwable> chain = new ArrayList<Throwable>();
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause())
+      chain.add(cause);
+    return chain;
   }
 
   public List<PojoParameter> getPojoParameters() {
