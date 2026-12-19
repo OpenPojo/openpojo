@@ -93,8 +93,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `ValidatorBuilder.stopAtFirstViolation()` keeps 0.9.1's behaviour.
 - **`DefaultValidator`'s `validate` methods call no other public one** (#199). Each runs the rules and testers itself,
   so a subclass may override any of them, and call `super`, without the others passing through its override. In 0.9.1
-  the list and package methods called `validate(PojoClass)` for each class; they now validate the whole run at once, to
-  report it in one error, so an override of `validate(PojoClass)` is called only when that method is.
+  the package methods called `validate(List)`, and it called `validate(PojoClass)` for each class; now each validates
+  its whole run at once, to report it in one error, so an override of `validate(List)` or `validate(PojoClass)` is
+  called only when that method is. A subclass that wants to see every run overrides all four methods.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
 - **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
