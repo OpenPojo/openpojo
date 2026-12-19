@@ -28,7 +28,10 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
@@ -94,25 +97,50 @@ public class PojoMethodImpl implements PojoMethod {
       try {
         return getAsConstructor().newInstance(parameters);
       } catch (final IllegalArgumentException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        throw notCalled(e);
       } catch (final InstantiationException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        throw notCalled(e);
       } catch (final IllegalAccessException e) {
         throw accessDenied(opened, e);
       } catch (final InvocationTargetException e) {
-        throw ReflectionException.getInstance(e.getMessage(), e);
+        throw threw(e);
       }
     }
 
     try {
       return getAsMethod().invoke(instance, parameters);
     } catch (final IllegalArgumentException e) {
-      throw ReflectionException.getInstance(e.getMessage(), e);
+      throw notCalled(e);
     } catch (final IllegalAccessException e) {
       throw accessDenied(opened, e);
     } catch (final InvocationTargetException e) {
-      throw ReflectionException.getInstance(e.getMessage(), e);
+      throw threw(e);
     }
+  }
+
+  private ReflectionException notCalled(Exception e) {
+    return ReflectionException.getInstance("[" + accessibleObject + "] could not be called: " + e, e);
+  }
+
+  /**
+   * The message names this method or constructor, what it threw and, when that wraps another, the root cause. The
+   * {@link InvocationTargetException} stays the cause.
+   */
+  private ReflectionException threw(InvocationTargetException e) {
+    Throwable thrown = e.getCause();
+    String message = "[" + accessibleObject + "] threw " + thrown;
+    Throwable root = rootCause(thrown);
+    if (root != thrown)
+      message += ", caused by " + root;
+    return ReflectionException.getInstance(message, e);
+  }
+
+  private static Throwable rootCause(Throwable thrown) {
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+    Throwable cause = thrown;
+    while (cause.getCause() != null && seen.add(cause))
+      cause = cause.getCause();
+    return cause;
   }
 
   public List<PojoParameter> getPojoParameters() {
