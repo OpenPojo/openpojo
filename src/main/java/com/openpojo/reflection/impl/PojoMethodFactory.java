@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.openpojo.log.LoggerFactory;
+import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.java.runtime.JavaTypes;
 import com.openpojo.registry.ScopedConfiguration;
@@ -113,6 +114,27 @@ public class PojoMethodFactory {
       return pojoMethod;
     }
     return null;
+  }
+
+  /**
+   * @param pojoField
+   *     a field.
+   * @return true when the field's getter is named after the field itself, as name() for a field name or mName, rather
+   * than get or is + its name. A record component's accessor does not count: it is the component's getter by
+   * definition.
+   */
+  public static boolean isGetterNamedAfterTheField(final PojoField pojoField) {
+    if (!pojoField.hasGetter())
+      return false;
+    final Field field;
+    try {
+      field = pojoField.getDeclaringPojoClass().getClazz().getDeclaredField(pojoField.getName());
+    } catch (NoSuchFieldException notDeclaredThere) {
+      return false;
+    }
+    final String getterName = pojoField.getGetter().getName();
+    return !isRecordComponent(field) && bareNames(field).contains(getterName)
+        && !concat(javaBeansGetMethodNames(field), lombokGetMethodNames(field)).contains(getterName);
   }
 
   /**

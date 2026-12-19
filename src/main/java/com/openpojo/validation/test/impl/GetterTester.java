@@ -25,6 +25,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
+import com.openpojo.reflection.impl.PojoMethodFactory;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
@@ -106,10 +107,24 @@ public class GetterTester implements Tester {
       LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}", fieldEntry,
           safeToString(value), builtThrough);
 
-      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough;
+      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough
+          + bareNameHint(fieldEntry);
       Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
     }
+  }
+
+  /**
+   * A method named after the field, size() for a field size, is taken as its getter even when it is something else,
+   * such as a count of a list's items.
+   */
+  private static String bareNameHint(final PojoField fieldEntry) {
+    if (!PojoMethodFactory.isGetterNamedAfterTheField(fieldEntry))
+      return "";
+    final String getter = fieldEntry.getGetter().getName();
+    return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add "
+        + "get" + Character.toUpperCase(getter.charAt(0)) + getter.substring(1) + "(), or validate with"
+        + " ValidatorBuilder.withBareNamesCheckedByBytecode(), which passes over a method that never reads the field";
   }
 }

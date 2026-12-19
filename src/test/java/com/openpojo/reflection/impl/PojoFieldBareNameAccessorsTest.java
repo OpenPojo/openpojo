@@ -65,11 +65,14 @@ import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
+import com.openpojo.validation.test.impl.sampleclasses.Bad_AGetterAndSetterClass;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertThat;
 
 /**
@@ -186,6 +189,21 @@ public class PojoFieldBareNameAccessorsTest {
     assertThat(field(ItemsWithASizeField.class, "size").getGetter().getName(), is("size"));
 
     CommonCode.shouldFailTesterValidation(new GetterTester(), ItemsWithASizeField.class);
+  }
+
+  @Test
+  public void aBareNameGetterThatFailsPointsToGetXAndTheBytecodeCheck() {
+    String message = getterTesterFailure(ItemsWithASizeField.class);
+
+    assertThat(message, containsString("[size()] is named after the field"));
+    assertThat(message, containsString("getSize()"));
+    assertThat(message, containsString("ValidatorBuilder.withBareNamesCheckedByBytecode()"));
+  }
+
+  @Test
+  public void aGetXThatFailsDoesNotPointToTheBytecodeCheck() {
+    assertThat(getterTesterFailure(Bad_AGetterAndSetterClass.class),
+        not(containsString("withBareNamesCheckedByBytecode")));
   }
 
   @Test
@@ -371,6 +389,15 @@ public class PojoFieldBareNameAccessorsTest {
       if (event.getMessage().startsWith(getter))
         return event.getPriority();
     throw new AssertionError("No log event for " + getter + " in " + events);
+  }
+
+  private static String getterTesterFailure(Class<?> clazz) {
+    try {
+      new GetterTester().run(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError failure) {
+      return failure.getMessage();
+    }
+    throw new AssertionError(clazz + " passed GetterTester");
   }
 
   private static PojoField fieldCheckedByBytecode(Class<?> clazz, String fieldName) {
