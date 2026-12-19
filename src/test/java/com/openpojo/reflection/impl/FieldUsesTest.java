@@ -19,11 +19,17 @@
 package com.openpojo.reflection.impl;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.List;
 
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
 import org.junit.Test;
+import org.objectweb.asm.Opcodes;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
@@ -51,6 +57,38 @@ public class FieldUsesTest {
   public void withoutASMEveryMethodIsTakenToReadTheField() throws Exception {
     boolean asmUsable = false;
     assertThat(FieldUses.mayRead(sizeField(), size(), asmUsable), is(true));
+  }
+
+  /**
+   * OpenPojo in a parent class loader without ASM, ASM only in the thread's context class loader, its child.
+   */
+  @Test
+  public void whenOnlyTheContextClassLoaderSeesASMEveryMethodIsTakenToUseTheField() throws Exception {
+    URL openPojo = PojoMethodFactory.class.getProtectionDomain().getCodeSource().getLocation();
+    URL samples = MutableWithAWither.class.getProtectionDomain().getCodeSource().getLocation();
+    URL asm = Opcodes.class.getProtectionDomain().getCodeSource().getLocation();
+    URLClassLoader withoutASM = new URLClassLoader(new URL[] { openPojo, samples },
+        ClassLoader.getSystemClassLoader().getParent());
+    URLClassLoader withASM = new URLClassLoader(new URL[] { asm }, withoutASM);
+    Thread thread = Thread.currentThread();
+    ClassLoader contextClassLoader = thread.getContextClassLoader();
+    thread.setContextClassLoader(withASM);
+    try {
+      Class<?> sample = withoutASM.loadClass(MutableWithAWither.class.getName());
+      Object pojoClass = withoutASM.loadClass(PojoClassFactory.class.getName())
+          .getMethod("getPojoClass", Class.class).invoke(null, sample);
+
+      Object name = ((List<?>) pojoClass.getClass().getMethod("getPojoFields").invoke(pojoClass)).get(0);
+      Method hasSetter = name.getClass().getMethod("hasSetter");
+      hasSetter.setAccessible(true);
+      assertThat(hasSetter.invoke(name), is((Object) true));
+    } catch (InvocationTargetException e) {
+      throw new AssertionError("Building the PojoClass failed with " + e.getCause(), e.getCause());
+    } finally {
+      thread.setContextClassLoader(contextClassLoader);
+      withASM.close();
+      withoutASM.close();
+    }
   }
 
   private static Field sizeField() throws NoSuchFieldException {
