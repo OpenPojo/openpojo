@@ -80,21 +80,6 @@ public class PojoCache {
   }
 
   /**
-   * Add a PojoClass definition to the Cache, for the field prefixes of the validator running on this thread, or the
-   * registered ones alone when none is.
-   *
-   * @param clazz
-   *     The class the PojoClass was built for.
-   * @param pojoClass
-   *     The entry to add to the cache; null is not cached. An entry already cached for the class and prefixes is kept,
-   *     so threads that build the same PojoClass at once all get the first one from {@link #getPojoClass(Class)}.
-   */
-  public static void addPojoClass(final Class<?> clazz, final PojoClass pojoClass) {
-    if (pojoClass != null)
-      entries.of(clazz).putIfAbsent(currentFieldPrefixes(), pojoClass);
-  }
-
-  /**
    * This method will clear the cache, for every validator's field prefixes. Registering or unregistering a field
    * prefix calls it.
    * Note: Calling this under a heavy loads can have negatively impact performance.

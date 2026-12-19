@@ -159,13 +159,6 @@ public class PojoClassCacheTest {
   }
 
   @Test
-  public void aPojoClassAlreadyCachedIsKeptWhenAnotherIsAdded() {
-    PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
-    PojoCache.addPojoClass(APrefixedPojo.class, PojoClassFactory.getPojoClass(String.class));
-    Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
-  }
-
-  @Test
   public void replacingTheCoverageFilterServiceClearsTheCache() {
     ServiceRegistrar registrar = ServiceRegistrar.getInstance();
     PojoCoverageFilterService original = registrar.getPojoCoverageFilterService();

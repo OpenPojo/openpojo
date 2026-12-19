@@ -143,12 +143,13 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **`ByteCodeFactory.ASM_MIN_VERSION` and `ASM_MAX_VERSION`** are no longer public (#176). OpenPojo accepts any ASM
   9.x, and a refusal names the range it needs.
 - **`PojoCache.getPojoClass(String)` and `PojoCache.addPojoClass(String, PojoClass)`** are replaced by
-  `getPojoClass(Class<?>)` and `addPojoClass(Class<?>, PojoClass)` (#197). A class name cannot tell apart two class
+  `getPojoClass(Class<?>)` and `getPojoClass(Class<?>, Function)` (#197). A class name cannot tell apart two class
   loaders that each load a class of that name. The `String` methods only looked up what was already cached and never
   loaded a class: to get the `PojoClass` of a class by name, use
-  `PojoClassFactory.getPojoClass(ClassUtil.loadClass(name))`. The new `getPojoClass(Class<?>, Function)` looks up,
-  builds and caches in one step, so a `PojoClass` built while the cache is cleared, as when another thread registers
-  a field prefix, is not kept.
+  `PojoClassFactory.getPojoClass(ClassUtil.loadClass(name))`. `getPojoClass(Class<?>, Function)` looks up, builds and
+  caches in one step, so a `PojoClass` built while the cache is cleared, as when another thread registers a field
+  prefix, is not kept. To put a `PojoClass` of your own in the cache, call `PojoCache.clear()` and then
+  `getPojoClass(clazz, c -> yours)`.
 
 ### Fixed
 
