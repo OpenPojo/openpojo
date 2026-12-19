@@ -18,47 +18,74 @@
 
 package com.openpojo.reflection.cache;
 
-import com.openpojo.cache.CacheStorage;
-import com.openpojo.cache.CacheStorageFactory;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.registry.ScopedConfiguration;
 
 /**
  * This is the Cache to hold references for PojoClasses, to prevent looking them up over and over.
+ * <br>
+ * An entry belongs to its class, not to the class's name: two class loaders that each load a class of the same name get
+ * an entry each. It is kept while the class is reachable and never keeps the class's loader alive. A class has one
+ * entry for the field prefixes registered with {@code AttributeHelper} and one for each set of prefixes a validator
+ * is built with; changing the registered prefixes clears them all.
  *
  * @author oshoukry
  */
 public class PojoCache {
-  private static CacheStorage<PojoClass> pojoClassCache = CacheStorageFactory.getTemporalCacheStorage();
+  private static volatile ClassValue<ConcurrentMap<List<String>, PojoClass>> pojoClasses = newCache();
 
   /**
    * Retrieve an implementation from Cache.
    *
-   * @param name
-   *     Fully Qualified Class Name.
-   * @return Cached PojoReference, or null if none found.
+   * @param clazz
+   *     The class the PojoClass was built for.
+   * @return the PojoClass cached for the class under the field prefixes of the validator running on this thread, or
+   * under the registered ones alone when none is; null if none is cached.
    */
-  public static PojoClass getPojoClass(final String name) {
-    return pojoClassCache.get(name);
+  public static PojoClass getPojoClass(final Class<?> clazz) {
+    return pojoClasses.get(clazz).get(currentFieldPrefixes());
   }
 
   /**
-   * Add a PojoClass definition to the Cache.
+   * Add a PojoClass definition to the Cache, for the field prefixes of the validator running on this thread, or the
+   * registered ones alone when none is.
    *
-   * @param name
-   *     Fully Qualified Class Name.
+   * @param clazz
+   *     The class the PojoClass was built for.
    * @param pojoClass
-   *     The entry to add to the cache.
+   *     The entry to add to the cache; null is not cached.
    */
-  public static void addPojoClass(final String name, final PojoClass pojoClass) {
-    pojoClassCache.add(name, pojoClass);
+  public static void addPojoClass(final Class<?> clazz, final PojoClass pojoClass) {
+    if (pojoClass != null)
+      pojoClasses.get(clazz).put(currentFieldPrefixes(), pojoClass);
   }
 
   /**
-   * This method will clear the cache, which is only needed when testing.
+   * This method will clear the cache, for every validator's field prefixes. Registering or unregistering a field
+   * prefix calls it.
    * Note: Calling this under a heavy loads can have negatively impact performance.
    */
   public static void clear() {
-    pojoClassCache.clear();
+    pojoClasses = newCache();
+  }
+
+  private static List<String> currentFieldPrefixes() {
+    final ScopedConfiguration scope = ScopedConfiguration.current();
+    return scope == null ? Collections.<String>emptyList() : scope.getFieldPrefixes();
+  }
+
+  private static ClassValue<ConcurrentMap<List<String>, PojoClass>> newCache() {
+    return new ClassValue<ConcurrentMap<List<String>, PojoClass>>() {
+      @Override
+      protected ConcurrentMap<List<String>, PojoClass> computeValue(Class<?> type) {
+        return new ConcurrentHashMap<List<String>, PojoClass>();
+      }
+    };
   }
 
   private PojoCache() {

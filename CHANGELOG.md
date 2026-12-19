@@ -142,9 +142,19 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.
 - **`ByteCodeFactory.ASM_MIN_VERSION` and `ASM_MAX_VERSION`** are no longer public (#176). OpenPojo accepts any ASM
   9.x, and a refusal names the range it needs.
+- **`PojoCache.getPojoClass(String)` and `PojoCache.addPojoClass(String, PojoClass)`** are replaced by
+  `getPojoClass(Class<?>)` and `addPojoClass(Class<?>, PojoClass)` (#197). A class name cannot tell apart two class
+  loaders that each load a class of that name. The `String` methods only looked up what was already cached and never
+  loaded a class: to get the `PojoClass` of a class by name, use
+  `PojoClassFactory.getPojoClass(ClassUtil.loadClass(name))`.
 
 ### Fixed
 
+- The `PojoClass` cache (#197) is keyed by the class, not its name, so a class of the same name from another class
+  loader no longer gets the first loader's `PojoClass`. An entry is kept while its class is reachable instead of being
+  dropped by every garbage collection, and never keeps a class loader alive. Registering or unregistering a field
+  prefix with `AttributeHelper` clears the cache, so it takes effect at once instead of after the next collection.
+  The cache of a validator built with `withFieldPrefix` follows the same rules, and `PojoCache.clear()` clears it too.
 - The caches behind `PojoClassFactory` and `BusinessIdentity` are safe to use from several threads at once (#146;
   thanks to Alisha-0321): `WeakHashMapCacheStorage` and `StrongRefHashMapCacheStorage` synchronize their maps, so
   concurrent validation no longer risks a corrupted cache.
