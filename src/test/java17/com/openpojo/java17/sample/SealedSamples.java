@@ -126,6 +126,26 @@ public final class SealedSamples {
   public static final class AWorkingPart implements AHalfBuildable {
   }
 
+  /**
+   * A sealed abstract class with an equals and hashCode of its own.
+   */
+  public abstract static sealed class ASealedValue {
+    private String name;
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof ASealedValue && java.util.Objects.equals(name, ((ASealedValue) other).name);
+    }
+
+    @Override
+    public int hashCode() {
+      return java.util.Objects.hashCode(name);
+    }
+  }
+
+  public static final class AFinalValue extends ASealedValue {
+  }
+
   public static class AGarage {
     private AVehicle vehicle;
     private AnAnimal pet;

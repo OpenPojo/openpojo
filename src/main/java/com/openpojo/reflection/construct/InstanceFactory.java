@@ -72,9 +72,10 @@ public class InstanceFactory {
    */
   public static Object getInstance(final PojoClass pojoClass, final Object... parameters) {
     if (isSealedAbstractClass(pojoClass))
-      throw ReflectionException.getInstance("Cannot pass arguments to a constructor of [" + pojoClass.getName()
-          + "]: it is sealed, so OpenPojo makes it from one of its permitted subclasses, whose constructors are their"
-          + " own. Make one of those, or use getLeastCompleteInstance or getMostCompleteInstance.");
+      throw ReflectionException.getInstance("OpenPojo cannot call a constructor of [" + pojoClass.getName()
+          + "] directly: it is sealed, so OpenPojo makes it from one of its permitted subclasses, whose constructors"
+          + " are their own. Test those subclasses instead, and leave abstract classes out of validation with"
+          + " FilterNonConcrete; in your own code, use getLeastCompleteInstance or getMostCompleteInstance.");
     if (pojoClass.isAbstract())
       return doGetInstance(wrapAbstractClass(pojoClass), parameters);
     return doGetInstance(pojoClass, parameters);

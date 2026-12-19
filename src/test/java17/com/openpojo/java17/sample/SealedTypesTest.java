@@ -48,6 +48,7 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import org.junit.Assert;
@@ -155,6 +156,21 @@ public class SealedTypesTest {
   }
 
   @Test
+  public void equalsAndHashCodeTesterOnASealedAbstractClassSaysWhatToDo() {
+    try {
+      ValidatorBuilder.create().with(new EqualsAndHashCodeTester()).build()
+          .validate(PojoClassFactory.getPojoClass(SealedSamples.ASealedValue.class));
+    } catch (Throwable expected) {
+      String report = describe(expected);
+      Assert.assertTrue(report, report.contains(SealedSamples.ASealedValue.class.getName()));
+      Assert.assertTrue(report, report.contains("it is sealed"));
+      Assert.assertTrue(report, report.contains("FilterNonConcrete"));
+      return;
+    }
+    Assert.fail("EqualsAndHashCodeTester passed on a sealed abstract class it cannot build");
+  }
+
+  @Test
   public void theSeedRepeatsWhichPermittedSubclassIsChosen() {
     Assert.assertEquals(classSequence("repeat"), classSequence("repeat"));
   }
@@ -188,6 +204,13 @@ public class SealedTypesTest {
     if (vehicle instanceof AFreightTrain)
       return "train";
     return "unexpected " + vehicle.getClass();
+  }
+
+  private static String describe(Throwable failure) {
+    StringBuilder report = new StringBuilder();
+    for (Throwable cause = failure; cause != null; cause = cause.getCause())
+      report.append(cause).append('\n');
+    return report.toString();
   }
 
   private static ReflectionException findReflectionException(Throwable failure) {
