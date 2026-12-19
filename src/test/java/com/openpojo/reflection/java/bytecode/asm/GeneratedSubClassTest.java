@@ -18,6 +18,8 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -26,6 +28,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
 import com.openpojo.reflection.java.bytecode.asm.sample.AbstractClassWithVariousAbstractMethods;
+import com.openpojo.reflection.java.bytecode.asm.sample.AnAbstractJava5ClassDumper;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.ANamed;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractExtendingAHiddenMethod;
@@ -251,6 +254,20 @@ public class GeneratedSubClassTest {
   }
 
   @Test
+  public void keepsTheValueOfAMethodOfAClassCompiledForJava5() throws Exception {
+    String className = AnAbstractJava5ClassDumper.class.getPackage().getName() + ".AnAbstractJava5Class";
+    Class<?> java5Class = new BytesClassLoader(className, AnAbstractJava5ClassDumper.dump(className))
+        .loadClass(className);
+
+    Object instance = RandomFactory.getRandomValue(java5Class);
+
+    Method value = java5Class.getMethod("value");
+    Method count = java5Class.getMethod("count");
+    assertThat(value.invoke(instance), sameInstance(value.invoke(instance)));
+    assertThat(count.invoke(instance), is(count.invoke(instance)));
+  }
+
+  @Test
   public void eachInstanceKeepsItsOwnValues() {
     AnAbstractIntegerSupplier first = RandomFactory.getRandomValue(AnAbstractIntegerSupplier.class);
     AnAbstractIntegerSupplier second = RandomFactory.getRandomValue(AnAbstractIntegerSupplier.class);
@@ -275,6 +292,34 @@ public class GeneratedSubClassTest {
       assertThat(field.toString(), Modifier.isPrivate(field.getModifiers()), is(true));
     }
     assertThat(instanceFields > 0, is(true));
+  }
+
+  /**
+   * Defines one class from its bytes and serves them as its class file, which the subclass generator reads.
+   */
+  private static final class BytesClassLoader extends ClassLoader {
+    private final String className;
+    private final byte[] bytes;
+
+    private BytesClassLoader(String className, byte[] bytes) {
+      super(BytesClassLoader.class.getClassLoader());
+      this.className = className;
+      this.bytes = bytes.clone();
+    }
+
+    @Override
+    protected Class<?> findClass(String name) throws ClassNotFoundException {
+      if (!name.equals(className))
+        throw new ClassNotFoundException(name);
+      return defineClass(name, bytes, 0, bytes.length);
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+      if (name.equals(className.replace('.', '/') + ".class"))
+        return new ByteArrayInputStream(bytes);
+      return super.getResourceAsStream(name);
+    }
   }
 
   private static Object[] randomArgumentsFor(Method method) {
