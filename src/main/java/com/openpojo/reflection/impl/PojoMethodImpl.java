@@ -103,6 +103,7 @@ public class PojoMethodImpl implements PojoMethod {
       } catch (final IllegalAccessException e) {
         throw accessDenied(opened, e);
       } catch (final InvocationTargetException e) {
+        rethrowIfFatal(e);
         throw threw(e);
       }
     }
@@ -114,6 +115,7 @@ public class PojoMethodImpl implements PojoMethod {
     } catch (final IllegalAccessException e) {
       throw accessDenied(opened, e);
     } catch (final InvocationTargetException e) {
+      rethrowIfFatal(e);
       throw threw(e);
     }
   }
@@ -123,15 +125,21 @@ public class PojoMethodImpl implements PojoMethod {
   }
 
   /**
-   * The message names this method or constructor, what it threw and, when that wraps another, the root cause. The
-   * {@link InvocationTargetException} stays the cause. A {@link VirtualMachineError} other than
-   * {@link StackOverflowError} is thrown as it is, so that a caller that handles a {@link RuntimeException} does not
-   * take it for an ordinary failure.
+   * A {@link VirtualMachineError} other than {@link StackOverflowError} is thrown as it is, so that a caller that
+   * handles a {@link RuntimeException} does not take it for an ordinary failure.
    */
-  private ReflectionException threw(InvocationTargetException e) {
+  private static void rethrowIfFatal(InvocationTargetException e) {
     Throwable thrown = e.getCause();
     if (thrown instanceof VirtualMachineError && !(thrown instanceof StackOverflowError))
       throw (VirtualMachineError) thrown;
+  }
+
+  /**
+   * The message names this method or constructor, what it threw and, when that wraps another, the root cause. The
+   * {@link InvocationTargetException} stays the cause.
+   */
+  private ReflectionException threw(InvocationTargetException e) {
+    Throwable thrown = e.getCause();
     String message = "[" + accessibleObject + "] threw " + thrown;
     Throwable root = rootCause(thrown);
     if (root != thrown)
