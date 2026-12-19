@@ -21,6 +21,7 @@ package com.openpojo.random.impl;
 import java.util.Collection;
 
 import com.openpojo.log.LoggerFactory;
+import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.dynamic.ArrayRandomGenerator;
 import com.openpojo.random.dynamic.EnumRandomGenerator;
@@ -28,6 +29,7 @@ import com.openpojo.random.dynamic.RandomInstanceFromInterfaceRandomGenerator;
 import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
+import com.openpojo.reflection.construct.PermittedSubclasses;
 import com.openpojo.reflection.impl.PojoClassFactory;
 
 /**
@@ -45,6 +47,14 @@ public class DefaultRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(final Class<?> type) {
+    if (PermittedSubclasses.areNeededFor(type)) {
+      return PermittedSubclasses.makeOne(type, new PermittedSubclasses.Maker() {
+        public Object make(Class<?> permittedSubclass) {
+          return RandomFactory.getRandomValue(permittedSubclass);
+        }
+      });
+    }
+
     final PojoClass typePojoClass = PojoClassFactory.getPojoClass(type);
     if (typePojoClass.isInterface()) {
       return interfaceRandomGenerator.doGenerate(type);
