@@ -176,6 +176,15 @@ public class PojoClassCacheTest {
     Assert.assertNull(PojoClassFactory.getPojoClass(unlinkable));
   }
 
+  @Test
+  public void registeringAPrefixAgainOrUnregisteringAnUnknownOneKeepsTheCache() {
+    AttributeHelper.registerFieldPrefix("m");
+    PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
+    AttributeHelper.registerFieldPrefix("m");
+    AttributeHelper.unregisterFieldPrefix("unknown");
+    Assert.assertSame(first, PojoClassFactory.getPojoClass(APrefixedPojo.class));
+  }
+
   private static WeakReference<ClassLoader> loadAndLookUpInAThrowawayLoader() throws Exception {
     ClassLoader loader = new IsolatedLoader();
     Class<?> clazz = loader.loadClass(APrefixedPojo.class.getName());
