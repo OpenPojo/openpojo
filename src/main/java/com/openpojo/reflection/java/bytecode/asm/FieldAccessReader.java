@@ -37,11 +37,20 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * Reads a class's bytecode with ASM to tell whether a method reads a field.
+ * Reads a class's bytecode with ASM to tell whether a method reads a field. Each class file is read once, the first
+ * time one of its methods is asked about.
  * <br>
  * This class is internal to OpenPojo and may change. It needs ASM 9 on the classpath.
  */
 public final class FieldAccessReader {
+  private static final ClassValue<FieldReads> FIELD_READS = new ClassValue<FieldReads>() {
+    @Override
+    protected FieldReads computeValue(Class<?> type) {
+      final FieldReads fieldReads = new FieldReads(Type.getInternalName(type));
+      ClassReaderFactory.getClassReader(type).accept(fieldReads, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+      return fieldReads;
+    }
+  };
 
   private FieldAccessReader() {
     throw new UnsupportedOperationException(FieldAccessReader.class.getName() + " should not be constructed!");
@@ -63,14 +72,15 @@ public final class FieldAccessReader {
    */
   public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
     final Class<?> clazz = field.getDeclaringClass();
-    final FieldReadFinder finder = new FieldReadFinder(field);
+    final FieldReads fieldReads;
     try {
-      ClassReaderFactory.getClassReader(clazz).accept(finder, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+      fieldReads = FIELD_READS.get(clazz);
     } catch (RuntimeException unreadable) {
       throw ReflectionException.getInstance("Cannot read the bytecode of class [" + clazz.getName() + "] to tell"
           + " whether [" + methodName + "] reads field [" + field.getName() + "]", unreadable);
     }
-    return finder.reaches(methodName, parametersDescriptor(parameterTypes));
+    return fieldReads.reaches(methodName + parametersDescriptor(parameterTypes),
+        field.getName() + ':' + Type.getDescriptor(field.getType()));
   }
 
   private static String parametersDescriptor(Class<?>[] parameterTypes) {
@@ -81,21 +91,18 @@ public final class FieldAccessReader {
   }
 
   /**
-   * Notes, for each method of the class, whether it reads the field itself and which methods of the class it calls,
-   * lambda bodies included.
+   * Notes, for each method of the class, which fields of the class it reads itself, whether it uses an anonymous or
+   * nested class of the class, and which methods of the class it calls, lambda bodies included.
    */
-  private static final class FieldReadFinder extends ClassVisitor {
+  private static final class FieldReads extends ClassVisitor {
     private final String owner;
-    private final String fieldName;
-    private final String fieldDescriptor;
     private final Map<String, List<String>> calls = new HashMap<String, List<String>>();
-    private final Set<String> readersOfTheField = new HashSet<String>();
+    private final Map<String, Set<String>> fieldsRead = new HashMap<String, Set<String>>();
+    private final Set<String> usersOfNestedClasses = new HashSet<String>();
 
-    private FieldReadFinder(Field field) {
+    private FieldReads(String owner) {
       super(Opcodes.ASM9);
-      this.owner = Type.getInternalName(field.getDeclaringClass());
-      this.fieldName = field.getName();
-      this.fieldDescriptor = Type.getDescriptor(field.getType());
+      this.owner = owner;
     }
 
     @Override
@@ -103,27 +110,27 @@ public final class FieldAccessReader {
                                      String[] exceptions) {
       final String method = name + descriptor;
       final List<String> called = new ArrayList<String>();
+      final Set<String> read = new HashSet<String>();
       calls.put(method, called);
+      fieldsRead.put(method, read);
       return new MethodVisitor(Opcodes.ASM9) {
         @Override
         public void visitFieldInsn(int opcode, String insnOwner, String insnName, String insnDescriptor) {
-          final boolean reads = opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC;
-          if (reads && owner.equals(insnOwner) && fieldName.equals(insnName)
-              && fieldDescriptor.equals(insnDescriptor))
-            readersOfTheField.add(method);
+          if ((opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC) && owner.equals(insnOwner))
+            read.add(insnName + ':' + insnDescriptor);
         }
 
         @Override
         public void visitTypeInsn(int opcode, String type) {
           if (isNested(type))
-            readersOfTheField.add(method);
+            usersOfNestedClasses.add(method);
         }
 
         @Override
         public void visitMethodInsn(int opcode, String insnOwner, String insnName, String insnDescriptor,
                                     boolean isInterface) {
           if (isNested(insnOwner))
-            readersOfTheField.add(method);
+            usersOfNestedClasses.add(method);
           noteCall(called, insnOwner, insnName, insnDescriptor);
         }
 
@@ -134,7 +141,7 @@ public final class FieldAccessReader {
             if (argument instanceof Handle) {
               final Handle handle = (Handle) argument;
               if (isNested(handle.getOwner()))
-                readersOfTheField.add(method);
+                usersOfNestedClasses.add(method);
               noteCall(called, handle.getOwner(), handle.getName(), handle.getDesc());
             }
         }
@@ -143,7 +150,7 @@ public final class FieldAccessReader {
 
     /**
      * An anonymous or nested class of the class has a class file of its own, which is not read: a method that makes
-     * one, calls it or refers to its method is taken to use the field, as when the class file cannot be read.
+     * one, calls it or refers to its method is taken to read every field.
      */
     private boolean isNested(String type) {
       return type.startsWith(owner + "$");
@@ -159,19 +166,19 @@ public final class FieldAccessReader {
 
     /**
      * @return true when a method with this name and these parameters, or a method of the class it calls, however
-     * deep, uses the field.
+     * deep, reads the field.
      */
-    private boolean reaches(String methodName, String parametersDescriptor) {
+    private boolean reaches(String nameAndParameters, String field) {
       final Deque<String> toVisit = new ArrayDeque<String>();
       for (String method : calls.keySet())
-        if (method.startsWith(methodName + parametersDescriptor))
+        if (method.startsWith(nameAndParameters))
           toVisit.add(method);
       final Set<String> visited = new HashSet<String>();
       while (!toVisit.isEmpty()) {
         final String method = toVisit.poll();
         if (!visited.add(method) || !calls.containsKey(method))
           continue;
-        if (readersOfTheField.contains(method))
+        if (usersOfNestedClasses.contains(method) || fieldsRead.get(method).contains(field))
           return true;
         toVisit.addAll(calls.get(method));
       }

@@ -81,6 +81,18 @@ public class FieldAccessReaderTest {
     Assert.fail("Reading a class without a class file did not fail");
   }
 
+  @Test
+  public void readsEachClassFileOnce() throws Exception {
+    ClassFileCountingLoader loader = new ClassFileCountingLoader();
+    Class<?> copy = loader.define(ItemsWithASizeField.class);
+
+    FieldAccessReader.reads(field(copy, "size"), "size", new Class<?>[0]);
+    FieldAccessReader.reads(field(copy, "size"), "isChanged", new Class<?>[0]);
+    FieldAccessReader.reads(field(copy, "items"), "add", new Class<?>[] { String.class });
+
+    assertThat(loader.classFilesRead, is(1));
+  }
+
   private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {
     return clazz.getDeclaredField(name);
   }
@@ -88,6 +100,29 @@ public class FieldAccessReaderTest {
   /**
    * Defines a copy of a class whose class file it cannot find, as for a class generated at run time.
    */
+  private static final class ClassFileCountingLoader extends ClassLoader {
+    private int classFilesRead;
+
+    private ClassFileCountingLoader() {
+      super(null);
+    }
+
+    private Class<?> define(Class<?> template) throws IOException {
+      byte[] bytes = ClassFileHidingLoader.read(classFile(template.getName()));
+      return defineClass(template.getName(), bytes, 0, bytes.length);
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+      classFilesRead++;
+      return FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(name);
+    }
+
+    private static InputStream classFile(String className) {
+      return FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(className.replace('.', '/') + ".class");
+    }
+  }
+
   private static final class ClassFileHidingLoader extends ClassLoader {
     private ClassFileHidingLoader() {
       super(null);
