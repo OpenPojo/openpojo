@@ -58,7 +58,7 @@ public class FieldUsesTest {
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("[" + ItemsWithASizeField.class.getName() + ".size]"));
       assertThat(expected.getMessage(), containsString("ASM is not on the classpath"));
-      assertThat(expected.getMessage(), containsString("withBareNamesCheckedByBytecode()"));
+      assertThat(expected.getMessage(), containsString("withAccessorsCheckedByBytecode()"));
       return;
     }
     Assert.fail("Reading without ASM did not fail");

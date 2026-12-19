@@ -26,7 +26,7 @@ import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.bytecode.asm.FieldAccessReader;
 
 /**
- * Whether a method reads a field, from its bytecode, for {@code ValidatorBuilder.withBareNamesCheckedByBytecode()}.
+ * Whether a method reads a field, from its bytecode, for {@code ValidatorBuilder.withAccessorsCheckedByBytecode()}.
  * It needs ASM 9 and fails without it. This class names no ASM type, so it loads without ASM.
  */
 final class FieldUses {
@@ -49,13 +49,13 @@ final class FieldUses {
   static boolean reads(Field field, PojoMethod pojoMethod, boolean asmUsable) {
     if (!asmUsable)
       throw ASMNotLoadedException.getInstance(cannotRead(field, pojoMethod) + "ASM is not on the classpath. Add ASM 9.x"
-          + " (org.ow2.asm:asm) to the test classpath, or validate without withBareNamesCheckedByBytecode()");
+          + " (org.ow2.asm:asm) to the test classpath, or validate without withAccessorsCheckedByBytecode()");
     try {
       return FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
     } catch (LinkageError asmOutOfReach) {
       final ASMNotLoadedException failure = ASMNotLoadedException.getInstance(cannotRead(field, pojoMethod)
           + "ASM is out of the reach of OpenPojo's class loader, though the thread's context class loader sees it. Put"
-          + " ASM 9.x (org.ow2.asm:asm) next to OpenPojo, or validate without withBareNamesCheckedByBytecode()");
+          + " ASM 9.x (org.ow2.asm:asm) next to OpenPojo, or validate without withAccessorsCheckedByBytecode()");
       failure.initCause(asmOutOfReach);
       throw failure;
     }

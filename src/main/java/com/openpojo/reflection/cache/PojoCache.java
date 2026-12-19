@@ -35,8 +35,7 @@ import com.openpojo.registry.ScopedConfiguration;
  * An entry belongs to its class, not to the class's name: two class loaders that each load a class of the same name get
  * an entry each. It is kept while the class is reachable and never keeps the class's loader alive, nor, through a JDK
  * class, OpenPojo's own. A class has one entry for the field prefixes registered with {@code AttributeHelper} and one
- * for each set of prefixes a validator is built with, and for whether it checks methods named after fields by their
- * bytecode; changing the registered prefixes clears them all.
+ * for each set of prefixes a validator is built with, and for whether it checks getters by their bytecode; changing the registered prefixes clears them all.
  *
  * @author oshoukry
  */
@@ -93,20 +92,20 @@ public class PojoCache {
     final ScopedConfiguration scope = ScopedConfiguration.current();
     return scope == null
         ? new Variant(Collections.<String>emptyList(), false)
-        : new Variant(scope.getFieldPrefixes(), scope.areBareNamesCheckedByBytecode());
+        : new Variant(scope.getFieldPrefixes(), scope.areAccessorsCheckedByBytecode());
   }
 
   /**
    * What the accessors of a PojoClass were found with: a validator's field prefixes, and whether it reads the bytecode
-   * of methods named after fields.
+   * of getters.
    */
   private static final class Variant {
     private final List<String> fieldPrefixes;
-    private final boolean bareNamesCheckedByBytecode;
+    private final boolean accessorsCheckedByBytecode;
 
-    private Variant(List<String> fieldPrefixes, boolean bareNamesCheckedByBytecode) {
+    private Variant(List<String> fieldPrefixes, boolean accessorsCheckedByBytecode) {
       this.fieldPrefixes = fieldPrefixes;
-      this.bareNamesCheckedByBytecode = bareNamesCheckedByBytecode;
+      this.accessorsCheckedByBytecode = accessorsCheckedByBytecode;
     }
 
     @Override
@@ -114,13 +113,13 @@ public class PojoCache {
       if (!(other instanceof Variant))
         return false;
       final Variant variant = (Variant) other;
-      return bareNamesCheckedByBytecode == variant.bareNamesCheckedByBytecode
+      return accessorsCheckedByBytecode == variant.accessorsCheckedByBytecode
           && fieldPrefixes.equals(variant.fieldPrefixes);
     }
 
     @Override
     public int hashCode() {
-      return 31 * fieldPrefixes.hashCode() + (bareNamesCheckedByBytecode ? 1 : 0);
+      return 31 * fieldPrefixes.hashCode() + (accessorsCheckedByBytecode ? 1 : 0);
     }
   }
 

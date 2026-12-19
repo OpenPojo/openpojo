@@ -355,29 +355,29 @@ public class PojoMethodFactory {
       if (!bareName)
         return false;
       if (pojoMethod.isStatic() != Modifier.isStatic(field.getModifiers()))
-        return rejectBareName(accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
+        return reject(accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
       if (pojoMethod.isPrivate())
-        return rejectBareName(accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
+        return reject(accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
       if (!isRecordComponent(field) && JdkDeclaredMethods.declares(field.getDeclaringClass(), pojoMethod.getName(),
           pojoMethod.getParameterTypes()))
-        return rejectBareName(accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
+        return reject(accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
             + "field=[{3}]");
       return false;
     }
 
     /**
-     * Under ValidatorBuilder.withBareNamesCheckedByBytecode(), a method named after the field that never reads it has
-     * another job than its getter: size() that counts a list's items. Otherwise it is taken, and GetterTester fails it
-     * if it does not return the field.
+     * Under ValidatorBuilder.withAccessorsCheckedByBytecode(), a getter that never reads the field has another job:
+     * size() or getSize() that counts a list's items. The next candidate is tried. Otherwise it is taken, and
+     * GetterTester fails it if it does not return the field. A record's accessor is its component's getter.
      */
     private boolean neverReads(PojoMethod pojoMethod, Field field) {
-      if (!bareName || isRecordComponent(field) || !ScopedConfiguration.currentlyChecksBareNamesByBytecode()
+      if (isRecordComponent(field) || !ScopedConfiguration.currentlyChecksAccessorsByBytecode()
           || FieldUses.reads(field, pojoMethod))
         return false;
-      return rejectBareName("Getter", pojoMethod, field, "it never reads field=[{3}]");
+      return reject("Getter", pojoMethod, field, "it never reads field=[{3}]");
     }
 
-    private static boolean rejectBareName(String accessor, PojoMethod pojoMethod, Field field, String reason) {
+    private static boolean reject(String accessor, PojoMethod pojoMethod, Field field, String reason) {
       LoggerFactory.getLogger(PojoMethodFactory.class).debug("{0}=[{1}] in class=[{2}] rejected: " + reason,
           accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName());
       return true;

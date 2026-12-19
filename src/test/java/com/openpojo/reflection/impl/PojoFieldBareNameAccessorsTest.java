@@ -18,12 +18,10 @@
 
 package com.openpojo.reflection.impl;
 
-import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
-import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.AcronymBareNameAccessors;
@@ -56,7 +54,6 @@ import com.openpojo.reflection.impl.sample.barename.notaccessors.PrivateBareName
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterOfAnInterface;
 import com.openpojo.reflection.impl.sample.barename.supertype.FluentBareNameSetterReturningObject;
 import com.openpojo.reflection.utils.AttributeHelper;
-import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
@@ -65,12 +62,12 @@ import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
-import com.openpojo.validation.test.impl.sampleclasses.Bad_AGetterAndSetterClass;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+import static com.openpojo.reflection.impl.PojoFieldAccessorsCheckedByBytecodeTest.fieldCheckedByBytecode;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
@@ -198,26 +195,20 @@ public class PojoFieldBareNameAccessorsTest {
 
     assertThat(message, containsString("[size()] is named after the field"));
     assertThat(message, containsString("getSize()"));
-    assertThat(message, containsString("ValidatorBuilder.withBareNamesCheckedByBytecode()"));
+    assertThat(message, containsString("ValidatorBuilder.withAccessorsCheckedByBytecode()"));
   }
 
   @Test
   public void underTheBytecodeCheckAFailingBareNameGetterPointsToGetXOnly() {
     try {
-      ValidatorBuilder.create().withBareNamesCheckedByBytecode().with(new GetterTester()).build()
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
           .validate(PojoClassFactory.getPojoClass(BareNameGetterReturnsWrongValue.class));
     } catch (AssertionError failure) {
       assertThat(failure.getMessage(), containsString("is named after the field and reads it"));
-      assertThat(failure.getMessage(), not(containsString("withBareNamesCheckedByBytecode")));
+      assertThat(failure.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
       return;
     }
     Assert.fail(BareNameGetterReturnsWrongValue.class + " passed GetterTester");
-  }
-
-  @Test
-  public void aGetXThatFailsDoesNotPointToTheBytecodeCheck() {
-    assertThat(getterTesterFailure(Bad_AGetterAndSetterClass.class),
-        not(containsString("withBareNamesCheckedByBytecode")));
   }
 
   @Test
@@ -225,7 +216,7 @@ public class PojoFieldBareNameAccessorsTest {
     assertThat(fieldCheckedByBytecode(ItemsWithASizeField.class, "size").hasGetter(), is(false));
     assertThat(field(ItemsWithASizeField.class, "size").hasGetter(), is(true));
 
-    ValidatorBuilder.create().withBareNamesCheckedByBytecode().with(new GetterTester(), new SetterTester()).build()
+    ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester(), new SetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(ItemsWithASizeField.class));
   }
 
@@ -412,16 +403,6 @@ public class PojoFieldBareNameAccessorsTest {
       return failure.getMessage();
     }
     throw new AssertionError(clazz + " passed GetterTester");
-  }
-
-  private static PojoField fieldCheckedByBytecode(Class<?> clazz, String fieldName) {
-    ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
-        Collections.<String>emptyList(), null, true).enter();
-    try {
-      return field(clazz, fieldName);
-    } finally {
-      ScopedConfiguration.leave(previous);
-    }
   }
 
   private static PojoField field(Class<?> clazz, String fieldName) {

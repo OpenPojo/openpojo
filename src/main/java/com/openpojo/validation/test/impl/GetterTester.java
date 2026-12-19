@@ -109,7 +109,7 @@ public class GetterTester implements Tester {
           safeToString(value), builtThrough);
 
       String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough
-          + bareNameHint(fieldEntry);
+          + hint(fieldEntry);
       Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
@@ -117,19 +117,24 @@ public class GetterTester implements Tester {
   }
 
   /**
-   * A method named after the field, size() for a field size, is taken as its getter even when it is something else,
-   * such as a count of a list's items.
+   * A getter that never reads its field, size() or getSize() that counts a list's items, is taken as its getter unless
+   * the validator checks accessors by bytecode. A method named after the field is taken even without get or is.
    */
-  private static String bareNameHint(final PojoField fieldEntry) {
-    if (!PojoMethodFactory.isGetterNamedAfterTheField(fieldEntry))
+  private static String hint(final PojoField fieldEntry) {
+    if (fieldEntry.getDeclaringPojoClass().isRecord())
       return "";
     final String getter = fieldEntry.getGetter().getName();
+    final boolean checkedByBytecode = ScopedConfiguration.currentlyChecksAccessorsByBytecode();
+    if (!PojoMethodFactory.isGetterNamedAfterTheField(fieldEntry))
+      return checkedByBytecode ? "" : ". If [" + getter + "()] is not the getter of field [" + fieldEntry.getName()
+          + "], validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a getter that never"
+          + " reads its field";
     final String getX = "get" + Character.toUpperCase(getter.charAt(0)) + getter.substring(1) + "()";
-    if (ScopedConfiguration.currentlyChecksBareNamesByBytecode())
+    if (checkedByBytecode)
       return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter: if it is not,"
           + " add " + getX;
     return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add " + getX
-        + ", or validate with ValidatorBuilder.withBareNamesCheckedByBytecode(), which passes over a method that never"
-        + " reads the field";
+        + ", or validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a getter that never"
+        + " reads its field";
   }
 }

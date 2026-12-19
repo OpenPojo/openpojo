@@ -43,7 +43,7 @@ public class ValidatorBuilder {
   private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
   private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
   private Long seed;
-  private boolean bareNamesCheckedByBytecode;
+  private boolean accessorsCheckedByBytecode;
 
   private ValidatorBuilder() {
   }
@@ -122,20 +122,21 @@ public class ValidatorBuilder {
   }
 
   /**
-   * Read the bytecode of a method named after a field, such as {@code size()} for a field {@code size}, before taking
-   * it as the field's getter, while the built validator runs: a method that never reads the field, as a
-   * {@code size()} that returns {@code items.size()}, is passed over, so {@code GetterTester} does not test it and
-   * {@code GetterMustExistRule} reports the field as having no getter. Without it, such a method is taken as the getter
-   * and {@code GetterTester} fails it. A record's accessors are always its components' getters. Other validators and
-   * later tests are not affected.
+   * Read the bytecode of a getter, such as {@code getSize()} or {@code size()} for a field {@code size}, before taking
+   * it as the field's getter, while the built validator runs: a getter that never reads the field, as one that returns
+   * {@code items.size()}, is passed over for the next name tried ({@code getSize()}, {@code isSize()}, then
+   * {@code size()}). When none reads the field, {@code GetterTester} does not test it and {@code GetterMustExistRule}
+   * reports the field as having no getter. Without it, such a getter is taken and {@code GetterTester} fails it. A
+   * record's accessors are always its components' getters. Setters are not checked. Other validators and later tests
+   * are not affected.
    * <br>
    * The bytecode is read with ASM: {@link #build()} fails without ASM 9 ({@code org.ow2.asm:asm}) on the classpath.
    * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
    *
    * @return this builder.
    */
-  public ValidatorBuilder withBareNamesCheckedByBytecode() {
-    bareNamesCheckedByBytecode = true;
+  public ValidatorBuilder withAccessorsCheckedByBytecode() {
+    accessorsCheckedByBytecode = true;
     return this;
   }
 
@@ -155,20 +156,20 @@ public class ValidatorBuilder {
   public Validator build() {
     if (rules.size() == 0 && testers.size() == 0)
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
-    if (bareNamesCheckedByBytecode)
+    if (accessorsCheckedByBytecode)
       requireASM(ASMDetector.getInstance().isASMLoaded() && ASMDetector.getInstance().isASM9());
     Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
-    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null && !bareNamesCheckedByBytecode)
+    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null && !accessorsCheckedByBytecode)
       return validator;
     return new ConfiguredValidator(validator,
-        new ScopedConfiguration(randomGenerators, fieldPrefixes, seed, bareNamesCheckedByBytecode));
+        new ScopedConfiguration(randomGenerators, fieldPrefixes, seed, accessorsCheckedByBytecode));
   }
 
   static void requireASM(boolean asmUsable) {
     if (!asmUsable)
-      throw ASMNotLoadedException.getInstance("withBareNamesCheckedByBytecode() reads bytecode with ASM, which is not"
+      throw ASMNotLoadedException.getInstance("withAccessorsCheckedByBytecode() reads bytecode with ASM, which is not"
           + " on the classpath. Add ASM 9.x (org.ow2.asm:asm) to the test classpath, or build the validator without"
-          + " withBareNamesCheckedByBytecode()");
+          + " withAccessorsCheckedByBytecode()");
   }
 
 }

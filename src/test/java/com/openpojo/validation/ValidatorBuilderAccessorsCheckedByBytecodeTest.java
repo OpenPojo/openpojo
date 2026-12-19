@@ -26,11 +26,11 @@ import org.junit.Test;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
 
-public class ValidatorBuilderBareNamesTest {
+public class ValidatorBuilderAccessorsCheckedByBytecodeTest {
 
   @Test
   public void buildsWithTheBytecodeCheckWhenASMIsOnTheClasspath() {
-    Assert.assertNotNull(ValidatorBuilder.create().withBareNamesCheckedByBytecode().with(new GetterTester()).build());
+    Assert.assertNotNull(ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build());
   }
 
   @Test
@@ -39,7 +39,7 @@ public class ValidatorBuilderBareNamesTest {
     try {
       ValidatorBuilder.requireASM(asmUsable);
     } catch (ASMNotLoadedException expected) {
-      assertThat(expected.getMessage(), containsString("withBareNamesCheckedByBytecode()"));
+      assertThat(expected.getMessage(), containsString("withAccessorsCheckedByBytecode()"));
       assertThat(expected.getMessage(), containsString("org.ow2.asm:asm"));
       return;
     }
