@@ -34,6 +34,7 @@ import org.objectweb.asm.Opcodes;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertThat;
 
 public class FieldUsesTest {
@@ -52,9 +53,10 @@ public class FieldUsesTest {
 
   @Test
   public void withoutASMReadingFailsNamingTheMethodAndTheFix() throws Exception {
-    boolean asmUsable = false;
+    boolean asmLoaded = false;
     try {
-      FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size"), asmUsable);
+      FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size"), asmLoaded,
+          false, null);
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("[" + ItemsWithASizeField.class.getName() + ".size]"));
       assertThat(expected.getMessage(), containsString("ASM is not on the classpath"));
@@ -62,6 +64,21 @@ public class FieldUsesTest {
       return;
     }
     Assert.fail("Reading without ASM did not fail");
+  }
+
+  @Test
+  public void withAnASMOtherThan9ReadingFailsNamingTheVersionFound() throws Exception {
+    boolean asmLoaded = true;
+    boolean asm9 = false;
+    try {
+      FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size"), asmLoaded,
+          asm9, "7.3.1");
+    } catch (ASMNotLoadedException expected) {
+      assertThat(expected.getMessage(), containsString("found [7.3.1] of ASM"));
+      assertThat(expected.getMessage(), not(containsString("not on the classpath")));
+      return;
+    }
+    Assert.fail("Reading with ASM 7 did not fail");
   }
 
   /**

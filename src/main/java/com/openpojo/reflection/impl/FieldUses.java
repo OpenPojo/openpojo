@@ -30,8 +30,9 @@ import com.openpojo.reflection.java.bytecode.asm.FieldAccessReader;
  * It needs ASM 9 and fails without it. This class names no ASM type, so it loads without ASM.
  */
 final class FieldUses {
-  private static final boolean ASM_USABLE =
-      ASMDetector.getInstance().isASMLoaded() && ASMDetector.getInstance().isASM9();
+  private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
+  private static final boolean ASM_IS_ASM9 = ASM_LOADED && ASMDetector.getInstance().isASM9();
+  private static final String ASM_VERSION = ASMDetector.getInstance().getVersion().getVersion();
 
   private FieldUses() {
     throw new UnsupportedOperationException(FieldUses.class.getName() + " should not be constructed!");
@@ -40,16 +41,20 @@ final class FieldUses {
   /**
    * @return true when the method's bytecode reads the field.
    * @throws ASMNotLoadedException
-   *     when ASM is not on the classpath, or OpenPojo's class loader cannot reach it.
+   *     when ASM 9 is not on the classpath, or OpenPojo's class loader cannot reach it.
    */
   static boolean reads(Field field, PojoMethod pojoMethod) {
-    return reads(field, pojoMethod, ASM_USABLE);
+    return reads(field, pojoMethod, ASM_LOADED, ASM_IS_ASM9, ASM_VERSION);
   }
 
-  static boolean reads(Field field, PojoMethod pojoMethod, boolean asmUsable) {
-    if (!asmUsable)
+  static boolean reads(Field field, PojoMethod pojoMethod, boolean asmLoaded, boolean asm9, String asmVersion) {
+    if (!asmLoaded)
       throw ASMNotLoadedException.getInstance(cannotRead(field, pojoMethod) + "ASM is not on the classpath. Add ASM 9.x"
           + " (org.ow2.asm:asm) to the test classpath, or validate without withAccessorsCheckedByBytecode()");
+    if (!asm9)
+      throw ASMNotLoadedException.getInstance(cannotRead(field, pojoMethod) + "found [" + (asmVersion == null
+          ? "an unreadable version" : asmVersion) + "] of ASM. Replace it with ASM 9.x (org.ow2.asm:asm), or validate"
+          + " without withAccessorsCheckedByBytecode()");
     try {
       return FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
     } catch (LinkageError asmOutOfReach) {

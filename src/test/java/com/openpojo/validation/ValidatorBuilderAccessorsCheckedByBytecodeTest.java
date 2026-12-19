@@ -24,6 +24,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class ValidatorBuilderAccessorsCheckedByBytecodeTest {
@@ -34,10 +35,24 @@ public class ValidatorBuilderAccessorsCheckedByBytecodeTest {
   }
 
   @Test
-  public void theBytecodeCheckFailsTheBuildWithoutASM() {
-    boolean asmUsable = false;
+  public void theBytecodeCheckFailsTheBuildWithAnASMOtherThan9() {
+    boolean asmLoaded = true;
+    boolean asm9 = false;
     try {
-      ValidatorBuilder.requireASM(asmUsable);
+      ValidatorBuilder.requireASM(asmLoaded, asm9, "7.3.1");
+    } catch (ASMNotLoadedException expected) {
+      assertThat(expected.getMessage(), containsString("found [7.3.1] of ASM"));
+      assertThat(expected.getMessage(), not(containsString("not on the classpath")));
+      return;
+    }
+    Assert.fail("The bytecode check with ASM 7 did not fail");
+  }
+
+  @Test
+  public void theBytecodeCheckFailsTheBuildWithoutASM() {
+    boolean asmLoaded = false;
+    try {
+      ValidatorBuilder.requireASM(asmLoaded, false, null);
     } catch (ASMNotLoadedException expected) {
       assertThat(expected.getMessage(), containsString("withAccessorsCheckedByBytecode()"));
       assertThat(expected.getMessage(), containsString("org.ow2.asm:asm"));
