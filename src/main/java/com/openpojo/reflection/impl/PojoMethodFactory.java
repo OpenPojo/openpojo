@@ -374,7 +374,9 @@ public class PojoMethodFactory {
       if (isRecordComponent(field) || !ScopedConfiguration.currentlyChecksAccessorsByBytecode()
           || FieldUses.reads(field, pojoMethod))
         return false;
-      return reject("Getter", pojoMethod, field, "it never reads field=[{3}]");
+      logRejection("Getter=[{0}] in class=[{1}] rejected: it never reads field=[{2}]", pojoMethod.getName(),
+          field.getDeclaringClass().getName(), field.getName());
+      return true;
     }
 
     private static boolean reject(String accessor, PojoMethod pojoMethod, Field field, String reason) {

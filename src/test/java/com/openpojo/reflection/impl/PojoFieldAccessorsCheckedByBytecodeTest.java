@@ -19,19 +19,29 @@
 package com.openpojo.reflection.impl;
 
 import java.util.Collections;
+import java.util.List;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.cache.PojoCache;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.ConstantFields;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeReturnsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithAGetSize;
 import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.sampleclasses.Bad_AGetterAndSetterClass;
+import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
@@ -40,6 +50,12 @@ import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertThat;
 
 public class PojoFieldAccessorsCheckedByBytecodeTest {
+
+  @Before
+  @After
+  public void cleanup() {
+    PojoCache.clear();
+  }
 
   @Test
   public void aGetXThatNeverReadsTheFieldIsItsGetterByDefault() {
@@ -71,6 +87,41 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
 
     ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester(), new SetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(GetSizeCountsAndSizeReturnsTheField.class));
+  }
+
+  @Test
+  public void theGetterOfAFieldSetToAConstantIsItsGetterUnderTheBytecodeCheck() {
+    assertThat(fieldCheckedByBytecode(ConstantFields.class, "kind").getGetter().getName(), is("getKind"));
+    assertThat(fieldCheckedByBytecode(ConstantFields.class, "enabled").getGetter().getName(), is("isEnabled"));
+
+    ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterMustExistRule())
+        .with(new GetterTester()).build().validate(PojoClassFactory.getPojoClass(ConstantFields.class));
+  }
+
+  @Test
+  public void aGetXPassedOverWarnsAndABareNamePassedOverLogsAtDebug() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      fieldCheckedByBytecode(ItemsWithAGetSize.class, "size");
+      fieldCheckedByBytecode(ItemsWithASizeField.class, "size");
+
+      List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
+      assertThat(priorityOf(events, "Getter=[getSize] in class=[" + ItemsWithAGetSize.class.getName()),
+          is(LogEvent.Priority.WARN));
+      assertThat(priorityOf(events, "Getter=[size] in class=[" + ItemsWithASizeField.class.getName()),
+          is(LogEvent.Priority.DEBUG));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
+  }
+
+  private static LogEvent.Priority priorityOf(List<LogEvent> events, String start) {
+    for (LogEvent event : events)
+      if (event.getMessage().startsWith(start))
+        return event.getPriority();
+    throw new AssertionError("No log event for " + start + " in " + events);
   }
 
   @Test

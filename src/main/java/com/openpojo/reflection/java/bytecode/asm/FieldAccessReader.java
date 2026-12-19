@@ -31,6 +31,7 @@ import java.util.Set;
 import com.openpojo.reflection.exception.ReflectionException;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -65,8 +66,8 @@ public final class FieldAccessReader {
    *     its parameters. Every method of the class with this name and these parameters is read, whatever it returns, so
    *     a bridge method the compiler added counts as the method it calls.
    * @return true when the method reads the field, itself or through a method of its class it calls (a lambda body
-   * included, a constructor not), or when it makes or calls an anonymous or nested class of the class, whose class
-   * file is not read.
+   * included, a constructor not), when it makes or calls an anonymous or nested class of the class, whose class file
+   * is not read, or when the field is set to a constant, which the compiler puts in its place wherever it is read.
    * @throws ReflectionException
    *     when the class file cannot be read, as for a class defined at run time.
    */
@@ -92,17 +93,30 @@ public final class FieldAccessReader {
 
   /**
    * Notes, for each method of the class, which fields of the class it reads itself, whether it uses an anonymous or
-   * nested class of the class, and which methods of the class it calls, lambda bodies included.
+   * nested class of the class, and which methods of the class it calls, lambda bodies included; and which fields are
+   * set to a constant.
    */
   private static final class FieldReads extends ClassVisitor {
     private final String owner;
     private final Map<String, List<String>> calls = new HashMap<String, List<String>>();
     private final Map<String, Set<String>> fieldsRead = new HashMap<String, Set<String>>();
     private final Set<String> usersOfNestedClasses = new HashSet<String>();
+    private final Set<String> constants = new HashSet<String>();
 
     private FieldReads(String owner) {
       super(Opcodes.ASM9);
       this.owner = owner;
+    }
+
+    /**
+     * A final field of a primitive type or String set to a constant has its value in the class file: the compiler puts
+     * that value where the field is read, so no instruction reads it.
+     */
+    @Override
+    public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+      if (value != null)
+        constants.add(name + ':' + descriptor);
+      return null;
     }
 
     @Override
@@ -166,9 +180,11 @@ public final class FieldAccessReader {
 
     /**
      * @return true when a method with this name and these parameters, or a method of the class it calls, however
-     * deep, reads the field.
+     * deep, reads the field, or when the field is set to a constant.
      */
     private boolean reaches(String nameAndParameters, String field) {
+      if (constants.contains(field))
+        return true;
       final Deque<String> toVisit = new ArrayDeque<String>();
       for (String method : calls.keySet())
         if (method.startsWith(nameAndParameters))
