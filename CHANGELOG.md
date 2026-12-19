@@ -122,6 +122,16 @@ on JDK 8, 11, 17, 21, 25 and 27.
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
   constructor, which the tester also leaves at their constructed values.
+  A final field the constructor gives a new value in each instance, such as a random UUID or the next number of a
+  sequence, counts as left out of `equals` when instances that differ in it are equal; when it keeps any two instances
+  from being equal, the tester warns that it checks `equals` only against the instance itself, null and another type,
+  and `strict()` fails unless the field is named in its constructor (#200). It warns the same way about an abstract
+  class whose `equals` uses an abstract method, such as the `size()` and `get(int)` of an `AbstractList`, which the
+  generated subclass implements with a random value per instance; `strict()` always fails on such a class. A final
+  field no constructor argument is assigned to as it is, such as one the constructor clamps, is varied through an
+  argument of a type that can hold it, changed until the field differs; a field it still cannot vary is reported with
+  the reason, such as an enum with one constant, a nested bean whose random values are all alike, or a new object
+  whose `equals` is identity, such as an `AtomicLong` the constructor makes.
   `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
   one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
@@ -179,6 +189,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and
   extends classes that are not public, have package-private abstract methods or are loaded by a loader other than the
   system class loader. 0.9.1 failed these with `AbstractMethodError`, `IllegalAccessError` or `NoClassDefFoundError`.
+- The generated subclass of an abstract class returns, from each method it implements, the same value on every call to
+  the same instance (#200). A new random value on each call made the inherited `hashCode()` of an abstract
+  `AbstractList` subclass, whose `size()` was generated, loop for ever.
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `SerializableTester` on a class whose superclass is a JDK class, such as a custom exception or a subclass of
   `ArrayList` or `Date` (#195). On JDK 16+ it failed every such class with "OpenPojo cannot reach [...serialVersionUID]",
