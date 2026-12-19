@@ -33,6 +33,8 @@ import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.bytecode.ConstantFields;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeIsWrong;
+import com.openpojo.reflection.impl.sample.bytecode.GetSizeOfAnotherTypeAndSizeIsWrong;
+import com.openpojo.reflection.impl.sample.bytecode.IsOpenComputedAndOpenIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeReturnsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithAGetSize;
 import com.openpojo.registry.ScopedConfiguration;
@@ -136,6 +138,8 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
     } catch (AssertionError failure) {
       assertThat(failure.getMessage(), containsString("If [getSize()] is not the getter of field [size], validate with"
           + " ValidatorBuilder.withAccessorsCheckedByBytecode()"));
+      assertThat(failure.getMessage(), containsString("leaves the field without one, which only GetterMustExistRule"
+          + " reports"));
       return;
     }
     Assert.fail(ItemsWithAGetSize.class + " passed GetterTester");
@@ -152,6 +156,31 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       return;
     }
     Assert.fail(GetSizeCountsAndSizeIsWrong.class + " passed GetterTester");
+  }
+
+  @Test
+  public void underTheBytecodeCheckAFailingBareNameNamesTheIsXItPassedOver() {
+    try {
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(IsOpenComputedAndOpenIsWrong.class));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString("[isOpen()] was passed over: it never reads the field"));
+      return;
+    }
+    Assert.fail(IsOpenComputedAndOpenIsWrong.class + " passed GetterTester");
+  }
+
+  @Test
+  public void underTheBytecodeCheckAGetXOfAnotherTypeIsNotSaidToNeverReadTheField() {
+    try {
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(GetSizeOfAnotherTypeAndSizeIsWrong.class));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString("[size()] is named after the field and reads it"));
+      assertThat(failure.getMessage(), not(containsString("never reads the field")));
+      return;
+    }
+    Assert.fail(GetSizeOfAnotherTypeAndSizeIsWrong.class + " passed GetterTester");
   }
 
   /**

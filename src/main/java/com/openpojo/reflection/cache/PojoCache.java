@@ -35,7 +35,8 @@ import com.openpojo.registry.ScopedConfiguration;
  * An entry belongs to its class, not to the class's name: two class loaders that each load a class of the same name get
  * an entry each. It is kept while the class is reachable and never keeps the class's loader alive, nor, through a JDK
  * class, OpenPojo's own. A class has one entry for the field prefixes registered with {@code AttributeHelper} and one
- * for each set of prefixes a validator is built with, and for whether it checks getters by their bytecode; changing the registered prefixes clears them all.
+ * for each set of prefixes a validator is built with, and for whether it checks getters by their bytecode; changing
+ * the registered prefixes clears them all.
  *
  * @author oshoukry
  */

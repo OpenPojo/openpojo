@@ -22,6 +22,7 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
@@ -125,20 +126,37 @@ public class GetterTester implements Tester {
       return "";
     final String getter = fieldEntry.getGetter().getName();
     final boolean checkedByBytecode = ScopedConfiguration.currentlyChecksAccessorsByBytecode();
+    final String option = "validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a getter"
+        + " that never reads its field; a getter it passes over leaves the field without one, which only"
+        + " GetterMustExistRule reports";
     if (!PojoMethodFactory.isGetterNamedAfterTheField(fieldEntry))
       return checkedByBytecode ? "" : ". If [" + getter + "()] is not the getter of field [" + fieldEntry.getName()
-          + "], validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a getter that never"
-          + " reads its field";
-    final String getX = "get" + Character.toUpperCase(getter.charAt(0)) + getter.substring(1) + "()";
-    if (checkedByBytecode && PojoMethodFactory.getMethod(fieldEntry.getDeclaringPojoClass().getClazz(),
-        getX.substring(0, getX.length() - 2)) != null)
-      return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter; [" + getX
-          + "] was passed over: it never reads the field";
-    if (checkedByBytecode)
-      return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter: if it is not,"
-          + " add " + getX;
-    return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add " + getX
-        + ", or validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a getter that never"
-        + " reads its field";
+          + "], " + option;
+    final String capitalized = Character.toUpperCase(getter.charAt(0)) + getter.substring(1);
+    if (!checkedByBytecode)
+      return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add get"
+          + capitalized + "(), or " + option;
+    final String passedOver = getterOfTheFieldsType(fieldEntry, capitalized);
+    if (passedOver != null)
+      return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter; ["
+          + passedOver + "()] was passed over: it never reads the field";
+    return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter: if it is not,"
+        + " add get" + capitalized + "()";
+  }
+
+  /**
+   * @return the name of the isX() or getX() of the field's class that could have been the getter, by its name and type,
+   * but was passed over, or null.
+   */
+  private static String getterOfTheFieldsType(final PojoField fieldEntry, final String capitalized) {
+    final Class<?> type = fieldEntry.getType();
+    final boolean isBoolean = type == boolean.class || type == Boolean.class;
+    for (String name : isBoolean ? new String[] { "is" + capitalized, "get" + capitalized }
+        : new String[] { "get" + capitalized }) {
+      final PojoMethod method = PojoMethodFactory.getMethod(fieldEntry.getDeclaringPojoClass().getClazz(), name);
+      if (method != null && method.getReturnType().isAssignableFrom(type))
+        return name;
+    }
+    return null;
   }
 }
