@@ -46,6 +46,7 @@ public abstract class AbstractClassWithVariousAbstractMethods {
 
   // Methods with Params
   public abstract double methodWithParams(String s, int i, float f, double d);
+  public abstract Object methodWithMoreParams(long l, boolean b, char c, byte by, short sh, String[] a, int[][] m);
 
   // Returning Arrays
   public abstract String[] methodReturnsStrings();
