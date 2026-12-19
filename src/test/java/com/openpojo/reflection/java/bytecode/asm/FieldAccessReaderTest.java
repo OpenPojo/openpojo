@@ -28,11 +28,14 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.CallsInACircle;
+import com.openpojo.reflection.impl.sample.bytecode.StringNamed;
 import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.junit.Assert.assertThat;
 
 public class FieldAccessReaderTest {
@@ -79,6 +82,24 @@ public class FieldAccessReaderTest {
       return;
     }
     Assert.fail("Reading a class without a class file did not fail");
+  }
+
+  @Test
+  public void methodsThatCallEachOtherWithoutReadingTheFieldDoNotReadIt() throws Exception {
+    assertThat(FieldAccessReader.reads(field(CallsInACircle.class, "name"), "name", new Class<?>[0]), is(false));
+  }
+
+  @Test
+  public void aGenericGetterOverriddenThroughABridgeReadsTheField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(StringNamed.class, "name"), "getName", new Class<?>[0]), is(true));
+  }
+
+  @Test
+  public void keepsNothingOfOpenPojosOnTheClassItReads() throws Exception {
+    FieldAccessReader.reads(field(ItemsWithASizeField.class, "size"), "size", new Class<?>[0]);
+
+    Object kept = FieldAccessReader.keptFor(ItemsWithASizeField.class);
+    assertThat(kept.getClass().getClassLoader(), nullValue());
   }
 
   @Test

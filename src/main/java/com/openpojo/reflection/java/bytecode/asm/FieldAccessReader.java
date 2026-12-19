@@ -21,6 +21,7 @@ package com.openpojo.reflection.java.bytecode.asm;
 import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,17 +40,23 @@ import org.objectweb.asm.Type;
 
 /**
  * Reads a class's bytecode with ASM to tell whether a method reads a field. Each class file is read once, the first
- * time one of its methods is asked about.
+ * time one of its methods is asked about; what is kept for the class is made of JDK types only, so it does not keep
+ * OpenPojo's class loader alive.
  * <br>
  * This class is internal to OpenPojo and may change. It needs ASM 9 on the classpath.
  */
 public final class FieldAccessReader {
-  private static final ClassValue<FieldReads> FIELD_READS = new ClassValue<FieldReads>() {
+  /**
+   * Among a method's fields, stands for every field: the method uses a nested class. As a method, it holds the fields
+   * set to a constant.
+   */
+  private static final String EVERY_FIELD = "*";
+  private static final ClassValue<Map<String, Set<String>>> FIELD_READS = new ClassValue<Map<String, Set<String>>>() {
     @Override
-    protected FieldReads computeValue(Class<?> type) {
+    protected Map<String, Set<String>> computeValue(Class<?> type) {
       final FieldReads fieldReads = new FieldReads(Type.getInternalName(type));
       ClassReaderFactory.getClassReader(type).accept(fieldReads, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-      return fieldReads;
+      return fieldReads.byMethod();
     }
   };
 
@@ -73,15 +80,29 @@ public final class FieldAccessReader {
    */
   public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
     final Class<?> clazz = field.getDeclaringClass();
-    final FieldReads fieldReads;
+    final Map<String, Set<String>> fieldReads;
     try {
       fieldReads = FIELD_READS.get(clazz);
     } catch (RuntimeException unreadable) {
       throw ReflectionException.getInstance("Cannot read the bytecode of class [" + clazz.getName() + "] to tell"
           + " whether [" + methodName + "] reads field [" + field.getName() + "]", unreadable);
     }
-    return fieldReads.reaches(methodName + parametersDescriptor(parameterTypes),
-        field.getName() + ':' + Type.getDescriptor(field.getType()));
+    final String fieldKey = field.getName() + ':' + Type.getDescriptor(field.getType());
+    if (fieldReads.get(EVERY_FIELD).contains(fieldKey))
+      return true;
+    final String nameAndParameters = methodName + parametersDescriptor(parameterTypes);
+    for (Map.Entry<String, Set<String>> method : fieldReads.entrySet())
+      if (method.getKey().startsWith(nameAndParameters)
+          && (method.getValue().contains(fieldKey) || method.getValue().contains(EVERY_FIELD)))
+        return true;
+    return false;
+  }
+
+  /**
+   * @return what is kept for the class once it is read.
+   */
+  static Object keptFor(Class<?> clazz) {
+    return FIELD_READS.get(clazz);
   }
 
   private static String parametersDescriptor(Class<?>[] parameterTypes) {
@@ -179,26 +200,33 @@ public final class FieldAccessReader {
     }
 
     /**
-     * @return true when a method with this name and these parameters, or a method of the class it calls, however
-     * deep, reads the field, or when the field is set to a constant.
+     * @return for each method of the class, the fields it reads, itself or through the methods of the class it calls
+     * however deep, {@code EVERY_FIELD} when one of them uses a nested class; and under {@code EVERY_FIELD}, the
+     * fields set to a constant.
      */
-    private boolean reaches(String nameAndParameters, String field) {
-      if (constants.contains(field))
-        return true;
-      final Deque<String> toVisit = new ArrayDeque<String>();
+    private Map<String, Set<String>> byMethod() {
+      final Map<String, Set<String>> byMethod = new HashMap<String, Set<String>>();
       for (String method : calls.keySet())
-        if (method.startsWith(nameAndParameters))
-          toVisit.add(method);
+        byMethod.put(method, Collections.unmodifiableSet(reachedFrom(method)));
+      byMethod.put(EVERY_FIELD, Collections.unmodifiableSet(constants));
+      return Collections.unmodifiableMap(byMethod);
+    }
+
+    private Set<String> reachedFrom(String start) {
+      final Set<String> reached = new HashSet<String>();
+      final Deque<String> toVisit = new ArrayDeque<String>();
+      toVisit.add(start);
       final Set<String> visited = new HashSet<String>();
       while (!toVisit.isEmpty()) {
         final String method = toVisit.poll();
         if (!visited.add(method) || !calls.containsKey(method))
           continue;
-        if (usersOfNestedClasses.contains(method) || fieldsRead.get(method).contains(field))
-          return true;
+        if (usersOfNestedClasses.contains(method))
+          reached.add(EVERY_FIELD);
+        reached.addAll(fieldsRead.get(method));
         toVisit.addAll(calls.get(method));
       }
-      return false;
+      return reached;
     }
   }
 }
