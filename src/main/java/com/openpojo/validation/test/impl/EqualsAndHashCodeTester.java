@@ -75,8 +75,9 @@ import com.openpojo.validation.test.Tester;
  * A final field the constructor gives a new value in each instance, such as a random UUID, makes the copy differ from
  * the baseline in it: when they are still equal, {@code equals} ignores the field; when they are not, no two instances
  * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another
- * type, which {@link #strict()} fails on unless the field is named. The same goes for an abstract class whose
- * {@code equals} uses a method the subclass generated for it implements, which returns a random value per instance.
+ * type, which {@link #strict()} fails on unless the field is named. It warns the same way about an abstract class
+ * whose {@code equals} uses a method the subclass generated for it implements, which returns a random value per
+ * instance; {@link #strict()} always fails on that, as naming a field does not exempt a method.
  * A final field the constructor gives a new object whose {@code equals} is identity, such as a lock or an
  * {@code AtomicLong}, is a field it could not vary.
  */
