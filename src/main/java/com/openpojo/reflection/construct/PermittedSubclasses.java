@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.openpojo.log.Logger;
+import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
@@ -37,6 +39,7 @@ import com.openpojo.reflection.java.runtime.JavaTypes;
  * @author oshoukry
  */
 public final class PermittedSubclasses {
+  private static final Logger LOGGER = LoggerFactory.getLogger(PermittedSubclasses.class);
 
   /**
    * Makes an instance of one permitted subclass.
@@ -86,6 +89,8 @@ public final class PermittedSubclasses {
           return instance;
         madeNull = true;
       } catch (RuntimeException failure) {
+        LOGGER.debug("Passing over permitted subclass [{0}] of [{1}], it failed [{2}]", subclass, sealed,
+            String.valueOf(failure));
         failures.add(failure);
       }
     }
