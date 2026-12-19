@@ -148,6 +148,31 @@ public class SealedTypesTest {
   }
 
   @Test
+  public void whenNoPermittedSubclassCanBeMadeTheFirstFailureIsTheCauseAndTheOthersAreSuppressed() {
+    try {
+      PermittedSubclasses.makeOne(AVehicle.class, new PermittedSubclasses.Maker() {
+        public Object make(Class<?> permittedSubclass) {
+          throw new IllegalStateException("cannot make " + permittedSubclass.getName());
+        }
+      });
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof IllegalStateException);
+      Assert.assertEquals(5, expected.getSuppressed().length);
+      return;
+    }
+    Assert.fail("A sealed interface was made when no permitted subclass could be");
+  }
+
+  @Test
+  public void whenTheMakerReturnsNullForEveryPermittedSubclassNoneIsMade() {
+    Assert.assertNull(PermittedSubclasses.makeOne(AVehicle.class, new PermittedSubclasses.Maker() {
+      public Object make(Class<?> permittedSubclass) {
+        return null;
+      }
+    }));
+  }
+
+  @Test
   public void aSealedAbstractClassIsNotBuiltFromArgumentsMeantForItsOwnConstructor() {
     try {
       InstanceFactory.getInstance(PojoClassFactory.getPojoClass(AnAnimal.class));
