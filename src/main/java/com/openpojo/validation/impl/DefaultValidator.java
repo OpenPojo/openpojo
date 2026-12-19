@@ -32,6 +32,10 @@ import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.ValidationHelper;
 
 /**
+ * Runs the rules and testers on the classes asked for. Each {@code validate} method runs on its own and calls no other
+ * public method of this class, so a subclass may override any of them, and call {@code super}, without the others
+ * passing through its override or calling back into it.
+ *
  * @author oshoukry
  */
 public class DefaultValidator implements Validator {
@@ -58,24 +62,28 @@ public class DefaultValidator implements Validator {
   }
 
   public void validate(PojoClass pojoClass) {
-    validate(Collections.singletonList(pojoClass));
+    run(Collections.singletonList(pojoClass));
   }
 
   public void validate(List<PojoClass> pojoClasses) {
-    ValidationHelper.runValidation(pojoClasses, this.rules, this.testers, stopAtFirstViolation);
+    run(pojoClasses);
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
     PojoClassFilter pojoClassFilter = new FilterChain(filters);
     List<PojoClass> pojoClasses = PojoClassFactory.getPojoClasses(packageName, pojoClassFilter);
-    validate(pojoClasses);
+    run(pojoClasses);
     return pojoClasses;
   }
 
   public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
     PojoClassFilter pojoClassFilter = new FilterChain(filters);
     List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, pojoClassFilter);
-    validate(pojoClasses);
+    run(pojoClasses);
     return pojoClasses;
+  }
+
+  private void run(List<PojoClass> pojoClasses) {
+    ValidationHelper.runValidation(pojoClasses, this.rules, this.testers, stopAtFirstViolation);
   }
 }
