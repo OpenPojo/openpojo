@@ -340,4 +340,30 @@ public class PojoMethodImplTest {
       assertThat(thrown.getMessage(), containsString("overflowsTheStack()] threw java.lang.StackOverflowError"));
     }
   }
+
+  @Test
+  public void aConstructorGivenTheWrongArgumentsIsNamed() throws NoSuchMethodException {
+    PojoMethod constructor = new PojoMethodImpl(AClassThatThrows.class.getConstructor(String.class));
+    try {
+      constructor.invoke(null, 1);
+      Assert.fail("The constructor should have refused the argument");
+    } catch (ReflectionException thrown) {
+      assertThat(thrown.getMessage(), startsWith("[public " + AClassThatThrows.class.getName()
+          + "(java.lang.String)] could not be called: java.lang.IllegalArgumentException"));
+      Assert.assertTrue(thrown.getCause() instanceof IllegalArgumentException);
+    }
+  }
+
+  @Test
+  public void theConstructorOfAnAbstractClassIsNamed() throws NoSuchMethodException {
+    PojoMethod constructor = new PojoMethodImpl(AClassWithAbstractGetter.class.getConstructor());
+    try {
+      constructor.invoke(null);
+      Assert.fail("The constructor of an abstract class should have been refused");
+    } catch (ReflectionException thrown) {
+      assertThat(thrown.getMessage(), startsWith("[public " + AClassWithAbstractGetter.class.getName()
+          + "()] could not be called: java.lang.InstantiationException"));
+      Assert.assertTrue(thrown.getCause() instanceof InstantiationException);
+    }
+  }
 }
