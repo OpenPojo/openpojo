@@ -26,6 +26,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.AcronymBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessors;
+import com.openpojo.reflection.impl.sample.barename.BareNameAccessorsThroughAnonymousClasses;
 import com.openpojo.reflection.impl.sample.barename.BareNameAccessorsThroughHelpers;
 import com.openpojo.reflection.impl.sample.barename.CapitalizedFieldBareNameAccessors;
 import com.openpojo.reflection.impl.sample.barename.FluentBareNameAccessors;
@@ -135,6 +136,14 @@ public class PojoFieldBareNameAccessorsTest {
       assertThat(fieldName, pojoField.getGetter().getName(), is(fieldName));
       assertThat(fieldName, pojoField.getSetter().getName(), is(fieldName));
     }
+  }
+
+  @Test
+  public void shouldFindBareNameAccessorsThatUseTheFieldThroughAnAnonymousClass() {
+    PojoField name = field(BareNameAccessorsThroughAnonymousClasses.class, "name");
+
+    assertThat(name.getGetter().getName(), is("name"));
+    assertThat(name.getSetter().getName(), is("name"));
   }
 
   @Test
