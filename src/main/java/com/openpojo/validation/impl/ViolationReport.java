@@ -20,9 +20,12 @@ package com.openpojo.validation.impl;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
@@ -118,9 +121,10 @@ public final class ViolationReport {
   /**
    * @param pojoClass
    *     the class being validated.
-   * @return where violations of that class are reported. A failure that is an {@code Error} other than
-   *     {@link StackOverflowError}, such as {@link OutOfMemoryError}, is thrown again at once instead. A report that
-   *     stops at the first violation throws it from here, and throws it again when it is added back after being caught.
+   * @return where violations of that class are reported. A failure that is, or was caused by, a
+   *     {@link VirtualMachineError} other than {@link StackOverflowError}, such as {@link OutOfMemoryError}, stops the
+   *     run instead: that error is thrown at once. A report that stops at the first violation throws it from here, and
+   *     throws it again when it is added back after being caught.
    */
   public Violations of(final PojoClass pojoClass) {
     return new Violations() {
@@ -131,8 +135,9 @@ public final class ViolationReport {
       public void add(Throwable failure) {
         if (stopped)
           ViolationReport.<RuntimeException>rethrow(failure);
-        if (failure instanceof VirtualMachineError && !(failure instanceof StackOverflowError))
-          throw (VirtualMachineError) failure;
+        VirtualMachineError fatal = fatalErrorIn(failure);
+        if (fatal != null)
+          throw fatal;
         record(pojoClass, new Violation(describe(failure), failure));
       }
     };
@@ -237,6 +242,18 @@ public final class ViolationReport {
   @SuppressWarnings("unchecked")
   private static <T extends Throwable> void rethrow(Throwable failure) throws T {
     throw (T) failure;
+  }
+
+  /**
+   * @return the {@link VirtualMachineError} other than {@link StackOverflowError} that the failure is or was caused by,
+   *     however deeply it is wrapped; null if there is none.
+   */
+  private static VirtualMachineError fatalErrorIn(Throwable failure) {
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause())
+      if (cause instanceof VirtualMachineError && !(cause instanceof StackOverflowError))
+        return (VirtualMachineError) cause;
+    return null;
   }
 
   private static String describe(Throwable failure) {

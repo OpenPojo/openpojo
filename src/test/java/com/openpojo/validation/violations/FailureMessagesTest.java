@@ -18,7 +18,10 @@
 
 package com.openpojo.validation.violations;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -30,6 +33,8 @@ import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.ToStringTester;
 import com.openpojo.validation.violations.sample.AConstructorThatThrows;
+import com.openpojo.validation.violations.sample.AGoodPojo;
+import com.openpojo.validation.violations.sample.ASetterThatRunsOutOfMemory;
 import com.openpojo.validation.violations.sample.ASetterThatThrows;
 import org.junit.Assert;
 import org.junit.Test;
@@ -80,10 +85,74 @@ public class FailureMessagesTest {
     }
   }
 
+  @Test
+  public void anOutOfMemoryErrorFromTheClassUnderTestStopsTheRun() {
+    final List<String> ran = new ArrayList<String>();
+    Validator validator = ValidatorBuilder.create()
+        .with(new SetterTester(), recordingTester(ran))
+        .build();
+
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(ASetterThatRunsOutOfMemory.class));
+      Assert.fail("The error should have stopped validation");
+    } catch (OutOfMemoryError failure) {
+      Assert.assertSame(ASetterThatRunsOutOfMemory.FATAL, failure);
+    }
+    Assert.assertEquals(Collections.<String>emptyList(), ran);
+  }
+
+  @Test
+  public void aWrappedVirtualMachineErrorStopsTheRun() {
+    final InternalError fatal = new InternalError("pretend the JVM broke");
+    final List<String> ran = new ArrayList<String>();
+    Validator validator = ValidatorBuilder.create()
+        .with(testerThrowing(new IllegalStateException("outer", new RuntimeException(fatal))), recordingTester(ran))
+        .build();
+
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(AGoodPojo.class));
+      Assert.fail("The error should have stopped validation");
+    } catch (InternalError failure) {
+      Assert.assertSame(fatal, failure);
+    }
+    Assert.assertEquals(Collections.<String>emptyList(), ran);
+  }
+
+  @Test
+  public void aWrappedStackOverflowErrorIsReportedAndTheRunGoesOn() {
+    final IllegalStateException thrown = new IllegalStateException("outer", new StackOverflowError("too deep"));
+    final List<String> ran = new ArrayList<String>();
+    Validator validator = ValidatorBuilder.create()
+        .with(testerThrowing(thrown), recordingTester(ran), testerFailingWith("another"))
+        .build();
+
+    AssertionError failure = failureOf(validator, AGoodPojo.class);
+
+    assertThat(failure.getMessage(), startsWith("2 violations in 1 class:"));
+    Assert.assertTrue(Arrays.asList(failure.getSuppressed()).contains(thrown));
+    Assert.assertEquals(Collections.singletonList(AGoodPojo.class.getName()), ran);
+  }
+
+  private static Tester testerThrowing(final RuntimeException thrown) {
+    return new Tester() {
+      public void run(PojoClass pojoClass) {
+        throw thrown;
+      }
+    };
+  }
+
   private static Tester testerFailingWith(final String message) {
     return new Tester() {
       public void run(PojoClass pojoClass) {
         Assert.fail(message);
+      }
+    };
+  }
+
+  private static Tester recordingTester(final List<String> ran) {
+    return new Tester() {
+      public void run(PojoClass pojoClass) {
+        ran.add(pojoClass.getName());
       }
     };
   }
