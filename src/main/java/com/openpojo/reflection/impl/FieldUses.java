@@ -40,7 +40,11 @@ final class FieldUses {
    * @return false only when ASM shows that the method never reads the field.
    */
   static boolean mayRead(Field field, PojoMethod pojoMethod) {
-    return !ASM_USABLE || FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
+    return mayRead(field, pojoMethod, ASM_USABLE);
+  }
+
+  static boolean mayRead(Field field, PojoMethod pojoMethod, boolean asmUsable) {
+    return !asmUsable || FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
   }
 
   /**

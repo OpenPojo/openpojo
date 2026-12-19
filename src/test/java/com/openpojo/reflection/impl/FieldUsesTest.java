@@ -21,6 +21,7 @@ package com.openpojo.reflection.impl;
 import java.lang.reflect.Field;
 
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.MutableWithAWither;
 import org.junit.Test;
 
@@ -39,6 +40,25 @@ public class FieldUsesTest {
   public void withoutASMEveryMethodIsTakenToUseTheField() throws Exception {
     boolean asmUsable = false;
     assertThat(FieldUses.mayWrite(nameField(), wither(), asmUsable), is(true));
+  }
+
+  @Test
+  public void withASMACountIsSeenNotToReadTheField() throws Exception {
+    assertThat(FieldUses.mayRead(sizeField(), size()), is(false));
+  }
+
+  @Test
+  public void withoutASMEveryMethodIsTakenToReadTheField() throws Exception {
+    boolean asmUsable = false;
+    assertThat(FieldUses.mayRead(sizeField(), size(), asmUsable), is(true));
+  }
+
+  private static Field sizeField() throws NoSuchFieldException {
+    return ItemsWithASizeField.class.getDeclaredField("size");
+  }
+
+  private static PojoMethod size() {
+    return PojoMethodFactory.getMethod(ItemsWithASizeField.class, "size");
   }
 
   private static Field nameField() throws NoSuchFieldException {
