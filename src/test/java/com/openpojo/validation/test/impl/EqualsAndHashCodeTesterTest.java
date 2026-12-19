@@ -274,7 +274,8 @@ public class EqualsAndHashCodeTesterTest {
     AcceptsOnlyTheFirstBoxOfEachValue.reset();
     try {
       assertThat(failureOf(new EqualsAndHashCodeTester(), AcceptsOnlyTheFirstBoxOfEachValue.class),
-          containsString("building an equal copy threw java.lang.IllegalArgumentException: not the first box"));
+          containsString("building an equal copy failed: [public " + AcceptsOnlyTheFirstBoxOfEachValue.class.getName()
+              + "(java.lang.Long)] threw java.lang.IllegalArgumentException: not the first box"));
     } finally {
       AcceptsOnlyTheFirstBoxOfEachValue.reset();
     }
@@ -287,7 +288,8 @@ public class EqualsAndHashCodeTesterTest {
       List<LogEvent> events = eventsWhileRunning(new EqualsAndHashCodeTester(), RejectsNewInstancesOnceHashed.class);
 
       LogEvent warning = eventContaining(events, "could not vary field [name]");
-      assertThat(warning.getMessage(), containsString("building an instance with another value threw"
+      assertThat(warning.getMessage(), containsString("building an instance with another value failed: [public "
+          + RejectsNewInstancesOnceHashed.class.getName() + "(java.lang.String)] threw"
           + " java.lang.IllegalStateException: no new instances once hashed"));
     } finally {
       RejectsNewInstancesOnceHashed.reset();
@@ -302,7 +304,9 @@ public class EqualsAndHashCodeTesterTest {
           RejectsWithACyclicCauseOnceHashed.class);
 
       assertThat(eventContaining(events, "could not vary field [name]").getMessage(),
-          containsString("building an instance with another value threw"));
+          containsString("building an instance with another value failed: [public "
+              + RejectsWithACyclicCauseOnceHashed.class.getName() + "(java.lang.String)] threw"
+              + " java.lang.IllegalStateException: first, caused by java.lang.IllegalArgumentException: second"));
     } finally {
       RejectsWithACyclicCauseOnceHashed.reset();
     }
