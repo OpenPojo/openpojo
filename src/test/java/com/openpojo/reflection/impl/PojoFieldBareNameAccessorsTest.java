@@ -67,6 +67,7 @@ import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.sampleclasses.Bad_AGetterAndSetterClass;
 import org.junit.After;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -198,6 +199,19 @@ public class PojoFieldBareNameAccessorsTest {
     assertThat(message, containsString("[size()] is named after the field"));
     assertThat(message, containsString("getSize()"));
     assertThat(message, containsString("ValidatorBuilder.withBareNamesCheckedByBytecode()"));
+  }
+
+  @Test
+  public void underTheBytecodeCheckAFailingBareNameGetterPointsToGetXOnly() {
+    try {
+      ValidatorBuilder.create().withBareNamesCheckedByBytecode().with(new GetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(BareNameGetterReturnsWrongValue.class));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString("is named after the field and reads it"));
+      assertThat(failure.getMessage(), not(containsString("withBareNamesCheckedByBytecode")));
+      return;
+    }
+    Assert.fail(BareNameGetterReturnsWrongValue.class + " passed GetterTester");
   }
 
   @Test

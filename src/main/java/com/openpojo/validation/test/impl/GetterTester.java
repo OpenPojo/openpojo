@@ -26,6 +26,7 @@ import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
 import com.openpojo.reflection.impl.PojoMethodFactory;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
@@ -123,8 +124,12 @@ public class GetterTester implements Tester {
     if (!PojoMethodFactory.isGetterNamedAfterTheField(fieldEntry))
       return "";
     final String getter = fieldEntry.getGetter().getName();
-    return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add "
-        + "get" + Character.toUpperCase(getter.charAt(0)) + getter.substring(1) + "(), or validate with"
-        + " ValidatorBuilder.withBareNamesCheckedByBytecode(), which passes over a method that never reads the field";
+    final String getX = "get" + Character.toUpperCase(getter.charAt(0)) + getter.substring(1) + "()";
+    if (ScopedConfiguration.currentlyChecksBareNamesByBytecode())
+      return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter: if it is not,"
+          + " add " + getX;
+    return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add " + getX
+        + ", or validate with ValidatorBuilder.withBareNamesCheckedByBytecode(), which passes over a method that never"
+        + " reads the field";
   }
 }
