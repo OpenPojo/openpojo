@@ -26,7 +26,7 @@ OpenPojo has no required dependencies. Add these to your test classpath when you
 | You want | Add |
 |---|---|
 | Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.x (9.0 or later; tested with 9.11.1). Without it, testers on an abstract class fail; leave abstract classes out with `FilterNonConcrete` if you don't want them tested |
-| `ValidatorBuilder.withBareNamesCheckedByBytecode()` | `org.ow2.asm:asm` 9.x, as above. Without it, building the validator fails |
+| `ValidatorBuilder.withAccessorsCheckedByBytecode()` | `org.ow2.asm:asm` 9.x, as above. Without it, building the validator fails |
 | OpenPojo's log output in your logging setup | SLF4J 2.x, or Log4j 2 (`log4j-api`); otherwise it logs through `java.util.logging` |
 | Failures reported through your test framework's asserts | TestNG or JUnit 4, found in that order; otherwise a plain `AssertionError` |
 
@@ -217,7 +217,7 @@ The seed does not repeat:
 
 `RandomFactory.addRandomGenerator`, `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed` configure the
 whole JVM: every later test sees them. To configure one validator only, give it its own generators, field prefixes,
-seed or bare-name check when you build it:
+seed or bytecode check of getters when you build it:
 
 ```java
 Validator validator = ValidatorBuilder.create()
@@ -226,7 +226,7 @@ Validator validator = ValidatorBuilder.create()
     .withFieldPrefix("m")                       // mName is matched with getName() and setName(..)
     .withRandomGenerator(new MyMoneyGenerator()) // used for its types before the registered generators
     .withSeed(42)                               // this validator's values repeat, whatever ran before it
-    .withBareNamesCheckedByBytecode()           // size() that never reads the field size is not its getter
+    .withAccessorsCheckedByBytecode()           // getSize() that never reads the field size is not its getter
     .build();
 ```
 
@@ -234,13 +234,14 @@ They apply while that validator runs, on the thread that runs it, and before the
 leave as it was. A failure names the seed as `ValidatorBuilder.withSeed(42)`. Two validators built differently run in
 one JVM, in any order, without affecting each other.
 
-- A validator with a field prefix or the bare-name check builds its own `PojoClass` for each class it validates, since
+- A validator with a field prefix or the bytecode check builds its own `PojoClass` for each class it validates, since
   accessors are found when a `PojoClass` is built. A `PojoClass` you pass it counts only for its class.
 - A method named after a field, `name()` or `name(..)`, is its getter or setter when the class has no `getName()` or
   `setName(..)`, unless it is private or a JDK type the class extends declares it (`Iterator.next()`,
   `Collection.size()`, `hashCode()`). So `size()` next to a field `size` is taken as its getter, and `GetterTester`
-  fails it if it returns something else, such as `items.size()`. `withBareNamesCheckedByBytecode()` reads the method's
-  bytecode with ASM and passes it over when it never reads the field.
+  fails it if it returns something else, such as `items.size()`.
+- `withAccessorsCheckedByBytecode()` reads each getter's bytecode with ASM, `getSize()` and `size()` alike, and passes
+  over one that never reads its field for the next name tried. Setters are not checked.
 - Values drawn on a thread your rule or tester starts use the JVM-wide configuration.
 - `RandomFactory.addRandomGenerator` called during the run still registers for the whole JVM.
 
