@@ -18,6 +18,8 @@
 
 package com.openpojo.java17.sample;
 
+import java.util.Arrays;
+
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -26,6 +28,7 @@ import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
+import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.GetterTesterNormalisingConstructorTest;
@@ -33,6 +36,9 @@ import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.ToStringTester;
 import org.junit.Assert;
 import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * Records (#151): accessors count as getters, components are set only through the canonical constructor.
@@ -59,6 +65,20 @@ public class RecordsTest {
   @Test
   public void aRecordWhoseCompactConstructorReordersItsComponentsPassesGetterTesterOnEverySeed() {
     GetterTesterNormalisingConstructorTest.assertPassesOnEverySeed(ARecordWithANormalisingConstructor.class, "lo");
+  }
+
+  @Test
+  public void aRecordWhoseCompactConstructorRefusesItsArgumentIsReportedWithTheConstructorAndWhatItThrew() {
+    String constructor = "[public " + ARecordWithARangeCheck.class.getName() + "(int)] threw"
+        + " java.lang.IllegalArgumentException: percent must be 0 to 100, was ";
+    for (Tester tester : Arrays.asList(new GetterTester(), new ToStringTester(), new EqualsAndHashCodeTester())) {
+      try {
+        tester.run(PojoClassFactory.getPojoClass(ARecordWithARangeCheck.class));
+        Assert.fail(tester + " should have failed");
+      } catch (RuntimeException | AssertionError failure) {
+        assertThat(tester.toString(), failure.getMessage(), containsString(constructor));
+      }
+    }
   }
 
   @Test
