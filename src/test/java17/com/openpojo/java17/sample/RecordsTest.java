@@ -38,6 +38,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
@@ -112,6 +113,25 @@ public class RecordsTest {
     Assert.assertEquals("get", get.getGetter().getName());
     ValidatorBuilder.create().with(new GetterMustExistRule()).with(new GetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(ARecordThatIsASupplier.class));
+  }
+
+  @Test
+  public void aRecordAccessorThatNeverReadsItsComponentIsStillItsGetterAndFailsWithoutAHint() {
+    for (boolean checkedByBytecode : new boolean[] { false, true }) {
+      ValidatorBuilder builder = ValidatorBuilder.create().with(new GetterMustExistRule()).with(new GetterTester());
+      if (checkedByBytecode)
+        builder.withAccessorsCheckedByBytecode();
+      try {
+        builder.build().validate(PojoClassFactory.getPojoClass(ARecordWhoseAccessorIgnoresItsComponent.class));
+      } catch (AssertionError expected) {
+        assertThat(expected.getMessage(), containsString("Getter returned non equal value"));
+        assertThat(expected.getMessage(), not(containsString("missing a getter")));
+        assertThat(expected.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
+        assertThat(expected.getMessage(), not(containsString("is named after the field")));
+        continue;
+      }
+      Assert.fail("A record accessor that ignores its component passed, checked by bytecode: " + checkedByBytecode);
+    }
   }
 
   @Test
