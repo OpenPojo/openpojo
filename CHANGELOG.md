@@ -146,7 +146,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `getPojoClass(Class<?>)` and `addPojoClass(Class<?>, PojoClass)` (#197). A class name cannot tell apart two class
   loaders that each load a class of that name. The `String` methods only looked up what was already cached and never
   loaded a class: to get the `PojoClass` of a class by name, use
-  `PojoClassFactory.getPojoClass(ClassUtil.loadClass(name))`.
+  `PojoClassFactory.getPojoClass(ClassUtil.loadClass(name))`. The new `getPojoClass(Class<?>, Function)` looks up,
+  builds and caches in one step, so a `PojoClass` built while the cache is cleared, as when another thread registers
+  a field prefix, is not kept.
 
 ### Fixed
 

@@ -60,13 +60,7 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
   }
 
   public PojoClass getPojoClass(final Class<?> clazz) {
-    final PojoClass cached = PojoCache.getPojoClass(clazz);
-    if (cached != null)
-      return cached;
-    final PojoClass built = buildPojoClass(clazz);
-    PojoCache.addPojoClass(clazz, built);
-    final PojoClass first = PojoCache.getPojoClass(clazz);
-    return first != null ? first : built;
+    return PojoCache.getPojoClass(clazz, this::buildPojoClass);
   }
 
   private PojoClass buildPojoClass(final Class<?> clazz) {

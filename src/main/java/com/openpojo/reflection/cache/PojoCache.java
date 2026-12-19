@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.Function;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.registry.ScopedConfiguration;
@@ -52,6 +53,30 @@ public class PojoCache {
    */
   public static PojoClass getPojoClass(final Class<?> clazz) {
     return entries.of(clazz).get(currentFieldPrefixes());
+  }
+
+  /**
+   * Retrieve an implementation from Cache, building and adding it when none is cached. The lookup, the build and the
+   * add all use the cache as it was when the lookup began, so a PojoClass built while {@link #clear()} runs, perhaps
+   * with the field prefixes it cleared for, is not kept.
+   *
+   * @param clazz
+   *     The class to get the PojoClass of.
+   * @param builder
+   *     Builds the PojoClass of the class, under the field prefixes in effect; it may return null, which is not cached.
+   * @return the PojoClass cached for the class under the current field prefixes, or the one the builder built.
+   */
+  public static PojoClass getPojoClass(final Class<?> clazz, final Function<Class<?>, PojoClass> builder) {
+    final ConcurrentMap<List<String>, PojoClass> forClass = entries.of(clazz);
+    final List<String> prefixes = currentFieldPrefixes();
+    final PojoClass cached = forClass.get(prefixes);
+    if (cached != null)
+      return cached;
+    final PojoClass built = builder.apply(clazz);
+    if (built == null)
+      return null;
+    final PojoClass first = forClass.putIfAbsent(prefixes, built);
+    return first != null ? first : built;
   }
 
   /**

@@ -195,6 +195,31 @@ public class PojoClassCacheTest {
   }
 
   @Test
+  public void aPojoClassBuiltWhileTheCacheIsClearedIsReturnedButNotKept() {
+    final PojoClass stale = PojoClassFactory.getPojoClass(String.class);
+    PojoClass returned = PojoCache.getPojoClass(APrefixedPojo.class, type -> {
+      PojoCache.clear();
+      return stale;
+    });
+    Assert.assertSame(stale, returned);
+    Assert.assertNull(PojoCache.getPojoClass(APrefixedPojo.class));
+  }
+
+  @Test
+  public void theBuilderIsNotCalledForACachedPojoClass() {
+    PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
+    Assert.assertSame(first, PojoCache.getPojoClass(APrefixedPojo.class, type -> {
+      throw new AssertionError("built " + type + " again");
+    }));
+  }
+
+  @Test
+  public void aNullTheBuilderReturnsIsNotCached() {
+    Assert.assertNull(PojoCache.getPojoClass(APrefixedPojo.class, type -> null));
+    Assert.assertNull(PojoCache.getPojoClass(APrefixedPojo.class));
+  }
+
+  @Test
   public void clearingNoRegisteredPrefixesKeepsTheCache() {
     PojoClass first = PojoClassFactory.getPojoClass(APrefixedPojo.class);
     AttributeHelper.clearRegistry();
@@ -209,7 +234,8 @@ public class PojoClassCacheTest {
     final ClassLoader loader = new URLClassLoader(
         new URL[] { PojoClassFactory.class.getProtectionDomain().getCodeSource().getLocation() },
         ClassLoader.getSystemClassLoader().getParent());
-    final Method getPojoClass = loader.loadClass(PojoClassFactory.class.getName()).getMethod("getPojoClass", Class.class);
+    final Method getPojoClass =
+        loader.loadClass(PojoClassFactory.class.getName()).getMethod("getPojoClass", Class.class);
     final Object[] failure = new Object[1];
     Thread lookUp = new Thread(new Runnable() {
       public void run() {
