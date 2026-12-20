@@ -173,7 +173,7 @@ jobs:
           if [ "$BUILD_RESULT" != success ]; then args+=(--partial); fi
           for leg in target/jacoco-legs/*/; do args+=(--leg "$(basename "$leg")"); done
           if [ -n "$PR_NUMBER" ]; then
-            git diff -U0 --no-color HEAD^1 HEAD > target/pr.diff
+            git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ HEAD^1 HEAD > target/pr.diff
             args+=(--diff target/pr.diff)
           fi
           python3 .github/scripts/pr_report.py "${args[@]}" --out target/code-report

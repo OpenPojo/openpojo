@@ -100,17 +100,28 @@ def read_cpd(path):
 
 
 def changed_lines(diff_path):
-    """The added or changed line numbers per file, from `git diff -U0` output."""
+    """The added or changed line numbers per file, from `git diff -U0 --src-prefix=a/ --dst-prefix=b/` output.
+
+    A file's +++ line counts only in its header, between `diff --git` and the first hunk: an added line that starts
+    with "++ " also begins with "+++ ". Git quotes a path with unusual characters; such paths are unquoted here.
+    """
     changed = {}
     current = None
+    in_header = False
     with open(diff_path, encoding="utf-8", errors="replace") as diff:
         for line in diff:
-            if line.startswith("+++ "):
+            if line.startswith("diff --git "):
+                current, in_header = None, True
+            elif in_header and line.startswith("+++ "):
                 path = line[4:].rstrip("\n")
+                if path.startswith('"') and path.endswith('"'):
+                    path = path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape") \
+                        .encode("latin-1").decode("utf-8", "replace")
                 current = path[2:] if path.startswith("b/") else None
                 if current is not None:
                     changed.setdefault(current, set())
             elif line.startswith("@@") and current is not None:
+                in_header = False
                 hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
                 if hunk:
                     start, count = int(hunk.group(1)), int(hunk.group(2) or "1")
