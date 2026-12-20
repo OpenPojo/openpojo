@@ -45,6 +45,8 @@ public class ValidatorBuilder {
   private boolean stopAtFirstViolation;
   private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
   private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
+  private final Set<String> getterPrefixes = new LinkedHashSet<String>();
+  private final Set<String> setterPrefixes = new LinkedHashSet<String>();
   private Long seed;
   private boolean accessorsCheckedByBytecode;
 
@@ -127,6 +129,56 @@ public class ValidatorBuilder {
   }
 
   /**
+   * Take a method named with this prefix and a field's name as the field's getter, such as {@code has} to make
+   * {@code hasExtensions()} the getter of {@code extensions}, while the built validator runs. Other validators and
+   * later tests are not affected.
+   * <br>
+   * The prefixes are tried in the order they were added, before {@code get} and {@code is}, so {@code hasActive()}
+   * is the getter of {@code active} even when {@code isActive()} exists; {@code get}, {@code is}, then the field's
+   * bare name, {@code extensions()}, are still tried after them. A prefix applies to a field of any type, and the
+   * method must return a type the field's value fits: {@code boolean hasItems()} is not the getter of a list
+   * {@code items}. It takes the forms {@code get} does: {@code hasaField()} and Lombok's {@code hasAField()} for a
+   * field {@code aField}, and the name without a field prefix, {@code hasName()} for {@code mName}.
+   * <br>
+   * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
+   *
+   * @param prefix
+   *     the prefix, such as {@code has}; null or empty is ignored.
+   * @return this builder.
+   */
+  public ValidatorBuilder withGetterPrefix(String prefix) {
+    if (prefix != null && prefix.length() > 0)
+      getterPrefixes.add(prefix);
+    return this;
+  }
+
+  /**
+   * Take a method named with this prefix and a field's name as the field's setter, such as {@code with} to make
+   * {@code withName(..)} the setter of {@code name}, while the built validator runs. Other validators and later tests
+   * are not affected.
+   * <br>
+   * The prefixes are tried in the order they were added, before {@code set}, so {@code withName(..)} is the setter of
+   * {@code name} even when {@code setName(..)} exists; {@code set}, then the field's bare name, {@code name(..)}, are
+   * still tried after them. Such a setter may return anything: one that returns the instance, a fluent setter, is
+   * checked by {@code SetterTester} as any other, and one that returns a copy holding the value and leaves its own
+   * instance alone, a wither as Lombok's {@code @With} makes, is checked as a wither. It is found on a final field
+   * too, though {@code SetterMustExistRule} still asks no final field for a setter. It takes the forms {@code set}
+   * does: {@code withaField(..)} and Lombok's {@code withAField(..)} for a field {@code aField}, {@code withActive(..)}
+   * for a field {@code isActive}, and the name without a field prefix, {@code withName(..)} for {@code mName}.
+   * <br>
+   * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
+   *
+   * @param prefix
+   *     the prefix, such as {@code with}; null or empty is ignored.
+   * @return this builder.
+   */
+  public ValidatorBuilder withSetterPrefix(String prefix) {
+    if (prefix != null && prefix.length() > 0)
+      setterPrefixes.add(prefix);
+    return this;
+  }
+
+  /**
    * Read the bytecode of an accessor, such as {@code getSize()}, {@code size()}, {@code setSize(int)} or
    * {@code size(int)} for a field {@code size}, before taking it as the field's getter or setter, while the built
    * validator runs. A getter that never reads the field, as one that returns {@code items.size()}, and a setter that
@@ -168,10 +220,11 @@ public class ValidatorBuilder {
     if (accessorsCheckedByBytecode)
       ASMRequirement.require(BYTECODE_CHECK_NEEDS_ASM, WITHOUT_THE_BYTECODE_CHECK);
     Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
-    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null && !accessorsCheckedByBytecode)
+    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && getterPrefixes.isEmpty() && setterPrefixes.isEmpty()
+        && seed == null && !accessorsCheckedByBytecode)
       return validator;
-    return new ConfiguredValidator(validator,
-        new ScopedConfiguration(randomGenerators, fieldPrefixes, seed, accessorsCheckedByBytecode));
+    return new ConfiguredValidator(validator, new ScopedConfiguration(randomGenerators, fieldPrefixes,
+        getterPrefixes, setterPrefixes, seed, accessorsCheckedByBytecode));
   }
 
   static void requireASM(boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {

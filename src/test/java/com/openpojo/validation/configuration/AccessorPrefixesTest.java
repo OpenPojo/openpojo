@@ -1,0 +1,253 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.validation.configuration;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetterOfAnotherField;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchQueryAndAGetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AFluentWithSetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AHasGetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AHasQueryOfAList;
+import com.openpojo.validation.configuration.sample.accessorprefixes.ALombokStyleHasGetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAFluentSetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterAndAFluentWither;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AWitherThatDropsTheValue;
+import com.openpojo.validation.configuration.sample.accessorprefixes.LombokWithers;
+import com.openpojo.validation.configuration.sample.accessorprefixes.ThreeGettersOfOneFlag;
+import com.openpojo.validation.impl.DefaultValidator;
+import com.openpojo.validation.rule.impl.GetterMustExistRule;
+import com.openpojo.validation.rule.impl.SetterMustExistRule;
+import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.test.impl.GetterTester;
+import com.openpojo.validation.test.impl.SetterTester;
+import org.junit.Assert;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+/**
+ * ValidatorBuilder.withGetterPrefix and withSetterPrefix (#60, #122, #54).
+ */
+public class AccessorPrefixesTest {
+
+  @Test
+  public void aGetterPrefixMakesHasExtensionsTheGetterOfExtensions() {
+    accessorRulesAndTesters().withGetterPrefix("has").build().validate(PojoClassFactory.getPojoClass(AHasGetter.class));
+
+    assertFailsWith(ValidatorBuilder.create().with(new GetterMustExistRule()), AHasGetter.class,
+        "is missing a getter");
+  }
+
+  @Test
+  public void aGetterPrefixIsForFieldsOfAnyType() {
+    accessorRulesAndTesters().withGetterPrefix("fetch").build()
+        .validate(PojoClassFactory.getPojoClass(AFetchGetter.class));
+  }
+
+  @Test
+  public void aGetterFoundThroughAPrefixIsTestedAndNotHintedAsNamedAfterTheField() {
+    try {
+      ValidatorBuilder.create().with(new GetterTester()).withGetterPrefix("fetch").build()
+          .validate(PojoClassFactory.getPojoClass(AFetchGetterOfAnotherField.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Getter returned non equal value for field"));
+      assertThat(expected.getMessage(), containsString("fetchName"));
+      assertThat(expected.getMessage(), not(containsString("named after the field")));
+      return;
+    }
+    Assert.fail("fetchName() returns nickname, so GetterTester should fail it");
+  }
+
+  @Test
+  public void aGetterFoundThroughAPrefixMustReturnTheFieldsType() {
+    assertFailsWith(ValidatorBuilder.create().with(new GetterMustExistRule()).withGetterPrefix("has"),
+        AHasQueryOfAList.class, "is missing a getter");
+  }
+
+  @Test
+  public void aGetterPrefixIsTriedBeforeGetAndIs() {
+    Assert.assertEquals("isActive", getterOf(ValidatorBuilder.create(), ThreeGettersOfOneFlag.class, "active"));
+    Assert.assertEquals("hasActive",
+        getterOf(ValidatorBuilder.create().withGetterPrefix("has"), ThreeGettersOfOneFlag.class, "active"));
+  }
+
+  @Test
+  public void getterPrefixesAreTriedInTheOrderTheyWereAdded() {
+    Assert.assertEquals("fetchActive", getterOf(ValidatorBuilder.create().withGetterPrefix("fetch")
+        .withGetterPrefix("has"), ThreeGettersOfOneFlag.class, "active"));
+    Assert.assertEquals("hasActive", getterOf(ValidatorBuilder.create().withGetterPrefix("has")
+        .withGetterPrefix("fetch"), ThreeGettersOfOneFlag.class, "active"));
+  }
+
+  @Test
+  public void aGetterPrefixFindsLombokNames() {
+    Assert.assertEquals("hasAFlag",
+        getterOf(ValidatorBuilder.create().withGetterPrefix("has"), ALombokStyleHasGetter.class, "aFlag"));
+    accessorRulesAndTesters().withGetterPrefix("has").build()
+        .validate(PojoClassFactory.getPojoClass(ALombokStyleHasGetter.class));
+  }
+
+  @Test
+  public void aSetterPrefixMakesAFluentWithNameTheSetterOfName() {
+    accessorRulesAndTesters().withSetterPrefix("with").build()
+        .validate(PojoClassFactory.getPojoClass(AFluentWithSetter.class));
+
+    assertFailsWith(ValidatorBuilder.create().with(new SetterMustExistRule()), AFluentWithSetter.class,
+        "is missing a setter");
+  }
+
+  @Test
+  public void aSetterPrefixIsTriedBeforeSet() {
+    Assert.assertEquals("setName", setterOf(ValidatorBuilder.create(), ASetterAndAFluentWither.class, "name"));
+    Assert.assertEquals("withName",
+        setterOf(ValidatorBuilder.create().withSetterPrefix("with"), ASetterAndAFluentWither.class, "name"));
+  }
+
+  @Test
+  public void lombokWithersOfFinalFieldsAreTheirSettersAndPassAsWithers() {
+    Assert.assertEquals("withName", setterOf(withers(), LombokWithers.class, "name"));
+    Assert.assertEquals("withCount", setterOf(withers(), LombokWithers.class, "count"));
+    Assert.assertEquals("withActive", setterOf(withers(), LombokWithers.class, "isActive"));
+    Assert.assertEquals("withAField", setterOf(withers(), LombokWithers.class, "aField"));
+
+    accessorRulesAndTesters().withSetterPrefix("with").build()
+        .validate(PojoClassFactory.getPojoClass(LombokWithers.class));
+  }
+
+  @Test
+  public void aWitherFoundThroughAPrefixIsTested() {
+    ValidatorBuilder.create().with(new SetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(AWitherThatDropsTheValue.class));
+
+    assertFailsWith(ValidatorBuilder.create().with(new SetterTester()).withSetterPrefix("with"),
+        AWitherThatDropsTheValue.class, "Wither test failed, non equal value on the instance it returned");
+  }
+
+  @Test
+  public void aSetterPrefixIsAddedToTheNameWithoutTheFieldPrefix() {
+    accessorRulesAndTesters().withFieldPrefix("m").withSetterPrefix("with").build()
+        .validate(PojoClassFactory.getPojoClass(APrefixedFieldWithAFluentSetter.class));
+  }
+
+  @Test
+  public void aPrefixedGetterThatNeverReadsTheFieldIsPassedOverWhenAccessorsAreCheckedByBytecode() {
+    Assert.assertEquals("fetchSize",
+        getterOf(ValidatorBuilder.create().withGetterPrefix("fetch"), AFetchQueryAndAGetter.class, "size"));
+    Assert.assertEquals("getSize", getterOf(ValidatorBuilder.create().withGetterPrefix("fetch")
+        .withAccessorsCheckedByBytecode(), AFetchQueryAndAGetter.class, "size"));
+  }
+
+  @Test
+  public void aValidatorsAccessorPrefixesStayWithIt() {
+    accessorRulesAndTesters().withGetterPrefix("has").withSetterPrefix("with").build()
+        .validate(PojoClassFactory.getPojoClass(AHasGetter.class));
+
+    Assert.assertFalse(field(PojoClassFactory.getPojoClass(AHasGetter.class), "extensions").hasGetter());
+    Assert.assertFalse(field(PojoClassFactory.getPojoClass(AFluentWithSetter.class), "name").hasSetter());
+    assertFailsWith(ValidatorBuilder.create().with(new GetterMustExistRule()), AHasGetter.class,
+        "is missing a getter");
+  }
+
+  @Test
+  public void validatorsShareTheirPojoClassesOnlyWithTheSameAccessorPrefixes() {
+    PojoClass has = pojoClassBuiltBy(ValidatorBuilder.create().withGetterPrefix("has"));
+
+    Assert.assertSame(has, pojoClassBuiltBy(ValidatorBuilder.create().withGetterPrefix("has")));
+    Assert.assertTrue(field(has, "extensions").hasGetter());
+    Assert.assertNotSame(has, pojoClassBuiltBy(ValidatorBuilder.create().withSetterPrefix("has")));
+    Assert.assertNotSame(has, pojoClassBuiltBy(ValidatorBuilder.create().withFieldPrefix("has")));
+    Assert.assertNotSame(has, pojoClassBuiltBy(ValidatorBuilder.create().withGetterPrefix("has")
+        .withGetterPrefix("fetch")));
+    Assert.assertNotSame(pojoClassBuiltBy(ValidatorBuilder.create().withSetterPrefix("with")),
+        pojoClassBuiltBy(ValidatorBuilder.create().withSetterPrefix("with").withSetterPrefix("but")));
+  }
+
+  @Test
+  public void aNullOrEmptyAccessorPrefixIsIgnored() {
+    Assert.assertTrue(ValidatorBuilder.create().with(new GetterMustExistRule())
+        .withGetterPrefix(null).withGetterPrefix("").withSetterPrefix(null).withSetterPrefix("")
+        .build() instanceof DefaultValidator);
+  }
+
+  private static ValidatorBuilder accessorRulesAndTesters() {
+    return ValidatorBuilder.create()
+        .with(new GetterMustExistRule(), new SetterMustExistRule())
+        .with(new GetterTester(), new SetterTester());
+  }
+
+  private static ValidatorBuilder withers() {
+    return ValidatorBuilder.create().withSetterPrefix("with");
+  }
+
+  private static void assertFailsWith(ValidatorBuilder builder, Class<?> clazz, String message) {
+    try {
+      builder.build().validate(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString(message));
+      return;
+    }
+    Assert.fail("Validating " + clazz.getSimpleName() + " should have failed with: " + message);
+  }
+
+  private static String getterOf(ValidatorBuilder builder, Class<?> clazz, String fieldName) {
+    return nameOf(field(pojoClassBuiltBy(builder, clazz), fieldName).getGetter());
+  }
+
+  private static String setterOf(ValidatorBuilder builder, Class<?> clazz, String fieldName) {
+    return nameOf(field(pojoClassBuiltBy(builder, clazz), fieldName).getSetter());
+  }
+
+  private static String nameOf(PojoMethod accessor) {
+    return accessor == null ? null : accessor.getName();
+  }
+
+  private static PojoField field(PojoClass pojoClass, String name) {
+    for (PojoField pojoField : pojoClass.getPojoFields())
+      if (pojoField.getName().equals(name))
+        return pojoField;
+    throw new AssertionError(pojoClass.getName() + " has no field " + name);
+  }
+
+  private static PojoClass pojoClassBuiltBy(ValidatorBuilder builder) {
+    return pojoClassBuiltBy(builder, AHasGetter.class);
+  }
+
+  /**
+   * The PojoClass a validator built with the builder gets for the class.
+   */
+  private static PojoClass pojoClassBuiltBy(ValidatorBuilder builder, final Class<?> clazz) {
+    final List<PojoClass> built = new ArrayList<PojoClass>();
+    builder.with(new Tester() {
+      public void run(PojoClass pojoClass) {
+        built.add(PojoClassFactory.getPojoClass(clazz));
+      }
+    }).build().validate(PojoClassFactory.getPojoClass(clazz));
+    return built.get(0);
+  }
+}

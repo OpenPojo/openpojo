@@ -38,8 +38,9 @@ import com.openpojo.registry.internal.ScopedConfiguration;
 import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
 
 /**
- * Finds a field's getter and setter among the methods named after it: JavaBeans and Lombok names first, then the bare
- * name, under the rules each candidate must meet. PojoMethodFactory's getFieldGetter and getFieldSetter use it, and
+ * Finds a field's getter and setter among the methods named after it: the getter or setter prefixes of the validator
+ * running on this thread first, then JavaBeans and Lombok names, then the bare name, under the rules each candidate
+ * must meet. PojoMethodFactory's getFieldGetter and getFieldSetter use it, and
  * it logs the candidates it rejects under PojoMethodFactory's logger, as they did.
  * <br>
  * This class is internal to OpenPojo and may change: AccessorHint words the hints of GetterTester and SetterTester
@@ -102,8 +103,7 @@ public final class AccessorSearch {
   public static boolean isGetterNamedAfterTheField(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
     return pojoField.hasGetter() && field != null && !isRecordComponent(field)
-        && isNamedAfterTheField(field, pojoField.getGetter(), concat(javaBeansGetMethodNames(field),
-        lombokGetMethodNames(field)));
+        && isNamedAfterTheField(field, pojoField.getGetter(), prefixedGetMethodNames(field));
   }
 
   /**
@@ -115,14 +115,14 @@ public final class AccessorSearch {
   public static boolean isSetterNamedAfterTheField(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
     return pojoField.hasSetter() && field != null
-        && isNamedAfterTheField(field, pojoField.getSetter(), concat(javaBeansSetMethodNames(field),
-        lombokSetMethodNames(field)));
+        && isNamedAfterTheField(field, pojoField.getSetter(), prefixedSetMethodNames(field));
   }
 
   /**
    * @param pojoField
    *     a field.
-   * @return the first getX() or isX() of the field that the validator running on this thread, built with
+   * @return the first getX() or isX(), or getter named with a getter prefix, of the field that the validator running
+   * on this thread, built with
    * ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never reads the field; null when there
    * is none, or no such validator runs.
    */
@@ -134,7 +134,8 @@ public final class AccessorSearch {
   /**
    * @param pojoField
    *     a field.
-   * @return the first setX(..) of the field that the validator running on this thread, built with
+   * @return the first setX(..), or setter named with a setter prefix, of the field that the validator running on this
+   * thread, built with
    * ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never writes the field; null when there
    * is none, or no such validator runs.
    */
@@ -163,8 +164,22 @@ public final class AccessorSearch {
    * @return List of candidate method names.
    */
   private static List<Candidate> generateGetMethodNames(final Field field) {
-    return Candidate.of(concat(javaBeansGetMethodNames(field), lombokGetMethodNames(field)), bareNames(field),
-        isRecordComponent(field));
+    return Candidate.of(prefixedGetMethodNames(field), bareNames(field), isRecordComponent(field));
+  }
+
+  /**
+   * The names a getter may have other than the field's bare name: each getter prefix of the validator running on this
+   * thread, in the order it was added, then get and is, each in its JavaBeans form, then its Lombok form.
+   */
+  private static List<String> prefixedGetMethodNames(final Field field) {
+    final List<String> names = new ArrayList<String>();
+    for (String prefix : ScopedConfiguration.currentGetterPrefixes()) {
+      names.addAll(appendFieldNamesWithPrefix(prefix, field));
+      names.addAll(appendLombokNamesWithPrefix(prefix, field));
+    }
+    names.addAll(javaBeansGetMethodNames(field));
+    names.addAll(lombokGetMethodNames(field));
+    return names;
   }
 
   /**
@@ -202,12 +217,6 @@ public final class AccessorSearch {
 
   private static boolean isBoolean(final Field field) {
     return field.getType() == boolean.class || field.getType() == Boolean.class;
-  }
-
-  private static List<String> concat(List<String> first, List<String> second) {
-    final List<String> names = new ArrayList<String>(first);
-    names.addAll(second);
-    return names;
   }
 
   /**
@@ -331,7 +340,23 @@ public final class AccessorSearch {
     final List<String> bareNames = Modifier.isFinal(field.getModifiers())
         ? Collections.<String>emptyList()
         : bareNames(field);
-    return Candidate.of(concat(javaBeansSetMethodNames(field), lombokSetMethodNames(field)), bareNames, false);
+    return Candidate.of(prefixedSetMethodNames(field), bareNames, false);
+  }
+
+  /**
+   * The names a setter may have other than the field's bare name: each setter prefix of the validator running on this
+   * thread, in the order it was added, then set, each in its JavaBeans forms, then its Lombok form.
+   */
+  private static List<String> prefixedSetMethodNames(final Field field) {
+    final List<String> names = new ArrayList<String>();
+    for (String prefix : ScopedConfiguration.currentSetterPrefixes()) {
+      names.addAll(appendFieldNamesWithPrefix(prefix, field));
+      names.addAll(appendIsNamesWithPrefix(prefix, field));
+      names.addAll(appendLombokNamesWithPrefix(prefix, field));
+    }
+    names.addAll(javaBeansSetMethodNames(field));
+    names.addAll(lombokSetMethodNames(field));
+    return names;
   }
 
   /**
