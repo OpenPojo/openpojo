@@ -23,6 +23,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.ProtectionDomain;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -93,7 +94,7 @@ abstract class SubClassDefiner {
     if (!(Boolean) invoke(MODULE_CAN_READ, parentModule, openPojoModule))
       return inChildLoader(parent, "its module does not read OpenPojo's; start the test JVM with [--add-reads "
           + moduleName(parentModule) + "=" + moduleName(openPojoModule) + "]");
-    return new LookupDefiner(privateLookup);
+    return new LookupDefiner(privateLookup, parent.getClassLoader());
   }
 
   private static String moduleName(Object module) {
@@ -166,16 +167,78 @@ abstract class SubClassDefiner {
   }
 
   private static final class LookupDefiner extends SubClassDefiner {
-    private final Object privateLookup;
+    private static final Map<ClassLoader, Map<String, String>> FAILED_TO_LINK =
+        new WeakHashMap<ClassLoader, Map<String, String>>();
 
-    private LookupDefiner(Object privateLookup) {
+    private final Object privateLookup;
+    private final ClassLoader loader;
+
+    private LookupDefiner(Object privateLookup, ClassLoader loader) {
       super(null);
       this.privateLookup = privateLookup;
+      this.loader = loader;
     }
 
+    /**
+     * From Java 15 a lookup links the class it defines, and a class that fails verification stays in the loader, which
+     * then refuses it as a duplicate. So a later attempt to define it there reports the first failure instead.
+     * <p>
+     * This covers verification failures only. A VerifyError almost always comes from verification, after the class is
+     * in the loader; the class is then looked up to make sure. The lookup goes through the loader, which may ask its
+     * parent and then hold the parent's class of that name, so it is not made after other errors: most come before
+     * the class exists, and a duplicate means a class of that name was there already. A rarer error that also comes
+     * after the class is in the loader, such as a loader constraint violation, is not remembered, and a later attempt
+     * reports a duplicate.
+     * <p>
+     * Checking for an earlier failure and defining the class are not one step: ASMService defines one subclass of a
+     * class at a time, and the subclass's name comes from the class.
+     *
+     * @throws ReflectionException when an earlier attempt left a class of that name in the loader, unlinked.
+     */
     @Override
     Class<?> define(String className, byte[] byteCode) {
-      return (Class<?>) invoke(LOOKUP_DEFINE_CLASS, privateLookup, (Object) byteCode);
+      String earlierFailure = earlierFailureToLink(loader, className);
+      if (earlierFailure != null)
+        throw ReflectionException.getInstance("Failed to define [" + className + "] in [" + loader + "] earlier, so"
+            + " it cannot be defined there again: " + earlierFailure);
+      try {
+        return (Class<?>) invoke(LOOKUP_DEFINE_CLASS, privateLookup, (Object) byteCode);
+      } catch (VerifyError failure) {
+        if (isKeptBy(loader, className))
+          rememberFailureToLink(loader, className, failure);
+        throw failure;
+      }
+    }
+
+    private static boolean isKeptBy(ClassLoader loader, String className) {
+      try {
+        return Class.forName(className, false, loader).getClassLoader() == loader;
+      } catch (ClassNotFoundException notKept) {
+        return false;
+      } catch (LinkageError notKept) {
+        return false;
+      }
+    }
+
+    private static String earlierFailureToLink(ClassLoader loader, String className) {
+      synchronized (FAILED_TO_LINK) {
+        Map<String, String> failures = FAILED_TO_LINK.get(loader);
+        return failures == null ? null : failures.get(className);
+      }
+    }
+
+    /**
+     * Keeps the failure's text, not the failure: its stack could hold the loader's classes, and so the loader.
+     */
+    private static void rememberFailureToLink(ClassLoader loader, String className, VerifyError failure) {
+      synchronized (FAILED_TO_LINK) {
+        Map<String, String> failures = FAILED_TO_LINK.get(loader);
+        if (failures == null) {
+          failures = new HashMap<String, String>();
+          FAILED_TO_LINK.put(loader, failures);
+        }
+        failures.put(className, failure.toString());
+      }
     }
   }
 

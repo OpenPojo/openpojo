@@ -150,6 +150,54 @@ public class GeneratedSubClassTest {
   }
 
   @Test
+  public void passesMultiDimensionalArraysToTheParentsConstructor() throws Exception {
+    Class<? extends AnAbstractWithMultiDimensionalArrays> subClass =
+        ByteCodeFactory.getSubClass(AnAbstractWithMultiDimensionalArrays.class);
+    int[][] ints = { { 1 }, { 2, 3 } };
+    String[][] strings = { { "one" } };
+    boolean[][][] flags = { { { true } } };
+    long[][] longs = { { 4L } };
+
+    AnAbstractWithMultiDimensionalArrays instance = subClass.getConstructor(long.class, int[][].class, double.class,
+        String[][].class, boolean[][][].class, long[][].class, int.class).newInstance(5L, ints, 6.0, strings, flags,
+        longs, 7);
+
+    assertThat(instance.first, is(5L));
+    assertThat(instance.ints, sameInstance(ints));
+    assertThat(instance.middle, is(6.0));
+    assertThat(instance.strings, sameInstance(strings));
+    assertThat(instance.flags, sameInstance(flags));
+    assertThat(instance.longs, sameInstance(longs));
+    assertThat(instance.last, is(7));
+  }
+
+  @Test
+  public void makesARandomInstanceOfAClassTakingMultiDimensionalArrays() {
+    assertThat(RandomFactory.getRandomValue(AnAbstractWithMultiDimensionalArrays.class), notNullValue());
+  }
+
+  public abstract static class AnAbstractWithMultiDimensionalArrays {
+    final long first;
+    final int[][] ints;
+    final double middle;
+    final String[][] strings;
+    final boolean[][][] flags;
+    final long[][] longs;
+    final int last;
+
+    protected AnAbstractWithMultiDimensionalArrays(long first, int[][] ints, double middle, String[][] strings,
+                                                   boolean[][][] flags, long[][] longs, int last) {
+      this.first = first;
+      this.ints = ints;
+      this.middle = middle;
+      this.strings = strings;
+      this.flags = flags;
+      this.longs = longs;
+      this.last = last;
+    }
+  }
+
+  @Test
   public void refusesAClassWithNoConstructorASubclassCanCall() {
     String message = refusalFor(AnAbstractWithOnlyAPrivateConstructor.class);
 
