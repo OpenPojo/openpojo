@@ -26,10 +26,18 @@ import java.util.List;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.registry.ScopedConfiguration;
+import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 
 public class AttributeHelperTest {
+
+  @Before
+  @After
+  public void clearRegisteredPrefixes() {
+    AttributeHelper.clearRegistry();
+  }
 
   @Test
   public void getAttributeNameIsRemoved() {
@@ -49,12 +57,8 @@ public class AttributeHelperTest {
   @Test
   public void aPrefixedFieldEndsWithItsNameWithoutThePrefix() throws NoSuchFieldException {
     AttributeHelper.registerFieldPrefix("m");
-    try {
-      Field mName = AClassWithAPrefixedField.class.getDeclaredField("mName");
-      Assert.assertEquals(Arrays.asList("mName", "Name"), AttributeHelper.getFieldNameVariations(mName));
-    } finally {
-      AttributeHelper.unregisterFieldPrefix("m");
-    }
+    Field mName = AClassWithAPrefixedField.class.getDeclaredField("mName");
+    Assert.assertEquals(Arrays.asList("mName", "Name"), AttributeHelper.getFieldNameVariations(mName));
   }
 
   @Test
