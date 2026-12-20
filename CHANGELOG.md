@@ -258,7 +258,8 @@ runs on Java 8 (#171).
   coverage of the lines it changes and of each changed file, and line and branch coverage against `master` (#224).
   Coverage merges the test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks
   get the comment too. The same comment shows code metrics against `master`: size and cyclomatic complexity,
-  duplication (PMD CPD) and PMD's findings, with those on changed lines listed (#225).
+  duplication (PMD CPD) and PMD's findings, each listed with a link to its line (#225). On `master`, CI also uploads
+  PMD's findings to GitHub code scanning, which opens, tracks and closes them as alerts; pull requests never do.
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
   within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.

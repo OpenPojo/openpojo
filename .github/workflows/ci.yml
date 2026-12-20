@@ -202,6 +202,41 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # On master only, PMD's findings go to the repository's code scanning alerts. GitHub opens an alert for a new
+  # finding, closes it as fixed when a later upload no longer has it, and keeps dismissed ones dismissed. A pull
+  # request never runs this job, so it never writes alerts: its findings are listed in its comment instead.
+  code-scanning:
+    name: PMD to code scanning
+    needs: report
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      # The upload reads the sources to fingerprint each finding, so an alert follows its code when lines move.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch the code report
+        id: report
+        # No report is kept when the quality leg fails; that failure is already on the commit.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: code-report
+          path: ${{ runner.temp }}/code-report
+
+      - name: Upload PMD's findings
+        if: steps.report.outcome == 'success'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/code-report/pmd.sarif
+          # One category for PMD, kept the same from run to run, so each upload replaces the last one's alerts.
+          category: pmd
+
   # Posts the code report at the bottom of the pull request and hides the earlier ones. A pull request from a fork
   # or from Dependabot gets a read-only token here, so pr-report.yml posts its report instead.
   comment:
