@@ -36,15 +36,15 @@ import com.openpojo.validation.test.Tester;
  * @author oshoukry
  */
 public class ValidatorBuilder {
+  private static final String BYTECODE_CHECK_NEEDS_ASM = "withAccessorsCheckedByBytecode() reads bytecode with ASM: ";
+  private static final String WITHOUT_THE_BYTECODE_CHECK =
+      ", or build the validator without withAccessorsCheckedByBytecode()";
 
   private List<Rule> rules = new ArrayList<Rule>();
   private List<Tester> testers = new ArrayList<Tester>();
   private boolean stopAtFirstViolation;
   private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
   private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
-  private static final String BYTECODE_CHECK_NEEDS_ASM = "withAccessorsCheckedByBytecode() reads bytecode with ASM: ";
-  private static final String WITHOUT_THE_BYTECODE_CHECK =
-      ", or build the validator without withAccessorsCheckedByBytecode()";
   private Long seed;
   private boolean accessorsCheckedByBytecode;
 

@@ -92,6 +92,8 @@ enum AccessorHint {
       } catch (RuntimeException cannotTell) {
         throw failure;
       }
+      // The values differ, so this compare fails again, now with the hint in its message; the first compare left the
+      // hint out to keep it from being worked out for a value that passes.
       Affirm.affirmEquals(SeededMessage.of(message + hint), expected, actual);
       throw failure;
     }
