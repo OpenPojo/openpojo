@@ -30,6 +30,10 @@ import com.openpojo.reflection.impl.sample.inherited.ABase;
 import com.openpojo.reflection.impl.sample.inherited.ABaseInterface;
 import com.openpojo.reflection.impl.sample.inherited.AChild;
 import com.openpojo.reflection.impl.sample.inherited.AChildOfAListOfStrings;
+import com.openpojo.reflection.impl.sample.inherited.ADiamond;
+import com.openpojo.reflection.impl.sample.inherited.ADiamondLeft;
+import com.openpojo.reflection.impl.sample.inherited.ADiamondRight;
+import com.openpojo.reflection.impl.sample.inherited.ADiamondTop;
 import com.openpojo.reflection.impl.sample.inherited.AGrandParent;
 import com.openpojo.reflection.impl.sample.inherited.ALeaf;
 import com.openpojo.reflection.impl.sample.inherited.AListOfStrings;
@@ -119,6 +123,12 @@ public class PojoClassInheritedFieldsTest {
       if (field.getName().equals("INTERFACE_CONSTANT"))
         found++;
     Assert.assertEquals(1, found);
+  }
+
+  @Test
+  public void anInterfaceTwoInterfacesExtendIsListedOnceAfterTheFirst() {
+    Assert.assertEquals(fieldsOf(ADiamondLeft.class, ADiamondTop.class, ADiamondRight.class),
+        getPojoClass(ADiamond.class).getInheritedPojoFields());
   }
 
   @Test
