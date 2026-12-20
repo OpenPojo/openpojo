@@ -24,6 +24,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.security.ProtectionDomain;
 import java.util.AbstractList;
+import java.util.Arrays;
 
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.random.RandomFactory;
@@ -202,6 +203,20 @@ public class SubClassDefinerTest {
     assertThat(elsewhere, instanceOf(VerifyError.class));
   }
 
+  @Test
+  public void aSubclassTheLoaderDidNotKeepCanBeDefinedAgain() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+    String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    SubClassDefiner definer = SubClassDefiner.throughLookup(parent);
+    byte[] byteCode = subClassByteCode(definer, parent);
+
+    Throwable truncated = defineFailure(definer, name, Arrays.copyOf(byteCode, byteCode.length - 1));
+
+    assertThat(truncated, instanceOf(ClassFormatError.class));
+    assertThat(definer.define(name, byteCode).getSuperclass(), sameInstance((Object) parent));
+  }
+
   /**
    * @return a subclass whose constructor loads its this as an int, which the verifier refuses.
    */
@@ -258,11 +273,16 @@ public class SubClassDefinerTest {
   }
 
   private static Class<?> define(SubClassDefiner definer, Class<?> parent) {
+    return definer.define(parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX,
+        subClassByteCode(definer, parent));
+  }
+
+  private static byte[] subClassByteCode(SubClassDefiner definer, Class<?> parent) {
     String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
     SubClassPlan plan = SubClassPlan.of(parent, definer);
     ClassWriter classWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
     ClassReaderFactory.getClassReader(parent).accept(new SubClassCreator(classWriter, name.replace('.', '/'), plan), 0);
-    return definer.define(name, classWriter.toByteArray());
+    return classWriter.toByteArray();
   }
 
   private static Object invoke(Object instance, String methodName) throws Exception {

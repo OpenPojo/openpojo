@@ -128,53 +128,7 @@ abstract class SubClassDefiner {
     return whyOutsideParentPackage;
   }
 
-  /**
-   * Defines the subclass. A class that fails to link stays in the loader that defined it, which then refuses the class
-   * as a duplicate; so a later attempt to define it there reports the first failure instead.
-   *
-   * @throws ReflectionException when an earlier attempt to define the class in that loader failed to link it.
-   */
-  final Class<?> define(String className, byte[] byteCode) {
-    ClassLoader loader = definingLoader();
-    String earlierFailure = earlierFailureToLink(loader, className);
-    if (earlierFailure != null)
-      throw ReflectionException.getInstance("Failed to define [" + className + "] in [" + loader + "] earlier, so it"
-          + " cannot be defined there again: " + earlierFailure);
-    try {
-      return defineIn(className, byteCode);
-    } catch (LinkageError failure) {
-      rememberFailureToLink(loader, className, failure);
-      throw failure;
-    }
-  }
-
-  /**
-   * @return the class loader the subclass is defined in.
-   */
-  abstract ClassLoader definingLoader();
-
-  abstract Class<?> defineIn(String className, byte[] byteCode);
-
-  private static String earlierFailureToLink(ClassLoader loader, String className) {
-    synchronized (FAILED_TO_LINK) {
-      Map<String, String> failures = FAILED_TO_LINK.get(loader);
-      return failures == null ? null : failures.get(className);
-    }
-  }
-
-  /**
-   * Keeps the failure's text, not the failure: its stack could hold the loader's classes, and so the loader.
-   */
-  private static void rememberFailureToLink(ClassLoader loader, String className, LinkageError failure) {
-    synchronized (FAILED_TO_LINK) {
-      Map<String, String> failures = FAILED_TO_LINK.get(loader);
-      if (failures == null) {
-        failures = new HashMap<String, String>();
-        FAILED_TO_LINK.put(loader, failures);
-      }
-      failures.put(className, failure.toString());
-    }
-  }
+  abstract Class<?> define(String className, byte[] byteCode);
 
   private static String whyItCannotCallOpenPojo(ClassLoader loader) {
     Class<?> randomFactory;
@@ -224,14 +178,56 @@ abstract class SubClassDefiner {
       this.loader = loader;
     }
 
+    /**
+     * From Java 15 a lookup links the class it defines, and a class that fails to link stays in the loader, which then
+     * refuses it as a duplicate. So a later attempt to define it there reports the first failure instead.
+     *
+     * @throws ReflectionException when an earlier attempt left a class of that name in the loader, unlinked.
+     */
     @Override
-    ClassLoader definingLoader() {
-      return loader;
+    Class<?> define(String className, byte[] byteCode) {
+      String earlierFailure = earlierFailureToLink(loader, className);
+      if (earlierFailure != null)
+        throw ReflectionException.getInstance("Failed to define [" + className + "] in [" + loader + "] earlier, so"
+            + " it cannot be defined there again: " + earlierFailure);
+      try {
+        return (Class<?>) invoke(LOOKUP_DEFINE_CLASS, privateLookup, (Object) byteCode);
+      } catch (LinkageError failure) {
+        if (isKeptBy(loader, className))
+          rememberFailureToLink(loader, className, failure);
+        throw failure;
+      }
     }
 
-    @Override
-    Class<?> defineIn(String className, byte[] byteCode) {
-      return (Class<?>) invoke(LOOKUP_DEFINE_CLASS, privateLookup, (Object) byteCode);
+    private static boolean isKeptBy(ClassLoader loader, String className) {
+      try {
+        return Class.forName(className, false, loader).getClassLoader() == loader;
+      } catch (ClassNotFoundException notKept) {
+        return false;
+      } catch (LinkageError notKept) {
+        return false;
+      }
+    }
+
+    private static String earlierFailureToLink(ClassLoader loader, String className) {
+      synchronized (FAILED_TO_LINK) {
+        Map<String, String> failures = FAILED_TO_LINK.get(loader);
+        return failures == null ? null : failures.get(className);
+      }
+    }
+
+    /**
+     * Keeps the failure's text, not the failure: its stack could hold the loader's classes, and so the loader.
+     */
+    private static void rememberFailureToLink(ClassLoader loader, String className, LinkageError failure) {
+      synchronized (FAILED_TO_LINK) {
+        Map<String, String> failures = FAILED_TO_LINK.get(loader);
+        if (failures == null) {
+          failures = new HashMap<String, String>();
+          FAILED_TO_LINK.put(loader, failures);
+        }
+        failures.put(className, failure.toString());
+      }
     }
   }
 
@@ -246,12 +242,7 @@ abstract class SubClassDefiner {
     }
 
     @Override
-    ClassLoader definingLoader() {
-      return loader;
-    }
-
-    @Override
-    Class<?> defineIn(String className, byte[] byteCode) {
+    Class<?> define(String className, byte[] byteCode) {
       return (Class<?>) invoke(ClassLoaderDefineClass.METHOD, loader, className, byteCode, 0, byteCode.length,
           protectionDomain);
     }
@@ -266,12 +257,7 @@ abstract class SubClassDefiner {
     }
 
     @Override
-    ClassLoader definingLoader() {
-      return subClassLoaderFor(parentLoader);
-    }
-
-    @Override
-    Class<?> defineIn(String className, byte[] byteCode) {
+    Class<?> define(String className, byte[] byteCode) {
       return subClassLoaderFor(parentLoader).define(className, byteCode);
     }
 
