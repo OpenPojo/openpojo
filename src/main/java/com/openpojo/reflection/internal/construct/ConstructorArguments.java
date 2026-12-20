@@ -50,20 +50,20 @@ public final class ConstructorArguments {
    */
   public static Object[] random(final PojoClass pojoClass, final PojoMethod constructor) {
     try {
-      List<PojoParameter> pojoParameterTypes = constructor.getPojoParameters();
+      final List<PojoParameter> parameters = constructor.getPojoParameters();
 
-      final Object[] parameters = new Object[pojoParameterTypes.size()];
-      for (int i = 0; i < pojoParameterTypes.size(); i++)
-        parameters[i] = RandomFactory.getRandomValue(pojoParameterTypes.get(i));
+      final Object[] arguments = new Object[parameters.size()];
+      for (int index = 0; index < arguments.length; index++)
+        arguments[index] = RandomFactory.getRandomValue(parameters.get(index));
 
-      return parameters;
+      return arguments;
 
-    } catch (RuntimeException re) {
+    } catch (RuntimeException failure) {
       throw ReflectionException.getInstance("Failed to create parameters to pass to constructor for class ["
           + pojoClass.getName()
           + "] using constructor ["
           + constructor
-          + "]", re);
+          + "]", failure);
     }
   }
 }
