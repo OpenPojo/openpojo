@@ -39,8 +39,9 @@ import com.openpojo.reflection.java.packageloader.utils.Helper;
  * @author oshoukry
  */
 public class JavaClassPathClassLoader {
+  private static final String BOOT_CLASS_PATH = "sun.boot.class.path";
   private static final String DEFAULT_CLASS_PATH_PROPERTY_NAMES[] = {
-      "java.library.path", "java.class.path", "java.ext.dirs", "sun.boot.class.path"
+      "java.library.path", "java.class.path", "java.ext.dirs", BOOT_CLASS_PATH
   };
 
   private static final String[] ARCHIVE_EXTENSIONS = { ".jar", ".zip" };
@@ -107,7 +108,7 @@ public class JavaClassPathClassLoader {
             logger.debug("Loading classes from: [{0}]", entry);
             classNames.addAll(jarFileReader.getClassNames());
           } else
-            logUnreadEntry(logger, entry);
+            logUnreadEntry(logger, name, entry);
         }
       } else
         logger.debug("Class path property [{0}] is not set on this JVM, skipping", name);
@@ -115,15 +116,18 @@ public class JavaClassPathClassLoader {
   }
 
   /**
-   * Only a jar or zip that fails to read costs classes: the classes in a class path directory are found through the
-   * class loader, and a missing entry or another kind of file, such as a native library, holds none.
+   * Only a jar or zip that fails to read, or that is missing, costs classes: what a class path directory holds is found
+   * through the class loader, and a missing folder or another kind of file, such as a native library, holds none. A jar
+   * missing from the boot class path is the JDK's own: JDK 8 lists sunrsasign.jar there and does not ship it.
    */
-  private static void logUnreadEntry(Logger logger, String entry) {
+  private static void logUnreadEntry(Logger logger, String propertyName, String entry) {
     File file = new File(entry);
     if (entry.isEmpty())
       logger.debug("Skipping an empty class path entry, the JVM reads it as the current directory");
     else if (file.isDirectory())
       logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
+    else if (!file.isFile() && isArchiveName(entry) && !BOOT_CLASS_PATH.equals(propertyName))
+      logger.warn("Failed to load entries from: [{0}], it does not exist", entry);
     else if (!file.isFile())
       logger.debug("Skipping class path entry [{0}], it does not exist", entry);
     else if (isArchiveName(entry))

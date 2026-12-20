@@ -49,6 +49,7 @@ import static org.hamcrest.CoreMatchers.is;
  */
 public class JavaClassPathClassLoaderLoggingTest {
   private static final String PROPERTY = JavaClassPathClassLoaderLoggingTest.class.getName() + ".classPath";
+  private static final String BOOT_CLASS_PATH = "sun.boot.class.path";
 
   @Rule
   public TemporaryFolder folder = new TemporaryFolder();
@@ -97,9 +98,38 @@ public class JavaClassPathClassLoaderLoggingTest {
 
   @Test
   public void anEntryThatDoesNotExistIsNotWarnedAbout() {
+    String missing = new File(folder.getRoot(), "missing-folder").getAbsolutePath();
+
+    scan(missing);
+
+    assertNoWarnings();
+    Assert.assertThat(debugMessages(), hasItem(containsString(missing)));
+  }
+
+  @Test
+  public void aJarThatDoesNotExistIsWarnedAbout() {
     String missing = new File(folder.getRoot(), "missing.jar").getAbsolutePath();
 
     scan(missing);
+
+    List<String> warnings = messages(LogEvent.Priority.WARN);
+    Assert.assertThat(warnings.size(), is(1));
+    Assert.assertThat(warnings.get(0), containsString(missing));
+  }
+
+  @Test
+  public void aJarMissingFromTheBootClassPathIsNotWarnedAbout() {
+    String missing = new File(folder.getRoot(), "sunrsasign.jar").getAbsolutePath();
+    String bootClassPath = System.getProperty(BOOT_CLASS_PATH);
+    System.setProperty(BOOT_CLASS_PATH, missing);
+    try {
+      JavaClassPathClassLoader.getInstance(BOOT_CLASS_PATH);
+    } finally {
+      if (bootClassPath == null)
+        System.clearProperty(BOOT_CLASS_PATH);
+      else
+        System.setProperty(BOOT_CLASS_PATH, bootClassPath);
+    }
 
     assertNoWarnings();
     Assert.assertThat(debugMessages(), hasItem(containsString(missing)));
