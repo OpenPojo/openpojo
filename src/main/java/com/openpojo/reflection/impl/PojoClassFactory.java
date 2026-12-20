@@ -93,14 +93,15 @@ public final class PojoClassFactory {
    *     Parent package to recurse through.
    * @param type
    *     Inheritance type (can be interface / abstract class or class).
-   * @param pojoClassFilter
-   *     A filter to use for PojoClasses.
+   * @param filters
+   *     The filters to apply: a class is listed only when every one of them includes it. With none, or a null array,
+   *     every class that extends type is listed; a null filter is skipped.
    * @return List of all Pojo's that extend type.
    */
-  public static List<PojoClass> enumerateClassesByExtendingType(final String packageName, final Class<?> type, final
-  PojoClassFilter pojoClassFilter) {
+  public static List<PojoClass> enumerateClassesByExtendingType(final String packageName, final Class<?> type,
+                                                                final PojoClassFilter... filters) {
     return ServiceRegistrar.getInstance().getPojoClassLookupService().enumerateClassesByExtendingType(packageName, type,
-        pojoClassFilter);
+        new FilterChain(filters));
   }
 
   private PojoClassFactory() {

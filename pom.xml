@@ -567,6 +567,7 @@
                   <!-- Replaced by PojoClassFilter... overloads; source passing one filter compiles unchanged (#114). -->
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClasses(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClassesRecursively(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoClassFactory#enumerateClassesByExtendingType(java.lang.String,java.lang.Class,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <!-- Packages named internal are not API; any release may change them (#222). -->
                   <exclude>*.internal.*</exclude>
                 </excludes>
