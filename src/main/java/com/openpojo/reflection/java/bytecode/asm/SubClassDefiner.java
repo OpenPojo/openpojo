@@ -50,8 +50,6 @@ abstract class SubClassDefiner {
       : methodOrNull(GET_MODULE.getReturnType(), "getName");
   private static final Map<ClassLoader, WeakReference<SubClassLoader>> SUB_CLASS_LOADERS =
       new WeakHashMap<ClassLoader, WeakReference<SubClassLoader>>();
-  private static final Map<ClassLoader, Map<String, String>> FAILED_TO_LINK =
-      new WeakHashMap<ClassLoader, Map<String, String>>();
 
   private final String whyOutsideParentPackage;
 
@@ -169,6 +167,9 @@ abstract class SubClassDefiner {
   }
 
   private static final class LookupDefiner extends SubClassDefiner {
+    private static final Map<ClassLoader, Map<String, String>> FAILED_TO_LINK =
+        new WeakHashMap<ClassLoader, Map<String, String>>();
+
     private final Object privateLookup;
     private final ClassLoader loader;
 
@@ -182,9 +183,15 @@ abstract class SubClassDefiner {
      * From Java 15 a lookup links the class it defines, and a class that fails verification stays in the loader, which
      * then refuses it as a duplicate. So a later attempt to define it there reports the first failure instead.
      * <p>
-     * Only a VerifyError is remembered. Other errors come before the class exists, or, for a duplicate, mean a class of
-     * that name was there already. Looking the class up after any of them, through a loader that asks its parent,
-     * would leave the loader holding the parent's class of that name.
+     * This covers verification failures only. A VerifyError almost always comes from verification, after the class is
+     * in the loader; the class is then looked up to make sure. The lookup goes through the loader, which may ask its
+     * parent and then hold the parent's class of that name, so it is not made after other errors: most come before
+     * the class exists, and a duplicate means a class of that name was there already. A rarer error that also comes
+     * after the class is in the loader, such as a loader constraint violation, is not remembered, and a later attempt
+     * reports a duplicate.
+     * <p>
+     * Checking for an earlier failure and defining the class are not one step: ASMService defines one subclass of a
+     * class at a time, and the subclass's name comes from the class.
      *
      * @throws ReflectionException when an earlier attempt left a class of that name in the loader, unlinked.
      */
