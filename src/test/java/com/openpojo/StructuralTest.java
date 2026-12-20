@@ -25,6 +25,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -179,7 +180,8 @@ public class StructuralTest {
 
   /**
    * Packages named internal are not API and the api-check leaves them out (#222), so no API may name one of their
-   * types: not as a superclass or interface, nor in a public or protected field, method or constructor.
+   * types: not as a superclass or interface, nor in a public or protected field, method or constructor, nor as the
+   * bound of a type parameter any of these declares.
    */
   @Test
   public void noApiNamesAnInternalType() {
@@ -188,6 +190,7 @@ public class StructuralTest {
       Class<?> clazz = pojoClass.getClazz();
       if (isInternal(clazz) || !isVisible(clazz))
         continue;
+      addBoundLeaks(leaks, clazz.getName(), clazz.getTypeParameters());
       addLeaks(leaks, clazz.getName() + " extends", clazz.getGenericSuperclass());
       for (Type implemented : clazz.getGenericInterfaces())
         addLeaks(leaks, clazz.getName() + " implements", implemented);
@@ -195,10 +198,13 @@ public class StructuralTest {
         if (isVisible(field.getModifiers()) && !field.isSynthetic())
           addLeaks(leaks, field.toGenericString(), field.getGenericType());
       for (Constructor<?> constructor : clazz.getDeclaredConstructors())
-        if (isVisible(constructor.getModifiers()) && !constructor.isSynthetic())
+        if (isVisible(constructor.getModifiers()) && !constructor.isSynthetic()) {
+          addBoundLeaks(leaks, constructor.toGenericString(), constructor.getTypeParameters());
           addLeaks(leaks, constructor.toGenericString(), constructor.getGenericParameterTypes());
+        }
       for (Method method : clazz.getDeclaredMethods())
         if (isVisible(method.getModifiers()) && !method.isSynthetic()) {
+          addBoundLeaks(leaks, method.toGenericString(), method.getTypeParameters());
           addLeaks(leaks, method.toGenericString(), method.getGenericReturnType());
           addLeaks(leaks, method.toGenericString(), method.getGenericParameterTypes());
           addLeaks(leaks, method.toGenericString(), method.getGenericExceptionTypes());
@@ -222,6 +228,15 @@ public class StructuralTest {
     String name = clazz.getName();
     String packageName = name.lastIndexOf('.') < 0 ? "" : name.substring(0, name.lastIndexOf('.'));
     return packageName.endsWith(".internal") || packageName.contains(".internal.");
+  }
+
+  /**
+   * A type variable is checked where it is declared, by its bounds, and passed over where it is used, so a bound such
+   * as {@code T extends Comparable<T>} does not loop.
+   */
+  private static void addBoundLeaks(List<String> leaks, String member, TypeVariable<?>... typeParameters) {
+    for (TypeVariable<?> typeParameter : typeParameters)
+      addLeaks(leaks, member + " <" + typeParameter.getName() + ">", typeParameter.getBounds());
   }
 
   private static void addLeaks(List<String> leaks, String member, Type... types) {
