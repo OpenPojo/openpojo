@@ -42,7 +42,8 @@ public final class InheritedFields {
    *     the type to stop at, or null to walk every supertype.
    * @param filters
    *     the filters every field kept must pass; a null array or a null filter is skipped.
-   * @return the fields pojoClass inherits from its supertypes that are upTo or a subtype of it; it can not be modified.
+   * @return the fields pojoClass inherits from its superclasses up to upTo and from all their interfaces; it can not
+   * be modified.
    */
   public static List<PojoField> inherited(final PojoClass pojoClass, final Class<?> upTo,
                                           final PojoFieldFilter[] filters) {
@@ -82,17 +83,18 @@ public final class InheritedFields {
 
   private static void walk(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
                            final List<PojoField> fields) {
-    if (type == null || !isUpTo(type, upTo) || !visited.add(type.getClazz()))
+    if (type == null || isPastUpTo(type, upTo) || !visited.add(type.getClazz()))
       return;
     fields.addAll(type.getPojoFields());
     walkSupertypesOf(type, upTo, visited, fields);
   }
 
   /**
-   * @return true when upTo is null, meaning every supertype, or type is upTo or a subtype of it.
+   * @return true when type is a class past upTo: neither upTo nor a subtype of it. An interface is never past upTo,
+   * since only the classes walked lead to one; and with no upTo, nothing is.
    */
-  private static boolean isUpTo(final PojoClass type, final Class<?> upTo) {
-    return upTo == null || upTo.isAssignableFrom(type.getClazz());
+  private static boolean isPastUpTo(final PojoClass type, final Class<?> upTo) {
+    return upTo != null && !type.isInterface() && !upTo.isAssignableFrom(type.getClazz());
   }
 
   private static List<PojoField> filtered(final List<PojoField> fields, final PojoFieldFilter[] filters) {
