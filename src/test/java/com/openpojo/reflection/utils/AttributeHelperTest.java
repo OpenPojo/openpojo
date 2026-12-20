@@ -21,6 +21,7 @@ package com.openpojo.reflection.utils;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Collections;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -37,6 +38,23 @@ public class AttributeHelperTest {
   }
 
   @Test
+  public void aFieldWithoutAPrefixHasOneVariation() throws NoSuchFieldException {
+    Field name = AClassWithAPrefixedField.class.getDeclaredField("name");
+    Assert.assertEquals(Collections.singletonList("Name"), AttributeHelper.getFieldNameVariations(name));
+  }
+
+  @Test
+  public void aPrefixedFieldEndsWithItsNameWithoutThePrefix() throws NoSuchFieldException {
+    AttributeHelper.registerFieldPrefix("m");
+    try {
+      Field mName = AClassWithAPrefixedField.class.getDeclaredField("mName");
+      Assert.assertEquals(Arrays.asList("mName", "Name"), AttributeHelper.getFieldNameVariations(mName));
+    } finally {
+      AttributeHelper.unregisterFieldPrefix("m");
+    }
+  }
+
+  @Test
   public void theFieldPrefixRegistryIsDeprecated() throws NoSuchMethodException {
     Method[] registry = { AttributeHelper.class.getMethod("registerFieldPrefix", String.class),
         AttributeHelper.class.getMethod("unregisterFieldPrefix", String.class),
@@ -44,5 +62,11 @@ public class AttributeHelperTest {
     for (Method method : registry)
       Assert.assertTrue(method + " should be deprecated for ValidatorBuilder.withFieldPrefix",
           method.isAnnotationPresent(Deprecated.class));
+  }
+
+  @SuppressWarnings("unused")
+  private static class AClassWithAPrefixedField {
+    private String name;
+    private String mName;
   }
 }
