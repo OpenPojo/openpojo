@@ -179,8 +179,12 @@ abstract class SubClassDefiner {
     }
 
     /**
-     * From Java 15 a lookup links the class it defines, and a class that fails to link stays in the loader, which then
-     * refuses it as a duplicate. So a later attempt to define it there reports the first failure instead.
+     * From Java 15 a lookup links the class it defines, and a class that fails verification stays in the loader, which
+     * then refuses it as a duplicate. So a later attempt to define it there reports the first failure instead.
+     * <p>
+     * Only a VerifyError is remembered. Other errors come before the class exists, or, for a duplicate, mean a class of
+     * that name was there already. Looking the class up after any of them, through a loader that asks its parent,
+     * would leave the loader holding the parent's class of that name.
      *
      * @throws ReflectionException when an earlier attempt left a class of that name in the loader, unlinked.
      */
@@ -192,7 +196,7 @@ abstract class SubClassDefiner {
             + " it cannot be defined there again: " + earlierFailure);
       try {
         return (Class<?>) invoke(LOOKUP_DEFINE_CLASS, privateLookup, (Object) byteCode);
-      } catch (LinkageError failure) {
+      } catch (VerifyError failure) {
         if (isKeptBy(loader, className))
           rememberFailureToLink(loader, className, failure);
         throw failure;
@@ -219,7 +223,7 @@ abstract class SubClassDefiner {
     /**
      * Keeps the failure's text, not the failure: its stack could hold the loader's classes, and so the loader.
      */
-    private static void rememberFailureToLink(ClassLoader loader, String className, LinkageError failure) {
+    private static void rememberFailureToLink(ClassLoader loader, String className, VerifyError failure) {
       synchronized (FAILED_TO_LINK) {
         Map<String, String> failures = FAILED_TO_LINK.get(loader);
         if (failures == null) {

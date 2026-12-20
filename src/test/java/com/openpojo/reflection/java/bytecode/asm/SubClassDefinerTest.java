@@ -29,6 +29,7 @@ import java.util.Arrays;
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
 import com.openpojo.reflection.java.runtime.Accessibility;
@@ -215,6 +216,60 @@ public class SubClassDefinerTest {
 
     assertThat(truncated, instanceOf(ClassFormatError.class));
     assertThat(definer.define(name, byteCode).getSuperclass(), sameInstance((Object) parent));
+  }
+
+  @Test
+  public void aSubclassAlreadyDefinedIsReportedAsADuplicateEveryTime() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+    String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    SubClassDefiner definer = SubClassDefiner.throughLookup(parent);
+    byte[] byteCode = subClassByteCode(definer, parent);
+    definer.define(name, byteCode);
+
+    Throwable second = defineFailure(definer, name, byteCode);
+    Throwable third = defineFailure(definer, name, byteCode);
+
+    assertThat(second.getClass(), sameInstance((Object) LinkageError.class));
+    assertThat(third.getClass(), sameInstance((Object) LinkageError.class));
+    assertThat(third.getMessage(), containsString("duplicate"));
+  }
+
+  /**
+   * Looking a class up through a loader that asks its parent makes the loader hold the parent's class of that name.
+   */
+  @Test
+  public void aFailureThatLeftNoClassDoesNotLookTheClassUpInTheParentLoader() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    String name = AnAbstractNamed.class.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    assertThat(ByteCodeFactory.getSubClass(AnAbstractNamed.class).getName(), is(name));
+    Class<?> parent = new ChildFirstThenParentClassLoader(AnAbstractNamed.class)
+        .loadClass(AnAbstractNamed.class.getName());
+    SubClassDefiner definer = SubClassDefiner.throughLookup(parent);
+    byte[] byteCode = subClassByteCode(definer, parent);
+    defineFailure(definer, name, Arrays.copyOf(byteCode, byteCode.length - 1));
+
+    Class<?> subClass = definer.define(name, byteCode);
+
+    assertThat(subClass.getSuperclass(), sameInstance((Object) parent));
+  }
+
+  /**
+   * Loads the classes of one package itself, and asks its parent for those it does not have.
+   */
+  private static final class ChildFirstThenParentClassLoader extends ChildFirstClassLoader {
+    private ChildFirstThenParentClassLoader(Class<?> fromPackageOf) {
+      super(fromPackageOf);
+    }
+
+    @Override
+    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+      try {
+        return super.loadClass(name, resolve);
+      } catch (ClassNotFoundException notInThisLoader) {
+        return getParent().loadClass(name);
+      }
+    }
   }
 
   /**
