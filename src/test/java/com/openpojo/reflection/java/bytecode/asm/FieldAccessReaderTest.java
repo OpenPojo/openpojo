@@ -18,6 +18,7 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,6 +29,9 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.$Generated;
+import com.openpojo.reflection.impl.sample.bytecode.Order;
+import com.openpojo.reflection.impl.sample.bytecode.dollar$sign.Counted;
 import com.openpojo.reflection.impl.sample.bytecode.NamedThroughAConstructorReference;
 import com.openpojo.reflection.impl.sample.bytecode.Table;
 import com.openpojo.reflection.impl.sample.bytecode.CallsInACircle;
@@ -86,6 +90,51 @@ public class FieldAccessReaderTest {
       return;
     }
     Assert.fail("Reading a class without a class file did not fail");
+  }
+
+  @Test
+  public void aClassFileNewerThanASMReadsIsReportedWithItsVersionAndASMs() throws Exception {
+    Class<?> newer = new ClassFileVersionLoader(99).define(MutableWithAWither.class);
+
+    try {
+      FieldAccessReader.reads(field(newer, "name"), "name", new Class<?>[0]);
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("its class file is version [99]"));
+      assertThat(expected.getMessage(), containsString("ASM [" + ASMDetector.getInstance().getVersion().getVersion()
+          + "]"));
+      return;
+    }
+    Assert.fail("Reading a class file newer than ASM reads did not fail");
+  }
+
+  @Test
+  public void aCastToOrACallOfANestedValueTypeDoesNotReadTheField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Order.class, "total"), "getTotal", new Class<?>[0]), is(false));
+  }
+
+  @Test
+  public void aSwitchOnANestedEnumDoesNotReadTheField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Order.class, "rank"), "getRank", new Class<?>[0]), is(false));
+  }
+
+  @Test
+  public void aCallOfANestedClassHandedTheInstanceReadsEveryField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Order.class, "count"), "getCount", new Class<?>[0]), is(true));
+  }
+
+  @Test
+  public void aCallOfAnInnerClassReadsEveryField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Order.class, "sum"), "getSum", new Class<?>[0]), is(true));
+  }
+
+  @Test
+  public void aClassWhoseNameStartsWithADollarSignHasNoOtherClassOfThePackageInItsNest() throws Exception {
+    assertThat(FieldAccessReader.reads(field($Generated.class, "size"), "getSize", new Class<?>[0]), is(false));
+  }
+
+  @Test
+  public void aClassInAPackageWhoseNameHasADollarSignHasNoOtherClassOfThePackageInItsNest() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Counted.class, "size"), "getSize", new Class<?>[0]), is(false));
   }
 
   @Test
@@ -180,6 +229,40 @@ public class FieldAccessReaderTest {
     public InputStream getResourceAsStream(String name) {
       classFilesRead++;
       return FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(name);
+    }
+
+    private static InputStream classFile(String className) {
+      return FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(className.replace('.', '/') + ".class");
+    }
+  }
+
+  /**
+   * Defines a copy of a class whose class file says it is of another version.
+   */
+  private static final class ClassFileVersionLoader extends ClassLoader {
+    private final int majorVersion;
+
+    private ClassFileVersionLoader(int majorVersion) {
+      super(null);
+      this.majorVersion = majorVersion;
+    }
+
+    private Class<?> define(Class<?> template) throws IOException {
+      byte[] bytes = ClassFileHidingLoader.read(classFile(template.getName()));
+      return defineClass(template.getName(), bytes, 0, bytes.length);
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+      try {
+        byte[] bytes = ClassFileHidingLoader.read(
+            FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(name));
+        bytes[6] = (byte) (majorVersion >> 8);
+        bytes[7] = (byte) majorVersion;
+        return new ByteArrayInputStream(bytes);
+      } catch (IOException unreadable) {
+        throw new IllegalStateException(unreadable);
+      }
     }
 
     private static InputStream classFile(String className) {
