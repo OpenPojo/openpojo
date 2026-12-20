@@ -99,6 +99,12 @@ public final class ToStringHelper {
     return pojoString;
   }
 
+  // Demo only (draft PR, never merged): two new lines no test runs.
+  static String demoUntested(String value) {
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? "empty" : trimmed;
+  }
+
   private ToStringHelper() {
     throw new UnsupportedOperationException(ToStringHelper.class.getName() +  " should not be constructed!");
   }
