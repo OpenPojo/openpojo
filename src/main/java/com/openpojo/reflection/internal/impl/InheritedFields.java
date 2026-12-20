@@ -1,0 +1,111 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.internal.impl;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.PojoFieldFilter;
+
+/**
+ * The walk behind {@link PojoClass#getInheritedPojoFields(Class, PojoFieldFilter...)} and
+ * {@link PojoClass#getAllPojoFields(Class, PojoFieldFilter...)}: from a type to each of its direct interfaces, in the
+ * order it declares them, then to its superclass, listing each type's fields once, at the first place it is reached.
+ */
+public final class InheritedFields {
+
+  /**
+   * @param pojoClass
+   *     the class to start from; its own fields are left out.
+   * @param upTo
+   *     the type to stop at, or null to walk every supertype.
+   * @param filters
+   *     the filters every field kept must pass; a null array or a null filter is skipped.
+   * @return the fields pojoClass inherits from its supertypes that are upTo or a subtype of it; it can not be modified.
+   */
+  public static List<PojoField> inherited(final PojoClass pojoClass, final Class<?> upTo,
+                                          final PojoFieldFilter[] filters) {
+    final List<PojoField> fields = new ArrayList<PojoField>();
+    final Set<Class<?>> visited = new HashSet<Class<?>>();
+    visited.add(pojoClass.getClazz());
+    walkSupertypesOf(pojoClass, upTo, visited, fields);
+    return filtered(fields, filters);
+  }
+
+  /**
+   * @return pojoClass's own fields followed by {@link #inherited(PojoClass, Class, PojoFieldFilter[])}, filtered.
+   */
+  public static List<PojoField> all(final PojoClass pojoClass, final Class<?> upTo, final PojoFieldFilter[] filters) {
+    final List<PojoField> fields = new ArrayList<PojoField>(pojoClass.getPojoFields());
+    fields.addAll(inherited(pojoClass, upTo, null));
+    return filtered(fields, filters);
+  }
+
+  /**
+   * @throws IllegalArgumentException
+   *     when upTo is null, or neither pojoClass's class nor one of its supertypes.
+   */
+  public static void checkUpTo(final PojoClass pojoClass, final Class<?> upTo) {
+    if (upTo == null)
+      throw new IllegalArgumentException("upTo can not be null");
+    if (!upTo.isAssignableFrom(pojoClass.getClazz()))
+      throw new IllegalArgumentException("upTo=[" + upTo.getName() + "] is neither [" + pojoClass.getName()
+          + "] nor one of its supertypes");
+  }
+
+  private static void walkSupertypesOf(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
+                                       final List<PojoField> fields) {
+    for (final PojoClass interfaze : type.getInterfaces())
+      walk(interfaze, upTo, visited, fields);
+    walk(type.getSuperClass(), upTo, visited, fields);
+  }
+
+  private static void walk(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
+                           final List<PojoField> fields) {
+    if (type == null || upTo != null && !upTo.isAssignableFrom(type.getClazz()) || !visited.add(type.getClazz()))
+      return;
+    fields.addAll(type.getPojoFields());
+    walkSupertypesOf(type, upTo, visited, fields);
+  }
+
+  private static List<PojoField> filtered(final List<PojoField> fields, final PojoFieldFilter[] filters) {
+    final List<PojoField> kept = new ArrayList<PojoField>(fields.size());
+    for (final PojoField field : fields)
+      if (includedByAll(field, filters))
+        kept.add(field);
+    return Collections.unmodifiableList(kept);
+  }
+
+  private static boolean includedByAll(final PojoField field, final PojoFieldFilter[] filters) {
+    if (filters != null)
+      for (final PojoFieldFilter filter : filters)
+        if (filter != null && !filter.include(field))
+          return false;
+    return true;
+  }
+
+  private InheritedFields() {
+    throw new UnsupportedOperationException(InheritedFields.class.getName() + " should not be constructed!");
+  }
+}

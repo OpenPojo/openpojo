@@ -19,11 +19,9 @@
 package com.openpojo.reflection;
 
 import java.lang.annotation.Annotation;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.impl.InheritedFields;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
 
 /**
@@ -107,31 +105,72 @@ public interface PojoClass extends PojoElement, Accessible {
   List<PojoField> getPojoFields();
 
   /**
-   * Get the PojoFields this class inherits: those of its superclass, then of that class's superclass, and so on, up to
-   * the first class of the JDK, whose fields are left out. Each class's fields come as its {@link #getPojoFields()}
-   * lists them: static, private and synthetic fields included, and a field shadowed by one of a subclass kept beside
-   * it. An interface, Object, an array, a primitive and a class whose superclass is a JDK class inherit none. The
-   * fields of interfaces are not walked.
+   * Get the PojoFields this class inherits from all its supertypes: the same as
+   * {@code getInheritedPojoFields(Object.class, filters)}, except that it also works on a primitive, which inherits
+   * none.
    *
-   * @return the inherited PojoFields, nearest superclass first; an empty list if none. The list can not be modified.
+   * @param filters
+   *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
+   * @return the inherited PojoFields, in the order {@link #getInheritedPojoFields(Class, PojoFieldFilter...)} gives
+   * them; an empty list if none. The list can not be modified.
    */
-  default List<PojoField> getInheritedPojoFields() {
-    final List<PojoField> inherited = new ArrayList<PojoField>();
-    for (PojoClass current = getSuperClass(); current != null && !JavaRuntime.isJdkClass(current.getClazz());
-         current = current.getSuperClass())
-      inherited.addAll(current.getPojoFields());
-    return Collections.unmodifiableList(inherited);
+  default List<PojoField> getInheritedPojoFields(final PojoFieldFilter... filters) {
+    return InheritedFields.inherited(this, null, filters);
   }
 
   /**
-   * Get the PojoFields this class declares, then those it inherits.
+   * Get the PojoFields this class inherits from its supertypes, up to and including upTo. The walk goes from a type
+   * to each of its interfaces, in the order the type declares them, then to its superclass, so the nearest supertype
+   * comes first; each type's fields come as its {@link #getPojoFields()} lists them, and a type reached twice, as an
+   * interface both a class and its superclass implement, is listed once. Every field met is kept: static, private and
+   * synthetic fields, the constants of interfaces, the fields of JDK classes, and a field shadowed by one of a subtype,
+   * kept beside it.
+   * <p>
+   * A supertype is walked only while it is still upTo or a subtype of it. For a class, that is every superclass up to
+   * and including it, and none of their interfaces. For an interface, it is every class that implements it, however it
+   * comes to, and the interfaces that extend it, up to the interface itself. Object walks every supertype; this class
+   * itself, none.
    *
-   * @return {@link #getPojoFields()} followed by {@link #getInheritedPojoFields()}. The list can not be modified.
+   * @param upTo
+   *     the type to stop at: this class or one of its supertypes.
+   * @param filters
+   *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
+   * @return the inherited PojoFields, nearest supertype first; an empty list if none. The list can not be modified.
+   * @throws IllegalArgumentException
+   *     when upTo is null, or neither this class nor one of its supertypes.
    */
-  default List<PojoField> getAllPojoFields() {
-    final List<PojoField> all = new ArrayList<PojoField>(getPojoFields());
-    all.addAll(getInheritedPojoFields());
-    return Collections.unmodifiableList(all);
+  default List<PojoField> getInheritedPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
+    InheritedFields.checkUpTo(this, upTo);
+    return InheritedFields.inherited(this, upTo, filters);
+  }
+
+  /**
+   * Get the PojoFields this class declares, then those it inherits from all its supertypes.
+   *
+   * @param filters
+   *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
+   * @return {@link #getPojoFields()} followed by {@link #getInheritedPojoFields(PojoFieldFilter...)}, filtered. The
+   * list can not be modified.
+   */
+  default List<PojoField> getAllPojoFields(final PojoFieldFilter... filters) {
+    return InheritedFields.all(this, null, filters);
+  }
+
+  /**
+   * Get the PojoFields this class declares, then those it inherits up to and including upTo.
+   *
+   * @param upTo
+   *     the type to stop at: this class or one of its supertypes.
+   * @param filters
+   *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
+   * @return {@link #getPojoFields()} followed by {@link #getInheritedPojoFields(Class, PojoFieldFilter...)}, filtered.
+   * The list can not be modified.
+   * @throws IllegalArgumentException
+   *     when upTo is null, or neither this class nor one of its supertypes.
+   */
+  default List<PojoField> getAllPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
+    InheritedFields.checkUpTo(this, upTo);
+    return InheritedFields.all(this, upTo, filters);
   }
 
   /**
