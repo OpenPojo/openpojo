@@ -164,7 +164,8 @@ public class ValidatorBuilder {
    * checked by {@code SetterTester} as any other, and one that returns a copy holding the value and leaves its own
    * instance alone, a wither as Lombok's {@code @With} makes, is checked as a wither. It is found on a final field
    * too, though {@code SetterMustExistRule} still asks no final field for a setter. It must be static exactly when the
-   * field is, so a static factory {@code withName(..)} is not the setter of an instance field {@code name}, and an
+   * field is, and a static one that returns an instance of its class is a factory, not a setter: a static
+   * {@code withName(..)} that returns a new instance is the setter of no field {@code name}, static or not. An
    * abstract one is passed over for the next name. It takes the forms {@code set} does: {@code withaField(..)} and
    * Lombok's {@code withAField(..)} for a field {@code aField}, {@code withActive(..)} for a field {@code isActive},
    * and the name without a field prefix, {@code withName(..)} for {@code mName}.

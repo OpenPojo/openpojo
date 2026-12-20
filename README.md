@@ -249,8 +249,9 @@ one JVM, in any order, without affecting each other.
   so `hasActive()` is the getter of `active` even when `isActive()` exists. They apply to fields of any type, in the
   forms `get` and `set` take: Lombok's `withAField(..)` for `aField`, `withActive(..)` for `isActive`, and
   `withName(..)` for `mName` with the field prefix `m`. A getter must still return a type the field's value fits.
-  A getter or setter found through a prefix must be static exactly when its field is, so a static factory
-  `withName(..)` is not a setter, and an abstract one is passed over for the next name.
+  A getter or setter found through a prefix must be static exactly when its field is, and a static `withName(..)`
+  that returns an instance of its class is a factory, not a setter, even of a static field. An abstract one is passed
+  over for the next name.
   A setter found through a prefix may return anything: `SetterTester` checks a fluent one, which returns the
   instance, as any setter, and a wither, such as one Lombok's `@With` makes, on the copy it returns. It is found on
   final fields too; `SetterMustExistRule` still asks no final field for a setter.
