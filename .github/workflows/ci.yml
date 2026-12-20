@@ -15,10 +15,6 @@ concurrency:
 
 jobs:
   build:
-    # actions: read lets the quality leg fetch master's last code report, the baseline its own report compares with.
-    permissions:
-      contents: read
-      actions: read
     name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}
     runs-on: ubuntu-latest
     strategy:
@@ -27,7 +23,7 @@ jobs:
         java: [8, 11, 17, 21, 25, 27]
         mode: [standard]
         include:
-          # The quality leg: JaCoCo report, the Coveralls upload, the API check and the code report.
+          # The quality leg: the API check, and the classes and PMD reports the code report uses.
           - java: 21
             mode: standard
             quality: true
@@ -42,8 +38,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The quality leg diffs a pull request's merge commit against its first parent, the base branch.
-          fetch-depth: ${{ matrix.quality && 2 || 1 }}
           persist-credentials: false
 
       # JDK 21 compiles (the pom's compiler toolchain, release 8); the JDK listed last runs Maven and the tests.
@@ -63,11 +57,80 @@ jobs:
           NO_OPENS: ${{ matrix.mode == 'no-opens' && '-Dsurefire.moduleArgs=' || '' }}
           # The quality leg also fails on an API break against the last release (the api-check profile), and
           # writes the PMD and CPD reports for the code report (report-only).
-          REPORT: ${{ matrix.quality && 'jacoco:report pmd:pmd pmd:cpd -Papi-check' || '' }}
+          REPORT: ${{ matrix.quality && 'pmd:pmd pmd:cpd -Papi-check' || '' }}
         run: ./mvnw -B -ntp verify $REPORT $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
-      - name: Upload coverage to Coveralls
+      # Tests skipped or quarantined on some JDKs run on others, so the code report merges every leg's coverage.
+      - name: Keep the coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-jdk${{ matrix.java }}-${{ matrix.mode }}
+          path: target/jacoco.exec
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Keep the classes and PMD reports
         if: matrix.quality
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-build
+          path: |
+            target/classes
+            target/pmd.xml
+            target/cpd.xml
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports-jdk${{ matrix.java }}-${{ matrix.mode }}
+          path: target/surefire-reports
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The code report: every leg's coverage merged against the quality leg's classes, the PMD and CPD reports, and the
+  # change against master's last report. On master it is the baseline; on a pull request, what the comment jobs post.
+  report:
+    name: Code report
+    needs: build
+    # A failed leg leaves its coverage out; the report names the legs it merged.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    # actions: read fetches master's last code report.
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A pull request's merge commit is diffed against its first parent, the base branch.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: quality-build
+          path: target
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: jacoco-jdk*
+          path: target/jacoco-legs
+
+      - name: Merge the coverage of every leg
+        run: ./mvnw -B -ntp jacoco:merge@merge-legs jacoco:report@merged-report
+
+      - name: Upload coverage to Coveralls
         uses: coverallsapp/github-action@v2
         with:
           file: target/site/jacoco/jacoco.xml
@@ -75,7 +138,7 @@ jobs:
           fail-on-error: false
 
       - name: Fetch master's code report
-        if: matrix.quality && github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         # Without a baseline the report still shows this PR's numbers, so a missing one must not fail CI.
         continue-on-error: true
         env:
@@ -90,13 +153,13 @@ jobs:
           fi
 
       - name: Write the code report
-        if: matrix.quality
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           args=(--jacoco target/site/jacoco/jacoco.xml --pmd target/pmd.xml --cpd target/cpd.xml
             --baseline target/baseline/metrics.json --sha "$SHA")
+          for leg in target/jacoco-legs/*/; do args+=(--leg "$(basename "$leg")"); done
           if [ -n "$PR_NUMBER" ]; then
             git diff -U0 --no-color HEAD^1 HEAD > target/pr.diff
             args+=(--diff target/pr.diff)
@@ -105,29 +168,19 @@ jobs:
           echo "$PR_NUMBER" > target/code-report/pr-number
           cat target/code-report/report.md >> "$GITHUB_STEP_SUMMARY"
 
-      # On master this is the next pull requests' baseline; on a pull request, what the comment jobs post.
       - name: Keep the code report
-        if: matrix.quality
         uses: actions/upload-artifact@v7
         with:
           name: code-report
           path: target/code-report
           if-no-files-found: error
+          overwrite: true
 
-      - name: Keep test reports
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: surefire-reports-jdk${{ matrix.java }}-${{ matrix.mode }}
-          path: target/surefire-reports
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # Posts the quality leg's code report on the pull request, one comment updated in place. A pull request from a fork
+  # Posts the code report on the pull request, one comment updated in place. A pull request from a fork
   # or from Dependabot gets a read-only token here, so pr-report.yml posts its report instead.
   comment:
     name: Code report comment
-    needs: build
+    needs: report
     if: >-
       !cancelled() && github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -144,7 +197,7 @@ jobs:
 
       - name: Fetch the code report
         id: report
-        # The quality leg keeps no report when its build fails; that failure is already on the PR.
+        # No report is kept when the quality leg fails; that failure is already on the PR.
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:

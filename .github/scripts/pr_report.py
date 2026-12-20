@@ -256,13 +256,30 @@ def metrics_section(metrics, baseline, findings, changed):
     return out
 
 
+def leg_name(artifact):
+    """JDK 17 (no --add-opens) for the artifact jacoco-jdk17-no-opens."""
+    leg = re.match(r"(?:jacoco-)?jdk(\d+)-(.+)$", artifact)
+    if not leg:
+        return artifact
+    mode = {"standard": "", "deny": " (final fields denied)", "no-opens": " (no --add-opens)"}
+    return "JDK %s%s" % (leg.group(1), mode.get(leg.group(2), " (%s)" % leg.group(2)))
+
+
+def leg_order(artifact):
+    leg = re.match(r"(?:jacoco-)?jdk(\d+)-(.+)$", artifact)
+    return (int(leg.group(1)), leg.group(2) != "standard", leg.group(2)) if leg else (0, True, artifact)
+
+
 def footer(args, baseline):
     parts = ["Commit %s." % args.sha[:10]] if args.sha else []
+    if args.leg:
+        parts.append("Coverage merges the tests of %d CI legs: %s."
+                     % (len(args.leg), ", ".join(leg_name(leg) for leg in sorted(args.leg, key=leg_order))))
     if baseline:
         parts.append("Compared with master at %s." % baseline.get("sha", "?")[:10])
     else:
         parts.append("No master baseline yet: the next green CI run on master keeps one.")
-    parts.append("Built by the JDK 21 CI job; its summary shows the same report.")
+    parts.append("The Code report job's summary shows the same report.")
     return ["<sub>%s</sub>" % " ".join(parts)]
 
 
@@ -273,6 +290,8 @@ def main():
     parser.add_argument("--cpd", help="target/cpd.xml; leave out to skip the duplication rows")
     parser.add_argument("--diff", help="`git diff -U0` of the pull request; leave out on master")
     parser.add_argument("--baseline", help="metrics.json from the latest green master run")
+    parser.add_argument("--leg", action="append", default=[],
+                        help="a CI leg whose coverage the JaCoCo report merges, e.g. jacoco-jdk17-no-opens; repeatable")
     parser.add_argument("--sha", default="", help="the commit the report is for")
     parser.add_argument("--out", required=True, help="directory for report.md and metrics.json")
     args = parser.parse_args()
