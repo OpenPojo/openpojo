@@ -169,7 +169,8 @@ public interface PojoClass extends PojoElement, Accessible {
   }
 
   /**
-   * Get the PojoFields this class declares, then those it inherits up to and including upTo.
+   * Get the PojoFields this class declares, then those {@link #getInheritedPojoFields(Class, PojoFieldFilter...)}
+   * gives for upTo: from its superclasses up to upTo, and from the whole interface tree of every class walked.
    *
    * @param upTo
    *     the type to stop at: this class or one of its supertypes.
