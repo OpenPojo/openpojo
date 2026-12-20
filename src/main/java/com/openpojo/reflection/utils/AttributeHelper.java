@@ -92,7 +92,7 @@ public class AttributeHelper {
    *
    * @param field
    *     the field.
-   * @return its name variations, the last of which has the prefix stripped.
+   * @return its name variations: one, or two when a prefix is stripped, the second without it.
    */
   public static List<String> getFieldNameVariations(final Field field) {
     List<String> fieldNameVariations = new ArrayList<String>();
