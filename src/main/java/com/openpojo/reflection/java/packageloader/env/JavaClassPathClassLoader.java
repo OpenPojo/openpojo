@@ -115,13 +115,13 @@ public class JavaClassPathClassLoader {
   }
 
   /**
-   * Only a jar or zip that fails to read costs classes: a directory's classes are found through the class loader, and a
-   * missing entry or another kind of file, such as a native library, holds none.
+   * Only a jar or zip that fails to read costs classes: the classes in a class path directory are found through the
+   * class loader, and a missing entry or another kind of file, such as a native library, holds none.
    */
   private static void logUnreadEntry(Logger logger, String entry) {
     File file = new File(entry);
     if (file.isDirectory())
-      logger.debug("Skipping directory [{0}], its classes are found through the class loader", entry);
+      logger.debug("Skipping directory [{0}], only jars are read here", entry);
     else if (!file.isFile())
       logger.debug("Skipping class path entry [{0}], it does not exist", entry);
     else if (isArchiveName(entry))
