@@ -138,8 +138,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - **`PojoClassFactory.getPojoClasses` and `getPojoClassesRecursively` take any number of filters** (#114), as
   `Validator.validate` and `validateRecursively` do: a class is listed only when every filter includes it. With none,
   they list every class, as `getPojoClasses(String)` does. They replace the methods taking one `PojoClassFilter`: code
-  that passes one filter compiles unchanged, and so does a bare `null`, which javac now warns about; a null array or a
-  null filter filters nothing. Code compiled against 0.9.1 must be recompiled (see Upgrading).
+  that passes one filter compiles unchanged, and so does a bare `null`, which javac now warns about; a null array lists
+  every class, and a null filter is skipped. Code compiled against 0.9.1 must be recompiled (see Upgrading).
 - `Violations` (#179): where a rule or tester reports each violation, through the new default methods
   `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
   and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.

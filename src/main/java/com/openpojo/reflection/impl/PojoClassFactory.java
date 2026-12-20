@@ -60,8 +60,8 @@ public final class PojoClassFactory {
    * @param packageName
    *     Package to introspect (eg. com.mypackage.pojo).
    * @param filters
-   *     The filters to apply: a class is listed only when every one of them includes it. None, a null array or a null
-   *     filter filters nothing.
+   *     The filters to apply: a class is listed only when every one of them includes it. With none, or a null array,
+   *     every class is listed; a null filter is skipped.
    * @return A list of PojoClasses.
    */
   public static List<PojoClass> getPojoClasses(final String packageName, final PojoClassFilter... filters) {
@@ -77,8 +77,8 @@ public final class PojoClassFactory {
    * @param packageName
    *     The package name in question.
    * @param filters
-   *     The filters to apply: a class is listed only when every one of them includes it. None, a null array or a null
-   *     filter filters nothing.
+   *     The filters to apply: a class is listed only when every one of them includes it. With none, or a null array,
+   *     every class is listed; a null filter is skipped.
    * @return List of PojoClasses enumerated.
    */
   public static List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter... filters) {
