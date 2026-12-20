@@ -22,8 +22,8 @@ jobs:
   pit:
     name: PIT on every class
     runs-on: ubuntu-latest
-    # A full run took about 10 minutes on 8 cores; the runner has 4.
-    timeout-minutes: 90
+    # A full run took 27 minutes on the runner's 4 cores (December 2026).
+    timeout-minutes: 60
     # actions: read finds the commit of the last successful run.
     permissions:
       contents: read
