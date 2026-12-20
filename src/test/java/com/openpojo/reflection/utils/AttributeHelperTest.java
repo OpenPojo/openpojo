@@ -68,6 +68,13 @@ public class AttributeHelperTest {
     Assert.assertEquals(Collections.singletonList("mName"), variationsWithValidatorPrefix(mName, "mName"));
   }
 
+  @Test
+  public void aValidatorsOwnPrefixDecidesBeforeARegisteredOne() throws NoSuchFieldException {
+    AttributeHelper.registerFieldPrefix("m");
+    Field mName = AClassWithAPrefixedField.class.getDeclaredField("mName");
+    Assert.assertEquals(Collections.singletonList("mName"), variationsWithValidatorPrefix(mName, "mName"));
+  }
+
   private static List<String> variationsWithValidatorPrefix(Field field, String prefix) {
     ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
         Collections.singletonList(prefix), null).enter();
