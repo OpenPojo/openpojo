@@ -95,26 +95,30 @@ public class PojoMethodFactory {
    * @return The getter method or null if none exist.
    */
   public static PojoMethod getFieldGetter(final Field field) {
+    return selectGetter(field, new Selection(true)).chosen;
+  }
+
+  private static Selection selectGetter(final Field field, final Selection selection) {
     final Class<?> clazz = field.getDeclaringClass();
     for (final Candidate candidate : generateGetMethodNames(field)) {
       final PojoMethod pojoMethod = PojoMethodFactory.getMethod(clazz, candidate.name);
-      if (pojoMethod == null || candidate.cannotAccess("Getter", pojoMethod, field))
+      if (pojoMethod == null || candidate.cannotAccess(selection, "Getter", pojoMethod, field))
         continue;
       if (!pojoMethod.getReturnType().isAssignableFrom(field.getType())) {
-        candidate.logRejection("Getter=[{0}] in class=[{1}] rejected due non-equal return types [{2} != {3}]",
-            pojoMethod.getName(), clazz.getName(), pojoMethod.getReturnType(), field.getType());
+        candidate.logRejection(selection, "Getter=[{0}] in class=[{1}] rejected due non-equal return types"
+            + " [{2} != {3}]", pojoMethod.getName(), clazz.getName(), pojoMethod.getReturnType(), field.getType());
         continue;
       }
       if (pojoMethod.isAbstract()) {
-        candidate.logRejection("Getter=[{0}] in class=[{1}] rejected due to method being abstract",
+        candidate.logRejection(selection, "Getter=[{0}] in class=[{1}] rejected due to method being abstract",
             pojoMethod.getName(), clazz.getName());
-        return null;
+        return selection;
       }
-      if (candidate.neverReads(pojoMethod, field))
+      if (candidate.neverReads(selection, pojoMethod, field))
         continue;
-      return pojoMethod;
+      return selection.chose(pojoMethod);
     }
-    return null;
+    return selection;
   }
 
   /**
@@ -153,15 +157,7 @@ public class PojoMethodFactory {
    */
   public static PojoMethod getterPassedOverByBytecode(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
-    if (field == null || isRecordComponent(field) || !Candidate.checksByBytecode(field))
-      return null;
-    for (final Candidate candidate : generateGetMethodNames(field)) {
-      final PojoMethod pojoMethod = candidate.bareName ? null : getMethod(field.getDeclaringClass(), candidate.name);
-      if (pojoMethod != null && !pojoMethod.isAbstract() && pojoMethod.getReturnType().isAssignableFrom(field.getType())
-          && !FieldUses.reads(field, pojoMethod))
-        return pojoMethod;
-    }
-    return null;
+    return field == null ? null : selectGetter(field, new Selection(false)).passedOver;
   }
 
   /**
@@ -173,15 +169,7 @@ public class PojoMethodFactory {
    */
   public static PojoMethod setterPassedOverByBytecode(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
-    if (field == null || !Candidate.checksByBytecode(field))
-      return null;
-    for (final Candidate candidate : generateSetMethodNames(field)) {
-      final PojoMethod pojoMethod = candidate.bareName ? null
-          : getMethod(field.getDeclaringClass(), candidate.name, field.getType());
-      if (pojoMethod != null && !pojoMethod.isAbstract() && !FieldUses.writes(field, pojoMethod))
-        return pojoMethod;
-    }
-    return null;
+    return field == null ? null : selectSetter(field, new Selection(false)).passedOver;
   }
 
   private static boolean isNamedAfterTheField(Field field, PojoMethod accessor, List<String> prefixedNames) {
@@ -312,27 +300,55 @@ public class PojoMethodFactory {
    * @return The setter method or null if none exist.
    */
   public static PojoMethod getFieldSetter(final Field field) {
+    return selectSetter(field, new Selection(true)).chosen;
+  }
+
+  private static Selection selectSetter(final Field field, final Selection selection) {
     final Class<?> clazz = field.getDeclaringClass();
     for (final Candidate candidate : generateSetMethodNames(field)) {
       final PojoMethod pojoMethod = PojoMethodFactory.getMethod(clazz, candidate.name, field.getType());
-      if (pojoMethod == null || candidate.cannotAccess("Setter", pojoMethod, field))
+      if (pojoMethod == null || candidate.cannotAccess(selection, "Setter", pojoMethod, field))
         continue;
       if (candidate.bareName && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
-        candidate.logRejection(
+        candidate.logRejection(selection,
             "Setter=[{0}] in class=[{1}] rejected: a method named after the field that returns [{2}] is a query",
             pojoMethod.getName(), clazz.getName(), pojoMethod.getReturnType());
         continue;
       }
       if (pojoMethod.isAbstract()) {
-        candidate.logRejection("Setter=[{0}] in class=[{1}] rejected due to method being abstract",
+        candidate.logRejection(selection, "Setter=[{0}] in class=[{1}] rejected due to method being abstract",
             pojoMethod.getName(), clazz.getName());
-        return null;
+        return selection;
       }
-      if (candidate.neverWrites(pojoMethod, field))
+      if (candidate.neverWrites(selection, pojoMethod, field))
         continue;
-      return pojoMethod;
+      return selection.chose(pojoMethod);
     }
-    return null;
+    return selection;
+  }
+
+  /**
+   * What one search for a field's accessor found: the accessor it chose, and the first getX(), isX() or setX(..) it
+   * passed over for never reading or writing the field. Only the search that builds a PojoField logs its rejections.
+   */
+  private static final class Selection {
+    private final boolean logs;
+    private PojoMethod chosen;
+    private PojoMethod passedOver;
+
+    private Selection(boolean logs) {
+      this.logs = logs;
+    }
+
+    private Selection chose(PojoMethod pojoMethod) {
+      chosen = pojoMethod;
+      return this;
+    }
+
+    private void passedOver(PojoMethod pojoMethod) {
+      if (passedOver == null)
+        passedOver = pojoMethod;
+    }
   }
 
   /**
@@ -412,16 +428,16 @@ public class PojoMethodFactory {
      * whatever it implements.</li>
      * </ul>
      */
-    private boolean cannotAccess(String accessor, PojoMethod pojoMethod, Field field) {
+    private boolean cannotAccess(Selection selection, String accessor, PojoMethod pojoMethod, Field field) {
       if (!bareName)
         return false;
       if (pojoMethod.isStatic() != Modifier.isStatic(field.getModifiers()))
-        return reject(accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
+        return reject(selection, accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
       if (pojoMethod.isPrivate())
-        return reject(accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
+        return reject(selection, accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
       if (!isRecordComponent(field) && JdkDeclaredMethods.declares(field.getDeclaringClass(), pojoMethod.getName(),
           pojoMethod.getParameterTypes()))
-        return reject(accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
+        return reject(selection, accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
             + "field=[{3}]");
       return false;
     }
@@ -431,10 +447,12 @@ public class PojoMethodFactory {
      * size() or getSize() that counts a list's items. The next candidate is tried. Otherwise it is taken, and
      * GetterTester fails it if it does not return the field. A record's accessor is its component's getter.
      */
-    private boolean neverReads(PojoMethod pojoMethod, Field field) {
+    private boolean neverReads(Selection selection, PojoMethod pojoMethod, Field field) {
       if (isRecordComponent(field) || !checksByBytecode(field) || FieldUses.reads(field, pojoMethod))
         return false;
-      logRejection("Getter=[{0}] in class=[{1}] rejected: it never reads field=[{2}]", pojoMethod.getName(),
+      if (!bareName)
+        selection.passedOver(pojoMethod);
+      logRejection(selection, "Getter=[{0}] in class=[{1}] rejected: it never reads field=[{2}]", pojoMethod.getName(),
           field.getDeclaringClass().getName(), field.getName());
       return true;
     }
@@ -444,10 +462,12 @@ public class PojoMethodFactory {
      * instance of its class, as a wither does, has another job: setSize(int) that trims a list. The next candidate is
      * tried. Otherwise it is taken, and SetterTester fails it if it does not store its value.
      */
-    private boolean neverWrites(PojoMethod pojoMethod, Field field) {
+    private boolean neverWrites(Selection selection, PojoMethod pojoMethod, Field field) {
       if (!checksByBytecode(field) || FieldUses.writes(field, pojoMethod))
         return false;
-      logRejection("Setter=[{0}] in class=[{1}] rejected: it never writes field=[{2}]", pojoMethod.getName(),
+      if (!bareName)
+        selection.passedOver(pojoMethod);
+      logRejection(selection, "Setter=[{0}] in class=[{1}] rejected: it never writes field=[{2}]", pojoMethod.getName(),
           field.getDeclaringClass().getName(), field.getName());
       return true;
     }
@@ -456,18 +476,22 @@ public class PojoMethodFactory {
      * A JDK class's accessors, met when a random value is built, are taken as they are: its bytecode is not read, so
      * it may be newer than ASM, and nothing of OpenPojo's is kept for it.
      */
-    static boolean checksByBytecode(Field field) {
+    private static boolean checksByBytecode(Field field) {
       return ScopedConfiguration.currentlyChecksAccessorsByBytecode()
           && !JavaRuntime.isJdkClass(field.getDeclaringClass());
     }
 
-    private static boolean reject(String accessor, PojoMethod pojoMethod, Field field, String reason) {
-      LoggerFactory.getLogger(PojoMethodFactory.class).debug("{0}=[{1}] in class=[{2}] rejected: " + reason,
-          accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName());
+    private static boolean reject(Selection selection, String accessor, PojoMethod pojoMethod, Field field,
+                                  String reason) {
+      if (selection.logs)
+        LoggerFactory.getLogger(PojoMethodFactory.class).debug("{0}=[{1}] in class=[{2}] rejected: " + reason,
+            accessor, pojoMethod.getName(), field.getDeclaringClass().getName(), field.getName());
       return true;
     }
 
-    private void logRejection(String message, Object... arguments) {
+    private void logRejection(Selection selection, String message, Object... arguments) {
+      if (!selection.logs)
+        return;
       if (bareName)
         LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
       else

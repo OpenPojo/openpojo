@@ -27,7 +27,6 @@ import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
-import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
@@ -60,6 +59,8 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+import static com.openpojo.validation.CommonCode.field;
+import static com.openpojo.validation.CommonCode.fieldCheckedByBytecode;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
@@ -128,6 +129,29 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
           is(LogEvent.Priority.WARN));
       assertThat(priorityOf(events, "Getter=[size] in class=[" + ItemsWithASizeField.class.getName()),
           is(LogEvent.Priority.DEBUG));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
+  }
+
+  @Test
+  public void theHintOfAFailingBareNameDoesNotLogThePassedOverGetXAgain() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      try {
+        ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
+            .validate(PojoClassFactory.getPojoClass(GetSizeCountsAndSizeIsWrong.class));
+        Assert.fail(GetSizeCountsAndSizeIsWrong.class + " passed GetterTester");
+      } catch (AssertionError expected) {
+        assertThat(expected.getMessage(), containsString("[getSize()] was passed over"));
+      }
+      int warnings = 0;
+      for (LogEvent event : spyAppender.getEventsForLogger(PojoMethodFactory.class))
+        if (event.getMessage().startsWith("Getter=[getSize] in class=[" + GetSizeCountsAndSizeIsWrong.class.getName()))
+          warnings++;
+      assertThat(warnings, is(1));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
     }
@@ -353,22 +377,5 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       return;
     }
     Assert.fail(Bad_AGetterAndSetterClass.class + " passed GetterTester");
-  }
-
-  static PojoField fieldCheckedByBytecode(Class<?> clazz, String fieldName) {
-    ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
-        Collections.<String>emptyList(), null, true).enter();
-    try {
-      return field(clazz, fieldName);
-    } finally {
-      ScopedConfiguration.leave(previous);
-    }
-  }
-
-  static PojoField field(Class<?> clazz, String fieldName) {
-    for (PojoField pojoField : PojoClassFactory.getPojoClass(clazz).getPojoFields())
-      if (pojoField.getName().equals(fieldName))
-        return pojoField;
-    throw new AssertionError("No field " + fieldName + " in " + clazz);
   }
 }

@@ -67,7 +67,7 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.openpojo.reflection.impl.PojoFieldAccessorsCheckedByBytecodeTest.fieldCheckedByBytecode;
+import static com.openpojo.validation.CommonCode.fieldCheckedByBytecode;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
