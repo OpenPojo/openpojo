@@ -373,43 +373,29 @@ public final class AccessorSearch {
   }
 
   /**
-   * Each setter prefix of the validator running on this thread, in the order it was added, in its JavaBeans forms,
-   * then its Lombok form.
+   * Each setter prefix of the validator running on this thread, in the order it was added, in the forms set takes.
    */
   private static List<String> addedSetMethodNames(final Field field) {
     final List<String> names = new ArrayList<String>();
-    for (String prefix : ScopedConfiguration.currentSetterPrefixes()) {
-      names.addAll(appendFieldNamesWithPrefix(prefix, field));
-      names.addAll(appendIsNamesWithPrefix(prefix, field));
-      names.addAll(appendLombokNamesWithPrefix(prefix, field));
-    }
+    for (String prefix : ScopedConfiguration.currentSetterPrefixes())
+      names.addAll(setMethodNames(prefix, field));
     return names;
   }
 
-  /**
-   * set, in its JavaBeans forms, then its Lombok form.
-   */
   private static List<String> standardSetMethodNames(final Field field) {
-    final List<String> names = javaBeansSetMethodNames(field);
-    names.addAll(lombokSetMethodNames(field));
-    return names;
+    return setMethodNames("set", field);
   }
 
   /**
-   * set + Name, and setX(..) for a field named isX.
+   * The JavaBeans forms, prefix + Name and prefix + X for a field named isX (setX(..), withX(..)), then the Lombok
+   * form, prefix + AField where JavaBeans names it prefix + aField.
    */
-  private static List<String> javaBeansSetMethodNames(final Field field) {
-    final List<String> names = new LinkedList<String>();
-    names.addAll(appendFieldNamesWithPrefix("set", field));
-    names.addAll(appendIsNamesWithPrefix("set", field));
+  private static List<String> setMethodNames(final String prefix, final Field field) {
+    final List<String> names = new ArrayList<String>();
+    names.addAll(appendFieldNamesWithPrefix(prefix, field));
+    names.addAll(appendIsNamesWithPrefix(prefix, field));
+    names.addAll(appendLombokNamesWithPrefix(prefix, field));
     return names;
-  }
-
-  /**
-   * Lombok's setter name, setAField(..), where JavaBeans names it setaField(..).
-   */
-  private static List<String> lombokSetMethodNames(final Field field) {
-    return appendLombokNamesWithPrefix("set", field);
   }
 
   /**
