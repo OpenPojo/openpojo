@@ -82,10 +82,17 @@ public final class InheritedFields {
 
   private static void walk(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
                            final List<PojoField> fields) {
-    if (type == null || upTo != null && !upTo.isAssignableFrom(type.getClazz()) || !visited.add(type.getClazz()))
+    if (type == null || !isUpTo(type, upTo) || !visited.add(type.getClazz()))
       return;
     fields.addAll(type.getPojoFields());
     walkSupertypesOf(type, upTo, visited, fields);
+  }
+
+  /**
+   * @return true when upTo is null, meaning every supertype, or type is upTo or a subtype of it.
+   */
+  private static boolean isUpTo(final PojoClass type, final Class<?> upTo) {
+    return upTo == null || upTo.isAssignableFrom(type.getClazz());
   }
 
   private static List<PojoField> filtered(final List<PojoField> fields, final PojoFieldFilter[] filters) {
