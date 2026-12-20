@@ -297,6 +297,13 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
+  public void aBareNullIsANullFilterArrayNotANullUpTo() {
+    final PojoClass pojoClass = getPojoClass(ALeaf.class);
+    Assert.assertEquals(pojoClass.getInheritedPojoFields(), pojoClass.getInheritedPojoFields(null));
+    Assert.assertEquals(pojoClass.getAllPojoFields(), pojoClass.getAllPojoFields(null));
+  }
+
+  @Test
   public void upToNullIsRefused() {
     try {
       getPojoClass(ALeaf.class).getInheritedPojoFields((Class<?>) null);
