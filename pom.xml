@@ -231,7 +231,8 @@
           <artifactId>maven-deploy-plugin</artifactId>
           <version>${maven-deploy-plugin.version}</version>
         </plugin>
-        <!-- Run by CI's quality leg only (pmd:pmd pmd:cpd) for the code report: main sources, the default rule set. -->
+        <!-- Main sources, the default rule set: the pmd-gate check below on every verify, and pmd:cpd on CI's quality
+             leg for the code report. -->
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-pmd-plugin</artifactId>
