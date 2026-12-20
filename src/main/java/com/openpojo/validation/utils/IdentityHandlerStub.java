@@ -32,9 +32,6 @@ public class IdentityHandlerStub implements IdentityHandler {
 
   private String toStringReturn;
 
-  private Object instance1;
-
-  private Object instance2;
   private List<Object> instances = new ArrayList<Object>();
   public IdentityHandlerStub(Object ... instances) {
     if (instances != null)
