@@ -21,10 +21,10 @@ package com.openpojo.validation.configuration;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.openpojo.reflection.PojoClass;
-import com.openpojo.reflection.PojoField;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.PojoClassFactory;
