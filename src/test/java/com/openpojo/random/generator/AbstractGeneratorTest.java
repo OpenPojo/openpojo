@@ -110,10 +110,27 @@ public abstract class AbstractGeneratorTest {
     Assert.assertTrue("Expected an instance assignable from [" + expectedClass + "] but was [" + second.getClass() + "]",
         expectedClass.isAssignableFrom(second.getClass()));
 
-    if (first.equals(second)) // by chance same object, try one more time.
-      second = getRandomGenerator().doGenerate(null);
+    if (first.equals(second))
+      second = drawDifferentFrom(first, getRandomGenerator());
 
     Assert.assertNotEquals(first, second);
+  }
+
+  /**
+   * How many times to draw for a value different from one already drawn. A generator over a small set of values repeats
+   * one by chance: JobStateReason has 29, and ten draws all equal to the first come up about once in 10^14 (#237).
+   */
+  static final int DRAWS_FOR_A_DIFFERENT_VALUE = 10;
+
+  /**
+   * @return the first value drawn that differs from {@code first}, or the last value drawn when none of
+   *     {@link #DRAWS_FOR_A_DIFFERENT_VALUE} draws does.
+   */
+  static Object drawDifferentFrom(Object first, RandomGenerator generator) {
+    Object drawn = generator.doGenerate(null);
+    for (int draws = 1; first.equals(drawn) && draws < DRAWS_FOR_A_DIFFERENT_VALUE; draws++)
+      drawn = generator.doGenerate(null);
+    return drawn;
   }
 
   @Test
