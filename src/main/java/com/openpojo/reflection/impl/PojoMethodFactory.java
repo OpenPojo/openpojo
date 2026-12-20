@@ -125,17 +125,10 @@ public class PojoMethodFactory {
    * definition.
    */
   public static boolean isGetterNamedAfterTheField(final PojoField pojoField) {
-    if (!pojoField.hasGetter())
-      return false;
-    final Field field;
-    try {
-      field = pojoField.getDeclaringPojoClass().getClazz().getDeclaredField(pojoField.getName());
-    } catch (NoSuchFieldException notDeclaredThere) {
-      return false;
-    }
-    final String getterName = pojoField.getGetter().getName();
-    return !isRecordComponent(field) && bareNames(field).contains(getterName)
-        && !concat(javaBeansGetMethodNames(field), lombokGetMethodNames(field)).contains(getterName);
+    final Field field = declaredField(pojoField);
+    return pojoField.hasGetter() && field != null && !isRecordComponent(field)
+        && isNamedAfterTheField(field, pojoField.getGetter(), concat(javaBeansGetMethodNames(field),
+        lombokGetMethodNames(field)));
   }
 
   /**
@@ -145,17 +138,62 @@ public class PojoMethodFactory {
    * rather than set + its name.
    */
   public static boolean isSetterNamedAfterTheField(final PojoField pojoField) {
-    if (!pojoField.hasSetter())
-      return false;
-    final Field field;
-    try {
-      field = pojoField.getDeclaringPojoClass().getClazz().getDeclaredField(pojoField.getName());
-    } catch (NoSuchFieldException notDeclaredThere) {
-      return false;
+    final Field field = declaredField(pojoField);
+    return pojoField.hasSetter() && field != null
+        && isNamedAfterTheField(field, pojoField.getSetter(), concat(javaBeansSetMethodNames(field),
+        lombokSetMethodNames(field)));
+  }
+
+  /**
+   * @param pojoField
+   *     a field.
+   * @return the first getX() or isX() of the field that the validator running on this thread, built with
+   * ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never reads the field; null when there
+   * is none, or no such validator runs.
+   */
+  public static PojoMethod getterPassedOverByBytecode(final PojoField pojoField) {
+    final Field field = declaredField(pojoField);
+    if (field == null || isRecordComponent(field) || !Candidate.checksByBytecode(field))
+      return null;
+    for (final Candidate candidate : generateGetMethodNames(field)) {
+      final PojoMethod pojoMethod = candidate.bareName ? null : getMethod(field.getDeclaringClass(), candidate.name);
+      if (pojoMethod != null && !pojoMethod.isAbstract() && pojoMethod.getReturnType().isAssignableFrom(field.getType())
+          && !FieldUses.reads(field, pojoMethod))
+        return pojoMethod;
     }
-    final String setterName = pojoField.getSetter().getName();
-    return bareNames(field).contains(setterName)
-        && !concat(javaBeansSetMethodNames(field), lombokSetMethodNames(field)).contains(setterName);
+    return null;
+  }
+
+  /**
+   * @param pojoField
+   *     a field.
+   * @return the first setX(..) of the field that the validator running on this thread, built with
+   * ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never writes the field; null when there
+   * is none, or no such validator runs.
+   */
+  public static PojoMethod setterPassedOverByBytecode(final PojoField pojoField) {
+    final Field field = declaredField(pojoField);
+    if (field == null || !Candidate.checksByBytecode(field))
+      return null;
+    for (final Candidate candidate : generateSetMethodNames(field)) {
+      final PojoMethod pojoMethod = candidate.bareName ? null
+          : getMethod(field.getDeclaringClass(), candidate.name, field.getType());
+      if (pojoMethod != null && !pojoMethod.isAbstract() && !FieldUses.writes(field, pojoMethod))
+        return pojoMethod;
+    }
+    return null;
+  }
+
+  private static boolean isNamedAfterTheField(Field field, PojoMethod accessor, List<String> prefixedNames) {
+    return bareNames(field).contains(accessor.getName()) && !prefixedNames.contains(accessor.getName());
+  }
+
+  private static Field declaredField(PojoField pojoField) {
+    try {
+      return pojoField.getDeclaringPojoClass().getClazz().getDeclaredField(pojoField.getName());
+    } catch (NoSuchFieldException notDeclaredThere) {
+      return null;
+    }
   }
 
   /**
@@ -418,7 +456,7 @@ public class PojoMethodFactory {
      * A JDK class's accessors, met when a random value is built, are taken as they are: its bytecode is not read, so
      * it may be newer than ASM, and nothing of OpenPojo's is kept for it.
      */
-    private static boolean checksByBytecode(Field field) {
+    static boolean checksByBytecode(Field field) {
       return ScopedConfiguration.currentlyChecksAccessorsByBytecode()
           && !JavaRuntime.isJdkClass(field.getDeclaringClass());
     }

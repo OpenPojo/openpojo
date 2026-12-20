@@ -35,6 +35,7 @@ import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnores
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.bytecode.ConstantFields;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeIsWrong;
+import com.openpojo.reflection.impl.sample.bytecode.GetaFieldCountsAndAFieldIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeOfAnotherTypeAndSizeIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.IsOpenComputedAndOpenIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
@@ -176,6 +177,18 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       return;
     }
     Assert.fail(IsOpenComputedAndOpenIsWrong.class + " passed GetterTester");
+  }
+
+  @Test
+  public void underTheBytecodeCheckAFailingBareNameNamesTheJavaBeansGetterItPassedOver() {
+    try {
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(GetaFieldCountsAndAFieldIsWrong.class));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), containsString("[getaField()] was passed over: it never reads the field"));
+      return;
+    }
+    Assert.fail(GetaFieldCountsAndAFieldIsWrong.class + " passed GetterTester");
   }
 
   @Test

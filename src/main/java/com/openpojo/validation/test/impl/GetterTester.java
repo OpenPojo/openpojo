@@ -109,9 +109,14 @@ public class GetterTester implements Tester {
       LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}", fieldEntry,
           safeToString(value), builtThrough);
 
-      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough
-          + hint(fieldEntry);
-      Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
+      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough;
+      final Object returned = fieldEntry.invokeGetter(classInstance);
+      try {
+        Affirm.affirmEquals(SeededMessage.of(message), value, returned);
+      } catch (AssertionError failure) {
+        Affirm.affirmEquals(SeededMessage.of(message + hint(fieldEntry)), value, returned);
+        throw failure;
+      }
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
     }
@@ -136,27 +141,11 @@ public class GetterTester implements Tester {
     if (!checkedByBytecode)
       return ". [" + getter + "()] is named after the field, so it was taken as its getter: if it is not, add get"
           + capitalized + "(), or " + option;
-    final String passedOver = getterOfTheFieldsType(fieldEntry, capitalized);
+    final PojoMethod passedOver = PojoMethodFactory.getterPassedOverByBytecode(fieldEntry);
     if (passedOver != null)
       return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter; ["
-          + passedOver + "()] was passed over: it never reads the field";
+          + passedOver.getName() + "()] was passed over: it never reads the field";
     return ". [" + getter + "()] is named after the field and reads it, so it was taken as its getter: if it is not,"
         + " add get" + capitalized + "()";
-  }
-
-  /**
-   * @return the name of the isX() or getX() of the field's class that could have been the getter, by its name and type,
-   * but was passed over, or null.
-   */
-  private static String getterOfTheFieldsType(final PojoField fieldEntry, final String capitalized) {
-    final Class<?> type = fieldEntry.getType();
-    final boolean isBoolean = type == boolean.class || type == Boolean.class;
-    for (String name : isBoolean ? new String[] { "is" + capitalized, "get" + capitalized }
-        : new String[] { "get" + capitalized }) {
-      final PojoMethod method = PojoMethodFactory.getMethod(fieldEntry.getDeclaringPojoClass().getClazz(), name);
-      if (method != null && method.getReturnType().isAssignableFrom(type))
-        return name;
-    }
-    return null;
   }
 }
