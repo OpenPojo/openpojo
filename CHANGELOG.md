@@ -146,8 +146,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
   `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
   deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
-  without affecting each other.
-  `com.openpojo.registry.internal.ScopedConfiguration` is how OpenPojo's static entry points find it.
+  without affecting each other. OpenPojo's static entry points, such as `RandomFactory`, find the configuration of
+  the validator that is running.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
@@ -163,8 +163,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   argument of a type that can hold it, changed until the field differs; a field it still cannot vary is reported with
   the reason, such as an enum with one constant, a nested bean whose random values are all alike, or a new object
   whose `equals` is identity, such as an `AtomicLong` the constructor makes.
-  `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
-  one its constructor passes to `super(...)`.
+  It also varies the final fields a class inherits, such as one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
@@ -249,7 +248,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   and a subclass of `Date` failed on every JDK. It now fills the fields of the class and of its own superclasses up to
   the first JDK class, which serializes its own state, and leaves static fields alone; it used to write a random value
   into a null static field. A JDK class is one the boot or platform class loader loads, such as `java.sql.Timestamp`;
-  `EqualsAndHashCodeTester` and `ConstructorBinder.bindFinalFieldsUpTheHierarchy` stop at the same classes.
+  `EqualsAndHashCodeTester` stops at the same classes when it looks for inherited final fields.
 - A field whose type is an abstract JDK class, such as `TimerTask`, `ResourceBundle`, `MessageDigest` or `Certificate`,
   failed on every JDK with "Prohibited package name" (#194). The generated subclass of a `java.*` class is now named
   under `com.openpojo.generated`.
