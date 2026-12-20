@@ -37,7 +37,7 @@ public class IssueTest {
 
   @Before
   public void setup() {
-    pojoClasses = PojoClassFactory.getPojoClassesRecursively("com.openpojo.issues.issue46.sample", null);
+    pojoClasses = PojoClassFactory.getPojoClassesRecursively("com.openpojo.issues.issue46.sample");
     pojoValidator = ValidatorBuilder.create().with(new DefaultValuesNullTester()).build();
   }
 

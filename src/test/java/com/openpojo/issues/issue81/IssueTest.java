@@ -37,7 +37,7 @@ public class IssueTest {
   public void shouldNotThrowNoClassDefFoundError() {
     final Package aPackage = org.testng.Assert.class.getPackage();
     final String packageName = aPackage.getName();
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, null);
+    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName);
     Assert.assertTrue("Should have found some classes", pojoClasses.size() > 0);
   }
 

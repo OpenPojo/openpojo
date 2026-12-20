@@ -44,7 +44,7 @@ public class IssueTest {
         .with(new SetterTester())
         .build();
 
-    List<PojoClass> classes = getPojoClassesRecursively(this.getClass().getPackage().getName() + ".sample", null);
+    List<PojoClass> classes = getPojoClassesRecursively(this.getClass().getPackage().getName() + ".sample");
 
     Assert.assertThat(classes.size(), is(3));
     validator.validate(classes);

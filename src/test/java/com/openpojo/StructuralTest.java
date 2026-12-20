@@ -131,7 +131,7 @@ public class StructuralTest {
 
   @Test
   public void allTestsMustEndWithTest() {
-    List<PojoClass> pojoClasses = getPojoClassesRecursively("com.openpojo", null);
+    List<PojoClass> pojoClasses = getPojoClassesRecursively("com.openpojo");
     validator.validate(pojoClasses);
   }
 

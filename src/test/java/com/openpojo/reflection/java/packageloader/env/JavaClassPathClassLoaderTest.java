@@ -139,7 +139,7 @@ public class JavaClassPathClassLoaderTest {
 
   @Test
   public void end2end_shouldLoadAllClassesInJavaLang() {
-    List<PojoClass> types = PojoClassFactory.getPojoClassesRecursively("java.lang", null);
+    List<PojoClass> types = PojoClassFactory.getPojoClassesRecursively("java.lang");
     checkListOfPojoClassesContains(types, java.lang.Class.class);
     checkListOfPojoClassesContains(types, java.lang.CharSequence.class);
     checkListOfPojoClassesContains(types, java.lang.Runnable.class);
@@ -159,7 +159,7 @@ public class JavaClassPathClassLoaderTest {
 
   @Test
   public void end2endLoadAllClassesInTheVM() {
-    List<PojoClass> types = PojoClassFactory.getPojoClassesRecursively("", null);
+    List<PojoClass> types = PojoClassFactory.getPojoClassesRecursively("");
     Assert.assertTrue(types.contains(PojoClassFactory.getPojoClass(this.getClass())));
     final String reason = "Loaded " + types.size() + " classes instead of expected " + minExpectedTotalClasses;
     Assert.assertThat(reason, types.size(), greaterThan(minExpectedTotalClasses));
