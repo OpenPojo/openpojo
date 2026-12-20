@@ -1,0 +1,31 @@
+# Contributing to OpenPojo
+
+Thanks for helping. Open an issue first for anything larger than a small fix, so we can agree on the approach before
+you write it.
+
+## Building
+
+You need JDK 11 or later; the build compiles for Java 8 whatever JDK runs it. The Maven wrapper fetches Maven itself:
+
+```
+./mvnw verify
+```
+
+That compiles, runs the whole test suite and builds the jar. Two more checks you can run locally:
+
+- `./mvnw verify -Papi-check` (on JDK 21) fails on a change to the public API of the last release, as it does on every
+  pull request. Packages named `internal` are left out; see the README.
+- `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes and opens its report. Pull
+  requests don't run PIT; `master` runs it nightly.
+
+## Pull requests
+
+- Branch from `master`, and start each commit message with the issue number, as in `#114 ...`.
+- Write the test first. Tests use JUnit 4; check an expected exception with `try`, `Assert.fail` and `catch`.
+- Keep to the Java 8 language and library: CI runs the suite on JDK 8. A test that needs a newer JDK skips itself
+  below it with `Assume`.
+- Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
+- Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
+
+Every pull request runs on JDK 8, 11, 17, 21, 25 and 27. A comment on the pull request then shows the coverage of the
+lines you changed and any PMD findings on them.
