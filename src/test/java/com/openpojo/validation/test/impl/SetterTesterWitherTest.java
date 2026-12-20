@@ -20,6 +20,7 @@ package com.openpojo.validation.test.impl;
 
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.test.impl.sampleclasses.AbstractFluentBuilder;
 import com.openpojo.validation.test.impl.sampleclasses.SelfTypedSetters;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesTheOriginalToo;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_Good;
@@ -44,6 +45,11 @@ public class SetterTesterWitherTest {
   @Test
   public void passesSettersOfAFieldOfTheClassItselfThatReturnTheNewOrTheOldValue() {
     new SetterTester().run(PojoClassFactory.getPojoClass(SelfTypedSetters.class));
+  }
+
+  @Test
+  public void passesSettersOfAnAbstractBuilderThatReturnSelf() {
+    new SetterTester().run(PojoClassFactory.getPojoClass(AbstractFluentBuilder.class));
   }
 
   @Test

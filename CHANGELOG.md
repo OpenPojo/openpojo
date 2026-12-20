@@ -49,7 +49,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   points to this option. It reads bytecode with ASM: building the validator fails without ASM 9.
 - **`SetterTester` tests withers** (#201): a setter that returns another instance of its class, such as `name(..)` or
   `setName(..)` returning a copy with the new name, is checked on the instance it returns, and the instance it was
-  called on must keep its value. 0.9.1 checked the instance it was called on, and failed it.
+  called on must keep its value. 0.9.1 checked the instance it was called on, and failed it. An abstract class's
+  setters, such as a builder's that `return self()`, are still checked on the instance they were called on.
 - **Lombok's accessor names** (#120): for a field whose second letter is upper case, such as `aField`, Lombok names
   the getter `getAField()` where JavaBeans names it `getaField()`. OpenPojo tries the JavaBeans name first, then
   Lombok's, for `get`, `is` and `set`, so a class that has `getaField()` still uses it. A class with only
