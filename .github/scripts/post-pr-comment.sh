@@ -18,8 +18,9 @@
 #
 # Usage: post-pr-comment.sh <pr-number> <report.md>
 #
-# Posts the code report as a comment on the pull request, or updates the report comment already there, so a pull
-# request carries one report however often CI runs. Needs GH_TOKEN with pull-requests: write and GITHUB_REPOSITORY.
+# Posts the code report as a new comment at the bottom of the pull request, then deletes the report comments posted
+# before it, so a pull request carries one report, always the latest one. Needs GH_TOKEN with pull-requests: write and
+# GITHUB_REPOSITORY.
 set -euo pipefail
 
 pr="$1"
@@ -35,11 +36,12 @@ fi
 body="$(mktemp)"
 { echo "$marker"; grep -vF "$marker" "$report" | head -c 64000; } > "$body"
 
-existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
-  --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)"
+# The earlier reports, found before posting so the new one is never among them.
+earlier="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+  --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")"
 
-if [ -n "$existing" ]; then
-  gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F "body=@$body" --jq .html_url
-else
-  gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -F "body=@$body" --jq .html_url
-fi
+# Post first, delete after: the pull request is never without a report.
+gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -F "body=@$body" --jq .html_url
+for id in $earlier; do
+  gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id"
+done

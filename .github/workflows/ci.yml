@@ -176,7 +176,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  # Posts the code report on the pull request, one comment updated in place. A pull request from a fork
+  # Posts the code report at the bottom of the pull request and deletes the earlier one. A pull request from a fork
   # or from Dependabot gets a read-only token here, so pr-report.yml posts its report instead.
   comment:
     name: Code report comment

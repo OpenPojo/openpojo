@@ -254,9 +254,9 @@ runs on Java 8 (#171).
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
   API break against the last release.
-- Every pull request gets one code report comment, updated on each push: line and branch coverage against `master`,
-  coverage of the lines it changes, and each changed file's coverage (#224). Coverage merges the test runs of every
-  JDK leg, so code tested only on some JDKs counts. Pull requests from forks get the comment too.
+- Every pull request gets one code report comment, reposted at the bottom on each push: line and branch coverage
+  against `master`, coverage of the lines it changes, and each changed file's coverage (#224). Coverage merges the
+  test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks get the comment too.
   The same comment shows code metrics against `master`: size and cyclomatic complexity, duplication (PMD CPD) and
   PMD's findings, with those in the changed files listed (#225).
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
