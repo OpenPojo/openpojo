@@ -105,7 +105,7 @@ def read_pmd(path):
 
 
 def read_cpd(path):
-    """CPD's duplicated blocks, each as a list of its copies: (file, first line, last line)."""
+    """CPD's duplicated blocks, each as (lines in the block, its copies as (file, first line, last line))."""
     blocks = []
     for duplication in ElementTree.parse(path).getroot():
         if local_name(duplication.tag) == "duplication":
@@ -114,7 +114,7 @@ def read_cpd(path):
                 if local_name(child.tag) == "file":
                     first = int(child.get("line"))
                     copies.append((repo_path(child.get("path")), first, int(child.get("endline") or first)))
-            blocks.append(copies)
+            blocks.append((int(duplication.get("lines")), copies))
     return blocks
 
 
@@ -217,7 +217,7 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications):
             branch_counter[1] += covered_branches
     on_changed = sorted(finding for finding in (findings or ()) if finding[0] in changed
                         and finding[1] in changed[finding[0]])
-    touching = [copies for copies in (duplications or ())
+    touching = [copies for _, copies in (duplications or ())
                 if any(path in changed and any(first <= number <= last for number in changed[path])
                        for path, first, last in copies)]
 
@@ -367,8 +367,7 @@ def main():
     if args.cpd:
         duplications = read_cpd(args.cpd)
         metrics["cpd"] = {"blocks": len(duplications),
-                          "lines": sum((copies[0][2] - copies[0][1] + 1) * (len(copies) - 1)
-                                       for copies in duplications)}
+                          "lines": sum(size * (len(copies) - 1) for size, copies in duplications)}
     baseline = None
     if args.baseline and os.path.exists(args.baseline):
         with open(args.baseline, encoding="utf-8") as stream:
