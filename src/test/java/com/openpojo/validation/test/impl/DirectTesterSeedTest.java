@@ -18,12 +18,15 @@
 
 package com.openpojo.validation.test.impl;
 
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
@@ -95,6 +98,33 @@ public class DirectTesterSeedTest {
   }
 
   @Test
+  public void everyTesterOpenPojoShipsStartsFromTheSeedWhenRunDirectly() throws Exception {
+    List<PojoClass> testers = PojoClassFactory.enumerateClassesByExtendingType(Tester.class.getPackage().getName()
+        + ".impl", Tester.class, new PojoClassFilter() {
+      public boolean include(PojoClass pojoClass) {
+        Class<?> clazz = pojoClass.getClazz();
+        return clazz.getPackage().getName().equals(GetterTester.class.getPackage().getName())
+            && !clazz.getName().contains("$") && !Modifier.isAbstract(clazz.getModifiers())
+            && clazz.getProtectionDomain().getCodeSource().equals(GetterTester.class.getProtectionDomain()
+            .getCodeSource());
+      }
+    });
+    Assert.assertEquals("Every tester OpenPojo ships, found: " + testers, 7, testers.size());
+
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class);
+    for (PojoClass testerClass : testers) {
+      Tester tester = (Tester) testerClass.getClazz().getConstructor().newInstance();
+      nextDrawAfterAnyFailure(tester, pojoClass);
+
+      long first = nextDrawAfterAnyFailure(tester, pojoClass);
+      RandomFactory.getRandomValue(String.class);
+      long second = nextDrawAfterAnyFailure(tester, pojoClass);
+
+      Assert.assertEquals(testerClass.getName() + " should start from the seed", first, second);
+    }
+  }
+
+  @Test
   public void aTesterInAValidatorDrawsWhatItDrawsRunDirectly() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class);
     long direct = nextDrawAfter(new GetterTester(), pojoClass);
@@ -137,6 +167,19 @@ public class DirectTesterSeedTest {
 
   private static long nextDrawAfter(Tester tester, PojoClass pojoClass) {
     tester.run(pojoClass);
+    return RandomSource.getRandom().nextLong();
+  }
+
+  /**
+   * A tester that fails on the class draws the same values up to its failure, so the next draw still shows where it
+   * started.
+   */
+  private static long nextDrawAfterAnyFailure(Tester tester, PojoClass pojoClass) {
+    try {
+      tester.run(pojoClass);
+    } catch (AssertionError | RuntimeException failure) {
+      LoggerFactory.getLogger(DirectTesterSeedTest.class).debug("{0} failed on {1}: {2}", tester, pojoClass, failure);
+    }
     return RandomSource.getRandom().nextLong();
   }
 
