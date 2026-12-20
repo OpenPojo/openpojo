@@ -299,17 +299,21 @@ def project_section(metrics, baseline):
     return out
 
 
+LEG = re.compile(r"(?:jacoco-)?jdk(\d+)-(.+)$")
+LEG_MODES = {"standard": "", "deny": " (final fields denied)", "no-opens": " (no --add-opens)"}
+
+
 def leg_name(artifact):
     """JDK 17 (no --add-opens) for the artifact jacoco-jdk17-no-opens."""
-    leg = re.match(r"(?:jacoco-)?jdk(\d+)-(.+)$", artifact)
+    leg = LEG.match(artifact)
     if not leg:
         return artifact
-    mode = {"standard": "", "deny": " (final fields denied)", "no-opens": " (no --add-opens)"}
-    return "JDK %s%s" % (leg.group(1), mode.get(leg.group(2), " (%s)" % leg.group(2)))
+    return "JDK %s%s" % (leg.group(1), LEG_MODES.get(leg.group(2), " (%s)" % leg.group(2)))
 
 
 def leg_order(artifact):
-    leg = re.match(r"(?:jacoco-)?jdk(\d+)-(.+)$", artifact)
+    """Sorts legs by JDK, each JDK's standard leg first."""
+    leg = LEG.match(artifact)
     return (int(leg.group(1)), leg.group(2) != "standard", leg.group(2)) if leg else (0, True, artifact)
 
 
