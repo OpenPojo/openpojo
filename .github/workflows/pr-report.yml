@@ -60,7 +60,8 @@ jobs:
             echo "::error::The report names no pull request"
             exit 1
           fi
-          head="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.head.sha + " " + .head.repo.full_name')"
+          head="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.head.sha + " " + (.head.repo.full_name // "")')"
+          # A deleted fork's pull request has no head repository, so it never matches.
           if [ "$head" != "$HEAD_SHA $HEAD_REPO" ]; then
             echo "Pull request #$pr's head is not the commit CI built ($HEAD_SHA in $HEAD_REPO): not posting."
             exit 0
