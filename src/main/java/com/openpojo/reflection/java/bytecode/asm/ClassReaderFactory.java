@@ -35,11 +35,15 @@ public class ClassReaderFactory {
     throw new UnsupportedOperationException(ClassReaderFactory.class.getName() + " should not be constructed!");
   }
 
+  /**
+   * Reads the class file's bytes, so no code of the class runs. An Error, as when ASM cannot be linked to or memory
+   * runs out, is not wrapped.
+   */
   public static ClassReader getClassReader(Class clazz) {
     try {
       return new ClassReader(readClassFile(clazz));
-    } catch (Throwable t) {
-      throw ReflectionException.getInstance("Failed to create ClassReader for class [" + clazz + "]", t);
+    } catch (Exception unreadable) {
+      throw ReflectionException.getInstance("Failed to create ClassReader for class [" + clazz + "]", unreadable);
     }
   }
 

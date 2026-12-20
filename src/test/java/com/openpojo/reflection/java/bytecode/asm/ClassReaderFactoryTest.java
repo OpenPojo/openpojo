@@ -72,12 +72,41 @@ public class ClassReaderFactoryTest {
     Assert.assertTrue("The class file was left open", loader.classFile.closed);
   }
 
+  @Test
+  public void anErrorWhileReadingIsNotWrapped() throws IOException {
+    ClassFileTrackingLoader loader = new ClassFileTrackingLoader();
+    Class<?> copy = loader.define(MutableWithAWither.class);
+    loader.failWith = new OutOfMemoryError("reading the class file");
+
+    try {
+      ClassReaderFactory.getClassReader(copy);
+      Assert.fail("Expected the error");
+    } catch (OutOfMemoryError expected) {
+      Assert.assertSame(loader.failWith, expected);
+    }
+  }
+
+  @Test
+  public void anExceptionWhileReadingIsWrapped() throws IOException {
+    ClassFileTrackingLoader loader = new ClassFileTrackingLoader();
+    Class<?> copy = loader.define(MutableWithAWither.class);
+    loader.failWith = new IllegalStateException("reading the class file");
+
+    try {
+      ClassReaderFactory.getClassReader(copy);
+      Assert.fail("Expected a ReflectionException");
+    } catch (ReflectionException expected) {
+      Assert.assertSame(loader.failWith, expected.getCause());
+    }
+  }
+
   /**
    * Defines a copy of a class and hands out its class file as a stream that records whether it was closed.
    */
   private static final class ClassFileTrackingLoader extends ClassLoader {
     private byte[] bytes;
     private ClosingTrackingStream classFile;
+    private Throwable failWith;
 
     private ClassFileTrackingLoader() {
       super(null);
@@ -99,6 +128,10 @@ public class ClassReaderFactoryTest {
 
     @Override
     public InputStream getResourceAsStream(String name) {
+      if (failWith instanceof Error)
+        throw (Error) failWith;
+      if (failWith != null)
+        throw (RuntimeException) failWith;
       classFile = new ClosingTrackingStream(bytes);
       return classFile;
     }
