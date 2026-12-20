@@ -18,8 +18,9 @@
 #
 """Turns the build's JaCoCo, PMD and CPD reports into the code report CI shows on a pull request.
 
-Writes two files to --out:
-  report.md     the Markdown posted as the PR comment and added to the job summary;
+Writes three files to --out:
+  report.md     the Markdown posted as the PR comment, cut to fit one if it must be;
+  summary.md    the whole report, for the job summary;
   metrics.json  the numbers, kept by master runs as the baseline the next pull requests compare against.
 
 Standard library only: CI runs it with the runner's python3, before anything is installed.
@@ -36,6 +37,24 @@ SOURCE_ROOT = "src/main/java/"
 # A GitHub comment holds at most 65,536 characters; tables are cut well before that.
 MAX_ROWS = 50
 MAX_CHARS = 60000
+
+
+def fit(body, footer_lines, limit=MAX_CHARS):
+    """The report as one comment: whole if it fits, else cut at the last blank line outside any <details> block."""
+    whole = "\n".join(body + footer_lines) + "\n"
+    if len(whole) <= limit:
+        return whole
+    note = ["*The rest did not fit in a comment; the Code report job's summary has the whole report.*", ""]
+    budget = limit - len("\n".join(note + footer_lines)) - 2
+    size, depth, cut = 0, 0, 0
+    for index, line in enumerate(body):
+        size += len(line) + 1
+        if size > budget:
+            break
+        depth += line.count("<details") - line.count("</details>")
+        if line == "" and depth == 0:
+            cut = index + 1
+    return "\n".join(body[:cut] + note + footer_lines) + "\n"
 
 
 def local_name(tag):
@@ -303,7 +322,7 @@ def footer(args, baseline):
         parts.append("Compared with master at %s." % baseline.get("sha", "?")[:10])
     else:
         parts.append("No master baseline yet: the next green CI run on master keeps one.")
-    parts.append("The Code report job's summary shows the same report.")
+    parts.append("The Code report job's summary shows the whole report.")
     return ["<sub>%s</sub>" % " ".join(parts)]
 
 
@@ -353,14 +372,14 @@ def main():
     if changed is not None:
         report += pr_section(metrics, baseline, lines, changed, findings, duplications)
     report += project_section(metrics, baseline)
-    report += footer(args, baseline)
-    text = "\n".join(report) + "\n"
-    if len(text) > MAX_CHARS:
-        text = text[:MAX_CHARS] + "\n\n…cut here to fit in a comment.\n"
+    text = fit(report, footer(args, baseline))
+    summary = "\n".join(report + footer(args, baseline)) + "\n"
 
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "report.md"), "w", encoding="utf-8") as stream:
         stream.write(text)
+    with open(os.path.join(args.out, "summary.md"), "w", encoding="utf-8") as stream:
+        stream.write(summary)
     with open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump(metrics, stream, sort_keys=True)
 

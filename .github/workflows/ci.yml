@@ -178,7 +178,7 @@ jobs:
           fi
           python3 .github/scripts/pr_report.py "${args[@]}" --out target/code-report
           echo "$PR_NUMBER" > target/code-report/pr-number
-          cat target/code-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat target/code-report/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the code report
         if: steps.classes.outcome == 'success'

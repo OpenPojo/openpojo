@@ -37,8 +37,14 @@ fi
 body="$(mktemp)"
 {
   echo "$marker"
-  grep -vF "$marker" "$report" | perl -CSD -pe 's/@(?=[A-Za-z0-9])/\@\x{200B}/g' | head -c 64000
+  grep -vF "$marker" "$report" | perl -CSD -pe 's/@(?=[A-Za-z0-9])/\@\x{200B}/g'
 } > "$body"
+
+# pr_report.py already fits the report in a comment; one that does not fit came from elsewhere, so it is not posted.
+if [ "$(wc -m < "$body")" -gt 65000 ]; then
+  echo "::error::The report is longer than a comment can hold"
+  exit 1
+fi
 
 # The earlier reports still on show, found before posting so the new one is never among them. GraphQL names the
 # Actions bot github-actions; the last 100 comments are enough, since every report before them was hidden then.
