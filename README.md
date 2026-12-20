@@ -348,4 +348,10 @@ logs a single warning the first time, and if the JDK denies the write, the excep
 
 No JDK allows writing a `static final` field through reflection.
 
+## Internal packages
+
+A package with `internal` in its name, such as `com.openpojo.reflection.internal.construct`, is not API. It holds
+classes that OpenPojo's own packages share. Code outside OpenPojo must not use them: any release may change or remove
+them, and the API check that guards every other public class leaves them out.
+
 For more examples and the tutorials see the [Wiki](https://github.com/OpenPojo/openpojo/wiki).

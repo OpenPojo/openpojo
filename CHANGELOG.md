@@ -128,6 +128,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Added
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
+- **Packages named `internal` are not API** (#222). Code outside OpenPojo must not use them, and any release may change
+  them. They hold the classes OpenPojo's packages share: `registry.internal`, `validation.internal` and
+  `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor search).
+  None of them was public in 0.9.1.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
   that class (#203).
@@ -143,7 +147,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
   deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
   without affecting each other.
-  `com.openpojo.registry.ScopedConfiguration` is how OpenPojo's static entry points find it.
+  `com.openpojo.registry.internal.ScopedConfiguration` is how OpenPojo's static entry points find it.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
@@ -274,7 +278,7 @@ runs on Java 8 (#171).
 
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
-  API break against the last release.
+  API break against the last release, except in packages named `internal` (#222).
 - Every pull request gets a code report comment at the bottom on each push, with the earlier ones hidden as outdated:
   coverage of the lines it changes and of each changed file, and line and branch coverage against `master` (#224).
   Coverage merges the test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks
