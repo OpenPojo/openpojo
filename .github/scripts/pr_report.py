@@ -18,9 +18,10 @@
 #
 """Turns the build's JaCoCo, PMD and CPD reports into the code report CI shows on a pull request.
 
-Writes three files to --out:
+Writes these files to --out:
   report.md     the Markdown posted as the PR comment, cut to fit one if it must be;
   summary.md    the whole report, for the job summary;
+  pmd.sarif     PMD's findings as SARIF 2.1.0, which master's CI uploads to GitHub code scanning (with --pmd);
   metrics.json  the numbers, kept by master runs as the baseline the next pull requests compare against.
 
 Standard library only: CI runs it with the runner's python3, before anything is installed.
@@ -110,6 +111,44 @@ def read_pmd(path):
                         violation.get("ruleset") or "", int(violation.get("endline") or line),
                         int(violation.get("begincolumn") or 0), int(violation.get("endcolumn") or 0)))
     return sorted(findings)
+
+
+# How code scanning shows PMD's priorities: 1 and 2 as errors, 3 as warnings, 4 and 5 as notes.
+SARIF_LEVELS = {1: "error", 2: "error", 3: "warning"}
+
+
+def sarif(findings, pmd_version=""):
+    """PMD's findings as a SARIF 2.1.0 log. Every run writes one, even with no findings: an upload with no results is
+    how code scanning learns that the earlier alerts are fixed."""
+    rules, index = [], {}
+    for finding in findings:
+        if finding.rule not in index:
+            index[finding.rule] = len(rules)
+            rule = {"id": finding.rule, "name": finding.rule, "shortDescription": {"text": finding.rule},
+                    "defaultConfiguration": {"level": SARIF_LEVELS.get(finding.priority, "note")},
+                    "properties": {"tags": [finding.ruleset] if finding.ruleset else []}}
+            if finding.url:
+                rule["helpUri"] = finding.url
+            rules.append(rule)
+    results = []
+    for finding in findings:
+        region = {"startLine": finding.line, "endLine": max(finding.end_line, finding.line)}
+        if finding.column > 0:
+            region["startColumn"] = finding.column
+            if finding.end_column >= finding.column and finding.end_line == finding.line:
+                region["endColumn"] = finding.end_column + 1
+        results.append({
+            "ruleId": finding.rule, "ruleIndex": index[finding.rule],
+            "level": SARIF_LEVELS.get(finding.priority, "note"),
+            "message": {"text": finding.message or finding.rule},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": finding.path, "uriBaseId": "%SRCROOT%"},
+                                                "region": region}}],
+            "properties": {"priority": finding.priority}})
+    driver = {"name": "PMD", "informationUri": "https://pmd.github.io/", "rules": rules}
+    if pmd_version:
+        driver["version"] = pmd_version
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
+            "runs": [{"tool": {"driver": driver}, "results": results}]}
 
 
 def read_cpd(path):
@@ -422,6 +461,10 @@ def main():
         stream.write(summary)
     with open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump(metrics, stream, sort_keys=True)
+    if findings is not None:
+        version = ElementTree.parse(args.pmd).getroot().get("version", "")
+        with open(os.path.join(args.out, "pmd.sarif"), "w", encoding="utf-8") as stream:
+            json.dump(sarif(findings, version), stream, indent=1)
 
 
 if __name__ == "__main__":

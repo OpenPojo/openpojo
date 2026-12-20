@@ -230,6 +230,28 @@ class SectionsTest(Files):
         self.assertIn("| `com/example/Foo.java:40` | UselessParentheses | 4 | parens |", text)
 
 
+class SarifTest(Files):
+    def test_findings_rules_levels_and_regions(self):
+        findings = pr_report.read_pmd(self.write("pmd.xml", PMD))
+        log = pr_report.sarif(findings, "7.17.0")
+        run = log["runs"][0]
+        self.assertEqual("2.1.0", log["version"])
+        self.assertEqual({"name": "PMD", "version": "7.17.0"},
+                         {key: run["tool"]["driver"][key] for key in ("name", "version")})
+        rules = run["tool"]["driver"]["rules"]
+        self.assertEqual(["EmptyCatchBlock", "UselessParentheses"], [rule["id"] for rule in rules])
+        self.assertEqual("https://pmd.example/emptycatch", rules[0]["helpUri"])
+        first, second = run["results"]
+        self.assertEqual(("warning", "note"), (first["level"], second["level"]))
+        location = first["locations"][0]["physicalLocation"]
+        self.assertEqual(FOO, location["artifactLocation"]["uri"])
+        self.assertEqual({"startLine": 11, "endLine": 12, "startColumn": 5}, location["region"])
+        self.assertEqual({"startLine": 40, "endLine": 40}, second["locations"][0]["physicalLocation"]["region"])
+
+    def test_no_findings_still_make_a_log(self):
+        self.assertEqual([], pr_report.sarif([])["runs"][0]["results"])
+
+
 class ScriptTest(Files):
     def test_writes_the_comment_the_summary_and_the_metrics(self):
         out = os.path.join(self.dir, "out")
@@ -248,6 +270,8 @@ class ScriptTest(Files):
         self.assertEqual({"blocks": 2, "lines": 5 * 2 + 3 * 1}, metrics["cpd"])
         self.assertEqual({"total": 2, "priorities": {"3": 1, "4": 1}}, metrics["pmd"])
         self.assertTrue(os.path.exists(os.path.join(out, "summary.md")))
+        with open(os.path.join(out, "pmd.sarif"), encoding="utf-8") as stream:
+            self.assertEqual(2, len(json.load(stream)["runs"][0]["results"]))
 
 
 if __name__ == "__main__":
