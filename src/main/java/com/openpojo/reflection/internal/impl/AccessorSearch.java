@@ -84,6 +84,8 @@ public final class AccessorSearch {
       if (pojoMethod.isAbstract()) {
         candidate.logRejection(selection, "Getter=[{0}] in class=[{1}] rejected due to method being abstract",
             pojoMethod.getName(), clazz.getName());
+        if (candidate.addedPrefix)
+          continue;
         return selection;
       }
       if (candidate.neverReads(selection, pojoMethod, field))
@@ -305,6 +307,8 @@ public final class AccessorSearch {
       if (pojoMethod.isAbstract()) {
         candidate.logRejection(selection, "Setter=[{0}] in class=[{1}] rejected due to method being abstract",
             pojoMethod.getName(), clazz.getName());
+        if (candidate.addedPrefix)
+          continue;
         return selection;
       }
       if (candidate.neverWrites(selection, pojoMethod, field))
@@ -415,7 +419,9 @@ public final class AccessorSearch {
    * an accessor, while a rejected getX(), isX() or setX(..) still warns. A name a JavaBeans rule also produces, isX()
    * for a boolean isX, keeps that rule's behaviour. A name only a validator's getter or setter prefix produces is
    * treated as getX() or setX(..) is, but must be static exactly when the field is: a static factory withName(..) is
-   * not the setter of an instance field name.
+   * not the setter of an instance field name. When abstract, it is passed over for the next name, where an abstract
+   * getX(), isX() or setX(..) ends the search: the get/is/set names a class leaves abstract are still its accessors'
+   * names, while a prefix the validator adds may name anything.
    */
   private static final class Candidate {
     private final String name;

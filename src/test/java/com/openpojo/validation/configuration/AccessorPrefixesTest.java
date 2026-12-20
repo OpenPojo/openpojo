@@ -48,6 +48,8 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.AStaticWith
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndABareSetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWitherThatDropsTheValue;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractHasAndAnIs;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractWitherAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.LombokWithers;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ThreeGettersOfOneFlag;
 import com.openpojo.validation.impl.DefaultValidator;
@@ -158,6 +160,13 @@ public class AccessorPrefixesTest {
     Assert.assertEquals("setName", setterOf(withers(), AStaticWithFactoryAndASetter.class, "name"));
     Assert.assertEquals("getName",
         getterOf(ValidatorBuilder.create().withGetterPrefix("fetch"), AStaticWithFactoryAndASetter.class, "name"));
+  }
+
+  @Test
+  public void anAbstractMethodNamedWithAPrefixIsPassedOverForTheNextName() {
+    Assert.assertEquals("setName", setterOf(withers(), AnAbstractWitherAndASetter.class, "name"));
+    Assert.assertEquals("isActive",
+        getterOf(ValidatorBuilder.create().withGetterPrefix("has"), AnAbstractHasAndAnIs.class, "active"));
   }
 
   @Test
