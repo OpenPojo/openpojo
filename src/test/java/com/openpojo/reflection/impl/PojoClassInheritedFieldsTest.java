@@ -18,6 +18,7 @@
 
 package com.openpojo.reflection.impl;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -207,6 +208,23 @@ public class PojoClassInheritedFieldsTest {
   public void upToAnInterfaceOnlyTheClassItselfImplementsIncludesThatInterfaceOnly() {
     Assert.assertEquals(fieldsOf(AnotherInterface.class),
         getPojoClass(ALeaf.class).getInheritedPojoFields(AnotherInterface.class));
+  }
+
+  @Test
+  public void anInterfaceUpToOneOfItsSuperinterfacesIncludesIt() {
+    Assert.assertEquals(fieldsOf(ATopInterface.class),
+        getPojoClass(AnInterface.class).getInheritedPojoFields(ATopInterface.class));
+    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class),
+        getPojoClass(AnInterface.class).getAllPojoFields(ATopInterface.class));
+  }
+
+  @Test
+  public void upToAnInterfaceAJdkClassImplementsStopsAtTheLastClassThatImplementsIt() {
+    final List<PojoField> serializable =
+        getPojoClass(AChildOfAListOfStrings.class).getInheritedPojoFields(Serializable.class);
+
+    Assert.assertEquals(fieldsOf(AListOfStrings.class, ArrayList.class, Serializable.class), serializable);
+    Assert.assertFalse(declaredBy(serializable, "modCount", java.util.AbstractList.class));
   }
 
   @Test
