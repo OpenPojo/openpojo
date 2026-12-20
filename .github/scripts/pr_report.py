@@ -305,6 +305,8 @@ def main():
     parser.add_argument("--baseline", help="metrics.json from the latest green master run")
     parser.add_argument("--leg", action="append", default=[],
                         help="a CI leg whose coverage the JaCoCo report merges, e.g. jacoco-jdk17-no-opens; repeatable")
+    parser.add_argument("--partial", action="store_true",
+                        help="a CI leg failed, so the merged coverage leaves out its tests")
     parser.add_argument("--sha", default="", help="the commit the report is for")
     parser.add_argument("--out", required=True, help="directory for report.md and metrics.json")
     args = parser.parse_args()
@@ -334,6 +336,9 @@ def main():
     changed = changed_lines(args.diff) if args.diff else None
 
     report = [MARKER, "# OpenPojo code quality", ""]
+    if args.partial:
+        report += ["> [!WARNING]", "> Not every CI leg passed, so the coverage below leaves out the failed legs' tests "
+                   "and reads lower than it is. The footer names the legs that were merged.", ""]
     if changed is not None:
         report += pr_section(metrics, baseline, lines, changed, findings, duplications)
     report += project_section(metrics, baseline)

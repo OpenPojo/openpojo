@@ -137,8 +137,9 @@ jobs:
         if: steps.classes.outcome == 'success'
         run: ./mvnw -B -ntp jacoco:merge@merge-legs jacoco:report@merged-report
 
+      # Only a run where every leg passed: a failed leg's missing coverage would show as a drop in Coveralls' history.
       - name: Upload coverage to Coveralls
-        if: steps.classes.outcome == 'success'
+        if: steps.classes.outcome == 'success' && needs.build.result == 'success'
         uses: coverallsapp/github-action@v2
         with:
           file: target/site/jacoco/jacoco.xml
@@ -165,9 +166,11 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
           args=(--jacoco target/site/jacoco/jacoco.xml --pmd target/pmd.xml --cpd target/cpd.xml
             --baseline target/baseline/metrics.json --sha "$SHA")
+          if [ "$BUILD_RESULT" != success ]; then args+=(--partial); fi
           for leg in target/jacoco-legs/*/; do args+=(--leg "$(basename "$leg")"); done
           if [ -n "$PR_NUMBER" ]; then
             git diff -U0 --no-color HEAD^1 HEAD > target/pr.diff
