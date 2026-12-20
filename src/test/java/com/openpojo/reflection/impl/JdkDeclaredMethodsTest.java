@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 import com.openpojo.reflection.impl.sample.barename.notaccessors.LinkedIterator;
+import com.openpojo.reflection.impl.sample.barename.notaccessors.StringSink;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import org.junit.Test;
 
@@ -39,6 +40,17 @@ public class JdkDeclaredMethodsTest {
   @Test
   public void aProtectedMethodOfObjectIsDeclared() {
     assertThat(JdkDeclaredMethods.declares(MutableWithAWither.class, "clone", NO_PARAMETERS), is(true));
+  }
+
+  @Test
+  public void aGenericMethodOfAJdkInterfaceTheClassImplementsIsDeclared() {
+    assertThat(JdkDeclaredMethods.declares(StringSink.class, "accept", new Class<?>[] { String.class }), is(true));
+  }
+
+  @Test
+  public void anOverloadOfAJdkMethodTheClassDoesNotOverrideIsNotDeclared() {
+    assertThat(JdkDeclaredMethods.declares(MutableWithAWither.class, "equals", new Class<?>[] { String.class }),
+        is(false));
   }
 
   @Test

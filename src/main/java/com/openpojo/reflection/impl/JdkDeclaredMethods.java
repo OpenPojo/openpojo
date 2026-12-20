@@ -20,7 +20,11 @@ package com.openpojo.reflection.impl;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import com.openpojo.reflection.java.runtime.JavaRuntime;
@@ -30,6 +34,22 @@ import com.openpojo.reflection.java.runtime.JavaRuntime;
  * Iterator, size() of a Collection, hashCode() of Object.
  */
 final class JdkDeclaredMethods {
+  /**
+   * The public and protected instance methods a JDK class or interface declares: only those can be overridden outside
+   * the JDK's packages. Kept for JDK types only, so nothing keeps OpenPojo's class loader alive.
+   */
+  private static final ClassValue<List<Method>> OVERRIDABLE = new ClassValue<List<Method>>() {
+    @Override
+    protected List<Method> computeValue(Class<?> type) {
+      final List<Method> overridable = new ArrayList<Method>();
+      for (Method method : type.getDeclaredMethods()) {
+        final int modifiers = method.getModifiers();
+        if (!Modifier.isStatic(modifiers) && (Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers)))
+          overridable.add(method);
+      }
+      return Collections.unmodifiableList(overridable);
+    }
+  };
 
   private JdkDeclaredMethods() {
     throw new UnsupportedOperationException(JdkDeclaredMethods.class.getName() + " should not be constructed!");
@@ -43,14 +63,17 @@ final class JdkDeclaredMethods {
    * @param parameterTypes
    *     its parameters.
    * @return true when a JDK class or interface above the class declares a method with this name and these parameters
-   * that the class can override.
+   * that the class can override, or one the method overrides with narrower parameters, as accept(String) does
+   * Consumer&lt;String&gt;'s accept(Object): the compiler adds a bridge method with the JDK's parameters to the class.
    */
   static boolean declares(Class<?> clazz, String name, Class<?>[] parameterTypes) {
     final Set<Class<?>> supertypes = new LinkedHashSet<Class<?>>();
     addSupertypes(clazz, supertypes);
     for (Class<?> supertype : supertypes)
-      if (JavaRuntime.isJdkClass(supertype) && declaresOverridable(supertype, name, parameterTypes))
-        return true;
+      if (JavaRuntime.isJdkClass(supertype))
+        for (Method method : OVERRIDABLE.get(supertype))
+          if (method.getName().equals(name) && overriddenBy(method, clazz, parameterTypes))
+            return true;
     return false;
   }
 
@@ -62,16 +85,30 @@ final class JdkDeclaredMethods {
         addSupertypes(anInterface, supertypes);
   }
 
-  /**
-   * Only a public or protected instance method of the JDK can be overridden outside the JDK's packages.
-   */
-  private static boolean declaresOverridable(Class<?> type, String name, Class<?>[] parameterTypes) {
-    try {
-      final Method method = type.getDeclaredMethod(name, parameterTypes);
-      final int modifiers = method.getModifiers();
-      return !Modifier.isStatic(modifiers) && (Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers));
-    } catch (NoSuchMethodException notDeclared) {
+  private static boolean overriddenBy(Method method, Class<?> clazz, Class<?>[] parameterTypes) {
+    final Class<?>[] declared = method.getParameterTypes();
+    if (Arrays.equals(declared, parameterTypes))
+      return true;
+    if (declared.length != parameterTypes.length)
       return false;
-    }
+    for (int i = 0; i < declared.length; i++)
+      if (!declared[i].isAssignableFrom(parameterTypes[i]))
+        return false;
+    return hasBridge(clazz, method.getName(), declared);
+  }
+
+  /**
+   * A bridge method with the JDK method's parameters, in the class or a class above it that is not of the JDK, tells
+   * that a method with narrower parameters overrides it; without one, the method is only an overload.
+   */
+  private static boolean hasBridge(Class<?> clazz, String name, Class<?>[] parameterTypes) {
+    for (Class<?> type = clazz; type != null && !JavaRuntime.isJdkClass(type); type = type.getSuperclass())
+      try {
+        if (type.getDeclaredMethod(name, parameterTypes).isBridge())
+          return true;
+      } catch (NoSuchMethodException notDeclared) {
+        // look above
+      }
+    return false;
   }
 }
