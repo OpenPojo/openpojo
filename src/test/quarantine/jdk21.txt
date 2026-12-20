@@ -1,6 +1,6 @@
 # Tests that fail on JDK 21 and later for reasons already tracked. Surefire skips them so the CI leg stays a real gate:
 # any other failure breaks the build. Delete a line in the pull request that fixes the test.
-# CI's mutation job runs PIT on JDK 21, which reads no quarantine list and needs every test to pass: tag a test listed
-# here with @Category(NotUnderMutationTesting.class) too, until it is fixed.
+# The nightly mutation workflow runs PIT on JDK 21, which reads no quarantine list and needs every test to pass: tag a
+# test listed here with @Category(NotUnderMutationTesting.class) too, until it is fixed.
 #
 # Nothing is skipped on this JDK range.

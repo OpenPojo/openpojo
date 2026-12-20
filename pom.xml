@@ -93,7 +93,7 @@
     <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
     <!-- CI's code report runs pmd:pmd and pmd:cpd on the quality leg; report-only, never a build failure. -->
     <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
-    <!-- CI's mutation job runs PIT on JDK 21 for the code report; report-only, never a build failure. -->
+    <!-- PIT mutation testing: scripts/pit.sh locally, and the nightly mutation workflow on JDK 21. -->
     <pitest-maven.version>1.31.0</pitest-maven.version>
     <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
@@ -241,9 +241,8 @@
             <linkXRef>false</linkXRef>
           </configuration>
         </plugin>
-        <!-- Run by CI's mutation job only (pitest:mutationCoverage), which names the classes to mutate: only main
-             classes, since PIT adds a field to each class it measures and the tests' sample classes share their
-             packages. Locally: -DtargetClasses=com.openpojo.SomeClass,com.openpojo.SomeClass$* -->
+        <!-- Run through scripts/pit.sh, which names the classes to mutate: only main classes, since PIT adds a field
+             to each class it measures and the tests' sample classes share their packages. -->
         <plugin>
           <groupId>org.pitest</groupId>
           <artifactId>pitest-maven</artifactId>
