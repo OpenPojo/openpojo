@@ -33,7 +33,8 @@ OpenPojo has no required dependencies. Add these to your test classpath when you
 ## Supported JDKs
 
 OpenPojo is compiled for Java 8 and tested on every pull request on JDK 8, 11, 17, 21, 25 and 27, plus JDK 27 with
-reflective final-field writes denied. A weekly job runs the suite on the next early-access JDK.
+reflective final-field writes denied, and JDK 17 and 27 without any `--add-opens` flag, the way your own tests run by
+default. A weekly job runs the suite on the next early-access JDK.
 
 Records are recognised on JDK 16+ (`PojoClass.isRecord()`) and sealed types on JDK 17+ (`isSealed()`). A record's
 accessors count as its getters, and its components are only ever set through the canonical constructor. A sealed
@@ -354,4 +355,5 @@ logs a single warning the first time, and if the JDK denies the write, the excep
 
 No JDK allows writing a `static final` field through reflection.
 
-For more examples and the tutorials see the [Wiki](https://github.com/OpenPojo/openpojo/wiki).
+For more examples and the tutorials see the [Wiki](https://github.com/OpenPojo/openpojo/wiki). To build OpenPojo or
+send a change, see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,46 @@
+# Contributing to OpenPojo
+
+Thanks for helping. Open an issue first for anything larger than a small fix, so we can agree on the approach before
+you write it.
+
+## Building
+
+Any JDK from 8 on builds OpenPojo, and the Maven wrapper fetches Maven itself:
+
+```
+./mvnw verify
+```
+
+That compiles, runs the test suite and builds the jar. The tests for records and sealed types, in
+`src/test/java17`, compile and run only on JDK 17 or later. The build compiles for Java 8: with the JDK that runs
+Maven, or with JDK 21 when your `~/.m2/toolchains.xml` lists one, as CI's does. On a JDK newer than 21, list one, so
+the build doesn't depend on that JDK still compiling for Java 8. More checks you can run locally:
+
+- `./mvnw verify -Papi-check` fails on a change to the public API that breaks code compiled or written against the last
+  release, as it does on every pull request. A new class passes, and so does a new method, except an abstract one on a
+  public interface or abstract class: give it a default instead, as `Rule` and `Tester` do. A break made on purpose
+  needs an `<exclude>` in the `api-check` profile of `pom.xml` and an entry under "Removed" in the CHANGELOG. Packages
+  named `internal`, or inside one, are left out; see [Internal packages](README.md#internal-packages).
+- `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes and opens its report. Pull
+  requests don't run PIT; `master` runs it nightly.
+- `./mvnw verify -Dsurefire.moduleArgs=` on JDK 17 or later runs the tests without the `--add-opens` flags, and
+  `./mvnw verify -Dsurefire.extraArgs=--illegal-final-field-mutation=deny` on JDK 26 or later denies reflective
+  final-field writes, as two kinds of CI leg do (see below).
+
+## Pull requests
+
+- Branch from `master`, and start each commit message with the issue number, as in `#114 ...`.
+- Write the test first. Tests use JUnit 4; check an expected exception with `try`, `Assert.fail` and `catch`.
+- Keep to the Java 8 language and library: CI runs the suite on JDK 8, and the build fails when any dependency, test
+  ones included, needs a newer JDK. A test that needs a newer JDK at run time skips itself below it with `Assume`; one
+  that needs newer language, such as records or sealed types, goes in `src/test/java17`.
+- Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
+- Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
+
+Every pull request runs on JDK 8, 11, 17, 21, 25 and 27, plus JDK 27 with reflective final-field writes denied, and JDK
+17 and 27 without the `--add-opens` flags the build gives its own tests on JDK 9 and later. So a test passing locally
+can still fail there. A test that needs a JDK package opened checks the test helper `JdkEncapsulation.isOpen(..)`
+(in `src/test/java/com/openpojo/utils/jdk`) and, where the package is closed, asserts that the failure names the flag
+with `JdkEncapsulation.assertRefusedNaming(..)`. A test that writes a final field through reflection also passes when
+the JDK denies the write, as `PojoFieldImplAccessibilityTest` does. A comment on the pull request then shows the
+coverage of the lines you changed and any PMD findings on them.
