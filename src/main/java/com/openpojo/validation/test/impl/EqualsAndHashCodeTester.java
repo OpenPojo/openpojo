@@ -44,6 +44,7 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.internal.construct.ConstructorArguments;
 import com.openpojo.reflection.internal.construct.ConstructorBinder;
 import com.openpojo.reflection.internal.construct.ConstructorBinding;
 import com.openpojo.reflection.internal.construct.ConstructorBindings;
@@ -504,7 +505,7 @@ public class EqualsAndHashCodeTester implements Tester {
       final PojoMethod constructor = chooseConstructor(pojoClass, fields, bindings, selector);
       final Object[] arguments = constructor == null
           ? new Object[0]
-          : randomArgumentsFor(pojoClass, constructor);
+          : ConstructorArguments.random(pojoClass, constructor);
       final Set<Integer> argumentsOfSkippedFields = new HashSet<Integer>();
       final Map<PojoField, Object> values = new LinkedHashMap<PojoField, Object>();
       for (final PojoField field : fields) {
@@ -745,19 +746,6 @@ public class EqualsAndHashCodeTester implements Tester {
     } catch (Exception notCloneable) {
       return value;
     }
-  }
-
-  private static Object[] randomArgumentsFor(final PojoClass pojoClass, final PojoMethod constructor) {
-    final List<PojoParameter> parameters = constructor.getPojoParameters();
-    final Object[] arguments = new Object[parameters.size()];
-    try {
-      for (int index = 0; index < arguments.length; index++)
-        arguments[index] = RandomFactory.getRandomValue(parameters.get(index));
-    } catch (RuntimeException failure) {
-      throw ReflectionException.getInstance("Failed to create parameters to pass to constructor for class ["
-          + pojoClass.getName() + "] using constructor [" + constructor + "]", failure);
-    }
-    return arguments;
   }
 
   /**
