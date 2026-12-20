@@ -172,10 +172,14 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
 - `PojoClass.isRecord()` and `PojoClass.isSealed()`, false on JDKs without records or sealed types.
-- `PojoClass.getInheritedPojoFields()` and `PojoClass.getAllPojoFields()` (#101): the fields of each superclass,
-  nearest first, up to the first JDK class, whose fields are left out; and the class's own `getPojoFields()` followed
-  by those. Shadowed, static and private fields are kept, as `getPojoFields()` lists them. Both are default methods,
-  so a class of your own that implements `PojoClass` gets them without a change.
+- `PojoClass.getInheritedPojoFields(..)` and `PojoClass.getAllPojoFields(..)` (#101): the fields a class inherits,
+  and its own `getPojoFields()` followed by those. The walk goes from each type to its interfaces, then to its
+  superclass, nearest first, and lists an interface reached twice once. Every field met is kept: static, private and
+  synthetic fields, interface constants, the fields of JDK classes, and shadowed fields. An overload taking a type
+  stops there, that type included: a class stops the walk at that superclass, and an interface at the last class
+  that implements it. Both take any number of `PojoFieldFilter`s, the new interface for leaving fields out, such as
+  `getAllPojoFields(field -> !field.isStatic())`. A field is kept only when every filter includes it. All four are
+  default methods, so a class of your own that implements `PojoClass` gets them without a change.
 - `PojoField.isAccessible()`, and `PojoMethod.isAccessible()` for methods and constructors (#194).
 - `NoInaccessibleFieldsRule`.
 - Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,
