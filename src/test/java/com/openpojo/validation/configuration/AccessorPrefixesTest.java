@@ -51,6 +51,7 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.AStaticWith
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndABareSetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWitherThatDropsTheValue;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractGetAndAnIs;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractHasAndAnIs;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractWitherAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.LombokWithers;
@@ -187,6 +188,13 @@ public class AccessorPrefixesTest {
   }
 
   @Test
+  public void aPrefixThatMakesAStandardNameKeepsItsStandardTreatment() {
+    Assert.assertNull(getterOf(ValidatorBuilder.create(), AnAbstractGetAndAnIs.class, "active"));
+    Assert.assertNull(
+        getterOf(ValidatorBuilder.create().withGetterPrefix("get"), AnAbstractGetAndAnIs.class, "active"));
+  }
+
+  @Test
   public void aSetterPrefixIsTriedBeforeSet() {
     Assert.assertEquals("setName", setterOf(ValidatorBuilder.create(), ASetterAndAFluentWither.class, "name"));
     Assert.assertEquals("withName",
@@ -304,6 +312,8 @@ public class AccessorPrefixesTest {
     Assert.assertNotSame(has, pojoClassBuiltBy(ValidatorBuilder.create().withFieldPrefix("has")));
     Assert.assertNotSame(has, pojoClassBuiltBy(ValidatorBuilder.create().withGetterPrefix("has")
         .withGetterPrefix("fetch")));
+    Assert.assertNotSame(pojoClassBuiltBy(ValidatorBuilder.create().withGetterPrefix("has").withGetterPrefix("fetch")),
+        pojoClassBuiltBy(ValidatorBuilder.create().withGetterPrefix("fetch").withGetterPrefix("has")));
     Assert.assertNotSame(pojoClassBuiltBy(ValidatorBuilder.create().withSetterPrefix("with")),
         pojoClassBuiltBy(ValidatorBuilder.create().withSetterPrefix("with").withSetterPrefix("but")));
   }
