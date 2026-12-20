@@ -35,6 +35,7 @@ import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetterOfAnotherField;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchQueryAndAGetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AFinalFieldWithAWithThatDropsIt;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFluentWithSetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AGetterBothPrefixedAndNamedAfterTheField;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AHasGetter;
@@ -210,6 +211,21 @@ public class AccessorPrefixesTest {
 
     assertFailsWith(ValidatorBuilder.create().with(new SetterTester()).withSetterPrefix("with"),
         AWitherThatDropsTheValue.class, "Wither test failed, non equal value on the instance it returned");
+  }
+
+  @Test
+  public void theHintForAFinalFieldsSetterSaysNoRuleReportsItMissing() {
+    try {
+      withers().with(new SetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(AFinalFieldWithAWithThatDropsIt.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("If [withName(..)] is not the setter of field [name]"));
+      assertThat(expected.getMessage(), containsString("leaves the field without one, which no rule reports for a"
+          + " final field"));
+      assertThat(expected.getMessage(), not(containsString("which only SetterMustExistRule reports")));
+      return;
+    }
+    Assert.fail("withName(..) drops its value, so SetterTester should fail it");
   }
 
   @Test

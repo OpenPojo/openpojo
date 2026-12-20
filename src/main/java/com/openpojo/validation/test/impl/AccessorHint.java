@@ -23,6 +23,7 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.internal.impl.AccessorSearch;
 import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * Why GetterTester or SetterTester may have tested a method that is not the field's accessor, and what to do about it.
@@ -31,7 +32,7 @@ import com.openpojo.validation.affirm.Affirm;
  * without get, is or set.
  */
 enum AccessorHint {
-  GETTER("getter", "read", "get", "()", "GetterMustExistRule") {
+  GETTER("getter", "read", "get", "()", "GetterMustExistRule", "static final") {
     PojoMethod accessorOf(PojoField fieldEntry) {
       return fieldEntry.getGetter();
     }
@@ -43,8 +44,12 @@ enum AccessorHint {
     PojoMethod passedOverByBytecode(PojoField fieldEntry) {
       return AccessorSearch.getterPassedOverByBytecode(fieldEntry);
     }
+
+    boolean mustExistRuleSkips(PojoField fieldEntry) {
+      return ValidationHelper.isStaticFinal(fieldEntry);
+    }
   },
-  SETTER("setter", "write", "set", "(..)", "SetterMustExistRule") {
+  SETTER("setter", "write", "set", "(..)", "SetterMustExistRule", "final") {
     PojoMethod accessorOf(PojoField fieldEntry) {
       return fieldEntry.getSetter();
     }
@@ -56,6 +61,10 @@ enum AccessorHint {
     PojoMethod passedOverByBytecode(PojoField fieldEntry) {
       return AccessorSearch.setterPassedOverByBytecode(fieldEntry);
     }
+
+    boolean mustExistRuleSkips(PojoField fieldEntry) {
+      return fieldEntry.isFinal();
+    }
   };
 
   private final String accessor;
@@ -63,13 +72,16 @@ enum AccessorHint {
   private final String prefix;
   private final String parameters;
   private final String mustExistRule;
+  private final String fieldsTheRuleSkips;
 
-  AccessorHint(String accessor, String use, String prefix, String parameters, String mustExistRule) {
+  AccessorHint(String accessor, String use, String prefix, String parameters, String mustExistRule,
+               String fieldsTheRuleSkips) {
     this.accessor = accessor;
     this.use = use;
     this.prefix = prefix;
     this.parameters = parameters;
     this.mustExistRule = mustExistRule;
+    this.fieldsTheRuleSkips = fieldsTheRuleSkips;
   }
 
   abstract PojoMethod accessorOf(PojoField fieldEntry);
@@ -77,6 +89,12 @@ enum AccessorHint {
   abstract boolean isNamedAfterTheField(PojoField fieldEntry);
 
   abstract PojoMethod passedOverByBytecode(PojoField fieldEntry);
+
+  /**
+   * @return true when GetterMustExistRule or SetterMustExistRule does not ask the field for an accessor: a static final
+   * field for a getter, a final field for a setter.
+   */
+  abstract boolean mustExistRuleSkips(PojoField fieldEntry);
 
   /**
    * Affirms the values are equal. The hint is worked out only when they differ, and a hint that cannot be worked out
@@ -106,7 +124,9 @@ enum AccessorHint {
     final boolean checkedByBytecode = ScopedConfiguration.currentlyChecksAccessorsByBytecode();
     final String option = "validate with ValidatorBuilder.withAccessorsCheckedByBytecode() (it needs ASM 9,"
         + " org.ow2.asm:asm), which passes over a " + accessor + " that never " + use + "s its field; a " + accessor
-        + " it passes over leaves the field without one, which only " + mustExistRule + " reports";
+        + " it passes over leaves the field without one, " + (mustExistRuleSkips(fieldEntry)
+        ? "which no rule reports for a " + fieldsTheRuleSkips + " field"
+        : "which only " + mustExistRule + " reports");
     if (!isNamedAfterTheField(fieldEntry))
       return checkedByBytecode ? "" : ". If [" + name + parameters + "] is not the " + accessor + " of field ["
           + fieldEntry.getName() + "], " + option;
