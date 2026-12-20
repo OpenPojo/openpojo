@@ -418,6 +418,20 @@ class ScriptTest(Files):
             self.assertIn("for the others, its numbers take master's last results", stream.read())
         self.assertFalse(os.path.exists(os.path.join(out, "mutants.json")))
 
+    def test_a_pull_request_before_master_kept_mutants_has_mutation_rows_only_for_its_changed_lines(self):
+        out = os.path.join(self.dir, "out")
+        subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
+                        "--jacoco", self.write("jacoco.xml", JACOCO), "--diff", self.write("pr.diff", DIFF),
+                        "--mutations", self.write("mutations.xml", MUTATIONS),
+                        "--baseline-mutants", os.path.join(self.dir, "missing", "mutants.json"),
+                        "--out", out], check=True)
+        with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:
+            report = stream.read()
+        with open(os.path.join(out, "metrics.json"), encoding="utf-8") as stream:
+            self.assertNotIn("mutation", json.load(stream))
+        self.assertIn("| Mutants on changed lines killed (mutation coverage) | 50.00% (1 / 2) |", report)
+        self.assertNotIn("Mutation score", report)
+
     def test_a_commit_pit_failed_on_shows_master_s_numbers_and_says_why_it_has_none(self):
         out = os.path.join(self.dir, "out")
         baseline = {"sha": "def", "coverage": {"totals": {}, "files": {}},
