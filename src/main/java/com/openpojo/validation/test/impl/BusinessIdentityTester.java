@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,7 @@ package com.openpojo.validation.test.impl;
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
@@ -39,6 +40,7 @@ import com.openpojo.validation.utils.ValidationHelper;
 public final class BusinessIdentityTester implements Tester {
 
   public void run(final PojoClass pojoClass) {
+    RandomSource.reseed(pojoClass.getClazz().getName());
     Object instance1 = ValidationHelper.getMostCompleteInstance(pojoClass);
     Object instance2 = ValidationHelper.getMostCompleteInstance(pojoClass);
 

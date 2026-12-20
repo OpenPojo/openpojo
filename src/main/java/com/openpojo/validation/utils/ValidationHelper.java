@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -162,10 +162,10 @@ public final class ValidationHelper {
 
     if (testers.isEmpty())
       return;
-    RandomSource.reseed(pojoClass.getClazz().getName());
     report.randomValuesUsed();
     final Violations seeded = withTheSeed(violations);
     for (final Tester tester : testers) {
+      RandomSource.reseed(pojoClass.getClazz().getName());
       try {
         if (overridesOnlyTheMethodWithoutViolations(tester.getClass(), "run"))
           tester.run(pojoClass);

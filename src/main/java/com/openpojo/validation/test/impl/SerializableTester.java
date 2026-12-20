@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +29,7 @@ import java.io.Serializable;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -60,6 +61,7 @@ public class SerializableTester implements Tester {
   }
 
   public void run(PojoClass pojoClass) {
+    RandomSource.reseed(pojoClass.getClazz().getName());
     final Class<?> clazz = pojoClass.getClazz();
 
     if (Serializable.class.isAssignableFrom(clazz)) {

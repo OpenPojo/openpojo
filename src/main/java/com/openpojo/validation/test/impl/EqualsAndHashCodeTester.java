@@ -36,6 +36,7 @@ import java.util.Set;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -120,6 +121,7 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   public void run(final PojoClass pojoClass, final Violations violations) {
+    RandomSource.reseed(pojoClass.getClazz().getName());
     final String className = "[" + pojoClass.getClazz().getName() + "] ";
     if (!implementsEquals(pojoClass.getClazz())) {
       logger().debug("Class {0}keeps identity equals(), or declares equals() or hashCode() abstract, skipping",

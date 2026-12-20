@@ -31,9 +31,10 @@ import com.openpojo.registry.ScopedConfiguration;
  * <br>
  * The seed is read once per JVM from the system property {@value #SEED_PROPERTY}, or generated when it is not set, and
  * logged at INFO as the flag that repeats it; when the active logger does not show INFO, the line is printed to
- * standard error instead, so it is seen on every logging setup. Each thread draws from its own {@link Random}; the validator restarts
- * the current thread's at a point derived from the seed and the name of each class it validates, so a class gets the
- * same values whichever tests ran before it.
+ * standard error instead, so it is seen on every logging setup. Each thread draws from its own {@link Random}; each
+ * tester restarts the current thread's at a point derived from the seed and the name of the class it tests, whether a
+ * validator runs it or it is called directly, so a tester gets the same values on a class whichever tests ran before
+ * it.
  * <br>
  * A {@link RandomGenerator} you register draws from {@link #getRandom()} to be repeated by the same seed.
  */
