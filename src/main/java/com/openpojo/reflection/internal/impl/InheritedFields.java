@@ -40,7 +40,7 @@ public final class InheritedFields {
    * @return the fields pojoClass inherits from all its supertypes, filtered; it can not be modified.
    */
   public static List<PojoField> inherited(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
-    return filtered(walk(pojoClass, null), filters);
+    return filtered(supertypeFieldsOf(pojoClass, null), filters);
   }
 
   /**
@@ -52,7 +52,7 @@ public final class InheritedFields {
   public static List<PojoField> inheritedUpTo(final PojoClass pojoClass, final Class<?> upTo,
                                               final PojoFieldFilter[] filters) {
     checkUpTo(pojoClass, upTo);
-    return filtered(walk(pojoClass, upTo), filters);
+    return filtered(supertypeFieldsOf(pojoClass, upTo), filters);
   }
 
   /**
@@ -85,33 +85,37 @@ public final class InheritedFields {
 
   private static List<PojoField> ownThenInherited(final PojoClass pojoClass, final Class<?> upTo) {
     final List<PojoField> fields = new ArrayList<PojoField>(pojoClass.getPojoFields());
-    fields.addAll(walk(pojoClass, upTo));
+    fields.addAll(supertypeFieldsOf(pojoClass, upTo));
     return fields;
   }
 
   /**
    * @param upTo
    *     the type that stops the superclasses, or null to walk every supertype.
+   * @return the fields of pojoClass's supertypes, without pojoClass's own.
    */
-  private static List<PojoField> walk(final PojoClass pojoClass, final Class<?> upTo) {
+  private static List<PojoField> supertypeFieldsOf(final PojoClass pojoClass, final Class<?> upTo) {
     final List<PojoField> fields = new ArrayList<PojoField>();
-    walkSupertypesOf(pojoClass, upTo, new HashSet<Class<?>>(), fields);
+    collectSupertypesOf(pojoClass, upTo, new HashSet<Class<?>>(), fields);
     return fields;
   }
 
-  private static void walkSupertypesOf(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
-                                       final List<PojoField> fields) {
+  private static void collectSupertypesOf(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
+                                          final List<PojoField> fields) {
     for (final PojoClass interfaze : type.getInterfaces())
-      walk(interfaze, upTo, visited, fields);
-    walk(type.getSuperClass(), upTo, visited, fields);
+      collect(interfaze, upTo, visited, fields);
+    collect(type.getSuperClass(), upTo, visited, fields);
   }
 
-  private static void walk(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
-                           final List<PojoField> fields) {
+  /**
+   * Adds type's own fields, unless it was already visited or is a class past upTo, then those of its supertypes.
+   */
+  private static void collect(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
+                              final List<PojoField> fields) {
     if (type == null || isPastUpTo(type, upTo) || !visited.add(type.getClazz()))
       return;
     fields.addAll(type.getPojoFields());
-    walkSupertypesOf(type, upTo, visited, fields);
+    collectSupertypesOf(type, upTo, visited, fields);
   }
 
   /**
