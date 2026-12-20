@@ -34,6 +34,7 @@ import com.openpojo.reflection.impl.sample.inherited.AListOfStrings;
 import com.openpojo.reflection.impl.sample.inherited.AMiddle;
 import com.openpojo.reflection.impl.sample.inherited.AParent;
 import com.openpojo.reflection.impl.sample.inherited.ATopInterface;
+import com.openpojo.reflection.impl.sample.inherited.AnEnumWithAConstantBody;
 import com.openpojo.reflection.impl.sample.inherited.AnEnumWithAField;
 import com.openpojo.reflection.impl.sample.inherited.AnInterface;
 import com.openpojo.reflection.impl.sample.inherited.AnotherInterface;
@@ -81,6 +82,14 @@ public class PojoClassInheritedFieldsTest {
   @Test
   public void aStaticFieldOfASuperclassIsInherited() {
     Assert.assertTrue(namesOf(getPojoClass(AChild.class).getInheritedPojoFields()).contains("grandParentStaticField"));
+  }
+
+  @Test
+  public void aSyntheticFieldOfASuperclassIsInherited() {
+    boolean found = false;
+    for (final PojoField field : getPojoClass(AnEnumWithAConstantBody.ONE.getClass()).getInheritedPojoFields())
+      found |= field.isSynthetic() && field.getDeclaringPojoClass().getClazz() == AnEnumWithAConstantBody.class;
+    Assert.assertTrue(found);
   }
 
   @Test
