@@ -128,6 +128,9 @@ public class ServiceRegistrarTest {
             ,"java.util.concurrent.SynchronousQueue"
             ,"java.util.concurrent.TransferQueue"
 
+            // A File's constructors want a file path or a file: URI (#232)
+            ,"java.io.File"
+
             // JDK types with no public constructor, and abstract ones (#194)
             ,"java.lang.CharSequence"
             ,"java.io.ByteArrayInputStream"

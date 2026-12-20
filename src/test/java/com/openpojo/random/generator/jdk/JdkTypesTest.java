@@ -18,6 +18,7 @@
 
 package com.openpojo.random.generator.jdk;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -29,12 +30,14 @@ import java.util.regex.Matcher;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.random.generator.jdk.sample.ABeanOfJdkTypes;
+import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.registry.ServiceRegistrar;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
@@ -44,7 +47,9 @@ import org.junit.Test;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.junit.Assert.assertThat;
 import static org.junit.Assert.fail;
 
@@ -60,7 +65,7 @@ public class JdkTypesTest {
       "java.net.SocketAddress",
       "java.nio.Buffer", "java.nio.ByteBuffer", "java.nio.CharBuffer", "java.nio.ShortBuffer", "java.nio.IntBuffer",
       "java.nio.LongBuffer", "java.nio.FloatBuffer", "java.nio.DoubleBuffer", "java.nio.charset.Charset",
-      "java.io.InputStream", "java.io.OutputStream", "java.io.Reader", "java.io.Writer",
+      "java.io.InputStream", "java.io.OutputStream", "java.io.Reader", "java.io.Writer", "java.io.File",
       "java.time.Clock", "java.time.format.DateTimeFormatter",
       "java.text.Format", "java.text.NumberFormat", "java.text.DecimalFormat", "java.text.DateFormat",
       "java.text.SimpleDateFormat", "java.math.MathContext", "java.lang.Void",
@@ -84,6 +89,16 @@ public class JdkTypesTest {
       }
     }
     assertThat(String.valueOf(failures), failures, is(Collections.<String>emptyList()));
+  }
+
+  /**
+   * The JVM lists File's one-argument constructors in an order that can change from one run to the next. Built
+   * through File(URI), a File refused the random http URI it got (#232), so a generator makes it instead.
+   */
+  @Test
+  public void aFileIsMadeByAGeneratorNotThroughOneOfItsConstructors() {
+    final RandomGeneratorService service = ServiceRegistrar.getInstance().getRandomGeneratorService();
+    assertThat(service.getRandomGeneratorByType(File.class), not(sameInstance(service.getDefaultRandomGenerator())));
   }
 
   @Test

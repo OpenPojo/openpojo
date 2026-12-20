@@ -263,10 +263,10 @@ for some JDK types on JDK 16 and later, a flag; for a JDK-internal type only the
 A tester builds instances through a constructor with random arguments and fills each field with a random value.
 OpenPojo has generators for the JDK types beans usually hold: primitives and their wrappers, `String`, `BigDecimal`,
 `BigInteger`, `Date`, `Calendar`, the ISO dates, times and durations of `java.time`, collections and maps,
-`Optional`, `UUID`, `URI`, `URL`, `Currency`, `Pattern`, `InetAddress`, the `java.nio` buffers, `Charset`, `Clock`,
-`InputStream`, `OutputStream`, `Reader` and `Writer` (in memory), and formats. It makes any other class through one
-of its constructors, with random arguments, an interface through a proxy, an abstract class through a generated
-subclass, and a sealed type through one of its permitted subclasses.
+`Optional`, `UUID`, `URI`, `URL`, `File` (a relative path that need not exist), `Currency`, `Pattern`, `InetAddress`,
+the `java.nio` buffers, `Charset`, `Clock`, `InputStream`, `OutputStream`, `Reader` and `Writer` (in memory), and
+formats. It makes any other class through one of its constructors, with random arguments, an interface through a
+proxy, an abstract class through a generated subclass, and a sealed type through one of its permitted subclasses.
 
 A field or constructor argument of one of the following types fails the tester instead:
 
