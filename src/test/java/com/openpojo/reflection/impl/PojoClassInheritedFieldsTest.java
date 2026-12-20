@@ -282,6 +282,12 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
+  public void aFilterAlsoLeavesOutTheClassOwnFields() {
+    Assert.assertEquals(listOf("middleField", "baseField"),
+        namesOf(getPojoClass(ALeaf.class).getAllPojoFields(NOT_STATIC, field -> !field.getName().equals("leafField"))));
+  }
+
+  @Test
   public void aNullFilterIsSkipped() {
     Assert.assertEquals(listOf("leafField", "middleField", "baseField"),
         namesOf(getPojoClass(ALeaf.class).getAllPojoFields(NOT_STATIC, null)));
