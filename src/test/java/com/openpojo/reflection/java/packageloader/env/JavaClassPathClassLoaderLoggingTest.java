@@ -206,14 +206,7 @@ public class JavaClassPathClassLoaderLoggingTest {
   @Test
   public void aJarIsStillReadWithoutWarnings() throws IOException {
     File jar = folder.newFile("classes.jar");
-    JarOutputStream out = new JarOutputStream(new FileOutputStream(jar));
-    try {
-      out.putNextEntry(new JarEntry("com/example/Sample.class"));
-      out.write(new byte[] { 1 });
-      out.closeEntry();
-    } finally {
-      out.close();
-    }
+    writeJar(jar);
 
     JavaClassPathClassLoader loader = scan(jar.getAbsolutePath());
 
@@ -221,6 +214,20 @@ public class JavaClassPathClassLoaderLoggingTest {
     assertNoWarnings();
     Assert.assertThat(messages(LogEvent.Priority.INFO).size(), is(0));
     Assert.assertThat(debugMessages(), hasItem(containsString(jar.getAbsolutePath())));
+  }
+
+  /**
+   * Issue #43's Jenkins workspace path: spaces, a percent sign and parentheses are read as they are, not URL-decoded.
+   */
+  @Test
+  public void aJarInAPathWithSpacesPercentAndParenthesesIsRead() throws IOException {
+    File jar = new File(folder.newFolder("Mobil kontroll - Deploy (100%)"), "my classes.jar");
+    writeJar(jar);
+
+    JavaClassPathClassLoader loader = scan(jar.getAbsolutePath());
+
+    Assert.assertThat(loader.getClassNames(), hasItem("com.example.Sample"));
+    assertNoWarnings();
   }
 
   @Test
@@ -279,6 +286,17 @@ public class JavaClassPathClassLoaderLoggingTest {
       if (event.getPriority() == priority)
         messages.add(event.getMessage());
     return messages;
+  }
+
+  private static void writeJar(File jar) throws IOException {
+    JarOutputStream out = new JarOutputStream(new FileOutputStream(jar));
+    try {
+      out.putNextEntry(new JarEntry("com/example/Sample.class"));
+      out.write(new byte[] { 1 });
+      out.closeEntry();
+    } finally {
+      out.close();
+    }
   }
 
   private static void write(File file, String content) throws IOException {
