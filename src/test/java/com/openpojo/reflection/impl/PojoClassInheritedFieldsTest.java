@@ -27,6 +27,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoFieldFilter;
 import com.openpojo.reflection.impl.sample.inherited.ABase;
+import com.openpojo.reflection.impl.sample.inherited.ABaseInterface;
 import com.openpojo.reflection.impl.sample.inherited.AChild;
 import com.openpojo.reflection.impl.sample.inherited.AChildOfAListOfStrings;
 import com.openpojo.reflection.impl.sample.inherited.AGrandParent;
@@ -34,6 +35,8 @@ import com.openpojo.reflection.impl.sample.inherited.ALeaf;
 import com.openpojo.reflection.impl.sample.inherited.AListOfStrings;
 import com.openpojo.reflection.impl.sample.inherited.AMiddle;
 import com.openpojo.reflection.impl.sample.inherited.AParent;
+import com.openpojo.reflection.impl.sample.inherited.ARoot;
+import com.openpojo.reflection.impl.sample.inherited.ARootInterface;
 import com.openpojo.reflection.impl.sample.inherited.ATopInterface;
 import com.openpojo.reflection.impl.sample.inherited.AnEnumWithAConstantBody;
 import com.openpojo.reflection.impl.sample.inherited.AnEnumWithAField;
@@ -51,6 +54,8 @@ import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 public class PojoClassInheritedFieldsTest {
   private static final PojoFieldFilter NOT_STATIC = field -> !field.isStatic();
   private static final PojoFieldFilter NOT_FROM_AN_INTERFACE = field -> !field.getDeclaringPojoClass().isInterface();
+  private static final Class<?>[] THE_WALK_FROM_A_LEAF = { AnInterface.class, ATopInterface.class,
+      AnotherInterface.class, AMiddle.class, ABase.class, ABaseInterface.class, ARoot.class, ARootInterface.class };
 
   @Test
   public void allPojoFieldsAreTheClassOwnFieldsThenEachSuperclassNearestFirst() {
@@ -100,10 +105,11 @@ public class PojoClassInheritedFieldsTest {
 
   @Test
   public void eachTypeIsFollowedByItsInterfacesThenItsSuperclass() {
-    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class, AnotherInterface.class, AMiddle.class,
-        ABase.class), getPojoClass(ALeaf.class).getInheritedPojoFields());
-    Assert.assertEquals(fieldsOf(ALeaf.class, AnInterface.class, ATopInterface.class, AnotherInterface.class,
-        AMiddle.class, ABase.class), getPojoClass(ALeaf.class).getAllPojoFields());
+    Assert.assertEquals(fieldsOf(THE_WALK_FROM_A_LEAF), getPojoClass(ALeaf.class).getInheritedPojoFields());
+
+    final List<PojoField> all = fieldsOf(ALeaf.class);
+    all.addAll(fieldsOf(THE_WALK_FROM_A_LEAF));
+    Assert.assertEquals(all, getPojoClass(ALeaf.class).getAllPojoFields());
   }
 
   @Test
@@ -175,12 +181,23 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
-  public void upToAClassIncludesThatClass() {
-    Assert.assertEquals(fieldsOf(AMiddle.class, ABase.class),
-        getPojoClass(ALeaf.class).getInheritedPojoFields(ABase.class));
-    Assert.assertEquals(fieldsOf(ALeaf.class, AMiddle.class, ABase.class),
-        getPojoClass(ALeaf.class).getAllPojoFields(ABase.class));
-    Assert.assertEquals(fieldsOf(AMiddle.class), getPojoClass(ALeaf.class).getInheritedPojoFields(AMiddle.class));
+  public void upToAClassStopsTheSuperclassesThereAndKeepsTheInterfacesOfEveryClassWalked() {
+    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class, AnotherInterface.class, AMiddle.class,
+        ABase.class, ABaseInterface.class), getPojoClass(ALeaf.class).getInheritedPojoFields(ABase.class));
+    Assert.assertEquals(fieldsOf(ALeaf.class, AnInterface.class, ATopInterface.class, AnotherInterface.class,
+        AMiddle.class, ABase.class, ABaseInterface.class), getPojoClass(ALeaf.class).getAllPojoFields(ABase.class));
+    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class, AnotherInterface.class, AMiddle.class),
+        getPojoClass(ALeaf.class).getInheritedPojoFields(AMiddle.class));
+  }
+
+  @Test
+  public void theResultUpToAnyTypeIsTheStartOfTheWholeWalk() {
+    final List<PojoField> whole = getPojoClass(ALeaf.class).getInheritedPojoFields();
+    for (final Class<?> upTo : listOf(ALeaf.class, AMiddle.class, ABase.class, ARoot.class, Object.class,
+        AnInterface.class, ATopInterface.class, AnotherInterface.class, ABaseInterface.class, ARootInterface.class)) {
+      final List<PojoField> upToFields = getPojoClass(ALeaf.class).getInheritedPojoFields(upTo);
+      Assert.assertEquals("upTo " + upTo, whole.subList(0, upToFields.size()), upToFields);
+    }
   }
 
   @Test
@@ -197,25 +214,27 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
-  public void upToAnInterfaceWalksEveryTypeThatIsStillThatInterface() {
-    Assert.assertEquals(fieldsOf(AnInterface.class, AMiddle.class, ABase.class),
-        getPojoClass(ALeaf.class).getInheritedPojoFields(AnInterface.class));
-    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class, AMiddle.class, ABase.class),
-        getPojoClass(ALeaf.class).getInheritedPojoFields(ATopInterface.class));
+  public void upToAnInterfaceStopsAtTheLastClassThatImplementsIt() {
+    final List<PojoField> upToTheLastClass = fieldsOf(AnInterface.class, ATopInterface.class, AnotherInterface.class,
+        AMiddle.class, ABase.class, ABaseInterface.class);
+    Assert.assertEquals(upToTheLastClass, getPojoClass(ALeaf.class).getInheritedPojoFields(AnInterface.class));
+    Assert.assertEquals(upToTheLastClass, getPojoClass(ALeaf.class).getInheritedPojoFields(ATopInterface.class));
   }
 
   @Test
-  public void upToAnInterfaceOnlyTheClassItselfImplementsIncludesThatInterfaceOnly() {
-    Assert.assertEquals(fieldsOf(AnotherInterface.class),
+  public void upToAnInterfaceOnlyTheClassItselfImplementsWalksOnlyItsInterfaces() {
+    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class, AnotherInterface.class),
         getPojoClass(ALeaf.class).getInheritedPojoFields(AnotherInterface.class));
   }
 
   @Test
-  public void anInterfaceUpToOneOfItsSuperinterfacesIncludesIt() {
+  public void anInterfaceWalksItsWholeTreeWhateverUpTo() {
     Assert.assertEquals(fieldsOf(ATopInterface.class),
         getPojoClass(AnInterface.class).getInheritedPojoFields(ATopInterface.class));
+    Assert.assertEquals(fieldsOf(ATopInterface.class),
+        getPojoClass(AnInterface.class).getInheritedPojoFields(AnInterface.class));
     Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class),
-        getPojoClass(AnInterface.class).getAllPojoFields(ATopInterface.class));
+        getPojoClass(AnInterface.class).getAllPojoFields(AnInterface.class));
   }
 
   @Test
@@ -228,8 +247,12 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
-  public void upToTheClassItselfInheritsNone() {
-    assertInheritsNone(ALeaf.class, ALeaf.class);
+  public void upToTheClassItselfInheritsOnlyTheFieldsOfItsInterfaces() {
+    Assert.assertEquals(fieldsOf(AnInterface.class, ATopInterface.class, AnotherInterface.class),
+        getPojoClass(ALeaf.class).getInheritedPojoFields(ALeaf.class));
+    Assert.assertEquals(fieldsOf(ALeaf.class, AnInterface.class, ATopInterface.class, AnotherInterface.class),
+        getPojoClass(ALeaf.class).getAllPojoFields(ALeaf.class));
+    assertInheritsNone(AGrandParent.class, AGrandParent.class);
   }
 
   @Test
@@ -287,16 +310,16 @@ public class PojoClassInheritedFieldsTest {
 
   @Test
   public void aFilterLeavesOutTheFieldsItExcludes() {
-    Assert.assertEquals(listOf("leafField", "middleField", "baseField"),
+    Assert.assertEquals(listOf("leafField", "middleField", "baseField", "rootField"),
         namesOf(getPojoClass(ALeaf.class).getAllPojoFields(NOT_STATIC)));
-    Assert.assertEquals(listOf("middleField", "baseField"),
+    Assert.assertEquals(listOf("middleField", "baseField", "rootField"),
         namesOf(getPojoClass(ALeaf.class).getInheritedPojoFields(NOT_FROM_AN_INTERFACE)));
   }
 
   @Test
   public void aFieldIsKeptOnlyWhenEveryFilterIncludesIt() {
     final PojoFieldFilter notMiddle = field -> !field.getName().equals("middleField");
-    Assert.assertEquals(listOf("leafField", "baseField"),
+    Assert.assertEquals(listOf("leafField", "baseField", "rootField"),
         namesOf(getPojoClass(ALeaf.class).getAllPojoFields(NOT_STATIC, notMiddle)));
   }
 
@@ -320,13 +343,13 @@ public class PojoClassInheritedFieldsTest {
 
   @Test
   public void aFilterAlsoLeavesOutTheClassOwnFields() {
-    Assert.assertEquals(listOf("middleField", "baseField"),
+    Assert.assertEquals(listOf("middleField", "baseField", "rootField"),
         namesOf(getPojoClass(ALeaf.class).getAllPojoFields(NOT_STATIC, field -> !field.getName().equals("leafField"))));
   }
 
   @Test
   public void aNullFilterIsSkipped() {
-    Assert.assertEquals(listOf("leafField", "middleField", "baseField"),
+    Assert.assertEquals(listOf("leafField", "middleField", "baseField", "rootField"),
         namesOf(getPojoClass(ALeaf.class).getAllPojoFields(NOT_STATIC, null)));
   }
 

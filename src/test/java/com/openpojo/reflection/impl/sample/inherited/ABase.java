@@ -21,6 +21,6 @@ package com.openpojo.reflection.impl.sample.inherited;
 /**
  * The topmost class that implements {@link AnInterface}.
  */
-public class ABase implements AnInterface {
+public class ABase extends ARoot implements AnInterface, ABaseInterface {
   private String baseField;
 }
