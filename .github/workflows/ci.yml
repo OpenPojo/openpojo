@@ -117,20 +117,28 @@ jobs:
           java-version: 21
           cache: maven
 
-      - uses: actions/download-artifact@v8
+      - name: Fetch the quality leg's classes and PMD reports
+        id: classes
+        # A failed quality leg keeps none; its own check already says why, so this job only skips the report.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
         with:
           name: quality-build
           path: target
 
-      - uses: actions/download-artifact@v8
+      - name: Fetch every leg's coverage data
+        if: steps.classes.outcome == 'success'
+        uses: actions/download-artifact@v8
         with:
           pattern: jacoco-jdk*
           path: target/jacoco-legs
 
       - name: Merge the coverage of every leg
+        if: steps.classes.outcome == 'success'
         run: ./mvnw -B -ntp jacoco:merge@merge-legs jacoco:report@merged-report
 
       - name: Upload coverage to Coveralls
+        if: steps.classes.outcome == 'success'
         uses: coverallsapp/github-action@v2
         with:
           file: target/site/jacoco/jacoco.xml
@@ -138,7 +146,7 @@ jobs:
           fail-on-error: false
 
       - name: Fetch master's code report
-        if: github.event_name == 'pull_request'
+        if: steps.classes.outcome == 'success' && github.event_name == 'pull_request'
         # Without a baseline the report still shows this PR's numbers, so a missing one must not fail CI.
         continue-on-error: true
         env:
@@ -153,6 +161,7 @@ jobs:
           fi
 
       - name: Write the code report
+        if: steps.classes.outcome == 'success'
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -169,6 +178,7 @@ jobs:
           cat target/code-report/report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the code report
+        if: steps.classes.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: code-report
