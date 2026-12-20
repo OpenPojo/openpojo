@@ -152,6 +152,16 @@ on JDK 8, 11, 17, 21, 25 and 27.
   deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
   without affecting each other. OpenPojo's static entry points, such as `RandomFactory`, find the configuration of
   the validator that is running.
+- `ValidatorBuilder.withGetterPrefix(..)` and `withSetterPrefix(..)` (#60, #122, #54): accessor prefixes for one
+  validator, one per call, tried in the order added and before `get`/`is` and `set`, which are still tried, as is the
+  bare name after them; a `get`/`is`/`set` method a prefixed one beats is not tested. `withGetterPrefix("has")` makes
+  `hasExtensions()` the getter of `extensions`, for a field of any type whose value the method's return type fits.
+  `withSetterPrefix("with")` makes `withName(..)` the setter of `name`, also on a final field: `SetterTester` checks a
+  fluent one, which returns the instance, as any setter, and a wither, such as Lombok's `@With`, on the copy it returns.
+  A prefix takes the forms `get` and `set` do: Lombok's `withAField(..)` for `aField`, `withActive(..)` for `isActive`,
+  and the name without a field prefix. A method found through one must be static exactly when its field is, and a static
+  one that returns an instance of its class is a factory, not a setter, even of a static field. An abstract one is
+  passed over for the next name. There is no JVM-wide registry for them.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;

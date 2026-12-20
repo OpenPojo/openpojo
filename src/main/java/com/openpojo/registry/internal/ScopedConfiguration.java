@@ -35,9 +35,10 @@ import com.openpojo.registry.ServiceRegistrar;
 
 /**
  * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix},
- * {@code withSeed} or {@code withAccessorsCheckedByBytecode}. While that validator runs, on the thread that runs it,
- * OpenPojo's static entry points ({@code RandomFactory}, {@code AttributeHelper}, {@code RandomSource} and
- * {@code PojoClassFactory}) apply it before their defaults, and nothing they hold changes.
+ * {@code withGetterPrefix}, {@code withSetterPrefix}, {@code withSeed} or {@code withAccessorsCheckedByBytecode}. While
+ * that validator runs, on the thread that runs it, OpenPojo's static entry points ({@code RandomFactory},
+ * {@code AttributeHelper}, {@code RandomSource} and {@code PojoClassFactory}) apply it before their defaults, and
+ * nothing they hold changes.
  * <br>
  * This is how those entry points find it: configure a validator through {@code ValidatorBuilder} rather than using this
  * class, which is internal to OpenPojo and may change.
@@ -47,6 +48,8 @@ public final class ScopedConfiguration {
 
   private final RandomGeneratorService randomGeneratorService;
   private final List<String> fieldPrefixes;
+  private final List<String> getterPrefixes;
+  private final List<String> setterPrefixes;
   private final Long seed;
   private final boolean accessorsCheckedByBytecode;
   private final ThreadLocal<Random> random = new ThreadLocal<Random>() {
@@ -81,9 +84,32 @@ public final class ScopedConfiguration {
    */
   public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
                              Long seed, boolean accessorsCheckedByBytecode) {
+    this(randomGenerators, fieldPrefixes, Collections.<String>emptyList(), Collections.<String>emptyList(), seed,
+        accessorsCheckedByBytecode);
+  }
+
+  /**
+   * @param randomGenerators
+   *     generators used before the defaults.
+   * @param fieldPrefixes
+   *     field prefixes tried before the registered ones.
+   * @param getterPrefixes
+   *     getter prefixes tried, in order, before get and is.
+   * @param setterPrefixes
+   *     setter prefixes tried, in order, before set.
+   * @param seed
+   *     the seed of the random values, or null for the JVM's.
+   * @param accessorsCheckedByBytecode
+   *     true to pass over a getter that its bytecode shows never reads its field, and a setter that never writes it.
+   */
+  public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
+                             Collection<String> getterPrefixes, Collection<String> setterPrefixes, Long seed,
+                             boolean accessorsCheckedByBytecode) {
     this.accessorsCheckedByBytecode = accessorsCheckedByBytecode;
     randomGeneratorService = randomGenerators.isEmpty() ? null : new OverridingRandomGeneratorService(randomGenerators);
     this.fieldPrefixes = Collections.unmodifiableList(new ArrayList<String>(fieldPrefixes));
+    this.getterPrefixes = Collections.unmodifiableList(new ArrayList<String>(getterPrefixes));
+    this.setterPrefixes = Collections.unmodifiableList(new ArrayList<String>(setterPrefixes));
     this.seed = seed;
   }
 
@@ -130,6 +156,45 @@ public final class ScopedConfiguration {
    */
   public List<String> getFieldPrefixes() {
     return fieldPrefixes;
+  }
+
+  /**
+   * @return the getter prefixes to try, in order, before get and is.
+   */
+  public List<String> getGetterPrefixes() {
+    return getterPrefixes;
+  }
+
+  /**
+   * @return the setter prefixes to try, in order, before set.
+   */
+  public List<String> getSetterPrefixes() {
+    return setterPrefixes;
+  }
+
+  /**
+   * @return the getter prefixes of the validator running on this thread; empty when none runs.
+   */
+  public static List<String> currentGetterPrefixes() {
+    final ScopedConfiguration current = CURRENT.get();
+    return current == null ? Collections.<String>emptyList() : current.getterPrefixes;
+  }
+
+  /**
+   * @return the setter prefixes of the validator running on this thread; empty when none runs.
+   */
+  public static List<String> currentSetterPrefixes() {
+    final ScopedConfiguration current = CURRENT.get();
+    return current == null ? Collections.<String>emptyList() : current.setterPrefixes;
+  }
+
+  /**
+   * @return true when this configuration changes which methods are the accessors of a field, so a PojoClass built
+   * without it does not hold them: it has field, getter or setter prefixes, or checks accessors by bytecode.
+   */
+  public boolean changesAccessors() {
+    return !fieldPrefixes.isEmpty() || !getterPrefixes.isEmpty() || !setterPrefixes.isEmpty()
+        || accessorsCheckedByBytecode;
   }
 
   /**

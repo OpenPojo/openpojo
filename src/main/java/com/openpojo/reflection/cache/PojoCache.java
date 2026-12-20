@@ -35,8 +35,8 @@ import com.openpojo.registry.internal.ScopedConfiguration;
  * An entry belongs to its class, not to the class's name: two class loaders that each load a class of the same name get
  * an entry each. It is kept while the class is reachable and never keeps the class's loader alive, nor, through a JDK
  * class, OpenPojo's own. A class has one entry for the field prefixes registered with {@code AttributeHelper} and one
- * for each set of prefixes a validator is built with, and for whether it checks accessors by their bytecode; changing
- * the registered prefixes clears them all.
+ * for each set of field, getter and setter prefixes a validator is built with, and for whether it checks accessors by
+ * their bytecode; changing the registered prefixes clears them all.
  *
  * @author oshoukry
  */
@@ -91,21 +91,28 @@ public class PojoCache {
 
   private static Variant currentVariant() {
     final ScopedConfiguration scope = ScopedConfiguration.current();
+    final List<String> none = Collections.<String>emptyList();
     return scope == null
-        ? new Variant(Collections.<String>emptyList(), false)
-        : new Variant(scope.getFieldPrefixes(), scope.areAccessorsCheckedByBytecode());
+        ? new Variant(none, none, none, false)
+        : new Variant(scope.getFieldPrefixes(), scope.getGetterPrefixes(), scope.getSetterPrefixes(),
+            scope.areAccessorsCheckedByBytecode());
   }
 
   /**
-   * What the accessors of a PojoClass were found with: a validator's field prefixes, and whether it reads the bytecode
-   * of accessors.
+   * What the accessors of a PojoClass were found with: a validator's field, getter and setter prefixes, and whether it
+   * reads the bytecode of accessors.
    */
   private static final class Variant {
     private final List<String> fieldPrefixes;
+    private final List<String> getterPrefixes;
+    private final List<String> setterPrefixes;
     private final boolean accessorsCheckedByBytecode;
 
-    private Variant(List<String> fieldPrefixes, boolean accessorsCheckedByBytecode) {
+    private Variant(List<String> fieldPrefixes, List<String> getterPrefixes, List<String> setterPrefixes,
+                    boolean accessorsCheckedByBytecode) {
       this.fieldPrefixes = fieldPrefixes;
+      this.getterPrefixes = getterPrefixes;
+      this.setterPrefixes = setterPrefixes;
       this.accessorsCheckedByBytecode = accessorsCheckedByBytecode;
     }
 
@@ -115,12 +122,17 @@ public class PojoCache {
         return false;
       final Variant variant = (Variant) other;
       return accessorsCheckedByBytecode == variant.accessorsCheckedByBytecode
-          && fieldPrefixes.equals(variant.fieldPrefixes);
+          && fieldPrefixes.equals(variant.fieldPrefixes)
+          && getterPrefixes.equals(variant.getterPrefixes)
+          && setterPrefixes.equals(variant.setterPrefixes);
     }
 
     @Override
     public int hashCode() {
-      return 31 * fieldPrefixes.hashCode() + (accessorsCheckedByBytecode ? 1 : 0);
+      int hash = fieldPrefixes.hashCode();
+      hash = 31 * hash + getterPrefixes.hashCode();
+      hash = 31 * hash + setterPrefixes.hashCode();
+      return 31 * hash + (accessorsCheckedByBytecode ? 1 : 0);
     }
   }
 

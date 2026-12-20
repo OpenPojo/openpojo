@@ -149,6 +149,27 @@ public class RecordsTest {
   }
 
   @Test
+  public void aComponentsAccessorBeatsAPrefixedGetterAndAPrefixedWitherIsTested() {
+    final StringBuilder accessors = new StringBuilder();
+    ValidatorBuilder.create()
+        .withGetterPrefix("has")
+        .withSetterPrefix("with")
+        .with(new GetterMustExistRule())
+        .with(new GetterTester(), new SetterTester())
+        .with(new Tester() {
+          public void run(PojoClass pojoClass) {
+            for (PojoField field : pojoClass.getPojoFields())
+              accessors.append(field.getName()).append('=').append(field.getGetter().getName()).append('/')
+                  .append(field.hasSetter() ? field.getSetter().getName() : null).append(' ');
+          }
+        })
+        .build()
+        .validate(PojoClassFactory.getPojoClass(ARecordWithPrefixedMethods.class));
+
+    Assert.assertEquals("ready=ready/null count=count/withCount ", accessors.toString());
+  }
+
+  @Test
   public void validatesARecordWithTheValidatorFromIssue151() {
     Validator validator = ValidatorBuilder.create()
         .with(new GetterMustExistRule())
