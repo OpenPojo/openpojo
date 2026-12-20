@@ -605,8 +605,9 @@ public class EqualsAndHashCodeTesterTest {
 
   @Test
   public void variesAFieldTheConstructorClampsByTryingArgumentsUntilItDiffers() {
-    for (int run = 0; run < 10; run++)
-      CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester().strict(), AClampedCount.class);
+    for (long seed = 0; seed < 10; seed++)
+      ValidatorBuilder.create().with(new EqualsAndHashCodeTester().strict()).withSeed(seed).build()
+          .validate(PojoClassFactory.getPojoClass(AClampedCount.class));
   }
 
   @Test

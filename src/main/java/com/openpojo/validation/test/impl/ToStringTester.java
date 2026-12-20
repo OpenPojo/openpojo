@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,7 @@ package com.openpojo.validation.test.impl;
 
 import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.java.runtime.JavaTypes;
@@ -33,6 +34,7 @@ import com.openpojo.validation.utils.IdentityHandlerStub;
 public class ToStringTester implements Tester {
 
   public void run(PojoClass pojoClass) {
+    RandomSource.reseed(pojoClass.getClazz());
     Object instance = RandomFactory.getRandomValue(pojoClass.getClazz());
 
     IdentityHandlerStub identityHandlerStub = new IdentityHandlerStub(instance);

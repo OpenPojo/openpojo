@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@
 package com.openpojo.validation.test.impl;
 
 import com.openpojo.business.annotation.BusinessKey;
+import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
@@ -39,6 +40,7 @@ public class DefaultValuesNullTester implements Tester {
   }
 
   public void run(final PojoClass pojoClass, final Violations violations) {
+    RandomSource.reseed(pojoClass.getClazz());
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
 
     for (final PojoField fieldEntry : pojoClass.getPojoFields()) {

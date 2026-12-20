@@ -87,9 +87,13 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `java.util.logging` or Log4j 2 left at their defaults), and the failure messages of `GetterTester`, `SetterTester`,
   `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. Any other failure while testers
   run, such as an exception the class under test throws or a failure of your own tester, carries it as a suppressed
-  exception, printed with the stack trace. The validator restarts the source
-  for each class from the seed and the class's name, so a class gets the same values whichever tests ran before it,
-  and validating the same class twice in one JVM uses the same values. A seed that is not a whole number fails the run.
+  exception, printed with the stack trace. The validator restarts the source before each tester from the seed and the
+  name of the class it tests, and OpenPojo's testers also do so when you call them directly, such as
+  `new GetterTester().run(pojoClass)`, so a tester gets the same values on a class whichever tests or testers ran before
+  it (#203). A tester of your own called directly calls `RandomSource.reseed(pojoClass.getClazz())` first. Validating
+  the same class twice in one JVM, or calling a tester on it twice, uses the same values, so a loop that ran a tester
+  again to try other values tries the same ones; validate with `ValidatorBuilder.withSeed(seed)` for a few seeds
+  instead. A seed that is not a whole number fails the run.
   0.9.1 seeded 14 separate sources from the clock and never reported them.
 - **Generated values no longer vary with the JVM or the clock** (#178). Among several registered generators for an
   interface, the one used is picked by class name order rather than hash order, and a random `ZoneId` or
@@ -125,7 +129,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
-  own `RandomGenerator`s, and `reseed(key)` to restart it.
+  own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
+  that class (#203).
 - `Violations` (#179): where a rule or tester reports each violation, through the new default methods
   `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
   and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.
