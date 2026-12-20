@@ -20,12 +20,11 @@ package com.openpojo.reflection.java.bytecode.asm;
 
 import java.lang.reflect.Field;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -52,6 +51,7 @@ public final class FieldAccessReader {
   private static final String CONSTANTS = "constants";
   private static final String READS = "reads ";
   private static final String WRITES = "writes ";
+  private static final String CALLS = "calls ";
   /** How ASM's ClassReader starts its message for a class file newer than it reads, followed by the version. */
   private static final String UNSUPPORTED_CLASS_FILE = "Unsupported class file ";
 
@@ -59,7 +59,7 @@ public final class FieldAccessReader {
       new ClassValue<Map<String, Set<String>>>() {
         @Override
         protected Map<String, Set<String>> computeValue(Class<?> type) {
-          final FieldAccesses fieldAccesses = new FieldAccesses(Type.getInternalName(type));
+          final FieldAccesses fieldAccesses = new FieldAccesses(type);
           ClassReaderFactory.getClassReader(type)
               .accept(fieldAccesses, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
           return fieldAccesses.byMethod();
@@ -125,6 +125,11 @@ public final class FieldAccessReader {
     }
   }
 
+  private static String asmVersionFound() {
+    final String version = ASMDetector.getInstance().getVersion().getVersion();
+    return version == null ? "an unreadable version" : version;
+  }
+
   /**
    * @return the first number in ASM's message, "Unsupported class file major version 99" or "... version 99.0".
    */
@@ -146,22 +151,38 @@ public final class FieldAccessReader {
       final String message = cause.getMessage();
       if (cause instanceof IllegalArgumentException && message != null && message.startsWith(UNSUPPORTED_CLASS_FILE))
         return ": its class file is version [" + majorVersionIn(message) + "], newer than ASM ["
-            + ASMDetector.getInstance().getVersion().getVersion() + "] reads. Put a later ASM 9 (org.ow2.asm:asm) on"
+            + asmVersionFound() + "] reads. Put a later ASM 9 (org.ow2.asm:asm) on"
             + " the classpath";
     }
     return "";
   }
 
+  /**
+   * Starts from every method of the class with this name and these parameters, and follows the methods of the class
+   * they call however deep, until one uses the field.
+   */
   private static boolean uses(Map<String, Set<String>> fieldAccesses, String use, Field field, String methodName,
                               Class<?>[] parameterTypes) {
     final String fieldKey = key(field);
-    final String method = use + methodName + parametersDescriptor(parameterTypes);
-    for (Map.Entry<String, Set<String>> accesses : fieldAccesses.entrySet())
-      if (accesses.getKey().startsWith(method)
-          && (accesses.getValue().contains(fieldKey) || accesses.getValue().contains(EVERY_FIELD)))
+    final String method = CALLS + methodName + parametersDescriptor(parameterTypes);
+    final Deque<String> toVisit = new ArrayDeque<String>();
+    for (String key : fieldAccesses.keySet())
+      if (key.startsWith(method))
+        toVisit.add(key.substring(CALLS.length()));
+    final Set<String> visited = new HashSet<String>();
+    while (!toVisit.isEmpty()) {
+      final String next = toVisit.poll();
+      final Set<String> called = fieldAccesses.get(CALLS + next);
+      if (!visited.add(next) || called == null)
+        continue;
+      final Set<String> used = fieldAccesses.get(use + next);
+      if (used.contains(fieldKey) || used.contains(EVERY_FIELD))
         return true;
+      toVisit.addAll(called);
+    }
     return false;
   }
+
 
   private static String key(Field field) {
     return field.getName() + ':' + Type.getDescriptor(field.getType());
@@ -175,23 +196,51 @@ public final class FieldAccessReader {
   }
 
   /**
-   * Notes, for each method of the class, which fields of the class it reads and writes itself, whether it calls a class
-   * of its nest that may reach the instance or makes an instance of the class, and which methods of the class it
-   * calls, lambda bodies included; and which fields are set to a constant.
+   * Notes, for each method of the class, which fields of the class it reads and writes itself, or every field when it
+   * hands the instance to code whose class file is not read; which methods of the class it calls, lambda bodies
+   * included; and which fields are set to a constant.
    */
   private static final class FieldAccesses extends ClassVisitor {
+    private static final Set<String> FIELD_HANDLES = new HashSet<String>(Arrays.asList(
+        "java/util/concurrent/atomic/AtomicIntegerFieldUpdater", "java/util/concurrent/atomic/AtomicLongFieldUpdater",
+        "java/util/concurrent/atomic/AtomicReferenceFieldUpdater", "java/lang/invoke/VarHandle"));
+
     private final String owner;
-    private final Map<String, List<String>> calls = new HashMap<String, List<String>>();
+    private final String ownerDescriptor;
+    private final Set<String> supertypes = new HashSet<String>();
+    private final Map<String, Set<String>> calls = new HashMap<String, Set<String>>();
     private final Map<String, Set<String>> fieldsRead = new HashMap<String, Set<String>>();
     private final Map<String, Set<String>> fieldsWritten = new HashMap<String, Set<String>>();
+    private final Map<String, Set<String>> staticMembersCalled = new HashMap<String, Set<String>>();
+    private final Set<String> staticMembersHandedTheInstance = new HashSet<String>();
     private final Set<String> constants = new HashSet<String>();
     private final Set<String> staticMembers = new HashSet<String>();
     private String topLevel;
 
-    private FieldAccesses(String owner) {
+    private FieldAccesses(Class<?> type) {
       super(Opcodes.ASM9);
-      this.owner = owner;
+      this.owner = Type.getInternalName(type);
+      this.ownerDescriptor = "L" + owner + ";";
       this.topLevel = topLevelOf(owner);
+      addSupertypes(type);
+    }
+
+    private void addSupertypes(Class<?> type) {
+      if (type.getSuperclass() != null && supertypes.add(Type.getInternalName(type.getSuperclass())))
+        addSupertypes(type.getSuperclass());
+      for (Class<?> anInterface : type.getInterfaces())
+        if (supertypes.add(Type.getInternalName(anInterface)))
+          addSupertypes(anInterface);
+    }
+
+    /**
+     * A nested class of Java 11 or later names its nest host, which is visited next; one that names none is top
+     * level, whatever its name.
+     */
+    @Override
+    public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+      if ((version & 0xFFFF) >= Opcodes.V11)
+        topLevel = owner;
     }
 
     @Override
@@ -224,12 +273,14 @@ public final class FieldAccessReader {
     public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
                                      String[] exceptions) {
       final String method = name + descriptor;
-      final List<String> called = new ArrayList<String>();
+      final Set<String> called = new HashSet<String>();
       final Set<String> read = new HashSet<String>();
       final Set<String> written = new HashSet<String>();
+      final Set<String> staticMembersItCalls = new HashSet<String>();
       calls.put(method, called);
       fieldsRead.put(method, read);
       fieldsWritten.put(method, written);
+      staticMembersCalled.put(method, staticMembersItCalls);
       return new MethodVisitor(Opcodes.ASM9) {
         @Override
         public void visitFieldInsn(int opcode, String insnOwner, String insnName, String insnDescriptor) {
@@ -242,7 +293,7 @@ public final class FieldAccessReader {
         }
 
         /**
-         * Making an instance of a class of the nest runs no code until its constructor is called, as a call.
+         * Making an instance of another class runs no code until its constructor is called, as a call.
          */
         @Override
         public void visitTypeInsn(int opcode, String type) {
@@ -253,44 +304,82 @@ public final class FieldAccessReader {
         @Override
         public void visitMethodInsn(int opcode, String insnOwner, String insnName, String insnDescriptor,
                                     boolean isInterface) {
-          if (mayUseTheInstance(insnOwner, insnDescriptor))
-            usesEveryField(read, written);
-          noteCall(called, insnOwner, insnName, insnDescriptor);
+          noteCall(insnOwner, insnName, insnDescriptor,
+              opcode == Opcodes.INVOKEVIRTUAL || opcode == Opcodes.INVOKEINTERFACE);
         }
 
+        /**
+         * A method handle refers to a field, as a record's toString() does to its components, or to a method.
+         */
         @Override
         public void visitInvokeDynamicInsn(String insnName, String insnDescriptor, Handle bootstrapMethod,
                                            Object... bootstrapArguments) {
           for (Object argument : bootstrapArguments)
-            if (argument instanceof Handle) {
-              final Handle handle = (Handle) argument;
-              if (mayUseTheInstance(handle.getOwner(), handle.getDesc()))
-                usesEveryField(read, written);
-              else if (owner.equals(handle.getOwner()) && "<init>".equals(handle.getName()))
-                written.add(EVERY_FIELD);
-              noteCall(called, handle.getOwner(), handle.getName(), handle.getDesc());
-            }
+            if (argument instanceof Handle)
+              noteHandle((Handle) argument);
+        }
+
+        private void noteHandle(Handle handle) {
+          final int tag = handle.getTag();
+          if (tag == Opcodes.H_GETFIELD || tag == Opcodes.H_GETSTATIC) {
+            if (owner.equals(handle.getOwner()))
+              read.add(handle.getName() + ':' + handle.getDesc());
+          } else if (tag == Opcodes.H_PUTFIELD || tag == Opcodes.H_PUTSTATIC) {
+            if (owner.equals(handle.getOwner()))
+              written.add(handle.getName() + ':' + handle.getDesc());
+          } else
+            noteCall(handle.getOwner(), handle.getName(), handle.getDesc(),
+                tag == Opcodes.H_INVOKEVIRTUAL || tag == Opcodes.H_INVOKEINTERFACE);
+        }
+
+        /**
+         * A call of a method of the class is followed, and so is one the class may override, made on a reference to a
+         * supertype. A constructor of the class is not: it works on a new instance, as a wither's copy, which counts
+         * as writing every field. A call into code whose class file is not read counts as using every field when it
+         * may reach the instance.
+         */
+        private void noteCall(String callOwner, String callName, String callDescriptor, boolean virtual) {
+          if (owner.equals(callOwner)) {
+            if ("<init>".equals(callName))
+              written.add(EVERY_FIELD);
+            else if (!callName.startsWith("<"))
+              called.add(callName + callDescriptor);
+            return;
+          }
+          if (virtual && supertypes.contains(callOwner))
+            called.add(callName + callDescriptor);
+          if (mayReachTheInstance(callOwner, callDescriptor))
+            usesEveryField(read, written);
+          else if (staticMembers.contains(callOwner) && isInTheNest(callOwner))
+            staticMembersItCalls.add(callOwner);
         }
       };
     }
 
     /**
-     * The classes nested in one top-level class may use one another's fields, and each has a class file of its own,
-     * which is not read. A call of one of them, or a reference to its method, is taken to read and write every field
-     * when it may reach the instance: an inner, local or anonymous class, which holds the instance it was made by; the
-     * class the class is nested in; or any of them handed an instance of the class. A static nested class, as a value
-     * type or an enum, is not otherwise taken to use the class's fields: casting to it or calling its methods runs
-     * none of the class's code.
+     * A call into code whose class file is not read may reach the instance, and is taken to read and write every
+     * field, when it is handed an instance of the class; when it goes through a field updater or a VarHandle; or when
+     * it calls a class of the nest that holds or reaches one: an inner, local or anonymous class, which holds the
+     * instance it was made by, or the class the class is nested in. A static nested class, as a value type or an enum,
+     * reaches it only if it is handed one, here or anywhere in the class, as by a constructor: casting to it or calling
+     * its methods otherwise runs none of the class's code.
      */
-    private boolean mayUseTheInstance(String type, String descriptor) {
-      return !type.equals(owner) && (type.equals(topLevel) || type.startsWith(topLevel + "$"))
-          && (!staticMembers.contains(type) || descriptor.substring(0, descriptor.indexOf(')') + 1)
-          .contains("L" + owner + ";"));
+    private boolean mayReachTheInstance(String type, String descriptor) {
+      final int parametersEnd = descriptor.indexOf(')');
+      final boolean handedTheInstance = parametersEnd > 0
+          && descriptor.substring(0, parametersEnd).contains(ownerDescriptor);
+      if (handedTheInstance && staticMembers.contains(type))
+        staticMembersHandedTheInstance.add(type);
+      return handedTheInstance || FIELD_HANDLES.contains(type) || isInTheNest(type) && !staticMembers.contains(type);
+    }
+
+    private boolean isInTheNest(String type) {
+      return !type.equals(owner) && (type.equals(topLevel) || type.startsWith(topLevel + "$"));
     }
 
     /**
-     * The top-level class of a nested one is its nest host, which a class file of Java 11 or later names. Before, it
-     * is the name up to the first $ after the package: a top-level class may have a $ in its package or start with one.
+     * Before Java 11, the top-level class of a nested one is the name up to the first $ after the package: a top-level
+     * class may have a $ in its package or start with one.
      */
     private static String topLevelOf(String internalName) {
       final int nested = internalName.indexOf('$', internalName.lastIndexOf('/') + 2);
@@ -303,41 +392,21 @@ public final class FieldAccessReader {
     }
 
     /**
-     * A constructor of the class is not followed: it works on a new instance, not the one the method is called on.
-     */
-    private void noteCall(List<String> called, String insnOwner, String insnName, String insnDescriptor) {
-      if (owner.equals(insnOwner) && !insnName.startsWith("<"))
-        called.add(insnName + insnDescriptor);
-    }
-
-    /**
-     * @return for each method of the class, under {@code READS} and {@code WRITES} + the method, the fields it reads or
-     * writes, itself or through the methods of the class it calls however deep, or {@code EVERY_FIELD}; and under
-     * {@code CONSTANTS}, the fields set to a constant.
+     * @return for each method of the class, under {@code CALLS}, {@code READS} and {@code WRITES} + the method, the
+     * methods it calls and the fields it reads and writes itself, or {@code EVERY_FIELD}; and under {@code CONSTANTS},
+     * the fields set to a constant. What a method reaches through the methods it calls is worked out when asked.
      */
     private Map<String, Set<String>> byMethod() {
       final Map<String, Set<String>> byMethod = new HashMap<String, Set<String>>();
       for (String method : calls.keySet()) {
-        byMethod.put(READS + method, Collections.unmodifiableSet(reachedFrom(method, fieldsRead)));
-        byMethod.put(WRITES + method, Collections.unmodifiableSet(reachedFrom(method, fieldsWritten)));
+        if (!Collections.disjoint(staticMembersCalled.get(method), staticMembersHandedTheInstance))
+          usesEveryField(fieldsRead.get(method), fieldsWritten.get(method));
+        byMethod.put(CALLS + method, Collections.unmodifiableSet(calls.get(method)));
+        byMethod.put(READS + method, Collections.unmodifiableSet(fieldsRead.get(method)));
+        byMethod.put(WRITES + method, Collections.unmodifiableSet(fieldsWritten.get(method)));
       }
       byMethod.put(CONSTANTS, Collections.unmodifiableSet(constants));
       return Collections.unmodifiableMap(byMethod);
-    }
-
-    private Set<String> reachedFrom(String start, Map<String, Set<String>> fieldsUsed) {
-      final Set<String> reached = new HashSet<String>();
-      final Deque<String> toVisit = new ArrayDeque<String>();
-      toVisit.add(start);
-      final Set<String> visited = new HashSet<String>();
-      while (!toVisit.isEmpty()) {
-        final String method = toVisit.poll();
-        if (!visited.add(method) || !calls.containsKey(method))
-          continue;
-        reached.addAll(fieldsUsed.get(method));
-        toVisit.addAll(calls.get(method));
-      }
-      return reached;
     }
   }
 }

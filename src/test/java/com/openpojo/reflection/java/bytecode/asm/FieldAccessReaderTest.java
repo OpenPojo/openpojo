@@ -29,6 +29,10 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.CountedByAnUpdater;
+import com.openpojo.reflection.impl.sample.bytecode.Ledger;
+import com.openpojo.reflection.impl.sample.bytecode.MeasuredBySizes;
+import com.openpojo.reflection.impl.sample.bytecode.SizedThroughItsSupertype;
 import com.openpojo.reflection.impl.sample.bytecode.$Generated;
 import com.openpojo.reflection.impl.sample.bytecode.Order;
 import com.openpojo.reflection.impl.sample.bytecode.dollar$sign.Counted;
@@ -39,6 +43,9 @@ import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
 import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeSetsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.StringNamed;
 import org.junit.Assert;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
@@ -138,6 +145,38 @@ public class FieldAccessReaderTest {
   }
 
   @Test
+  public void aCallOnTheInstanceThroughItsSupertypeIsFollowed() throws Exception {
+    assertThat(FieldAccessReader.reads(field(SizedThroughItsSupertype.class, "size"), "getSize", new Class<?>[0]),
+        is(true));
+  }
+
+  @Test
+  public void aCallOfAStaticNestedClassTheInstanceWasHandedToReadsEveryField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Ledger.class, "total"), "getTotal", new Class<?>[0]), is(true));
+  }
+
+  @Test
+  public void aCallThatHandsTheInstanceToAnotherClassReadsEveryField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(MeasuredBySizes.class, "size"), "getSize", new Class<?>[0]), is(true));
+  }
+
+  @Test
+  public void aFieldUpdaterReadsAndWritesEveryField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(CountedByAnUpdater.class, "count"), "getCount", new Class<?>[0]),
+        is(true));
+    assertThat(FieldAccessReader.writes(field(CountedByAnUpdater.class, "count"), "setCount",
+        new Class<?>[] { int.class }), is(true));
+  }
+
+  @Test
+  public void aTopLevelClassOfJava11WhoseNameHasADollarSignIsItsOwnNest() throws Exception {
+    Class<?> proxy = new GeneratedClassLoader().define("com.openpojo.generated.Foo$Proxy",
+        topLevelOfJava11CallingAnotherClass("com/openpojo/generated/Foo$Proxy", "com/openpojo/generated/Foo"));
+
+    assertThat(FieldAccessReader.reads(field(proxy, "size"), "getSize", new Class<?>[0]), is(false));
+  }
+
+  @Test
   public void methodsThatCallEachOtherWithoutReadingTheFieldDoNotReadIt() throws Exception {
     assertThat(FieldAccessReader.reads(field(CallsInACircle.class, "name"), "name", new Class<?>[0]), is(false));
   }
@@ -206,6 +245,23 @@ public class FieldAccessReaderTest {
     assertThat(loader.classFilesRead, is(1));
   }
 
+  /**
+   * @return a top-level class of Java 11, with a field size that getSize() never reads: it calls another class.
+   */
+  private static byte[] topLevelOfJava11CallingAnotherClass(String name, String other) {
+    ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+    writer.visit(Opcodes.V11, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, name, null, "java/lang/Object", null);
+    writer.visitField(Opcodes.ACC_PRIVATE, "size", "I", null, null).visitEnd();
+    MethodVisitor getSize = writer.visitMethod(Opcodes.ACC_PUBLIC, "getSize", "()I", null, null);
+    getSize.visitCode();
+    getSize.visitMethodInsn(Opcodes.INVOKESTATIC, other, "count", "()I", false);
+    getSize.visitInsn(Opcodes.IRETURN);
+    getSize.visitMaxs(0, 0);
+    getSize.visitEnd();
+    writer.visitEnd();
+    return writer.toByteArray();
+  }
+
   private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {
     return clazz.getDeclaredField(name);
   }
@@ -267,6 +323,29 @@ public class FieldAccessReaderTest {
 
     private static InputStream classFile(String className) {
       return FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(className.replace('.', '/') + ".class");
+    }
+  }
+
+  /**
+   * Defines a class from bytes, and serves them as its class file.
+   */
+  private static final class GeneratedClassLoader extends ClassLoader {
+    private String classFile;
+    private byte[] bytes;
+
+    private GeneratedClassLoader() {
+      super(null);
+    }
+
+    private Class<?> define(String name, byte[] bytes) {
+      this.classFile = name.replace('.', '/') + ".class";
+      this.bytes = bytes;
+      return defineClass(name, bytes, 0, bytes.length);
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+      return name.equals(classFile) ? new ByteArrayInputStream(bytes) : null;
     }
   }
 

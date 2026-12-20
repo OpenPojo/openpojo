@@ -24,6 +24,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.asm.FieldAccessReader;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
@@ -38,6 +39,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
@@ -45,6 +47,12 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * Records (#151): accessors count as getters, components are set only through the canonical constructor.
  */
 public class RecordsTest {
+
+  @Test
+  public void aRecordsToStringReadsItsComponentsThroughFieldHandles() throws Exception {
+    assertThat(FieldAccessReader.reads(ASquare.class.getDeclaredField("side"), "toString", new Class<?>[0]),
+        is(true));
+  }
 
   @Test
   public void aRecordsEqualsAndHashCodePassStrictlyWithoutWritingItsFinalFields() {
