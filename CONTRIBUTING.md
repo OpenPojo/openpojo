@@ -31,7 +31,8 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 
 - Branch from `master`, and start each commit message with the issue number, as in `#114 ...`.
 - Write the test first. Tests use JUnit 4; check an expected exception with `try`, `Assert.fail` and `catch`.
-- Keep to the Java 8 language and library: CI runs the suite on JDK 8. A test that needs a newer JDK at run time skips
+- Keep to the Java 8 language and library: CI runs the suite on JDK 8, and the build fails when any dependency, test
+  ones included, needs a newer JDK. A test that needs a newer JDK at run time skips
   itself below it with `Assume`; one that needs newer language, such as records or sealed types, goes in
   `src/test/java17`.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
