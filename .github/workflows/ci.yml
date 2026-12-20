@@ -152,9 +152,14 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+        # The report of the master commit this pull request is merged into, else master's latest green one.
         run: |
-          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch master --event push --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          runs() {
+            gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch master --event push --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId // empty' "$@"
+          }
+          run=$(runs --commit "$(git rev-parse HEAD^1)")
+          [ -n "$run" ] || run=$(runs)
           if [ -n "$run" ]; then
             gh run download "$run" -R "$GITHUB_REPOSITORY" --name code-report --dir target/baseline
           else
@@ -167,12 +172,15 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BUILD_RESULT: ${{ needs.build.result }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           args=(--jacoco target/site/jacoco/jacoco.xml --pmd target/pmd.xml --cpd target/cpd.xml
             --baseline target/baseline/metrics.json --sha "$SHA")
           if [ "$BUILD_RESULT" != success ]; then args+=(--partial); fi
           for leg in target/jacoco-legs/*/; do args+=(--leg "$(basename "$leg")"); done
           if [ -n "$PR_NUMBER" ]; then
+            # The checkout is GitHub's merge of the pull request into its base; the first parent is the base commit.
+            args+=(--base-sha "$(git rev-parse HEAD^1)" --base-ref "$BASE_REF")
             git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ HEAD^1 HEAD > target/pr.diff
             args+=(--diff target/pr.diff)
           fi

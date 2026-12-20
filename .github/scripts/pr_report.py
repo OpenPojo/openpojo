@@ -314,11 +314,19 @@ def leg_order(artifact):
 
 
 def footer(args, baseline):
-    parts = ["Commit %s." % args.sha[:10]] if args.sha else []
+    parts = []
+    if args.sha and args.base_sha:
+        parts.append("Measured on commit %s merged into %s at %s, as GitHub tests a pull request."
+                     % (args.sha[:10], args.base_ref, args.base_sha[:10]))
+    elif args.sha:
+        parts.append("Commit %s." % args.sha[:10])
     if args.leg:
         parts.append("Coverage merges the tests of %d CI legs: %s."
                      % (len(args.leg), ", ".join(leg_name(leg) for leg in sorted(args.leg, key=leg_order))))
-    if baseline:
+    if baseline and args.base_sha and baseline.get("sha") != args.base_sha:
+        parts.append("Compared with master at %s, its latest green run: the base commit has no report yet."
+                     % baseline.get("sha", "?")[:10])
+    elif baseline:
         parts.append("Compared with master at %s." % baseline.get("sha", "?")[:10])
     else:
         parts.append("No master baseline yet: the next green CI run on master keeps one.")
@@ -338,6 +346,8 @@ def main():
     parser.add_argument("--partial", action="store_true",
                         help="a CI leg failed, so the merged coverage leaves out its tests")
     parser.add_argument("--sha", default="", help="the commit the report is for")
+    parser.add_argument("--base-sha", default="", help="on a pull request, the commit it is merged into")
+    parser.add_argument("--base-ref", default="master", help="on a pull request, the branch it is merged into")
     parser.add_argument("--out", required=True, help="directory for report.md and metrics.json")
     args = parser.parse_args()
 
