@@ -50,7 +50,7 @@ public class PojoClassImplTest {
   @Test
   public void testIsInterfaceIsAbstractIsConcrete() {
     final String message = "Class type check failed on [%s], actual class returned [%s], PojoClass returned [%s]!!";
-    for (final PojoClass pojoClass : PojoClassFactory.getPojoClassesRecursively(SAMPLE_CLASSES_PKG, null)) {
+    for (final PojoClass pojoClass : PojoClassFactory.getPojoClassesRecursively(SAMPLE_CLASSES_PKG)) {
       final Class<?> actualClass = pojoClass.getClazz();
       Affirm.affirmTrue(String.format(message, actualClass.getName() + ".isInterface()", actualClass.isInterface(),
           pojoClass.isInterface()), pojoClass.isInterface() == actualClass.isInterface());
