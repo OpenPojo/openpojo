@@ -72,10 +72,10 @@ public class NoFieldShadowingRule implements Rule {
 
     final List<PojoField> childPojoFields = pojoClass.getPojoFields();
     for (final PojoField childPojoField : childPojoFields) {
-      if (!childPojoField.isSynthetic() && !isSerializable(childPojoField, pojoClass) && !inSkipList(childPojoField))
-        if (contains(childPojoField.getName(), parentPojoFields))
-          violations.add(MessageFormatter.format("Field=[{0}] shadows field with the same name in parent class=[{1}]",
-              childPojoField, parentPojoFields));
+      if (!childPojoField.isSynthetic() && !isSerializable(childPojoField, pojoClass) && !inSkipList(childPojoField)
+          && contains(childPojoField.getName(), parentPojoFields))
+        violations.add(MessageFormatter.format("Field=[{0}] shadows field with the same name in parent class=[{1}]",
+            childPojoField, parentPojoFields));
     }
 
   }
