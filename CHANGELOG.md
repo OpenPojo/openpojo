@@ -181,7 +181,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   an interface, the classes and interfaces that implement or extend it, up to the interface itself; for `Object`, every
   supertype. Both take any number of `PojoFieldFilter`s, the new interface for leaving fields out, such as
   `getAllPojoFields(field -> !field.isStatic())`. A field is kept only when every filter includes it. All four are
-  default methods, so a class of your own that implements `PojoClass` gets them without a change.
+  default methods, so a class of your own that implements `PojoClass` gets them without a change. From JDK 16 the fields
+  of a JDK superclass can not be reached without `--add-opens`: stop at your own topmost class with the type, or keep
+  only the fields you can reach with the filter `PojoField::isAccessible`.
 - `PojoField.isAccessible()`, and `PojoMethod.isAccessible()` for methods and constructors (#194).
 - `NoInaccessibleFieldsRule`.
 - Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,

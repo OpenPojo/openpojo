@@ -107,7 +107,8 @@ public interface PojoClass extends PojoElement, Accessible {
   /**
    * Get the PojoFields this class inherits from all its supertypes: the same as
    * {@code getInheritedPojoFields(Object.class, filters)}, except that it also works on a primitive, which inherits
-   * none.
+   * none. This includes the fields of JDK superclasses; {@link #getInheritedPojoFields(Class, PojoFieldFilter...)}
+   * says how to leave them out.
    *
    * @param filters
    *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
@@ -131,6 +132,11 @@ public interface PojoClass extends PojoElement, Accessible {
    * superclass up to and including it, and none of their interfaces. For an interface, it is every class that
    * implements it, however it comes to, and the interfaces that extend it, up to the interface itself. Object walks
    * every supertype; this class itself, none.
+   * <p>
+   * The fields of a JDK superclass, such as the {@code modCount} of an {@code AbstractList}, can not be reached from
+   * JDK 16 unless its package is opened: their {@link PojoField#isAccessible()} is false, and getting or setting them
+   * throws. To leave them out, stop at your own topmost class with upTo, or pass the filter
+   * {@code PojoField::isAccessible}.
    *
    * @param upTo
    *     the type to stop at: this class or one of its supertypes.
@@ -146,7 +152,8 @@ public interface PojoClass extends PojoElement, Accessible {
   }
 
   /**
-   * Get the PojoFields this class declares, then those it inherits from all its supertypes.
+   * Get the PojoFields this class declares, then those it inherits from all its supertypes, JDK superclasses
+   * included; {@link #getInheritedPojoFields(Class, PojoFieldFilter...)} says how to leave those out.
    *
    * @param filters
    *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.

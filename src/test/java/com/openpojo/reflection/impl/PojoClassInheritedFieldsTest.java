@@ -131,6 +131,16 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
+  public void theIsAccessibleFilterKeepsOnlyTheFieldsThatCanBeReached() {
+    final List<PojoField> reachable =
+        getPojoClass(AChildOfAListOfStrings.class).getInheritedPojoFields(PojoField::isAccessible);
+
+    Assert.assertEquals(fieldsOf(AListOfStrings.class), reachable.subList(0, fieldsOf(AListOfStrings.class).size()));
+    for (final PojoField field : reachable)
+      Assert.assertTrue(field + " can not be reached", field.isAccessible());
+  }
+
+  @Test
   public void anEnumInheritsTheFieldsOfEnum() {
     final List<PojoField> inherited = getPojoClass(AnEnumWithAField.class).getInheritedPojoFields();
     Assert.assertTrue(declaredBy(inherited, "name", Enum.class));
