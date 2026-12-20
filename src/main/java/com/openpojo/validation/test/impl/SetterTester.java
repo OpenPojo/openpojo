@@ -22,9 +22,6 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.impl.PojoMethodFactory;
-import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
@@ -76,13 +73,13 @@ public class SetterTester implements Tester {
           final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
 
           if (isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
-            affirmEquals("Wither test failed, non equal value on the instance it returned for field=[" + fieldEntry
-                + "]", fieldEntry, value, fieldEntry.get(returned));
+            AccessorHint.SETTER.affirmEquals("Wither test failed, non equal value on the instance it returned for"
+                + " field=[" + fieldEntry + "]", fieldEntry, value, fieldEntry.get(returned));
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
                 + " field=[" + fieldEntry + "]"), before, fieldEntry.get(classInstance));
           } else {
-            affirmEquals("Setter test failed, non equal value for field=[" + fieldEntry + "]", fieldEntry, value,
-                fieldEntry.get(classInstance));
+            AccessorHint.SETTER.affirmEquals("Setter test failed, non equal value for field=[" + fieldEntry + "]",
+                fieldEntry, value, fieldEntry.get(classInstance));
           }
         } catch (AssertionError failure) {
           violations.add(failure);
@@ -93,43 +90,6 @@ public class SetterTester implements Tester {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no setter skipping", fieldEntry);
       }
     }
-  }
-
-  /**
-   * The hint is worked out only when the value differs.
-   */
-  private static void affirmEquals(String message, PojoField fieldEntry, Object expected, Object actual) {
-    try {
-      Affirm.affirmEquals(SeededMessage.of(message), expected, actual);
-    } catch (AssertionError failure) {
-      Affirm.affirmEquals(SeededMessage.of(message + hint(fieldEntry)), expected, actual);
-      throw failure;
-    }
-  }
-
-  /**
-   * A setter that never writes its field, setSize(int) that trims a list, is taken as its setter unless the validator
-   * checks accessors by bytecode. A method named after the field is taken even without set.
-   */
-  private static String hint(final PojoField fieldEntry) {
-    final String setter = fieldEntry.getSetter().getName();
-    final boolean checkedByBytecode = ScopedConfiguration.currentlyChecksAccessorsByBytecode();
-    final String option = "validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a setter"
-        + " that never writes its field; a setter it passes over leaves the field without one, which only"
-        + " SetterMustExistRule reports";
-    if (!PojoMethodFactory.isSetterNamedAfterTheField(fieldEntry))
-      return checkedByBytecode ? "" : ". If [" + setter + "(..)] is not the setter of field [" + fieldEntry.getName()
-          + "], " + option;
-    final String setX = "set" + Character.toUpperCase(setter.charAt(0)) + setter.substring(1);
-    if (!checkedByBytecode)
-      return ". [" + setter + "(..)] is named after the field, so it was taken as its setter: if it is not, add " + setX
-          + "(..), or " + option;
-    final PojoMethod passedOver = PojoMethodFactory.setterPassedOverByBytecode(fieldEntry);
-    if (passedOver != null)
-      return ". [" + setter + "(..)] is named after the field and writes it, so it was taken as its setter; ["
-          + passedOver.getName() + "(..)] was passed over: it never writes the field";
-    return ". [" + setter + "(..)] is named after the field and writes it, so it was taken as its setter: if it is not,"
-        + " add " + setX + "(..)";
   }
 
   /**
