@@ -217,7 +217,7 @@ The seed does not repeat:
 
 `RandomFactory.addRandomGenerator`, `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed` configure the
 whole JVM: every later test sees them. To configure one validator only, give it its own generators, field prefixes,
-seed or bytecode check of getters when you build it:
+seed or bytecode check of accessors when you build it:
 
 ```java
 Validator validator = ValidatorBuilder.create()
