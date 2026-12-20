@@ -43,6 +43,7 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.ALombokStyl
 import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAFluentSetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterAndAFluentWither;
+import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterBothPrefixedAndNamedAfterTheField;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndABareSetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWitherThatDropsTheValue;
@@ -139,6 +140,16 @@ public class AccessorPrefixesTest {
 
     assertFailsWith(ValidatorBuilder.create().with(new SetterMustExistRule()), AFluentWithSetter.class,
         "is missing a setter");
+  }
+
+  @Test
+  public void aSetterNamedBothWithAPrefixAndAfterTheFieldIsHintedAsAPrefixedSetter() {
+    String namedAfterTheField = "[withName(..)] is named after the field";
+
+    assertThat(setterFailure(ValidatorBuilder.create()), containsString(namedAfterTheField));
+    String prefixed = setterFailure(ValidatorBuilder.create().withFieldPrefix("with").withSetterPrefix("with"));
+    assertThat(prefixed, containsString("If [withName(..)] is not the setter of field [withName]"));
+    assertThat(prefixed, not(containsString(namedAfterTheField)));
   }
 
   @Test
@@ -272,6 +283,16 @@ public class AccessorPrefixesTest {
       return expected.getMessage();
     }
     throw new AssertionError("hasName() returns other, so GetterTester should fail it");
+  }
+
+  private static String setterFailure(ValidatorBuilder builder) {
+    try {
+      builder.with(new SetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(ASetterBothPrefixedAndNamedAfterTheField.class));
+    } catch (AssertionError expected) {
+      return expected.getMessage();
+    }
+    throw new AssertionError("withName(..) drops its value, so SetterTester should fail it");
   }
 
   private static ValidatorBuilder withers() {
