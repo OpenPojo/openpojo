@@ -255,10 +255,10 @@ runs on Java 8 (#171).
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
   API break against the last release.
 - Every pull request gets a code report comment at the bottom on each push, with the earlier ones hidden as outdated:
-  coverage of the lines it changes and of each changed file, and line and branch coverage against `master` (#224). Coverage merges the
-  test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks get the comment too.
-  The same comment shows code metrics against `master`: size and cyclomatic complexity, duplication (PMD CPD) and
-  PMD's findings, with those in the changed files listed (#225).
+  coverage of the lines it changes and of each changed file, and line and branch coverage against `master` (#224).
+  Coverage merges the test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks
+  get the comment too. The same comment shows code metrics against `master`: size and cyclomatic complexity,
+  duplication (PMD CPD) and PMD's findings, with those on changed lines listed (#225).
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
   within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.
