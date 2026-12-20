@@ -115,6 +115,17 @@ public final class RandomSource {
     getRandom().setSeed(mix(getSeed(), key));
   }
 
+  /**
+   * Restarts the current thread's source where each tester starts on the given class, keyed by its name, so a tester
+   * draws the same values whether a validator runs it or it is called directly.
+   *
+   * @param clazz
+   *     The class being tested.
+   */
+  public static void reseed(Class<?> clazz) {
+    reseed(clazz.getName());
+  }
+
   private static synchronized long readSeedOnce() {
     if (seed == null)
       seed = readSeed(System.getProperty(SEED_PROPERTY), LoggerFactory.getLogger(RandomSource.class), System.err);

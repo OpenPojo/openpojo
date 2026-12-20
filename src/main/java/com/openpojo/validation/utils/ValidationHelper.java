@@ -165,7 +165,7 @@ public final class ValidationHelper {
     report.randomValuesUsed();
     final Violations seeded = withTheSeed(violations);
     for (final Tester tester : testers) {
-      RandomSource.reseed(pojoClass.getClazz().getName());
+      RandomSource.reseed(pojoClass.getClazz());
       try {
         if (overridesOnlyTheMethodWithoutViolations(tester.getClass(), "run"))
           tester.run(pojoClass);

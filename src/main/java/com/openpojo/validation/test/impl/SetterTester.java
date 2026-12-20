@@ -60,7 +60,7 @@ public class SetterTester implements Tester {
   }
 
   public void run(final PojoClass pojoClass, final Violations violations) {
-    RandomSource.reseed(pojoClass.getClazz().getName());
+    RandomSource.reseed(pojoClass.getClazz());
     final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
     for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (fieldEntry.hasSetter()) {

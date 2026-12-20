@@ -121,7 +121,7 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   public void run(final PojoClass pojoClass, final Violations violations) {
-    RandomSource.reseed(pojoClass.getClazz().getName());
+    RandomSource.reseed(pojoClass.getClazz());
     final String className = "[" + pojoClass.getClazz().getName() + "] ";
     if (!implementsEquals(pojoClass.getClazz())) {
       logger().debug("Class {0}keeps identity equals(), or declares equals() or hashCode() abstract, skipping",

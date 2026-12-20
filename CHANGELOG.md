@@ -127,7 +127,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
-  own `RandomGenerator`s, and `reseed(key)` to restart it.
+  own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
+  that class (#203).
 - `Violations` (#179): where a rule or tester reports each violation, through the new default methods
   `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
   and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.

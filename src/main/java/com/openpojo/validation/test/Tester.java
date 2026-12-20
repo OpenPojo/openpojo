@@ -27,7 +27,7 @@ import com.openpojo.validation.Violations;
  * The validator restarts {@link com.openpojo.random.RandomSource} from the seed and the name of the class before each
  * tester, so a tester's random values do not depend on what ran before it. OpenPojo's testers also do so when called
  * directly; a tester of your own that draws random values and is called directly calls
- * {@code RandomSource.reseed(pojoClass.getClazz().getName())} first to draw the values it draws in a validator.
+ * {@code RandomSource.reseed(pojoClass.getClazz())} first to draw the values it draws in a validator.
  *
  * @author oshoukry
  */

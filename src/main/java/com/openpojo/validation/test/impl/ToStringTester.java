@@ -34,7 +34,7 @@ import com.openpojo.validation.utils.IdentityHandlerStub;
 public class ToStringTester implements Tester {
 
   public void run(PojoClass pojoClass) {
-    RandomSource.reseed(pojoClass.getClazz().getName());
+    RandomSource.reseed(pojoClass.getClazz());
     Object instance = RandomFactory.getRandomValue(pojoClass.getClazz());
 
     IdentityHandlerStub identityHandlerStub = new IdentityHandlerStub(instance);

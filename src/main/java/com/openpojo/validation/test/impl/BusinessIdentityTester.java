@@ -40,7 +40,7 @@ import com.openpojo.validation.utils.ValidationHelper;
 public final class BusinessIdentityTester implements Tester {
 
   public void run(final PojoClass pojoClass) {
-    RandomSource.reseed(pojoClass.getClazz().getName());
+    RandomSource.reseed(pojoClass.getClazz());
     Object instance1 = ValidationHelper.getMostCompleteInstance(pojoClass);
     Object instance2 = ValidationHelper.getMostCompleteInstance(pojoClass);
 

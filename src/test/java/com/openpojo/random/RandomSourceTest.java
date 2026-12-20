@@ -137,6 +137,15 @@ public class RandomSourceTest {
   }
 
   @Test
+  public void reseedingForAClassUsesItsNameAsTheKey() {
+    RandomSource.reseed(RandomSourceTest.class.getName());
+    long[] byName = draw(5);
+    RandomSource.reseed(RandomSourceTest.class);
+
+    Assert.assertArrayEquals(byName, draw(5));
+  }
+
+  @Test
   public void reseedingWithAnotherKeyGivesOtherValues() {
     RandomSource.reseed("a key");
     long[] first = draw(5);

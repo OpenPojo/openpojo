@@ -61,7 +61,7 @@ public class SerializableTester implements Tester {
   }
 
   public void run(PojoClass pojoClass) {
-    RandomSource.reseed(pojoClass.getClazz().getName());
+    RandomSource.reseed(pojoClass.getClazz());
     final Class<?> clazz = pojoClass.getClazz();
 
     if (Serializable.class.isAssignableFrom(clazz)) {
