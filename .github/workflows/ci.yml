@@ -97,8 +97,8 @@ jobs:
 
   # PIT mutation testing, on JDK 21 beside the JDK legs; it keeps mutations.xml for the code report. A push to master
   # (or a manual run) mutates every class. A pull request mutates only the classes it changes; the code report counts
-  # the project with master's last results for the other classes. Report-only: a failed or slow PIT run leaves the
-  # mutation rows out of the code report and never fails CI.
+  # the project with master's last results for the other classes. Report-only: a failed or slow PIT run never fails
+  # CI; the code report then has no mutation numbers of its own, and a pull request's shows master's.
   mutation:
     name: Mutation testing
     runs-on: ubuntu-latest
@@ -165,8 +165,8 @@ jobs:
   report:
     name: Code report
     needs: [build, mutation]
-    # A failed leg leaves its coverage out; the report names the legs it merged. A failed mutation job leaves the
-    # mutation rows out.
+    # A failed leg leaves its coverage out; the report names the legs it merged. A failed mutation job leaves this
+    # commit's mutation numbers out, and the report says so.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # actions: read fetches master's last code report.
@@ -208,7 +208,7 @@ jobs:
 
       - name: Fetch PIT's report
         if: steps.classes.outcome == 'success'
-        # No report when PIT failed, or when a pull request changes no main class.
+        # No report when PIT failed or timed out. A pull request that changes no main class keeps an empty one.
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
