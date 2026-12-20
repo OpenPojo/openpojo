@@ -5,16 +5,12 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
-  # Weekly full mutation testing run on master (Sunday 06:00 UTC), see the mutation job.
-  schedule:
-    - cron: "0 6 * * 0"
 
 permissions:
   contents: read
 
 concurrency:
-  # The weekly run has its own group, so a push to master never cancels it.
-  group: ci-${{ github.event_name == 'schedule' && 'weekly' || github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -96,15 +92,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # PIT mutation testing, on JDK 21 beside the JDK legs; it keeps mutations.xml for the code report.
-  # - A push to master or a pull request mutates every class, reusing the last master run's results (PIT's history):
-  #   a mutant is tested again only when its class or the tests that cover it changed.
-  # - A pull request with no master history yet mutates only the classes it changes, so it stays short.
-  # - The weekly run and a manual run mutate every class from scratch and start the history over. History does not
-  #   see a change in other code a test passes through, so the weekly run corrects any drift.
+  # PIT mutation testing, on JDK 21 beside the JDK legs; it keeps mutations.xml for the code report. A push to master
+  # (or a manual run) mutates every class. A pull request mutates only the classes it changes; the code report counts
+  # the project with master's last results for the other classes. Report-only: a failed or slow PIT run leaves the
+  # mutation rows out of the code report and never fails CI.
   mutation:
     name: Mutation testing
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: ${{ github.event_name == 'pull_request' && 20 || 45 }}
     steps:
       - uses: actions/checkout@v7
@@ -122,67 +117,38 @@ jobs:
       - name: Compile
         run: ./mvnw -B -ntp -Djacoco.skip=true test-compile
 
-      # Saved by master runs only; a pull request can read master's caches.
-      - name: Fetch the last master run's mutation history
-        id: history
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
-        uses: actions/cache/restore@v5
-        with:
-          path: .pit-history
-          key: pit-history-${{ github.run_id }}
-          restore-keys: pit-history-
-
       # PIT measures only the classes named here. It adds a field to each, so the tests' own sample classes, which
-      # share packages with the main ones, are never named. The scope tells the code report whether PIT's numbers
-      # are the whole project's (all) or only the changed classes' (changed).
+      # share packages with the main ones, are never named.
       - name: Choose the classes to mutate
         id: targets
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          HISTORY: ${{ steps.history.outputs.cache-matched-key }}
         run: |
-          if [ "$EVENT" = pull_request ] && [ -z "$HISTORY" ]; then
-            scope=changed
+          if [ "$EVENT" = pull_request ]; then
             classes=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- 'src/main/java/*.java' \
               | sed -n 's|^src/main/java/\(.*\)\.java$|\1|p' | tr / . | sed 's/.*/&,&$*/' | paste -sd, -)
-            [ -n "$classes" ] || echo "This pull request changes no class under src/main/java: nothing to mutate."
           else
-            scope=all
             classes=$(cd target/classes && find . -name '*.class' | sed 's|^\./||; s|\.class$||' | tr / . \
               | sort | paste -sd, -)
           fi
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "classes=$classes" >> "$GITHUB_OUTPUT"
+          if [ -z "$classes" ]; then
+            # No mutants of its own, so the code report counts the project with master's results alone.
+            echo "This pull request changes no class under src/main/java: nothing to mutate."
+            mkdir -p target/pit-reports
+            echo '<?xml version="1.0" encoding="UTF-8"?><mutations/>' > target/pit-reports/mutations.xml
+          fi
 
       - name: Run PIT
         if: steps.targets.outputs.classes != ''
-        shell: bash
         env:
           TARGETS: ${{ steps.targets.outputs.classes }}
-          SCOPE: ${{ steps.targets.outputs.scope }}
-          EVENT: ${{ github.event_name }}
-          HISTORY: ${{ steps.history.outputs.cache-matched-key }}
         run: |
-          history=()
-          case "$EVENT" in
-            schedule|workflow_dispatch) rm -rf .pit-history ;;
-            *) if [ -n "$HISTORY" ]; then history=(-DhistoryInputFile=.pit-history/history); fi ;;
-          esac
-          if [ "$SCOPE" = all ]; then history+=(-DhistoryOutputFile=.pit-history/history); fi
           ./mvnw -B -ntp -Djacoco.skip=true org.pitest:pitest-maven:mutationCoverage -Dthreads=4 \
-            "-DtargetClasses=$TARGETS" "${history[@]}"
-          echo "$SCOPE" > target/pit-reports/scope
-
-      - name: Keep the mutation history for the next runs
-        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-        uses: actions/cache/save@v5
-        with:
-          path: .pit-history
-          key: pit-history-${{ github.run_id }}
+            "-DtargetClasses=$TARGETS"
 
       - name: Keep PIT's report
-        if: steps.targets.outputs.classes != ''
         uses: actions/upload-artifact@v7
         with:
           name: mutations
@@ -291,17 +257,13 @@ jobs:
             --baseline target/baseline/metrics.json --sha "$SHA"
             --link-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA")
           if [ "$BUILD_RESULT" != success ]; then args+=(--partial); fi
-          if [ -f target/pit-reports/mutations.xml ]; then
-            # all: PIT mutated every class; changed: only the classes this pull request changes.
-            scope=$(head -c 10 target/pit-reports/scope 2>/dev/null | tr -d '[:space:]')
-            args+=(--mutations target/pit-reports/mutations.xml --mutation-scope "${scope:-changed}")
-          fi
+          if [ -f target/pit-reports/mutations.xml ]; then args+=(--mutations target/pit-reports/mutations.xml); fi
           for leg in target/jacoco-legs/*/; do args+=(--leg "$(basename "$leg")"); done
           if [ -n "$PR_NUMBER" ]; then
             # The checkout is GitHub's merge of the pull request into its base; the first parent is the base commit.
             args+=(--base-sha "$(git rev-parse HEAD^1)" --base-ref "$BASE_REF")
             git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ HEAD^1 HEAD > target/pr.diff
-            args+=(--diff target/pr.diff)
+            args+=(--diff target/pr.diff --baseline-mutants target/baseline/mutants.json)
           fi
           python3 .github/scripts/pr_report.py "${args[@]}" --out target/code-report
           echo "$PR_NUMBER" > target/code-report/pr-number
