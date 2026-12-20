@@ -30,6 +30,7 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGette
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetterOfAnotherField;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchQueryAndAGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFluentWithSetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AGetterBothPrefixedAndNamedAfterTheField;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AHasQueryOfAList;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ALombokStyleHasGetter;
@@ -71,17 +72,26 @@ public class AccessorPrefixesTest {
   }
 
   @Test
-  public void aGetterFoundThroughAPrefixIsTestedAndNotHintedAsNamedAfterTheField() {
+  public void aGetterFoundThroughAPrefixIsTestedAndHintedAsAPrefixedGetter() {
     try {
       ValidatorBuilder.create().with(new GetterTester()).withGetterPrefix("fetch").build()
           .validate(PojoClassFactory.getPojoClass(AFetchGetterOfAnotherField.class));
     } catch (AssertionError expected) {
       assertThat(expected.getMessage(), containsString("Getter returned non equal value for field"));
-      assertThat(expected.getMessage(), containsString("fetchName"));
-      assertThat(expected.getMessage(), not(containsString("named after the field")));
+      assertThat(expected.getMessage(), containsString("If [fetchName()] is not the getter of field [name]"));
       return;
     }
     Assert.fail("fetchName() returns nickname, so GetterTester should fail it");
+  }
+
+  @Test
+  public void aGetterNamedBothWithAPrefixAndAfterTheFieldIsHintedAsAPrefixedGetter() {
+    String namedAfterTheField = "[hasName()] is named after the field";
+
+    assertThat(getterFailure(ValidatorBuilder.create()), containsString(namedAfterTheField));
+    String prefixed = getterFailure(ValidatorBuilder.create().withFieldPrefix("has").withGetterPrefix("has"));
+    assertThat(prefixed, containsString("If [hasName()] is not the getter of field [hasName]"));
+    assertThat(prefixed, not(containsString(namedAfterTheField)));
   }
 
   @Test
@@ -199,6 +209,16 @@ public class AccessorPrefixesTest {
     return ValidatorBuilder.create()
         .with(new GetterMustExistRule(), new SetterMustExistRule())
         .with(new GetterTester(), new SetterTester());
+  }
+
+  private static String getterFailure(ValidatorBuilder builder) {
+    try {
+      builder.with(new GetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(AGetterBothPrefixedAndNamedAfterTheField.class));
+    } catch (AssertionError expected) {
+      return expected.getMessage();
+    }
+    throw new AssertionError("hasName() returns other, so GetterTester should fail it");
   }
 
   private static ValidatorBuilder withers() {
