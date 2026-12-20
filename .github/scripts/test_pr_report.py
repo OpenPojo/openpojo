@@ -401,21 +401,36 @@ class ScriptTest(Files):
         self.assertNotIn("Mutation score", report)
 
     def test_a_pull_request_counts_the_project_with_master_s_mutants_for_the_other_files(self):
+        # Run where CI runs it, from the checkout's root, with master's repository paths.
         out = os.path.join(self.dir, "out")
-        bar = os.path.join(self.dir, "Bar.java")
-        gone = os.path.join(self.dir, "Gone.java")
+        bar, gone = "src/main/java/com/example/Bar.java", "src/main/java/com/example/Gone.java"
+        os.makedirs(os.path.join(self.dir, "src/main/java/com/example"))
+        self.write(bar, "class Bar {}")
         master = [[bar, 1, "KILLED", True], [FOO, 10, "KILLED", True], [gone, 1, "KILLED", True]]
-        self.write("Bar.java", "class Bar {}")
         subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
                         "--jacoco", self.write("jacoco.xml", JACOCO), "--diff", self.write("pr.diff", DIFF),
                         "--mutations", self.write("mutations.xml", MUTATIONS),
                         "--baseline-mutants", self.write("mutants.json", json.dumps(master)),
-                        "--out", out], check=True)
+                        "--out", out], check=True, cwd=self.dir)
         with open(os.path.join(out, "metrics.json"), encoding="utf-8") as stream:
             self.assertEqual({"mutants": 5, "covered": 4, "killed": 3}, json.load(stream)["mutation"])
         with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:
             self.assertIn("for the others, its numbers take master's last results", stream.read())
         self.assertFalse(os.path.exists(os.path.join(out, "mutants.json")))
+
+    def test_a_commit_pit_failed_on_shows_master_s_numbers_and_says_why_it_has_none(self):
+        out = os.path.join(self.dir, "out")
+        baseline = {"sha": "def", "coverage": {"totals": {}, "files": {}},
+                    "mutation": {"mutants": 8, "covered": 6, "killed": 3}}
+        subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
+                        "--jacoco", self.write("jacoco.xml", JACOCO), "--diff", self.write("pr.diff", DIFF),
+                        "--baseline", self.write("metrics.json", json.dumps(baseline)),
+                        "--out", out], check=True)
+        with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:
+            report = stream.read()
+        self.assertIn("| Mutation score (PIT) | – | 37.50% | – |", report)
+        self.assertIn("PIT did not run or failed on this commit", report)
+        self.assertNotIn("Mutants on changed lines", report)
 
     def test_a_full_pit_run_is_the_project_score_and_writes_the_dashboard_report(self):
         out = os.path.join(self.dir, "out")
