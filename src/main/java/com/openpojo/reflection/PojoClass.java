@@ -19,8 +19,11 @@
 package com.openpojo.reflection;
 
 import java.lang.annotation.Annotation;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
 
 /**
@@ -102,6 +105,34 @@ public interface PojoClass extends PojoElement, Accessible {
    * @return the pojoFields
    */
   List<PojoField> getPojoFields();
+
+  /**
+   * Get the PojoFields this class inherits: those of its superclass, then of that class's superclass, and so on, up to
+   * the first class of the JDK, whose fields are left out. Each class's fields come as its {@link #getPojoFields()}
+   * lists them: static, private and synthetic fields included, and a field shadowed by one of a subclass kept beside
+   * it. An interface, Object, an array, a primitive and a class whose superclass is a JDK class inherit none. The
+   * fields of interfaces are not walked.
+   *
+   * @return the inherited PojoFields, nearest superclass first; an empty list if none. The list can not be modified.
+   */
+  default List<PojoField> getInheritedPojoFields() {
+    final List<PojoField> inherited = new ArrayList<PojoField>();
+    for (PojoClass current = getSuperClass(); current != null && !JavaRuntime.isJdkClass(current.getClazz());
+         current = current.getSuperClass())
+      inherited.addAll(current.getPojoFields());
+    return Collections.unmodifiableList(inherited);
+  }
+
+  /**
+   * Get the PojoFields this class declares, then those it inherits.
+   *
+   * @return {@link #getPojoFields()} followed by {@link #getInheritedPojoFields()}. The list can not be modified.
+   */
+  default List<PojoField> getAllPojoFields() {
+    final List<PojoField> all = new ArrayList<PojoField>(getPojoFields());
+    all.addAll(getInheritedPojoFields());
+    return Collections.unmodifiableList(all);
+  }
 
   /**
    * Get all PojoFields annotated with given annotation.
