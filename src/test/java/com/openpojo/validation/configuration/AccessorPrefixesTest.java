@@ -23,8 +23,14 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.impl.PojoMethodFactory;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AFetchGetterOfAnotherField;
@@ -35,7 +41,10 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.AHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AHasQueryOfAList;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ALombokStyleHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAFluentSetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterAndAFluentWither;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndABareSetter;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWitherThatDropsTheValue;
 import com.openpojo.validation.configuration.sample.accessorprefixes.LombokWithers;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ThreeGettersOfOneFlag;
@@ -171,6 +180,50 @@ public class AccessorPrefixesTest {
         getterOf(ValidatorBuilder.create().withGetterPrefix("fetch"), AFetchQueryAndAGetter.class, "size"));
     Assert.assertEquals("getSize", getterOf(ValidatorBuilder.create().withGetterPrefix("fetch")
         .withAccessorsCheckedByBytecode(), AFetchQueryAndAGetter.class, "size"));
+  }
+
+  @Test
+  public void aGetterPrefixIsAddedToTheNameWithoutTheFieldPrefix() {
+    Assert.assertEquals("hasActive", getterOf(ValidatorBuilder.create().withFieldPrefix("m").withGetterPrefix("has"),
+        APrefixedFieldWithAHasGetter.class, "mActive"));
+    accessorRulesAndTesters().withFieldPrefix("m").withGetterPrefix("has").build()
+        .validate(PojoClassFactory.getPojoClass(APrefixedFieldWithAHasGetter.class));
+  }
+
+  @Test
+  public void aPrefixedSetterThatNeverWritesTheFieldIsPassedOverWhenAccessorsAreCheckedByBytecode() {
+    Assert.assertEquals("withName",
+        setterOf(withers(), AWithThatNeverWritesAndASetter.class, "name"));
+    Assert.assertEquals("setName",
+        setterOf(withers().withAccessorsCheckedByBytecode(), AWithThatNeverWritesAndASetter.class, "name"));
+  }
+
+  @Test
+  public void aBareNameSetterThatFailsNamesThePrefixedSetterPassedOverByBytecode() {
+    assertFailsWith(ValidatorBuilder.create().with(new SetterTester()).withSetterPrefix("with")
+            .withAccessorsCheckedByBytecode(), AWithThatNeverWritesAndABareSetter.class,
+        "[withName(..)] was passed over: it never writes the field");
+  }
+
+  @Test
+  public void aRejectedPrefixedGetterWarnsAsARejectedGetXDoes() {
+    PojoCache.clear();
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      getterOf(ValidatorBuilder.create().withGetterPrefix("has"), AHasQueryOfAList.class, "items");
+
+      String rejected = "Getter=[hasItems] in class=[" + AHasQueryOfAList.class.getName() + "] rejected";
+      for (LogEvent event : spyAppender.getEventsForLogger(PojoMethodFactory.class))
+        if (event.getMessage().startsWith(rejected)) {
+          Assert.assertEquals(LogEvent.Priority.WARN, event.getPriority());
+          return;
+        }
+      Assert.fail("No log event for " + rejected);
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
   }
 
   @Test
