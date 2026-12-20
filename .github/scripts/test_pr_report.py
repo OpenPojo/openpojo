@@ -53,7 +53,10 @@ JACOCO = """<?xml version="1.0" encoding="UTF-8"?>
 PMD = """<?xml version="1.0" encoding="UTF-8"?>
 <pmd xmlns="http://pmd.sourceforge.net/report/2.0.0" version="7.17.0">
 <file name="/home/runner/work/openpojo/openpojo/src/main/java/com/example/Foo.java">
-<violation beginline="11" endline="11" rule="EmptyCatchBlock" priority="3">empty</violation>
+<violation beginline="11" endline="12" begincolumn="5" endcolumn="9" rule="EmptyCatchBlock" ruleset="Error Prone"
+  externalInfoUrl="https://pmd.example/emptycatch" priority="3">
+Avoid empty | catch blocks
+</violation>
 <violation beginline="40" endline="40" rule="UselessParentheses" priority="4">parens</violation>
 </file>
 </pmd>
@@ -143,7 +146,11 @@ class ReadersTest(Files):
 
     def test_pmd_paths_become_repository_paths(self):
         findings = pr_report.read_pmd(self.write("pmd.xml", PMD))
-        self.assertEqual([(FOO, 11, 3, "EmptyCatchBlock"), (FOO, 40, 4, "UselessParentheses")], findings)
+        self.assertEqual([(FOO, 11, 3, "EmptyCatchBlock"), (FOO, 40, 4, "UselessParentheses")],
+                         [finding[:4] for finding in findings])
+        self.assertEqual(("Avoid empty | catch blocks", "https://pmd.example/emptycatch", "Error Prone", 12, 5, 9),
+                         findings[0][4:])
+        self.assertEqual(("parens", "", "", 40, 0, 0), findings[1][4:])
 
     def test_cpd_blocks_keep_their_line_count_and_copies(self):
         blocks = pr_report.read_cpd(self.write("cpd.xml", CPD))
@@ -188,7 +195,8 @@ class SectionsTest(Files):
         metrics = {"coverage": coverage, "size": {"classes": 1, "methods": 2, "lines": 3, "complexity": 3}}
         findings = pr_report.read_pmd(self.write("pmd.xml", PMD))
         blocks = pr_report.read_cpd(self.write("cpd.xml", CPD))
-        return "\n".join(pr_report.pr_section(metrics, baseline, lines, changed, findings, blocks)), metrics
+        text = pr_report.pr_section(metrics, baseline, lines, changed, findings, blocks, "https://gh/blob/sha")
+        return "\n".join(text), metrics
 
     def test_changed_lines_branches_findings_and_duplication(self):
         text, _ = self.sections({FOO: {10, 11, 12, 13}})
@@ -197,6 +205,9 @@ class SectionsTest(Files):
         self.assertIn("| PMD findings on changed lines | 1 |", text)
         self.assertIn("| Duplicated blocks touching changed lines (CPD) | 1 |", text)
         self.assertIn("| `com/example/Foo.java` | 66.67% | – | 50.00% | 11 |", text)
+        self.assertIn("| [`com/example/Foo.java:11`](https://gh/blob/sha/%s#L11) | "
+                      "[EmptyCatchBlock](https://pmd.example/emptycatch) | 3 | Avoid empty \\| catch blocks |"
+                      % FOO, text)
 
     def test_no_java_change(self):
         text, _ = self.sections({})
@@ -209,6 +220,14 @@ class SectionsTest(Files):
         self.assertIn("| Line coverage | 66.67% (2 / 3) | 50.00% | +16.67 |", text)
         self.assertIn("| Methods | 2 | 1 | +1 |", text)
         self.assertIn("| Executable lines | 3 | – | – |", text)
+
+    def test_project_section_lists_every_finding_most_serious_first(self):
+        _, metrics = self.sections({})
+        findings = pr_report.read_pmd(self.write("pmd.xml", PMD))
+        text = "\n".join(pr_report.project_section(metrics, None, findings))
+        self.assertIn("<details><summary>All PMD findings (2)</summary>", text)
+        self.assertLess(text.index("EmptyCatchBlock"), text.index("UselessParentheses"))
+        self.assertIn("| `com/example/Foo.java:40` | UselessParentheses | 4 | parens |", text)
 
 
 class ScriptTest(Files):

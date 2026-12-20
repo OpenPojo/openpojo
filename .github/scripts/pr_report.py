@@ -27,6 +27,7 @@ Standard library only: CI runs it with the runner's python3, before anything is 
 """
 
 import argparse
+import collections
 import json
 import os
 import re
@@ -91,17 +92,24 @@ def repo_path(path):
     return path[index:] if index >= 0 else path
 
 
+Finding = collections.namedtuple("Finding", "path line priority rule message url ruleset end_line column end_column")
+
+
 def read_pmd(path):
-    """PMD's findings, each as (file, line, priority, rule)."""
+    """PMD's findings, as Finding tuples sorted by file and line."""
     findings = []
     for source in ElementTree.parse(path).getroot():
         if local_name(source.tag) == "file":
             name = repo_path(source.get("name"))
             for violation in source:
                 if local_name(violation.tag) == "violation":
-                    findings.append((name, int(violation.get("beginline")), int(violation.get("priority")),
-                                     violation.get("rule")))
-    return findings
+                    line = int(violation.get("beginline"))
+                    findings.append(Finding(
+                        name, line, int(violation.get("priority")), violation.get("rule"),
+                        " ".join((violation.text or "").split()), violation.get("externalInfoUrl") or "",
+                        violation.get("ruleset") or "", int(violation.get("endline") or line),
+                        int(violation.get("begincolumn") or 0), int(violation.get("endcolumn") or 0)))
+    return sorted(findings)
 
 
 def read_cpd(path):
@@ -197,7 +205,24 @@ def short_path(path):
     return path[len(SOURCE_ROOT):] if path.startswith(SOURCE_ROOT) else path
 
 
-def pr_section(metrics, baseline, lines, changed, findings, duplications):
+def place(path, line, link_base):
+    """`com/example/Foo.java:12`, linked to that line on GitHub when link_base names the commit's tree."""
+    text = "`%s:%d`" % (short_path(path), line)
+    return "[%s](%s/%s#L%d)" % (text, link_base, path, line) if link_base else text
+
+
+def findings_table(findings, link_base):
+    out = ["| Where | Rule | Priority | Finding |", "|---|---|---|---|"]
+    for finding in findings[:MAX_ROWS]:
+        rule = "[%s](%s)" % (finding.rule, finding.url) if finding.url else finding.rule
+        out.append("| %s | %s | %d | %s |" % (place(finding.path, finding.line, link_base), rule, finding.priority,
+                                              finding.message.replace("|", "\\|")))
+    if len(findings) > MAX_ROWS:
+        out.append("| %d more findings | | | |" % (len(findings) - MAX_ROWS))
+    return out
+
+
+def pr_section(metrics, baseline, lines, changed, findings, duplications, link_base=""):
     """What the pull request's own changes look like: their coverage, findings and duplication."""
     out = ["# PR Quality Report", ""]
     if not changed:
@@ -215,8 +240,7 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications):
                     uncovered.setdefault(path, set()).add(number)
             branch_counter[0] += missed_branches
             branch_counter[1] += covered_branches
-    on_changed = sorted(finding for finding in (findings or ()) if finding[0] in changed
-                        and finding[1] in changed[finding[0]])
+    on_changed = [finding for finding in (findings or ()) if finding.line in changed.get(finding.path, ())]
     touching = [copies for _, copies in (duplications or ())
                 if any(path in changed and any(first <= number <= last for number in changed[path])
                        for path, first, last in copies)]
@@ -249,12 +273,8 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications):
         out += ["", "</details>", ""]
 
     if on_changed:
-        out += ["<details open><summary>PMD findings on changed lines (%d)</summary>" % len(on_changed), "",
-                "| File | Line | Rule | Priority |", "|---|---|---|---|"]
-        out += ["| `%s` | %d | %s | %d |" % (short_path(path), line, rule, priority)
-                for path, line, priority, rule in on_changed[:MAX_ROWS]]
-        if len(on_changed) > MAX_ROWS:
-            out.append("| %d more findings | | | |" % (len(on_changed) - MAX_ROWS))
+        out += ["<details open><summary>PMD findings on changed lines (%d)</summary>" % len(on_changed), ""]
+        out += findings_table(on_changed, link_base)
         out += ["", "</details>", ""]
 
     if touching:
@@ -265,7 +285,7 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications):
     return out
 
 
-def project_section(metrics, baseline):
+def project_section(metrics, baseline, findings=None, link_base=""):
     """The whole project with this PR in it, against master's last report."""
     before = baseline or {}
     totals, before_totals = metrics["coverage"]["totals"], before.get("coverage", {}).get("totals", {})
@@ -296,6 +316,11 @@ def project_section(metrics, baseline):
     out += ["", "Coverage changes are in percentage points. Classes, methods and lines are JaCoCo's counts of those "
                 "that hold code; PMD runs its default rule set on `%s` (priority 1 is the most serious)."
             % SOURCE_ROOT, ""]
+    if findings:
+        out += ["<details><summary>All PMD findings (%d)</summary>" % len(findings), ""]
+        out += findings_table(sorted(findings, key=lambda finding: (finding.priority, finding.path, finding.line)),
+                              link_base)
+        out += ["", "</details>", ""]
     return out
 
 
@@ -350,6 +375,8 @@ def main():
     parser.add_argument("--partial", action="store_true",
                         help="a CI leg failed, so the merged coverage leaves out its tests")
     parser.add_argument("--sha", default="", help="the commit the report is for")
+    parser.add_argument("--link-base", default="",
+                        help="the measured commit's tree on GitHub, e.g. https://github.com/o/r/blob/<sha>")
     parser.add_argument("--base-sha", default="", help="on a pull request, the commit it is merged into")
     parser.add_argument("--base-ref", default="master", help="on a pull request, the branch it is merged into")
     parser.add_argument("--out", required=True, help="directory for report.md and metrics.json")
@@ -365,7 +392,7 @@ def main():
         findings = read_pmd(args.pmd)
         priorities = {}
         for finding in findings:
-            priorities[str(finding[2])] = priorities.get(str(finding[2]), 0) + 1
+            priorities[str(finding.priority)] = priorities.get(str(finding.priority), 0) + 1
         metrics["pmd"] = {"total": len(findings), "priorities": priorities}
     duplications = None
     if args.cpd:
@@ -383,8 +410,8 @@ def main():
         report += ["> [!WARNING]", "> Not every CI leg passed, so the coverage below leaves out the failed legs' tests "
                    "and reads lower than it is. The footer names the legs that were merged.", ""]
     if changed is not None:
-        report += pr_section(metrics, baseline, lines, changed, findings, duplications)
-    report += project_section(metrics, baseline)
+        report += pr_section(metrics, baseline, lines, changed, findings, duplications, args.link_base)
+    report += project_section(metrics, baseline, findings, args.link_base)
     text = fit(report, footer(args, baseline))
     summary = "\n".join(report + footer(args, baseline)) + "\n"
 
