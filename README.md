@@ -255,7 +255,8 @@ one JVM, in any order, without affecting each other.
 
 Validating your own classes needs no JVM flags on any supported JDK, as long as OpenPojo can make a random value of
 each of their field types. A field of a type it cannot make needs a `RandomGenerator` of your own, or, for some JDK
-types on JDK 16 and later, a flag. These cases apply to the `master` builds and the upcoming 1.0.0.
+types on JDK 16 and later, a flag; for a JDK-internal type only the flag works. These cases apply to the `master`
+builds and the upcoming 1.0.0.
 
 ### Field types OpenPojo cannot make
 
