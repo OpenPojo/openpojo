@@ -32,7 +32,8 @@ import static com.openpojo.validation.utils.ToStringHelper.safeToString;
 
 /**
  * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined. A setter that
- * returns another instance of the class, a wither, must return one with the value and leave its own instance alone.
+ * returns another instance of the class without setting the value on its own, a wither, must return one with the value
+ * and leave its own instance alone.
  * An abstract class's setters are tested on the instance they were called on. A failing wither gets no hint about
  * ValidatorBuilder.withAccessorsCheckedByBytecode(): the copy it makes counts as writing the field, so it keeps it.
  *
@@ -72,12 +73,13 @@ public class SetterTester implements Tester {
 
           final Object before = fieldEntry.get(classInstance);
           final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
+          final Object after = fieldEntry.get(classInstance);
 
-          if (isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
+          if (!holds(after, value) && isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, non equal value on the instance it returned for"
                 + " field=[" + fieldEntry + "]"), value, fieldEntry.get(returned));
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
-                + " field=[" + fieldEntry + "]"), before, fieldEntry.get(classInstance));
+                + " field=[" + fieldEntry + "]"), before, after);
           } else {
             AccessorHint.SETTER.affirmEquals("Setter test failed, non equal value for field=[" + fieldEntry + "]",
                 fieldEntry, value, fieldEntry.get(classInstance));
@@ -94,11 +96,17 @@ public class SetterTester implements Tester {
   }
 
   /**
-   * A setter that returns another instance of the class is a wither: it leaves the instance it was called on alone and
-   * returns a copy with the value. A fluent setter returns the instance itself, and the setter of a field of the
-   * class's own type may return the value it was given or the one it replaced. An abstract class has no withers: its
-   * instance is a generated subclass whose abstract methods, as the self() of a builder, return a random instance.
+   * A setter that returns another instance of the class, and does not set the value on the instance it was called on,
+   * is a wither: it returns a copy with the value. A setter that sets the value on its own instance is a setter,
+   * whatever it returns, as a node's setParent(..) may return its root. A fluent setter returns the instance itself,
+   * and the setter of a field of the class's own type may return the value it was given or the one it replaced. An
+   * abstract class has no withers: its instance is a generated subclass whose abstract methods, as the self() of a
+   * builder, return a random instance.
    */
+  private static boolean holds(Object fieldValue, Object value) {
+    return fieldValue == value || fieldValue != null && fieldValue.equals(value);
+  }
+
   private static boolean isAnotherInstance(PojoClass pojoClass, Object classInstance, Object returned, Object before,
                                            Object value) {
     return !pojoClass.isAbstract() && returned != null && returned != classInstance && returned != before

@@ -22,6 +22,8 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.test.impl.sampleclasses.AbstractFluentBuilder;
 import com.openpojo.validation.test.impl.sampleclasses.SelfTypedSetters;
+import com.openpojo.validation.test.impl.sampleclasses.SetterReturnsAnotherInstance;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesTheOriginalToAnotherValue;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesTheOriginalToo;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_Good;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_ReturnsACopyWithoutTheValue;
@@ -72,8 +74,18 @@ public class SetterTesterWitherTest {
 
   @Test
   public void failsAWitherThatAlsoChangesTheInstanceItWasCalledOn() {
-    CommonCode.shouldFailTesterValidation(new SetterTester(), Withers_ChangesTheOriginalToo.class);
-    assertFailureContains(Withers_ChangesTheOriginalToo.class, "the instance it was called on");
+    CommonCode.shouldFailTesterValidation(new SetterTester(), Withers_ChangesTheOriginalToAnotherValue.class);
+    assertFailureContains(Withers_ChangesTheOriginalToAnotherValue.class, "the instance it was called on");
+  }
+
+  @Test
+  public void aWitherThatAlsoSetsTheValueOnItsOwnInstanceIsTestedAsASetter() {
+    new SetterTester().run(PojoClassFactory.getPojoClass(Withers_ChangesTheOriginalToo.class));
+  }
+
+  @Test
+  public void passesASetterThatStoresItsValueAndReturnsAnotherInstance() {
+    new SetterTester().run(PojoClassFactory.getPojoClass(SetterReturnsAnotherInstance.class));
   }
 
   private static void assertFailureContains(Class<?> clazz, String text) {
