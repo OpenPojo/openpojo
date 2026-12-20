@@ -91,6 +91,8 @@
     <!-- The release the api-check profile compares against; move it forward after each release. -->
     <api.baseline.version>0.9.1</api.baseline.version>
     <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
+    <!-- CI's code report runs pmd:pmd and pmd:cpd on the quality leg; report-only, never a build failure. -->
+    <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
@@ -226,6 +228,16 @@
           <artifactId>maven-deploy-plugin</artifactId>
           <version>${maven-deploy-plugin.version}</version>
         </plugin>
+        <!-- Run by CI's quality leg only (pmd:pmd pmd:cpd) for the code report: main sources, the default rule set. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-pmd-plugin</artifactId>
+          <version>${maven-pmd-plugin.version}</version>
+          <configuration>
+            <targetJdk>1.8</targetJdk>
+            <linkXRef>false</linkXRef>
+          </configuration>
+        </plugin>
       </plugins>
     </pluginManagement>
     <plugins>
@@ -309,6 +321,36 @@
             <goals>
               <goal>prepare-agent</goal>
             </goals>
+          </execution>
+          <!-- CI's Code report job runs these two by id (jacoco:merge@merge-legs jacoco:report@merged-report): the
+               coverage data of every JDK leg, merged and reported against the classes the quality leg compiled. -->
+          <execution>
+            <id>merge-legs</id>
+            <phase>none</phase>
+            <goals>
+              <goal>merge</goal>
+            </goals>
+            <configuration>
+              <fileSets>
+                <fileSet>
+                  <directory>${project.build.directory}/jacoco-legs</directory>
+                  <includes>
+                    <include>**/*.exec</include>
+                  </includes>
+                </fileSet>
+              </fileSets>
+              <destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+            </configuration>
+          </execution>
+          <execution>
+            <id>merged-report</id>
+            <phase>none</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+            <configuration>
+              <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+            </configuration>
           </execution>
         </executions>
       </plugin>
