@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.openpojo.reflection.cache.PojoCache;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**
  * This Class is responsible for normalizing field names to attribute names. The reason for this is some companies have

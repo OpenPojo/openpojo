@@ -36,7 +36,7 @@ import java.util.Set;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 
 /**
  * @author oshoukry

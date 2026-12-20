@@ -23,7 +23,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.concurrent.TimeUnit;
 
-import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Test;

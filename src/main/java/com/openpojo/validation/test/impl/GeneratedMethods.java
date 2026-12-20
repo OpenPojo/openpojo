@@ -27,8 +27,8 @@ import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.Logger;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.reflection.java.bytecode.asm.SubClassDefinition;
-import com.openpojo.reflection.java.runtime.Accessibility;
 
 /**
  * The methods of two instances of a subclass OpenPojo generated for an abstract class. Each returns a random value

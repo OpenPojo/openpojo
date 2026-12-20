@@ -20,8 +20,8 @@ package com.openpojo.validation.test.impl;
 
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.impl.AccessorSearch;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.reflection.internal.impl.AccessorSearch;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.validation.affirm.Affirm;
 
 /**

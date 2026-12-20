@@ -251,6 +251,12 @@ one JVM, in any order, without affecting each other.
 - Values drawn on a thread your rule or tester starts use the JVM-wide configuration.
 - `RandomFactory.addRandomGenerator` called during the run still registers for the whole JVM.
 
+## Internal packages
+
+A package named `internal`, or inside one, such as `com.openpojo.reflection.internal.construct`, is not API. It holds
+classes that OpenPojo's own packages share. Code outside OpenPojo must not use them: any release may change or remove
+them, and the API check that guards every other public class leaves them out.
+
 ## Running on newer JDKs
 
 Validating your own classes needs no JVM flags on any supported JDK, as long as OpenPojo can make a random value of

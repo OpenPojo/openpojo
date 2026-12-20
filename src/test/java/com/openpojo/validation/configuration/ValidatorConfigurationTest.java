@@ -38,7 +38,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.registry.ServiceRegistrar;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;

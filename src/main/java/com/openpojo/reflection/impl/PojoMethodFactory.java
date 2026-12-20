@@ -27,6 +27,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.internal.impl.AccessorSearch;
 
 /**
  * This factory handles various method related operations on given Class or Field.

@@ -23,7 +23,7 @@ import java.time.LocalDate;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import org.junit.Assert;
 import org.junit.Test;
 

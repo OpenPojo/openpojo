@@ -47,7 +47,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
-import com.openpojo.reflection.construct.PermittedSubclasses;
+import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;

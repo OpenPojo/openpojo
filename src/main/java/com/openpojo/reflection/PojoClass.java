@@ -21,7 +21,7 @@ package com.openpojo.reflection;
 import java.lang.annotation.Annotation;
 import java.util.List;
 
-import com.openpojo.reflection.java.runtime.JavaTypes;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 
 /**
  * This Interface defines the contract published by PojoClass implementations.

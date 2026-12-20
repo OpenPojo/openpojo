@@ -128,6 +128,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Added
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
+- **Packages named `internal` are not API** (#222). Code outside OpenPojo must not use them, and any release may change
+  them. They hold the classes OpenPojo's packages share: `registry.internal`, `validation.internal` and
+  `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor search).
+  None of them was public in 0.9.1.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
   that class (#203).
@@ -142,8 +146,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
   `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
   deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
-  without affecting each other.
-  `com.openpojo.registry.ScopedConfiguration` is how OpenPojo's static entry points find it.
+  without affecting each other. OpenPojo's static entry points, such as `RandomFactory`, find the configuration of
+  the validator that is running.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
@@ -159,8 +163,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   argument of a type that can hold it, changed until the field differs; a field it still cannot vary is reported with
   the reason, such as an enum with one constant, a nested bean whose random values are all alike, or a new object
   whose `equals` is identity, such as an `AtomicLong` the constructor makes.
-  `ConstructorBinder.bindFinalFieldsUpTheHierarchy(PojoClass)` also binds the final fields a class inherits, such as
-  one its constructor passes to `super(...)`.
+  It also varies the final fields a class inherits, such as one its constructor passes to `super(...)`.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
@@ -245,7 +248,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   and a subclass of `Date` failed on every JDK. It now fills the fields of the class and of its own superclasses up to
   the first JDK class, which serializes its own state, and leaves static fields alone; it used to write a random value
   into a null static field. A JDK class is one the boot or platform class loader loads, such as `java.sql.Timestamp`;
-  `EqualsAndHashCodeTester` and `ConstructorBinder.bindFinalFieldsUpTheHierarchy` stop at the same classes.
+  `EqualsAndHashCodeTester` stops at the same classes when it looks for inherited final fields.
 - A field whose type is an abstract JDK class, such as `TimerTask`, `ResourceBundle`, `MessageDigest` or `Certificate`,
   failed on every JDK with "Prohibited package name" (#194). The generated subclass of a `java.*` class is now named
   under `com.openpojo.generated`.
@@ -274,7 +277,7 @@ runs on Java 8 (#171).
 
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
-  API break against the last release.
+  API break against the last release, except in packages named `internal` (#222).
 - Every pull request gets a code report comment at the bottom on each push, with the earlier ones hidden as outdated:
   coverage of the lines it changes and of each changed file, and line and branch coverage against `master` (#224).
   Coverage merges the test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks
