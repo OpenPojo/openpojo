@@ -121,7 +121,7 @@ public class JavaClassPathClassLoader {
   private static void logUnreadEntry(Logger logger, String entry) {
     File file = new File(entry);
     if (file.isDirectory())
-      logger.debug("Skipping directory [{0}], only jars are read here", entry);
+      logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
     else if (!file.isFile())
       logger.debug("Skipping class path entry [{0}], it does not exist", entry);
     else if (isArchiveName(entry))
