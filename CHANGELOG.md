@@ -254,6 +254,8 @@ runs on Java 8 (#171).
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
   API break against the last release.
+- Every pull request gets one code report comment, updated on each push: line and branch coverage against `master`,
+  coverage of the lines it changes, and each changed file's coverage (#224). Pull requests from forks get it too.
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
   within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.

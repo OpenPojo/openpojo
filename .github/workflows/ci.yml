@@ -15,6 +15,10 @@ concurrency:
 
 jobs:
   build:
+    # actions: read lets the quality leg fetch master's last code report, the baseline its own report compares with.
+    permissions:
+      contents: read
+      actions: read
     name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}
     runs-on: ubuntu-latest
     strategy:
@@ -37,6 +41,10 @@ jobs:
             mode: no-opens
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The quality leg diffs a pull request's merge commit against its first parent, the base branch.
+          fetch-depth: ${{ matrix.quality && 2 || 1 }}
+          persist-credentials: false
 
       # JDK 21 compiles (the pom's compiler toolchain, release 8); the JDK listed last runs Maven and the tests.
       - uses: actions/setup-java@v6
@@ -65,6 +73,45 @@ jobs:
           # Coverage is informational for now; a Coveralls outage must not fail CI.
           fail-on-error: false
 
+      - name: Fetch master's code report
+        if: matrix.quality && github.event_name == 'pull_request'
+        # Without a baseline the report still shows this PR's numbers, so a missing one must not fail CI.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch master --event push --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" -R "$GITHUB_REPOSITORY" --name code-report --dir target/baseline
+          else
+            echo "No green CI run on master yet."
+          fi
+
+      - name: Write the code report
+        if: matrix.quality
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          args=(--jacoco target/site/jacoco/jacoco.xml --baseline target/baseline/metrics.json --sha "$SHA")
+          if [ -n "$PR_NUMBER" ]; then
+            git diff -U0 --no-color HEAD^1 HEAD > target/pr.diff
+            args+=(--diff target/pr.diff)
+          fi
+          python3 .github/scripts/pr_report.py "${args[@]}" --out target/code-report
+          echo "$PR_NUMBER" > target/code-report/pr-number
+          cat target/code-report/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # On master this is the next pull requests' baseline; on a pull request, what the comment jobs post.
+      - name: Keep the code report
+        if: matrix.quality
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-report
+          path: target/code-report
+          if-no-files-found: error
+
       - name: Keep test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -73,3 +120,38 @@ jobs:
           path: target/surefire-reports
           if-no-files-found: ignore
           retention-days: 14
+
+  # Posts the quality leg's code report on the pull request, one comment updated in place. A pull request from a fork
+  # or from Dependabot gets a read-only token here, so pr-report.yml posts its report instead.
+  comment:
+    name: Code report comment
+    needs: build
+    if: >-
+      !cancelled() && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Fetch the code report
+        id: report
+        # The quality leg keeps no report when its build fails; that failure is already on the PR.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: code-report
+          path: ${{ runner.temp }}/code-report
+
+      - name: Post the code report
+        if: steps.report.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: .github/scripts/post-pr-comment.sh "$PR_NUMBER" "$RUNNER_TEMP/code-report/report.md"

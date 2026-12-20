@@ -1,0 +1,68 @@
+name: Code report for forks
+
+# CI on a pull request from a fork, or one Dependabot opened, gets a read-only token, so it cannot comment. This
+# workflow runs when that CI run ends, from master's copy of this file and with write access, and posts the code
+# report the run kept as an artifact. It runs no code from the pull request: it reads the report and the PR number
+# from the artifact, and posts only after the GitHub API confirms that PR's head is the commit CI built.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  comment:
+    name: Code report comment
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && (github.event.workflow_run.head_repository.full_name != github.repository
+          || github.event.workflow_run.actor.login == 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      # The default branch's scripts, never the pull request's.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Fetch the code report
+        id: report
+        # A run whose quality leg failed keeps no report; that failure is already on the PR.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: code-report
+          path: ${{ runner.temp }}/code-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Post the code report
+        if: steps.report.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          pr="$(head -c 20 "$RUNNER_TEMP/code-report/pr-number" | tr -d '[:space:]')"
+          if ! [[ "$pr" =~ ^[0-9]+$ ]]; then
+            echo "::error::The report names no pull request"
+            exit 1
+          fi
+          head="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.head.sha + " " + .head.repo.full_name')"
+          if [ "$head" != "$HEAD_SHA $HEAD_REPO" ]; then
+            echo "Pull request #$pr's head is not the commit CI built ($HEAD_SHA in $HEAD_REPO): not posting."
+            exit 0
+          fi
+          .github/scripts/post-pr-comment.sh "$pr" "$RUNNER_TEMP/code-report/report.md"

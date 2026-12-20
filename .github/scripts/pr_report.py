@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+#
+# Copyright (c) 2010-2026 Osman Shoukry
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+# or implied.
+#
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+"""Turns the build's JaCoCo report into the code report CI shows on a pull request.
+
+Writes two files to --out:
+  report.md     the Markdown posted as the PR comment and added to the job summary;
+  metrics.json  the numbers, kept by master runs as the baseline the next pull requests compare against.
+
+Standard library only: CI runs it with the runner's python3, before anything is installed.
+"""
+
+import argparse
+import json
+import os
+import re
+import xml.etree.ElementTree as ElementTree
+
+MARKER = "<!-- openpojo-pr-report -->"
+SOURCE_ROOT = "src/main/java/"
+# A GitHub comment holds at most 65,536 characters; tables are cut well before that.
+MAX_ROWS = 50
+MAX_CHARS = 60000
+
+
+def local_name(tag):
+    return tag.rsplit("}", 1)[-1]
+
+
+def counters(element):
+    """The <counter> children of a JaCoCo element, as {type: [missed, covered]}."""
+    found = {}
+    for child in element:
+        if local_name(child.tag) == "counter":
+            found[child.get("type")] = [int(child.get("missed")), int(child.get("covered"))]
+    return found
+
+
+def read_jacoco(path):
+    """Totals, per-file counters and per-file line data from jacoco.xml."""
+    root = ElementTree.parse(path).getroot()
+    files = {}
+    lines = {}
+    for package in root.iter("package"):
+        for source in package.iter("sourcefile"):
+            name = SOURCE_ROOT + package.get("name") + "/" + source.get("name")
+            files[name] = counters(source)
+            lines[name] = {int(line.get("nr")): (int(line.get("mi")), int(line.get("ci")))
+                           for line in source.iter("line")}
+    return {"totals": counters(root), "files": files}, lines
+
+
+def changed_lines(diff_path):
+    """The added or changed line numbers per file, from `git diff -U0` output."""
+    changed = {}
+    current = None
+    with open(diff_path, encoding="utf-8", errors="replace") as diff:
+        for line in diff:
+            if line.startswith("+++ "):
+                path = line[4:].rstrip("\n")
+                current = path[2:] if path.startswith("b/") else None
+                if current is not None:
+                    changed.setdefault(current, set())
+            elif line.startswith("@@") and current is not None:
+                hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+                if hunk:
+                    start, count = int(hunk.group(1)), int(hunk.group(2) or "1")
+                    changed[current].update(range(start, start + count))
+    return {path: numbers for path, numbers in changed.items()
+            if path.startswith(SOURCE_ROOT) and path.endswith(".java")}
+
+
+def percent(counter):
+    if not counter or sum(counter) == 0:
+        return None
+    return 100.0 * counter[1] / sum(counter)
+
+
+def show_percent(value):
+    return "–" if value is None else "%.2f%%" % value
+
+
+def show_change(now, before):
+    if now is None or before is None:
+        return "–"
+    change = now - before
+    return "±0.00" if abs(change) < 0.005 else "%+.2f" % change
+
+
+def show_ratio(counter):
+    if not counter or sum(counter) == 0:
+        return "–"
+    return "%s (%s / %s)" % (show_percent(percent(counter)), "{:,}".format(counter[1]), "{:,}".format(sum(counter)))
+
+
+def ranges(numbers):
+    """12, 15–17 for [12, 15, 16, 17]."""
+    spans = []
+    for number in sorted(numbers):
+        if spans and number == spans[-1][1] + 1:
+            spans[-1][1] = number
+        else:
+            spans.append([number, number])
+    return ", ".join(str(a) if a == b else "%d–%d" % (a, b) for a, b in spans)
+
+
+def short_path(path):
+    return path[len(SOURCE_ROOT):] if path.startswith(SOURCE_ROOT) else path
+
+
+def coverage_section(metrics, baseline, lines, changed):
+    totals = metrics["coverage"]["totals"]
+    before = baseline["coverage"]["totals"] if baseline else {}
+    out = ["## Coverage", "",
+           "| | This PR | master | Change (points) |", "|---|---|---|---|"]
+    for kind, label in (("LINE", "Lines"), ("BRANCH", "Branches")):
+        now, then = percent(totals.get(kind)), percent(before.get(kind))
+        out.append("| %s | %s | %s | %s |" % (label, show_ratio(totals.get(kind)), show_percent(then),
+                                               show_change(now, then)))
+    out.append("")
+
+    if changed is None:
+        return out
+    executable, uncovered = 0, {}
+    for path, numbers in changed.items():
+        data = lines.get(path, {})
+        for number in numbers:
+            if number in data and sum(data[number]) > 0:
+                executable += 1
+                if data[number][1] == 0:
+                    uncovered.setdefault(path, set()).add(number)
+    missed = sum(len(numbers) for numbers in uncovered.values())
+    if executable == 0:
+        out.append("**Changed lines:** this PR adds or changes no executable line under `%s`." % SOURCE_ROOT)
+    else:
+        out.append("**Changed lines:** %d of %d executable lines covered (%s)."
+                   % (executable - missed, executable, show_percent(100.0 * (executable - missed) / executable)))
+    out.append("")
+
+    files = sorted(path for path in changed if path in metrics["coverage"]["files"])
+    if not files:
+        return out
+    before_files = baseline["coverage"]["files"] if baseline else {}
+    out += ["<details%s><summary>Changed files (%d)</summary>" % (" open" if missed else "", len(files)), "",
+            "| File | Lines | Change | Branches | Uncovered changed lines |", "|---|---|---|---|---|"]
+    for path in files[:MAX_ROWS]:
+        now = metrics["coverage"]["files"][path]
+        then = before_files.get(path, {})
+        out.append("| `%s` | %s | %s | %s | %s |" % (
+            short_path(path), show_percent(percent(now.get("LINE"))),
+            show_change(percent(now.get("LINE")), percent(then.get("LINE"))),
+            show_percent(percent(now.get("BRANCH"))), ranges(uncovered.get(path, ())) or "–"))
+    if len(files) > MAX_ROWS:
+        out.append("| %d more files | | | | |" % (len(files) - MAX_ROWS))
+    out += ["", "</details>", ""]
+    return out
+
+
+def footer(args, baseline):
+    parts = ["Commit %s." % args.sha[:10]] if args.sha else []
+    if baseline:
+        parts.append("Compared with master at %s." % baseline.get("sha", "?")[:10])
+    else:
+        parts.append("No master baseline yet: the next green CI run on master keeps one.")
+    parts.append("Built by the JDK 21 CI job; its summary shows the same report.")
+    return ["<sub>%s</sub>" % " ".join(parts)]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--jacoco", required=True, help="target/site/jacoco/jacoco.xml")
+    parser.add_argument("--diff", help="`git diff -U0` of the pull request; leave out on master")
+    parser.add_argument("--baseline", help="metrics.json from the latest green master run")
+    parser.add_argument("--sha", default="", help="the commit the report is for")
+    parser.add_argument("--out", required=True, help="directory for report.md and metrics.json")
+    args = parser.parse_args()
+
+    coverage, lines = read_jacoco(args.jacoco)
+    metrics = {"sha": args.sha, "coverage": coverage}
+    baseline = None
+    if args.baseline and os.path.exists(args.baseline):
+        with open(args.baseline, encoding="utf-8") as stream:
+            baseline = json.load(stream)
+    changed = changed_lines(args.diff) if args.diff else None
+
+    report = [MARKER, "# Code report", ""]
+    report += coverage_section(metrics, baseline, lines, changed)
+    report += footer(args, baseline)
+    text = "\n".join(report) + "\n"
+    if len(text) > MAX_CHARS:
+        text = text[:MAX_CHARS] + "\n\n…cut here to fit in a comment.\n"
+
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, "report.md"), "w", encoding="utf-8") as stream:
+        stream.write(text)
+    with open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8") as stream:
+        json.dump(metrics, stream, sort_keys=True)
+
+
+if __name__ == "__main__":
+    main()
