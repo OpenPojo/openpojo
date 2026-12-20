@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.impl;
+package com.openpojo.reflection.internal.impl;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -30,9 +30,10 @@ import java.util.Set;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
-import com.openpojo.reflection.java.runtime.JavaTypes;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.reflection.impl.PojoMethodFactory;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
+import com.openpojo.registry.internal.ScopedConfiguration;
 
 import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
 
@@ -50,11 +51,11 @@ public final class AccessorSearch {
     throw new UnsupportedOperationException(AccessorSearch.class.getName() + " should not be constructed!");
   }
 
-  static PojoMethod getter(final Field field) {
+  public static PojoMethod getter(final Field field) {
     return selectGetter(field, new Selection(true)).chosen;
   }
 
-  static PojoMethod setter(final Field field) {
+  public static PojoMethod setter(final Field field) {
     return selectSetter(field, new Selection(true)).chosen;
   }
 

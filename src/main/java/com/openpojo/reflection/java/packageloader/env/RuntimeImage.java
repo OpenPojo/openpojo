@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentMap;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.java.Java;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 
 /**
  * The classes of the Java runtime image, read through the jrt:/ file system (Java 9+).

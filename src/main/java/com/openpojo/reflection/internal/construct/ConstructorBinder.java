@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.construct;
+package com.openpojo.reflection.internal.construct;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,8 +34,9 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
+import com.openpojo.reflection.construct.InstanceFactory;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
 import com.openpojo.reflection.java.type.Primitives;
 
 /**
@@ -135,7 +136,7 @@ public final class ConstructorBinder {
     final Object[] baselineArguments;
     final Map<PojoField, Object> baselineValues;
     try {
-      baselineArguments = InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
+      baselineArguments = ConstructorArguments.random(pojoClass, constructor);
       baselineValues = readFields(unbound, InstanceFactory.getInstance(pojoClass, baselineArguments));
     } catch (RuntimeException e) {
       if (ASMNotLoadedException.findIn(e) != null)

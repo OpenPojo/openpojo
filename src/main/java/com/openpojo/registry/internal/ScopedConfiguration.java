@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.registry;
+package com.openpojo.registry.internal;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -31,6 +31,7 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
+import com.openpojo.registry.ServiceRegistrar;
 
 /**
  * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix},

@@ -19,7 +19,7 @@
 package com.openpojo.validation;
 
 import com.openpojo.reflection.PojoClass;
-import com.openpojo.validation.impl.ViolationReport;
+import com.openpojo.validation.internal.ViolationReport;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 

@@ -24,7 +24,7 @@ import java.util.Random;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.exception.RandomGeneratorException;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**
  * The source every random value OpenPojo generates is drawn from, so one seed repeats them all.

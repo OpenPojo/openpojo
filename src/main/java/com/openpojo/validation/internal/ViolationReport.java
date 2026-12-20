@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.validation.impl;
+package com.openpojo.validation.internal;
 
 import java.util.ArrayList;
 import java.util.Arrays;

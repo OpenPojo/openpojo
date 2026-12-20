@@ -33,7 +33,7 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.utils.AttributeHelper;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
 import com.openpojo.reflection.coverage.service.impl.DefaultPojoCoverageFilterService;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.registry.ServiceRegistrar;
 import org.junit.After;
 import org.junit.Assert;

@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.java.bytecode.asm;
+package com.openpojo.reflection.internal.bytecode.asm;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -42,7 +42,8 @@ import com.openpojo.reflection.impl.sample.bytecode.SizedThroughItsSupertype;
 import com.openpojo.reflection.impl.sample.bytecode.StringNamed;
 import com.openpojo.reflection.impl.sample.bytecode.Table;
 import com.openpojo.reflection.impl.sample.bytecode.dollar$sign.Counted;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Test;

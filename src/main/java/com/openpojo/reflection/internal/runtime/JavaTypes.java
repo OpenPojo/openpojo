@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.java.runtime;
+package com.openpojo.reflection.internal.runtime;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;

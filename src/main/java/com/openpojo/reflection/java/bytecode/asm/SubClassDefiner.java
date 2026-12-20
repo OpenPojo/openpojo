@@ -29,7 +29,7 @@ import java.util.WeakHashMap;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 
 /**
  * Defines a generated subclass next to its parent: in the parent's class loader and runtime package, so it can extend a

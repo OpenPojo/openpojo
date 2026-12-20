@@ -20,7 +20,7 @@ package com.openpojo.validation.rule.impl;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 

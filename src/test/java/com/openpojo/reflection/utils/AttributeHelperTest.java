@@ -25,7 +25,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.random.RandomGenerator;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;

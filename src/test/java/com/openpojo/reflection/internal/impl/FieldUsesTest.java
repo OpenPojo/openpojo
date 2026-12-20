@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.impl;
+package com.openpojo.reflection.internal.impl;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -25,6 +25,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.impl.PojoMethodFactory;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;

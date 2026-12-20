@@ -20,7 +20,7 @@ package com.openpojo.validation.rule.impl;
 
 import java.time.LocalDate;
 
-import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.sampleclasses.NoStaticExceptFinalDoesClass;

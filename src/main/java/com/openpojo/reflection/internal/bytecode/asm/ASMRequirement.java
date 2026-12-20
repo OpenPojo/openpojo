@@ -16,8 +16,10 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.java.bytecode.asm;
+package com.openpojo.reflection.internal.bytecode.asm;
 
+import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.version.Version;
 import com.openpojo.reflection.java.version.VersionFactory;
 

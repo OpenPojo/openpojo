@@ -36,7 +36,7 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.registry.ServiceRegistrar;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.impl.GetterTester;

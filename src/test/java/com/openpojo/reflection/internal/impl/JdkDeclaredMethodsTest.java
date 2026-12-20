@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.impl;
+package com.openpojo.reflection.internal.impl;
 
 import java.util.ArrayList;
 import java.util.Comparator;

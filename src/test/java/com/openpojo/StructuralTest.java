@@ -58,9 +58,10 @@ public class StructuralTest {
       ,com.openpojo.reflection.impl.PojoClassFactory.class
       ,com.openpojo.reflection.impl.PojoPackageFactory.class
       ,com.openpojo.reflection.cache.PojoCache.class
-      ,com.openpojo.reflection.construct.ConstructorBinder.class
+      ,com.openpojo.reflection.internal.construct.ConstructorBinder.class
       ,com.openpojo.reflection.construct.InstanceFactory.class
-      ,com.openpojo.reflection.construct.PermittedSubclasses.class
+      ,com.openpojo.reflection.internal.construct.PermittedSubclasses.class
+      ,com.openpojo.reflection.internal.construct.ConstructorArguments.class
       ,com.openpojo.reflection.utils.ObjectToString.class
       ,com.openpojo.reflection.utils.AttributeHelper.class
       ,com.openpojo.reflection.utils.ToStringHelper.class
@@ -85,21 +86,21 @@ public class StructuralTest {
       ,com.openpojo.random.map.util.MapHelper.class
       ,com.openpojo.random.collection.util.CollectionHelper.class
       ,com.openpojo.reflection.java.bytecode.asm.ClassReaderFactory.class
-      ,com.openpojo.reflection.java.bytecode.asm.FieldAccessReader.class
-      ,com.openpojo.reflection.java.bytecode.asm.ASMRequirement.class
+      ,com.openpojo.reflection.internal.bytecode.asm.FieldAccessReader.class
+      ,com.openpojo.reflection.internal.bytecode.asm.ASMRequirement.class
       ,com.openpojo.reflection.java.packageloader.utils.Helper.class
       ,com.openpojo.random.generator.time.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class
-      ,com.openpojo.reflection.java.runtime.Accessibility.class
-      ,com.openpojo.reflection.java.runtime.JavaRuntime.class
-      ,com.openpojo.reflection.java.runtime.JavaTypes.class
+      ,com.openpojo.reflection.internal.runtime.Accessibility.class
+      ,com.openpojo.reflection.internal.runtime.JavaRuntime.class
+      ,com.openpojo.reflection.internal.runtime.JavaTypes.class
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.AbstractMethods")
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.ReturnTypes")
-      ,ClassUtil.loadClass("com.openpojo.reflection.impl.FieldUses")
-      ,ClassUtil.loadClass("com.openpojo.reflection.impl.JdkDeclaredMethods")
+      ,ClassUtil.loadClass("com.openpojo.reflection.internal.impl.FieldUses")
+      ,ClassUtil.loadClass("com.openpojo.reflection.internal.impl.JdkDeclaredMethods")
       ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.RuntimePackage")
       ,ClassUtil.loadClass("com.openpojo.validation.test.impl.SeededMessage")
-      ,com.openpojo.reflection.impl.AccessorSearch.class
+      ,com.openpojo.reflection.internal.impl.AccessorSearch.class
   };
 
   private Validator validator;

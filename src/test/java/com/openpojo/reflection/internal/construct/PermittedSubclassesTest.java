@@ -16,12 +16,12 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.construct;
+package com.openpojo.reflection.internal.construct;
 
 import java.io.Serializable;
 import java.util.AbstractList;
 
-import com.openpojo.reflection.java.runtime.JavaTypes;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 import org.junit.Assert;
 import org.junit.Test;
 

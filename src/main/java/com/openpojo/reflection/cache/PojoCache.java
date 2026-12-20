@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.function.Function;
 
 import com.openpojo.reflection.PojoClass;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**
  * This is the Cache to hold references for PojoClasses, to prevent looking them up over and over.

@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.construct;
+package com.openpojo.reflection.internal.construct;
 
 import java.util.Collections;
 import java.util.Map;

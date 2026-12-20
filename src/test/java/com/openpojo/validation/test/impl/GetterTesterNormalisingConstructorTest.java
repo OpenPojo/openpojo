@@ -24,7 +24,7 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.construct.ConstructorBinder;
+import com.openpojo.reflection.internal.construct.ConstructorBinder;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.ACappedCount;

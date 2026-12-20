@@ -16,11 +16,12 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.construct;
+package com.openpojo.reflection.internal.construct;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 
 /**
@@ -60,7 +61,7 @@ public final class ConstructorBinding {
   }
 
   Object[] newArguments() {
-    final Object[] arguments = InstanceFactory.generateRandomValuesForParameters(pojoClass, constructor);
+    final Object[] arguments = ConstructorArguments.random(pojoClass, constructor);
     for (int attempt = 0; arguments[parameterIndex] == null && attempt < ATTEMPTS_FOR_A_NON_NULL_VALUE; attempt++)
       arguments[parameterIndex] = RandomFactory.getRandomValue(constructor.getPojoParameters().get(parameterIndex));
 

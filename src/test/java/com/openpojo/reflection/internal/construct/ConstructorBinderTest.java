@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.construct;
+package com.openpojo.reflection.internal.construct;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -34,7 +34,7 @@ import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructo
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
 import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import org.junit.BeforeClass;
 import org.junit.Test;
 

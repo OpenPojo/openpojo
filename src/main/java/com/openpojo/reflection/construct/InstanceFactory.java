@@ -26,14 +26,15 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.construct.utils.ArrayLengthBasedComparator;
 import com.openpojo.reflection.construct.utils.GreaterThan;
 import com.openpojo.reflection.construct.utils.LessThan;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.internal.construct.ConstructorArguments;
+import com.openpojo.reflection.internal.construct.PermittedSubclasses;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
-import com.openpojo.reflection.java.runtime.Accessibility;
 import com.openpojo.reflection.java.type.Primitives;
 
 /**
@@ -216,25 +217,6 @@ public class InstanceFactory {
     return types;
   }
 
-  static Object[] generateRandomValuesForParameters(final PojoClass pojoClass, final PojoMethod constructor) {
-    try {
-      List<PojoParameter> pojoParameterTypes = constructor.getPojoParameters();
-
-      final Object[] parameters = new Object[pojoParameterTypes.size()];
-      for (int i = 0; i < pojoParameterTypes.size(); i++)
-        parameters[i] = RandomFactory.getRandomValue(pojoParameterTypes.get(i));
-
-      return parameters;
-
-    } catch (RuntimeException re) {
-      throw ReflectionException.getInstance("Failed to create parameters to pass to constructor for class ["
-          + pojoClass.getName()
-          + "] using constructor ["
-          + constructor
-          + "]", re);
-    }
-  }
-
   /**
    * An abstract class is built through its generated subclass, which is looked up once for both choosing the
    * constructor and calling it. A sealed abstract class is built as one of its permitted subclasses, by the same
@@ -250,7 +232,7 @@ public class InstanceFactory {
     }
     final PojoClass subClass = pojoClass.isAbstract() ? wrapAbstractClass(pojoClass) : null;
     final PojoMethod constructor = getConstructorByCriteria(pojoClass, subClass, comparator);
-    final Object[] parameters = generateRandomValuesForParameters(pojoClass, constructor);
+    final Object[] parameters = ConstructorArguments.random(pojoClass, constructor);
     return doGetInstance(subClass != null ? subClass : pojoClass, parameters);
   }
 

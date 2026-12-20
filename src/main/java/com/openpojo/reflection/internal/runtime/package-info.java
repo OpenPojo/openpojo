@@ -19,6 +19,6 @@
 /**
  * How OpenPojo copes with the running JVM: its version and strong encapsulation.
  * <br>
- * Internal to OpenPojo and may change.
+ * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */
-package com.openpojo.reflection.java.runtime;
+package com.openpojo.reflection.internal.runtime;

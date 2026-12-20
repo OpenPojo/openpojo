@@ -22,7 +22,7 @@ import java.lang.reflect.Constructor;
 
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.facade.FacadeFactory;
-import com.openpojo.reflection.java.runtime.Accessibility;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 
 /**
  * This Factory will create and return a logger based on the current availability of the underlying logger.

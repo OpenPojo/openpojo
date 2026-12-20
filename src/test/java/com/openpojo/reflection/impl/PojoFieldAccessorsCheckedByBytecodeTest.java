@@ -43,7 +43,7 @@ import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeSetsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeReturnsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithAGetSize;
-import com.openpojo.registry.ScopedConfiguration;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
