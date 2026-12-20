@@ -29,49 +29,74 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoFieldFilter;
 
 /**
- * The walk behind {@link PojoClass#getInheritedPojoFields(Class, PojoFieldFilter...)} and
- * {@link PojoClass#getAllPojoFields(Class, PojoFieldFilter...)}: from a type to each of its direct interfaces, in the
- * order it declares them, then to its superclass, listing each type's fields once, at the first place it is reached.
+ * The walk behind {@link PojoClass#getInheritedPojoFields(PojoFieldFilter...)},
+ * {@link PojoClass#getAllPojoFields(PojoFieldFilter...)} and their overloads that take upTo: from a type to each of its
+ * direct interfaces, in the order it declares them, then to its superclass, listing each type's fields once, at the
+ * first place it is reached. upTo stops only the superclasses.
  */
 public final class InheritedFields {
 
   /**
-   * @param pojoClass
-   *     the class to start from; its own fields are left out.
-   * @param upTo
-   *     the type to stop at, or null to walk every supertype.
-   * @param filters
-   *     the filters every field kept must pass; a null array or a null filter is skipped.
-   * @return the fields pojoClass inherits from its superclasses up to upTo and from all their interfaces; it can not
-   * be modified.
+   * @return the fields pojoClass inherits from all its supertypes, filtered; it can not be modified.
    */
-  public static List<PojoField> inherited(final PojoClass pojoClass, final Class<?> upTo,
-                                          final PojoFieldFilter[] filters) {
-    final List<PojoField> fields = new ArrayList<PojoField>();
-    final Set<Class<?>> visited = new HashSet<Class<?>>();
-    walkSupertypesOf(pojoClass, upTo, visited, fields);
-    return filtered(fields, filters);
+  public static List<PojoField> inherited(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
+    return filtered(walk(pojoClass, null), filters);
   }
 
   /**
-   * @return pojoClass's own fields followed by {@link #inherited(PojoClass, Class, PojoFieldFilter[])}, filtered.
-   */
-  public static List<PojoField> all(final PojoClass pojoClass, final Class<?> upTo, final PojoFieldFilter[] filters) {
-    final List<PojoField> fields = new ArrayList<PojoField>(pojoClass.getPojoFields());
-    fields.addAll(inherited(pojoClass, upTo, null));
-    return filtered(fields, filters);
-  }
-
-  /**
+   * @return the fields pojoClass inherits from its superclasses up to upTo and from all their interfaces, filtered; it
+   * can not be modified.
    * @throws IllegalArgumentException
    *     when upTo is null, or neither pojoClass's class nor one of its supertypes.
    */
-  public static void checkUpTo(final PojoClass pojoClass, final Class<?> upTo) {
+  public static List<PojoField> inheritedUpTo(final PojoClass pojoClass, final Class<?> upTo,
+                                              final PojoFieldFilter[] filters) {
+    checkUpTo(pojoClass, upTo);
+    return filtered(walk(pojoClass, upTo), filters);
+  }
+
+  /**
+   * @return pojoClass's own fields followed by those it inherits from all its supertypes, filtered; it can not be
+   * modified.
+   */
+  public static List<PojoField> all(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
+    return filtered(ownThenInherited(pojoClass, null), filters);
+  }
+
+  /**
+   * @return pojoClass's own fields followed by {@link #inheritedUpTo(PojoClass, Class, PojoFieldFilter[])}, filtered;
+   * it can not be modified.
+   * @throws IllegalArgumentException
+   *     when upTo is null, or neither pojoClass's class nor one of its supertypes.
+   */
+  public static List<PojoField> allUpTo(final PojoClass pojoClass, final Class<?> upTo,
+                                        final PojoFieldFilter[] filters) {
+    checkUpTo(pojoClass, upTo);
+    return filtered(ownThenInherited(pojoClass, upTo), filters);
+  }
+
+  private static void checkUpTo(final PojoClass pojoClass, final Class<?> upTo) {
     if (upTo == null)
       throw new IllegalArgumentException("upTo can not be null");
     if (!upTo.isAssignableFrom(pojoClass.getClazz()))
       throw new IllegalArgumentException("upTo=[" + upTo.getName() + "] is neither [" + pojoClass.getName()
           + "] nor one of its supertypes");
+  }
+
+  private static List<PojoField> ownThenInherited(final PojoClass pojoClass, final Class<?> upTo) {
+    final List<PojoField> fields = new ArrayList<PojoField>(pojoClass.getPojoFields());
+    fields.addAll(walk(pojoClass, upTo));
+    return fields;
+  }
+
+  /**
+   * @param upTo
+   *     the type that stops the superclasses, or null to walk every supertype.
+   */
+  private static List<PojoField> walk(final PojoClass pojoClass, final Class<?> upTo) {
+    final List<PojoField> fields = new ArrayList<PojoField>();
+    walkSupertypesOf(pojoClass, upTo, new HashSet<Class<?>>(), fields);
+    return fields;
   }
 
   private static void walkSupertypesOf(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,

@@ -116,7 +116,7 @@ public interface PojoClass extends PojoElement, Accessible {
    * them; an empty list if none. The list can not be modified.
    */
   default List<PojoField> getInheritedPojoFields(final PojoFieldFilter... filters) {
-    return InheritedFields.inherited(this, null, filters);
+    return InheritedFields.inherited(this, filters);
   }
 
   /**
@@ -150,8 +150,7 @@ public interface PojoClass extends PojoElement, Accessible {
    *     when upTo is null, or neither this class nor one of its supertypes.
    */
   default List<PojoField> getInheritedPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
-    InheritedFields.checkUpTo(this, upTo);
-    return InheritedFields.inherited(this, upTo, filters);
+    return InheritedFields.inheritedUpTo(this, upTo, filters);
   }
 
   /**
@@ -164,7 +163,7 @@ public interface PojoClass extends PojoElement, Accessible {
    * list can not be modified.
    */
   default List<PojoField> getAllPojoFields(final PojoFieldFilter... filters) {
-    return InheritedFields.all(this, null, filters);
+    return InheritedFields.all(this, filters);
   }
 
   /**
@@ -180,8 +179,7 @@ public interface PojoClass extends PojoElement, Accessible {
    *     when upTo is null, or neither this class nor one of its supertypes.
    */
   default List<PojoField> getAllPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
-    InheritedFields.checkUpTo(this, upTo);
-    return InheritedFields.all(this, upTo, filters);
+    return InheritedFields.allUpTo(this, upTo, filters);
   }
 
   /**
