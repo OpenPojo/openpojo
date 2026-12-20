@@ -204,7 +204,7 @@ public class PojoFieldBareNameAccessorsTest {
       ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
           .validate(PojoClassFactory.getPojoClass(BareNameGetterReturnsWrongValue.class));
     } catch (AssertionError failure) {
-      assertThat(failure.getMessage(), containsString("is named after the field and reads it"));
+      assertThat(failure.getMessage(), containsString("is named after the field and its bytecode may read it"));
       assertThat(failure.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
       return;
     }

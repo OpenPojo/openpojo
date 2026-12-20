@@ -33,7 +33,8 @@ import static com.openpojo.validation.utils.ToStringHelper.safeToString;
 /**
  * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined. A setter that
  * returns another instance of the class, a wither, must return one with the value and leave its own instance alone.
- * An abstract class's setters are tested on the instance they were called on.
+ * An abstract class's setters are tested on the instance they were called on. A failing wither gets no hint about
+ * ValidatorBuilder.withAccessorsCheckedByBytecode(): the copy it makes counts as writing the field, so it keeps it.
  *
  * @author oshoukry
  */
@@ -73,8 +74,8 @@ public class SetterTester implements Tester {
           final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
 
           if (isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
-            AccessorHint.SETTER.affirmEquals("Wither test failed, non equal value on the instance it returned for"
-                + " field=[" + fieldEntry + "]", fieldEntry, value, fieldEntry.get(returned));
+            Affirm.affirmEquals(SeededMessage.of("Wither test failed, non equal value on the instance it returned for"
+                + " field=[" + fieldEntry + "]"), value, fieldEntry.get(returned));
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
                 + " field=[" + fieldEntry + "]"), before, fieldEntry.get(classInstance));
           } else {

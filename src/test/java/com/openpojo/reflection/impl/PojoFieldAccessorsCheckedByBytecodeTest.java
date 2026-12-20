@@ -165,6 +165,13 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
   }
 
   @Test
+  public void aValidatorWithoutTheBytecodeCheckDoesNotTakeTheGetterOneWithItFound() {
+    assertThat(fieldCheckedByBytecode(ItemsWithAGetSize.class, "size").hasGetter(), is(false));
+    assertThat(field(ItemsWithAGetSize.class, "size").getGetter().getName(), is("getSize"));
+    assertThat(fieldCheckedByBytecode(ItemsWithAGetSize.class, "size").hasGetter(), is(false));
+  }
+
+  @Test
   public void aGetXThatFailsPointsToTheBytecodeCheck() {
     try {
       new GetterTester().run(PojoClassFactory.getPojoClass(ItemsWithAGetSize.class));
@@ -173,6 +180,8 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
           + " ValidatorBuilder.withAccessorsCheckedByBytecode()"));
       assertThat(failure.getMessage(), containsString("leaves the field without one, which only GetterMustExistRule"
           + " reports"));
+      assertThat(failure.getMessage(), containsString("withAccessorsCheckedByBytecode() (it needs ASM 9,"
+          + " org.ow2.asm:asm)"));
       return;
     }
     Assert.fail(ItemsWithAGetSize.class + " passed GetterTester");
@@ -221,7 +230,8 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester()).build()
           .validate(PojoClassFactory.getPojoClass(GetSizeOfAnotherTypeAndSizeIsWrong.class));
     } catch (AssertionError failure) {
-      assertThat(failure.getMessage(), containsString("[size()] is named after the field and reads it"));
+      assertThat(failure.getMessage(), containsString("[size()] is named after the field and its bytecode may read"
+          + " it, so it was taken as its getter"));
       assertThat(failure.getMessage(), not(containsString("never reads the field")));
       return;
     }
@@ -318,8 +328,8 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
     String message = setterTesterFailure(ValidatorBuilder.create().withAccessorsCheckedByBytecode(),
         SetSizeTrimsAndSizeIsWrong.class);
 
-    assertThat(message, containsString("[size(..)] is named after the field and writes it, so it was taken as its"
-        + " setter; [setSize(..)] was passed over: it never writes the field"));
+    assertThat(message, containsString("[size(..)] is named after the field and its bytecode may write it, so it was"
+        + " taken as its setter; [setSize(..)] was passed over: it never writes the field"));
   }
 
   private static String setterTesterFailure(ValidatorBuilder builder, Class<?> clazz) {

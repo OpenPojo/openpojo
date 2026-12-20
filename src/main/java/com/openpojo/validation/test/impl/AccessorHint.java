@@ -31,7 +31,7 @@ import com.openpojo.validation.affirm.Affirm;
  * without get, is or set.
  */
 enum AccessorHint {
-  GETTER("getter", "reads", "get", "()", "GetterMustExistRule") {
+  GETTER("getter", "read", "get", "()", "GetterMustExistRule") {
     PojoMethod accessorOf(PojoField fieldEntry) {
       return fieldEntry.getGetter();
     }
@@ -44,7 +44,7 @@ enum AccessorHint {
       return PojoMethodFactory.getterPassedOverByBytecode(fieldEntry);
     }
   },
-  SETTER("setter", "writes", "set", "(..)", "SetterMustExistRule") {
+  SETTER("setter", "write", "set", "(..)", "SetterMustExistRule") {
     PojoMethod accessorOf(PojoField fieldEntry) {
       return fieldEntry.getSetter();
     }
@@ -59,14 +59,14 @@ enum AccessorHint {
   };
 
   private final String accessor;
-  private final String uses;
+  private final String use;
   private final String prefix;
   private final String parameters;
   private final String mustExistRule;
 
-  AccessorHint(String accessor, String uses, String prefix, String parameters, String mustExistRule) {
+  AccessorHint(String accessor, String use, String prefix, String parameters, String mustExistRule) {
     this.accessor = accessor;
-    this.uses = uses;
+    this.use = use;
     this.prefix = prefix;
     this.parameters = parameters;
     this.mustExistRule = mustExistRule;
@@ -79,13 +79,20 @@ enum AccessorHint {
   abstract PojoMethod passedOverByBytecode(PojoField fieldEntry);
 
   /**
-   * Affirms the values are equal; the hint is worked out only when they differ.
+   * Affirms the values are equal. The hint is worked out only when they differ, and a hint that cannot be worked out
+   * leaves the failure as it is.
    */
   void affirmEquals(String message, PojoField fieldEntry, Object expected, Object actual) {
     try {
       Affirm.affirmEquals(SeededMessage.of(message), expected, actual);
     } catch (AssertionError failure) {
-      Affirm.affirmEquals(SeededMessage.of(message + hint(fieldEntry)), expected, actual);
+      final String hint;
+      try {
+        hint = hint(fieldEntry);
+      } catch (RuntimeException cannotTell) {
+        throw failure;
+      }
+      Affirm.affirmEquals(SeededMessage.of(message + hint), expected, actual);
       throw failure;
     }
   }
@@ -95,9 +102,9 @@ enum AccessorHint {
       return "";
     final String name = accessorOf(fieldEntry).getName();
     final boolean checkedByBytecode = ScopedConfiguration.currentlyChecksAccessorsByBytecode();
-    final String option = "validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a "
-        + accessor + " that never " + uses + " its field; a " + accessor + " it passes over leaves the field without"
-        + " one, which only " + mustExistRule + " reports";
+    final String option = "validate with ValidatorBuilder.withAccessorsCheckedByBytecode() (it needs ASM 9,"
+        + " org.ow2.asm:asm), which passes over a " + accessor + " that never " + use + "s its field; a " + accessor
+        + " it passes over leaves the field without one, which only " + mustExistRule + " reports";
     if (!isNamedAfterTheField(fieldEntry))
       return checkedByBytecode ? "" : ". If [" + name + parameters + "] is not the " + accessor + " of field ["
           + fieldEntry.getName() + "], " + option;
@@ -106,10 +113,10 @@ enum AccessorHint {
       return ". [" + name + parameters + "] is named after the field, so it was taken as its " + accessor + ": if it"
           + " is not, add " + prefixed + ", or " + option;
     final PojoMethod passedOver = passedOverByBytecode(fieldEntry);
-    final String taken = ". [" + name + parameters + "] is named after the field and " + uses + " it, so it was taken"
-        + " as its " + accessor;
+    final String taken = ". [" + name + parameters + "] is named after the field and its bytecode may " + use + " it,"
+        + " so it was taken as its " + accessor;
     if (passedOver != null)
-      return taken + "; [" + passedOver.getName() + parameters + "] was passed over: it never " + uses + " the field";
+      return taken + "; [" + passedOver.getName() + parameters + "] was passed over: it never " + use + "s the field";
     return taken + ": if it is not, add " + prefixed;
   }
 }

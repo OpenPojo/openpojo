@@ -29,6 +29,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
@@ -56,6 +57,17 @@ public class SetterTesterWitherTest {
   public void failsAWitherWhoseNewInstanceLacksTheValue() {
     CommonCode.shouldFailTesterValidation(new SetterTester(), Withers_ReturnsACopyWithoutTheValue.class);
     assertFailureContains(Withers_ReturnsACopyWithoutTheValue.class, "the instance it returned");
+  }
+
+  @Test
+  public void aFailingWitherDoesNotPointToTheBytecodeCheck() {
+    try {
+      new SetterTester().run(PojoClassFactory.getPojoClass(Withers_ReturnsACopyWithoutTheValue.class));
+    } catch (AssertionError failure) {
+      assertThat(failure.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
+      return;
+    }
+    Assert.fail(Withers_ReturnsACopyWithoutTheValue.class + " passed SetterTester");
   }
 
   @Test
