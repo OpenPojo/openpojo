@@ -43,9 +43,9 @@ import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
 
 /**
- * A class path entry OpenPojo cannot read as a jar is only worth a warning when it is a jar: a directory's classes are
- * found through the class loader, and a missing entry, another kind of file or a property the running JDK does not set
- * (such as {@code sun.boot.class.path} from JDK 9) costs no class.
+ * A class path entry OpenPojo cannot read as a jar is only worth a warning when it is a jar or zip: what a directory
+ * holds is found through the class loader, and a missing folder, another kind of file or a property the running JDK
+ * does not set (such as {@code sun.boot.class.path} from JDK 9) costs no class.
  */
 public class JavaClassPathClassLoaderLoggingTest {
   private static final String PROPERTY = JavaClassPathClassLoaderLoggingTest.class.getName() + ".classPath";
