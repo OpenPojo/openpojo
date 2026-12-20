@@ -71,9 +71,12 @@ public class JavaClassPathClassLoaderLoggingTest {
 
   @Test
   public void aDirectoryIsNotWarnedAbout() throws IOException {
-    scan(folder.newFolder("classes").getAbsolutePath());
+    String directory = folder.newFolder("classes").getAbsolutePath();
+
+    scan(directory);
 
     assertNoWarnings();
+    Assert.assertThat(debugMessages(), hasItem(containsString(directory)));
   }
 
   @Test
@@ -81,6 +84,7 @@ public class JavaClassPathClassLoaderLoggingTest {
     scan(".");
 
     assertNoWarnings();
+    Assert.assertThat(debugMessages(), hasItem(containsString("[.]")));
   }
 
   @Test
@@ -171,6 +175,8 @@ public class JavaClassPathClassLoaderLoggingTest {
 
     Assert.assertThat(loader.getClassNames(), hasItem("com.example.Sample"));
     assertNoWarnings();
+    Assert.assertThat(messages(LogEvent.Priority.INFO).size(), is(0));
+    Assert.assertThat(debugMessages(), hasItem(containsString(jar.getAbsolutePath())));
   }
 
   @Test
@@ -183,7 +189,9 @@ public class JavaClassPathClassLoaderLoggingTest {
 
     scan(path);
 
-    Assert.assertThat(messages(LogEvent.Priority.WARN).size(), is(1));
+    List<String> warnings = messages(LogEvent.Priority.WARN);
+    Assert.assertThat(warnings.size(), is(1));
+    Assert.assertThat(warnings.get(0), containsString(broken.getAbsolutePath()));
   }
 
   @Test
