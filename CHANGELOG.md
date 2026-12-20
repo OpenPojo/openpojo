@@ -293,8 +293,9 @@ runs on Java 8 (#171).
 3. **Getters on final fields**: a `GetterTester` failure that names a constructor argument means the getter does not
    return what the constructor stored. Fix the getter, or exclude the class.
 4. **JVM flags**: drop any `--add-opens` you added only to keep OpenPojo from failing on `java.time` or similar JDK
-   fields. Keep them only for JDK types you validate directly; `NoInaccessibleFieldsRule` shows which fields are still
-   skipped.
+   fields. Keep them for JDK types you validate directly, where `NoInaccessibleFieldsRule` shows which fields are still
+   skipped, and for the field types the README lists under "Field types OpenPojo cannot make" unless you register a
+   generator for them (#205).
 5. **Implementing `PojoClass` or `PojoField` yourself**: nothing to do. The new methods are default methods.
 6. **Several violations in one run**: the validator's error lists every violation (#179). A test that checks the exact
    message of a run with more than one violation, or relies on validation stopping at the first failing class, needs
