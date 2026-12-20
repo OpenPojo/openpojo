@@ -60,7 +60,7 @@ def read_jacoco(path):
         for source in package.iter("sourcefile"):
             name = SOURCE_ROOT + package.get("name") + "/" + source.get("name")
             files[name] = counters(source)
-            lines[name] = {int(line.get("nr")): (int(line.get("mi")), int(line.get("ci")))
+            lines[name] = {int(line.get("nr")): tuple(int(line.get(key)) for key in ("mi", "ci", "mb", "cb"))
                            for line in source.iter("line")}
     return {"totals": counters(root), "files": files}, lines
 
@@ -86,14 +86,17 @@ def read_pmd(path):
 
 
 def read_cpd(path):
-    """CPD's duplications: how many blocks, and how many lines are copies (a block found n times adds n - 1)."""
-    blocks, lines = 0, 0
+    """CPD's duplicated blocks, each as a list of its copies: (file, first line, last line)."""
+    blocks = []
     for duplication in ElementTree.parse(path).getroot():
         if local_name(duplication.tag) == "duplication":
-            copies = sum(1 for child in duplication if local_name(child.tag) == "file")
-            blocks += 1
-            lines += int(duplication.get("lines")) * (copies - 1)
-    return {"blocks": blocks, "lines": lines}
+            copies = []
+            for child in duplication:
+                if local_name(child.tag) == "file":
+                    first = int(child.get("line"))
+                    copies.append((repo_path(child.get("path")), first, int(child.get("endline") or first)))
+            blocks.append(copies)
+    return blocks
 
 
 def changed_lines(diff_path):
@@ -164,56 +167,84 @@ def short_path(path):
     return path[len(SOURCE_ROOT):] if path.startswith(SOURCE_ROOT) else path
 
 
-def coverage_section(metrics, baseline, lines, changed):
-    totals = metrics["coverage"]["totals"]
-    before = baseline["coverage"]["totals"] if baseline else {}
-    out = ["## Coverage", "",
-           "| | This PR | master | Change (points) |", "|---|---|---|---|"]
-    for kind, label in (("LINE", "Lines"), ("BRANCH", "Branches")):
-        now, then = percent(totals.get(kind)), percent(before.get(kind))
-        out.append("| %s | %s | %s | %s |" % (label, show_ratio(totals.get(kind)), show_percent(then),
-                                               show_change(now, then)))
-    out.append("")
+def pr_section(metrics, baseline, lines, changed, findings, duplications):
+    """What the pull request's own changes look like: their coverage, findings and duplication."""
+    out = ["## PR Quality Report", ""]
+    if not changed:
+        return out + ["This PR changes no Java code under `%s`, so there is nothing of its own to measure."
+                      % SOURCE_ROOT, ""]
 
-    if changed is None:
-        return out
-    executable, uncovered = 0, {}
+    line_counter, branch_counter, uncovered = [0, 0], [0, 0], {}
     for path, numbers in changed.items():
         data = lines.get(path, {})
         for number in numbers:
-            if number in data and sum(data[number]) > 0:
-                executable += 1
-                if data[number][1] == 0:
+            missed, covered, missed_branches, covered_branches = data.get(number, (0, 0, 0, 0))
+            if missed + covered > 0:
+                line_counter[0 if covered == 0 else 1] += 1
+                if covered == 0:
                     uncovered.setdefault(path, set()).add(number)
-    missed = sum(len(numbers) for numbers in uncovered.values())
-    if executable == 0:
-        out.append("**Changed lines:** this PR adds or changes no executable line under `%s`." % SOURCE_ROOT)
-    else:
-        out.append("**Changed lines:** %d of %d executable lines covered (%s)."
-                   % (executable - missed, executable, show_percent(100.0 * (executable - missed) / executable)))
+            branch_counter[0] += missed_branches
+            branch_counter[1] += covered_branches
+    on_changed = sorted(finding for finding in (findings or ()) if finding[0] in changed
+                        and finding[1] in changed[finding[0]])
+    touching = [copies for copies in (duplications or ())
+                if any(path in changed and any(first <= number <= last for number in changed[path])
+                       for path, first, last in copies)]
+
+    if sum(line_counter) == 0:
+        out += ["This PR adds or changes no executable line under `%s`." % SOURCE_ROOT, ""]
+    out += ["| | This PR |", "|---|---|",
+            "| Changed lines covered | %s |" % show_ratio(line_counter),
+            "| Changed branches covered | %s |" % show_ratio(branch_counter)]
+    if findings is not None:
+        out.append("| PMD findings on changed lines | %s |" % show_count(len(on_changed)))
+    if duplications is not None:
+        out.append("| Duplicated blocks touching changed lines (CPD) | %s |" % show_count(len(touching)))
     out.append("")
 
     files = sorted(path for path in changed if path in metrics["coverage"]["files"])
-    if not files:
-        return out
-    before_files = baseline["coverage"]["files"] if baseline else {}
-    out += ["<details%s><summary>Changed files (%d)</summary>" % (" open" if missed else "", len(files)), "",
-            "| File | Lines | Change | Branches | Uncovered changed lines |", "|---|---|---|---|---|"]
-    for path in files[:MAX_ROWS]:
-        now = metrics["coverage"]["files"][path]
-        then = before_files.get(path, {})
-        out.append("| `%s` | %s | %s | %s | %s |" % (
-            short_path(path), show_percent(percent(now.get("LINE"))),
-            show_change(percent(now.get("LINE")), percent(then.get("LINE"))),
-            show_percent(percent(now.get("BRANCH"))), ranges(uncovered.get(path, ())) or "–"))
-    if len(files) > MAX_ROWS:
-        out.append("| %d more files | | | | |" % (len(files) - MAX_ROWS))
-    out += ["", "</details>", ""]
+    if files:
+        before_files = baseline["coverage"]["files"] if baseline else {}
+        out += ["<details%s><summary>Changed files (%d)</summary>" % (" open" if uncovered else "", len(files)), "",
+                "| File | Lines | Change | Branches | Uncovered changed lines |", "|---|---|---|---|---|"]
+        for path in files[:MAX_ROWS]:
+            now = metrics["coverage"]["files"][path]
+            then = before_files.get(path, {})
+            out.append("| `%s` | %s | %s | %s | %s |" % (
+                short_path(path), show_percent(percent(now.get("LINE"))),
+                show_change(percent(now.get("LINE")), percent(then.get("LINE"))),
+                show_percent(percent(now.get("BRANCH"))), ranges(uncovered.get(path, ())) or "–"))
+        if len(files) > MAX_ROWS:
+            out.append("| %d more files | | | | |" % (len(files) - MAX_ROWS))
+        out += ["", "</details>", ""]
+
+    if on_changed:
+        out += ["<details open><summary>PMD findings on changed lines (%d)</summary>" % len(on_changed), "",
+                "| File | Line | Rule | Priority |", "|---|---|---|---|"]
+        out += ["| `%s` | %d | %s | %d |" % (short_path(path), line, rule, priority)
+                for path, line, priority, rule in on_changed[:MAX_ROWS]]
+        if len(on_changed) > MAX_ROWS:
+            out.append("| %d more findings | | | |" % (len(on_changed) - MAX_ROWS))
+        out += ["", "</details>", ""]
+
+    if touching:
+        out += ["<details open><summary>Duplicated blocks touching changed lines (%d)</summary>" % len(touching), ""]
+        out += ["- " + ", ".join("`%s` %d–%d" % (short_path(path), first, last) for path, first, last in copies)
+                for copies in touching[:MAX_ROWS]]
+        out += ["", "</details>", ""]
     return out
 
 
-def metrics_section(metrics, baseline, findings, changed):
+def project_section(metrics, baseline):
+    """The whole project with this PR in it, against master's last report."""
     before = baseline or {}
+    totals, before_totals = metrics["coverage"]["totals"], before.get("coverage", {}).get("totals", {})
+    out = ["## Project Quality Report", "", "| | This PR | master | Change |", "|---|---|---|---|"]
+    for kind, label in (("LINE", "Line coverage"), ("BRANCH", "Branch coverage")):
+        now, then = percent(totals.get(kind)), percent(before_totals.get(kind))
+        out.append("| %s | %s | %s | %s |" % (label, show_ratio(totals.get(kind)), show_percent(then),
+                                               show_change(now, then)))
+
     rows = []
     size, before_size = metrics["size"], before.get("size", {})
     for key, label in (("classes", "Classes"), ("methods", "Methods"), ("lines", "Executable lines"),
@@ -230,29 +261,11 @@ def metrics_section(metrics, baseline, findings, changed):
         for priority in sorted(set(pmd["priorities"]) | set(then_priorities)):
             rows.append(("&nbsp;&nbsp;priority %s" % priority, pmd["priorities"].get(priority, 0),
                          then_priorities.get(priority, 0) if before_pmd else None))
-
-    out = ["## Metrics", "", "| | This PR | master | Change |", "|---|---|---|---|"]
     out += ["| %s | %s | %s | %s |" % (label, show_count(now), show_count(then), show_count_change(now, then))
             for label, now, then in rows]
-    out += ["", "Classes, methods and lines are JaCoCo's counts of those that hold code; PMD runs its default rule set "
-                "on `%s` (priority 1 is the most serious)." % SOURCE_ROOT, ""]
-
-    if findings is None or not changed:
-        return out
-    mine = sorted((path, line, priority, rule) for path, line, priority, rule in findings if path in changed)
-    if not mine:
-        return out
-    on_changed = [finding for finding in mine if finding[1] in changed[finding[0]]]
-    out += ["<details><summary>PMD findings in changed files (%d, %d on changed lines)</summary>"
-            % (len(mine), len(on_changed)), "",
-            "| File | Line | Rule | Priority | Changed line |", "|---|---|---|---|---|"]
-    mine.sort(key=lambda finding: (finding[1] not in changed[finding[0]], finding))
-    for path, line, priority, rule in mine[:MAX_ROWS]:
-        out.append("| `%s` | %d | %s | %d | %s |" % (short_path(path), line, rule, priority,
-                                                      "yes" if line in changed[path] else ""))
-    if len(mine) > MAX_ROWS:
-        out.append("| %d more findings | | | | |" % (len(mine) - MAX_ROWS))
-    out += ["", "</details>", ""]
+    out += ["", "Coverage changes are in percentage points. Classes, methods and lines are JaCoCo's counts of those "
+                "that hold code; PMD runs its default rule set on `%s` (priority 1 is the most serious)."
+            % SOURCE_ROOT, ""]
     return out
 
 
@@ -308,17 +321,22 @@ def main():
         for finding in findings:
             priorities[str(finding[2])] = priorities.get(str(finding[2]), 0) + 1
         metrics["pmd"] = {"total": len(findings), "priorities": priorities}
+    duplications = None
     if args.cpd:
-        metrics["cpd"] = read_cpd(args.cpd)
+        duplications = read_cpd(args.cpd)
+        metrics["cpd"] = {"blocks": len(duplications),
+                          "lines": sum((copies[0][2] - copies[0][1] + 1) * (len(copies) - 1)
+                                       for copies in duplications)}
     baseline = None
     if args.baseline and os.path.exists(args.baseline):
         with open(args.baseline, encoding="utf-8") as stream:
             baseline = json.load(stream)
     changed = changed_lines(args.diff) if args.diff else None
 
-    report = [MARKER, "# Code report", ""]
-    report += coverage_section(metrics, baseline, lines, changed)
-    report += metrics_section(metrics, baseline, findings, changed)
+    report = [MARKER, "# OpenPojo code quality", ""]
+    if changed is not None:
+        report += pr_section(metrics, baseline, lines, changed, findings, duplications)
+    report += project_section(metrics, baseline)
     report += footer(args, baseline)
     text = "\n".join(report) + "\n"
     if len(text) > MAX_CHARS:
