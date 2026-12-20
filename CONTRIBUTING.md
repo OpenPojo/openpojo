@@ -14,7 +14,7 @@ Any JDK from 8 on builds OpenPojo, and the Maven wrapper fetches Maven itself:
 That compiles, runs the test suite and builds the jar. The tests for records and sealed types, in
 `src/test/java17`, compile and run only on JDK 17 or later. The build compiles for Java 8: with the JDK that runs
 Maven, or with JDK 21 when your `~/.m2/toolchains.xml` lists one, as CI's does. On a JDK newer than 21, list one, so
-the build doesn't depend on that JDK still compiling for Java 8. Two more checks you can run locally:
+the build doesn't depend on that JDK still compiling for Java 8. More checks you can run locally:
 
 - `./mvnw verify -Papi-check` fails on a change to the public API that breaks code compiled or written against the last
   release, as it does on every pull request. A new class passes, and so does a new method, except an abstract one on a
@@ -23,6 +23,9 @@ the build doesn't depend on that JDK still compiling for Java 8. Two more checks
   one, are left out; see [Internal packages](README.md#internal-packages).
 - `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes and opens its report. Pull
   requests don't run PIT; `master` runs it nightly.
+- `./mvnw verify -Dsurefire.moduleArgs=` on JDK 17 or later runs the tests without the `--add-opens` flags, and
+  `./mvnw verify -Dsurefire.extraArgs=--illegal-final-field-mutation=deny` on JDK 26 or later denies reflective
+  final-field writes, as two kinds of CI leg do (see below).
 
 ## Pull requests
 
