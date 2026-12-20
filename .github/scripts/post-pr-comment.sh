@@ -32,9 +32,13 @@ if ! [[ "$pr" =~ ^[0-9]+$ ]]; then
   exit 1
 fi
 
-# The marker is what finds the comment next time: put it first, once, whatever the file holds.
+# The marker is what finds the comment next time: put it first, once, whatever the file holds. A fork's CI writes its
+# own report, so a zero-width space after each @ keeps the bot from mentioning, and notifying, anyone.
 body="$(mktemp)"
-{ echo "$marker"; grep -vF "$marker" "$report" | head -c 64000; } > "$body"
+{
+  echo "$marker"
+  grep -vF "$marker" "$report" | perl -CSD -pe 's/@(?=[A-Za-z0-9])/\@\x{200B}/g' | head -c 64000
+} > "$body"
 
 # The earlier reports still on show, found before posting so the new one is never among them. GraphQL names the
 # Actions bot github-actions; the last 100 comments are enough, since every report before them was hidden then.
