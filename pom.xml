@@ -564,6 +564,9 @@
                   <exclude>com.openpojo.reflection.cache.PojoCache#addPojoClass(java.lang.String,com.openpojo.reflection.PojoClass)</exclude>
                   <!-- Deprecated since 0.9.1; getFieldNameVariations(Field) replaces it (#204). -->
                   <exclude>com.openpojo.reflection.utils.AttributeHelper#getAttributeName(java.lang.reflect.Field)</exclude>
+                  <!-- Replaced by PojoClassFilter... overloads; source passing one filter compiles unchanged (#114). -->
+                  <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClasses(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClassesRecursively(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <!-- Packages named internal are not API; any release may change them (#222). -->
                   <exclude>*.internal.*</exclude>
                 </excludes>

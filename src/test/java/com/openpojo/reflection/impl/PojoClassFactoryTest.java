@@ -60,7 +60,8 @@ public class PojoClassFactoryTest {
   }
 
   /**
-   * Test that the factory gets classes from a package correctly.
+   * Test that the factory gets classes from a package correctly. The bare null filter, as 0.9.1 callers wrote it, still
+   * compiles (javac warns that it passes a null array) and filters nothing.
    */
   @Test
   public void testGetPojoClasses() {
@@ -111,7 +112,7 @@ public class PojoClassFactoryTest {
   }
 
   /**
-   * Test getting classes from a hierarchy.
+   * Test getting classes from a hierarchy, with the bare null filter 0.9.1 callers wrote.
    */
   @Test
   public void testGetPojoClassesRecursively() {

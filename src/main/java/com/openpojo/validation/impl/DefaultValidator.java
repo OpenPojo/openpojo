@@ -24,7 +24,6 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
-import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.rule.Rule;
@@ -70,15 +69,13 @@ public class DefaultValidator implements Validator {
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
-    PojoClassFilter pojoClassFilter = new FilterChain(filters);
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClasses(packageName, pojoClassFilter);
+    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClasses(packageName, filters);
     run(pojoClasses);
     return pojoClasses;
   }
 
   public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
-    PojoClassFilter pojoClassFilter = new FilterChain(filters);
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, pojoClassFilter);
+    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, filters);
     run(pojoClasses);
     return pojoClasses;
   }

@@ -22,6 +22,7 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.registry.ServiceRegistrar;
 
 /**
@@ -58,12 +59,14 @@ public final class PojoClassFactory {
    *
    * @param packageName
    *     Package to introspect (eg. com.mypackage.pojo).
-   * @param pojoClassFilter
-   *     The filter to apply to the list of PojoClasses.
+   * @param filters
+   *     The filters to apply: a class is listed only when every one of them includes it. None, a null array or a null
+   *     filter filters nothing.
    * @return A list of PojoClasses.
    */
-  public static List<PojoClass> getPojoClasses(final String packageName, final PojoClassFilter pojoClassFilter) {
-    return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClasses(packageName, pojoClassFilter);
+  public static List<PojoClass> getPojoClasses(final String packageName, final PojoClassFilter... filters) {
+    return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClasses(packageName,
+        new FilterChain(filters));
   }
 
   /**
@@ -73,12 +76,14 @@ public final class PojoClassFactory {
    *
    * @param packageName
    *     The package name in question.
-   * @param pojoClassFilter
-   *     The filter to use.
+   * @param filters
+   *     The filters to apply: a class is listed only when every one of them includes it. None, a null array or a null
+   *     filter filters nothing.
    * @return List of PojoClasses enumerated.
    */
-  public static List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter pojoClassFilter) {
-    return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClassesRecursively(packageName, pojoClassFilter);
+  public static List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter... filters) {
+    return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClassesRecursively(packageName,
+        new FilterChain(filters));
   }
 
   /**
