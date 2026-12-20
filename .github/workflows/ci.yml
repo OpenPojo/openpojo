@@ -55,9 +55,10 @@ jobs:
           EXTRA_ARGS: ${{ matrix.mode == 'deny' && '--illegal-final-field-mutation=deny' || '' }}
           # Clears the pom's surefire.moduleArgs, the --add-opens flags the jdk9plus profile gives the tests.
           NO_OPENS: ${{ matrix.mode == 'no-opens' && '-Dsurefire.moduleArgs=' || '' }}
-          # The quality leg also fails on an API break against the last release (the api-check profile), and
-          # writes the PMD and CPD reports for the code report (report-only).
-          REPORT: ${{ matrix.quality && 'pmd:pmd pmd:cpd -Papi-check' || '' }}
+          # Every leg's verify fails on a PMD finding (the pom's pmd-gate) and writes the PMD report. The quality leg
+          # also fails on an API break against the last release (the api-check profile), and writes the CPD report
+          # for the code report (report-only).
+          REPORT: ${{ matrix.quality && 'pmd:cpd -Papi-check' || '' }}
         run: ./mvnw -B -ntp verify $REPORT $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
       # Tests skipped or quarantined on some JDKs run on others, so the code report merges every leg's coverage.
