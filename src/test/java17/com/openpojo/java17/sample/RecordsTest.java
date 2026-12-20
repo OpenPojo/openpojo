@@ -24,6 +24,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.asm.FieldAccessReader;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
@@ -38,12 +39,20 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * Records (#151): accessors count as getters, components are set only through the canonical constructor.
  */
 public class RecordsTest {
+
+  @Test
+  public void aRecordsToStringReadsItsComponentsThroughFieldHandles() throws Exception {
+    assertThat(FieldAccessReader.reads(ASquare.class.getDeclaredField("side"), "toString", new Class<?>[0]),
+        is(true));
+  }
 
   @Test
   public void aRecordsEqualsAndHashCodePassStrictlyWithoutWritingItsFinalFields() {
@@ -103,6 +112,33 @@ public class RecordsTest {
       Assert.assertTrue(field + " should have a getter", field.hasGetter());
       Assert.assertEquals(field.getName(), field.getGetter().getName());
       Assert.assertFalse(field + " should have no setter", field.hasSetter());
+    }
+  }
+
+  @Test
+  public void anAccessorAJdkInterfaceDeclaresIsStillTheGetterOfARecordComponent() {
+    PojoField get = PojoClassFactory.getPojoClass(ARecordThatIsASupplier.class).getPojoFields().get(0);
+    Assert.assertEquals("get", get.getGetter().getName());
+    ValidatorBuilder.create().with(new GetterMustExistRule()).with(new GetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(ARecordThatIsASupplier.class));
+  }
+
+  @Test
+  public void aRecordAccessorThatNeverReadsItsComponentIsStillItsGetterAndFailsWithoutAHint() {
+    for (boolean checkedByBytecode : new boolean[] { false, true }) {
+      ValidatorBuilder builder = ValidatorBuilder.create().with(new GetterMustExistRule()).with(new GetterTester());
+      if (checkedByBytecode)
+        builder.withAccessorsCheckedByBytecode();
+      try {
+        builder.build().validate(PojoClassFactory.getPojoClass(ARecordWhoseAccessorIgnoresItsComponent.class));
+      } catch (AssertionError expected) {
+        assertThat(expected.getMessage(), containsString("Getter returned non equal value"));
+        assertThat(expected.getMessage(), not(containsString("missing a getter")));
+        assertThat(expected.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
+        assertThat(expected.getMessage(), not(containsString("is named after the field")));
+        continue;
+      }
+      Assert.fail("A record accessor that ignores its component passed, checked by bytecode: " + checkedByBytecode);
     }
   }
 

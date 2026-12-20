@@ -37,6 +37,27 @@ on JDK 8, 11, 17, 21, 25 and 27.
   including fluent ones that return the instance), on any class, after the `get`/`is`/`set` names (#122). The field
   prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
   only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
+  Such a method is passed over (#201) when it is private, or when a JDK class or interface the class extends declares
+  it (`next()` of an `Iterator`, `size()` of a `Collection`, `hashCode()`, `accept(String)` of a
+  `Consumer<String>`); a record's accessors are always the getters
+  of its components. Any other one is taken, so a `size()` that returns `items.size()` next to a field `size` fails
+  `GetterTester`, whose message says why and what to do.
+- **`ValidatorBuilder.withAccessorsCheckedByBytecode()`** (#201): while that validator runs, a getter that never reads
+  its field, and a setter that never writes it, itself or through a lambda or another method of its class, are passed
+  over for the next name tried. So a `getSize()` or `size()` that returns `items.size()` is not the getter of a field
+  `size`, and a `setSize(int)` that trims a list is not its setter. A wither, which makes an instance of its class, is
+  still a setter. A call on the instance through a supertype is followed into the class's own method. A call of an
+  inner or anonymous class or of the class it is nested in, a call of any class handed the instance (or of a nested
+  class handed it elsewhere in the class), and a field updater or `VarHandle` count as using every field, since their
+  class files are not read. Without it, such an accessor is
+  taken and fails `GetterTester` or `SetterTester`, whose message points to this option. It reads bytecode with ASM:
+  building the validator fails without ASM 9.
+- **`SetterTester` tests withers** (#201): a setter that returns another instance of its class without setting the
+  value on its own, such as `name(..)` or `setName(..)` returning a copy with the new name, is checked on the instance
+  it returns, and the instance it was called on must keep its value. 0.9.1 checked the instance it was called on, and
+  failed it. A setter that sets the value on its own instance is checked there, whatever it returns, as a node's
+  `setParent(..)` that returns its root. An abstract class's setters, such as a builder's that `return self()`, are
+  still checked on the instance they were called on.
 - **Lombok's accessor names** (#120): for a field whose second letter is upper case, such as `aField`, Lombok names
   the getter `getAField()` where JavaBeans names it `getaField()`. OpenPojo tries the JavaBeans name first, then
   Lombok's, for `get`, `is` and `set`, so a class that has `getaField()` still uses it. A class with only

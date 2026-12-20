@@ -18,7 +18,12 @@
 
 package com.openpojo.validation;
 
+import java.util.Collections;
+
+import com.openpojo.random.RandomGenerator;
+import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -64,5 +69,22 @@ public final class CommonCode {
         }
       }
     }
+  }
+
+  public static PojoField fieldCheckedByBytecode(Class<?> clazz, String fieldName) {
+    ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
+        Collections.<String>emptyList(), null, true).enter();
+    try {
+      return field(clazz, fieldName);
+    } finally {
+      ScopedConfiguration.leave(previous);
+    }
+  }
+
+  public static PojoField field(Class<?> clazz, String fieldName) {
+    for (PojoField pojoField : PojoClassFactory.getPojoClass(clazz).getPojoFields())
+      if (pojoField.getName().equals(fieldName))
+        return pojoField;
+    throw new AssertionError("No field " + fieldName + " in " + clazz);
   }
 }

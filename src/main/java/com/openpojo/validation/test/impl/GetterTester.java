@@ -26,7 +26,6 @@ import com.openpojo.reflection.construct.ConstructorBinder;
 import com.openpojo.reflection.construct.ConstructorBinding;
 import com.openpojo.reflection.construct.ConstructorBindings;
 import com.openpojo.validation.Violations;
-import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.SameInstanceIdentityHandlerStub;
 import com.openpojo.validation.utils.ValidationHelper;
@@ -107,7 +106,7 @@ public class GetterTester implements Tester {
           safeToString(value), builtThrough);
 
       String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough;
-      Affirm.affirmEquals(SeededMessage.of(message), value, fieldEntry.invokeGetter(classInstance));
+      AccessorHint.GETTER.affirmEquals(message, fieldEntry, value, fieldEntry.invokeGetter(classInstance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
     }

@@ -33,10 +33,10 @@ import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
 
 /**
- * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix} or
- * {@code withSeed}. While that validator runs, on the thread that runs it, OpenPojo's static entry points
- * ({@code RandomFactory}, {@code AttributeHelper}, {@code RandomSource} and {@code PojoClassFactory}) apply it before
- * their defaults, and nothing they hold changes.
+ * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix},
+ * {@code withSeed} or {@code withAccessorsCheckedByBytecode}. While that validator runs, on the thread that runs it,
+ * OpenPojo's static entry points ({@code RandomFactory}, {@code AttributeHelper}, {@code RandomSource} and
+ * {@code PojoClassFactory}) apply it before their defaults, and nothing they hold changes.
  * <br>
  * This is how those entry points find it: configure a validator through {@code ValidatorBuilder} rather than using this
  * class, which is internal to OpenPojo and may change.
@@ -47,6 +47,7 @@ public final class ScopedConfiguration {
   private final RandomGeneratorService randomGeneratorService;
   private final List<String> fieldPrefixes;
   private final Long seed;
+  private final boolean accessorsCheckedByBytecode;
   private final ThreadLocal<Random> random = new ThreadLocal<Random>() {
     @Override
     protected Random initialValue() {
@@ -64,6 +65,22 @@ public final class ScopedConfiguration {
    */
   public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
                              Long seed) {
+    this(randomGenerators, fieldPrefixes, seed, false);
+  }
+
+  /**
+   * @param randomGenerators
+   *     generators used before the defaults.
+   * @param fieldPrefixes
+   *     field prefixes tried before the registered ones.
+   * @param seed
+   *     the seed of the random values, or null for the JVM's.
+   * @param accessorsCheckedByBytecode
+   *     true to pass over a getter that its bytecode shows never reads its field, and a setter that never writes it.
+   */
+  public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
+                             Long seed, boolean accessorsCheckedByBytecode) {
+    this.accessorsCheckedByBytecode = accessorsCheckedByBytecode;
     randomGeneratorService = randomGenerators.isEmpty() ? null : new OverridingRandomGeneratorService(randomGenerators);
     this.fieldPrefixes = Collections.unmodifiableList(new ArrayList<String>(fieldPrefixes));
     this.seed = seed;
@@ -112,6 +129,22 @@ public final class ScopedConfiguration {
    */
   public List<String> getFieldPrefixes() {
     return fieldPrefixes;
+  }
+
+  /**
+   * @return true when a method is a field's getter only if its bytecode reads the field, and its setter only if it
+   * writes it.
+   */
+  public boolean areAccessorsCheckedByBytecode() {
+    return accessorsCheckedByBytecode;
+  }
+
+  /**
+   * @return true when this thread runs a validator built with {@code ValidatorBuilder.withAccessorsCheckedByBytecode}.
+   */
+  public static boolean currentlyChecksAccessorsByBytecode() {
+    final ScopedConfiguration current = CURRENT.get();
+    return current != null && current.accessorsCheckedByBytecode;
   }
 
   /**

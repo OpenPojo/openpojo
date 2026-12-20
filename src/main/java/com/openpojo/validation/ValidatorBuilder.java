@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.reflection.java.bytecode.asm.ASMRequirement;
+import com.openpojo.reflection.java.version.Version;
 import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.impl.DefaultValidator;
@@ -34,6 +36,9 @@ import com.openpojo.validation.test.Tester;
  * @author oshoukry
  */
 public class ValidatorBuilder {
+  private static final String BYTECODE_CHECK_NEEDS_ASM = "withAccessorsCheckedByBytecode() reads bytecode with ASM: ";
+  private static final String WITHOUT_THE_BYTECODE_CHECK =
+      ", or build the validator without withAccessorsCheckedByBytecode()";
 
   private List<Rule> rules = new ArrayList<Rule>();
   private List<Tester> testers = new ArrayList<Tester>();
@@ -41,6 +46,7 @@ public class ValidatorBuilder {
   private final List<RandomGenerator> randomGenerators = new ArrayList<RandomGenerator>();
   private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
   private Long seed;
+  private boolean accessorsCheckedByBytecode;
 
   private ValidatorBuilder() {
   }
@@ -119,6 +125,29 @@ public class ValidatorBuilder {
   }
 
   /**
+   * Read the bytecode of an accessor, such as {@code getSize()}, {@code size()}, {@code setSize(int)} or
+   * {@code size(int)} for a field {@code size}, before taking it as the field's getter or setter, while the built
+   * validator runs. A getter that never reads the field, as one that returns {@code items.size()}, and a setter that
+   * neither writes the field nor makes an instance of its class, as one that trims a list, are passed over for the
+   * next name tried ({@code getSize()}, {@code isSize()}, then {@code size()}; {@code setSize(..)}, then
+   * {@code size(..)}). A wither, which makes an instance of its class, is still a setter. When none is left,
+   * {@code GetterTester} or {@code SetterTester} does not test the field and {@code GetterMustExistRule} or
+   * {@code SetterMustExistRule} reports it. Without it, such an accessor is taken and its tester fails it. A record's
+   * accessors are always its components' getters. Other validators and later tests are not affected.
+   * <br>
+   * The bytecode is read with ASM: {@link #build()} fails without ASM 9 ({@code org.ow2.asm:asm}) on the classpath.
+   * It is read for every class the validator finds accessors of, the classes of the random values it builds included,
+   * JDK classes excepted; the run fails on a class whose class file ASM cannot read, as one compiled for a newer JDK
+   * than ASM knows. Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
+   *
+   * @return this builder.
+   */
+  public ValidatorBuilder withAccessorsCheckedByBytecode() {
+    accessorsCheckedByBytecode = true;
+    return this;
+  }
+
+  /**
    * Draw the random values of the built validator from this seed instead of the JVM's, so its runs repeat whatever ran
    * before them. A failure names it as {@code ValidatorBuilder.withSeed(<seed>)}. The JVM's seed is not affected.
    *
@@ -134,10 +163,16 @@ public class ValidatorBuilder {
   public Validator build() {
     if (rules.size() == 0 && testers.size() == 0)
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
+    if (accessorsCheckedByBytecode)
+      ASMRequirement.require(BYTECODE_CHECK_NEEDS_ASM, WITHOUT_THE_BYTECODE_CHECK);
     Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
-    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null)
+    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && seed == null && !accessorsCheckedByBytecode)
       return validator;
-    return new ConfiguredValidator(validator, new ScopedConfiguration(randomGenerators, fieldPrefixes, seed));
+    return new ConfiguredValidator(validator,
+        new ScopedConfiguration(randomGenerators, fieldPrefixes, seed, accessorsCheckedByBytecode));
   }
 
+  static void requireASM(boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {
+    ASMRequirement.require(BYTECODE_CHECK_NEEDS_ASM, WITHOUT_THE_BYTECODE_CHECK, asmLoaded, asmVersion, asmIsASM9);
+  }
 }
