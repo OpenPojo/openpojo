@@ -11,9 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # A run on master is never cancelled: each merge keeps its own code report and mutation results, and the full PIT
-  # run takes long enough that the next merge often comes first.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -94,78 +92,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # PIT mutation testing, on JDK 21 beside the JDK legs; it keeps mutations.xml for the code report. A push to master
-  # (or a manual run) mutates every class. A pull request mutates only the classes it changes; the code report counts
-  # the project with master's last results for the other classes. Report-only: a failed or slow PIT run leaves the
-  # mutation rows out of the code report and never fails CI.
-  mutation:
-    name: Mutation testing
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 20 || 45 }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # A pull request's merge commit is diffed against its first parent, the base branch.
-          fetch-depth: 2
-          persist-credentials: false
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: corretto
-          java-version: 21
-          cache: maven
-
-      - name: Compile
-        run: ./mvnw -B -ntp -Djacoco.skip=true test-compile
-
-      # PIT measures only the classes named here. It adds a field to each, so the tests' own sample classes, which
-      # share packages with the main ones, are never named.
-      - name: Choose the classes to mutate
-        id: targets
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = pull_request ]; then
-            classes=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- 'src/main/java/*.java' \
-              | sed -n 's|^src/main/java/\(.*\)\.java$|\1|p' | tr / . | sed 's/.*/&,&$*/' | paste -sd, -)
-          else
-            classes=$(cd target/classes && find . -name '*.class' | sed 's|^\./||; s|\.class$||' | tr / . \
-              | sort | paste -sd, -)
-          fi
-          echo "classes=$classes" >> "$GITHUB_OUTPUT"
-          if [ -z "$classes" ]; then
-            # No mutants of its own, so the code report counts the project with master's results alone.
-            echo "This pull request changes no class under src/main/java: nothing to mutate."
-            mkdir -p target/pit-reports
-            echo '<?xml version="1.0" encoding="UTF-8"?><mutations/>' > target/pit-reports/mutations.xml
-          fi
-
-      - name: Run PIT
-        if: steps.targets.outputs.classes != ''
-        env:
-          TARGETS: ${{ steps.targets.outputs.classes }}
-        run: |
-          ./mvnw -B -ntp -Djacoco.skip=true org.pitest:pitest-maven:mutationCoverage -Dthreads=4 \
-            "-DtargetClasses=$TARGETS"
-
-      - name: Keep PIT's report
-        uses: actions/upload-artifact@v7
-        with:
-          name: mutations
-          path: target/pit-reports
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
   # The code report: every leg's coverage merged against the quality leg's classes, the PMD and CPD reports, and the
   # change against master's last report. On master it is the baseline; on a pull request, what the comment jobs post.
   report:
     name: Code report
-    needs: [build, mutation]
-    # A failed leg leaves its coverage out; the report names the legs it merged. A failed mutation job leaves the
-    # mutation rows out.
+    needs: build
+    # A failed leg leaves its coverage out; the report names the legs it merged.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # actions: read fetches master's last code report.
@@ -204,15 +136,6 @@ jobs:
         with:
           pattern: jacoco-jdk*
           path: target/jacoco-legs
-
-      - name: Fetch PIT's report
-        if: steps.classes.outcome == 'success'
-        # No report when PIT failed, or when a pull request changes no main class.
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: mutations
-          path: target/pit-reports
 
       - name: Merge the coverage of every leg
         if: steps.classes.outcome == 'success'
@@ -259,13 +182,12 @@ jobs:
             --baseline target/baseline/metrics.json --sha "$SHA"
             --link-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA")
           if [ "$BUILD_RESULT" != success ]; then args+=(--partial); fi
-          if [ -f target/pit-reports/mutations.xml ]; then args+=(--mutations target/pit-reports/mutations.xml); fi
           for leg in target/jacoco-legs/*/; do args+=(--leg "$(basename "$leg")"); done
           if [ -n "$PR_NUMBER" ]; then
             # The checkout is GitHub's merge of the pull request into its base; the first parent is the base commit.
             args+=(--base-sha "$(git rev-parse HEAD^1)" --base-ref "$BASE_REF")
             git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ HEAD^1 HEAD > target/pr.diff
-            args+=(--diff target/pr.diff --baseline-mutants target/baseline/mutants.json)
+            args+=(--diff target/pr.diff)
           fi
           python3 .github/scripts/pr_report.py "${args[@]}" --out target/code-report
           echo "$PR_NUMBER" > target/code-report/pr-number
@@ -314,41 +236,6 @@ jobs:
           sarif_file: ${{ runner.temp }}/code-report/pmd.sarif
           # One category for PMD, kept the same from run to run, so each upload replaces the last one's alerts.
           category: pmd
-
-  # On master only, the full mutation report goes to the Stryker Dashboard, which hosts it for browsing and serves the
-  # README's mutation score badge. Only this job sees the dashboard's API key, and a pull request never runs it.
-  mutation-dashboard:
-    name: Mutation report to the Stryker Dashboard
-    needs: report
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Fetch the code report
-        id: report
-        # No mutation report is kept when PIT or the quality leg failed; those failures are already on the commit.
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: code-report
-          path: ${{ runner.temp }}/code-report
-
-      - name: Upload the mutation report
-        if: steps.report.outcome == 'success'
-        # Report-only: a dashboard outage or a bad key must not fail master's CI.
-        continue-on-error: true
-        env:
-          API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
-        run: |
-          report="$RUNNER_TEMP/code-report/mutation.json"
-          if [ -z "$API_KEY" ]; then
-            echo "::notice::No STRYKER_DASHBOARD_API_KEY secret: the mutation report is not uploaded."
-          elif [ ! -f "$report" ]; then
-            echo "::notice::This run kept no mutation report."
-          else
-            url="https://dashboard.stryker-mutator.io/api/reports/github.com/$GITHUB_REPOSITORY/master"
-            curl --fail-with-body -sS -X PUT -H "Content-Type: application/json" -H "X-Api-Key: $API_KEY" \
-              --data-binary "@$report" "$url"
-          fi
 
   # Posts the code report at the bottom of the pull request and hides the earlier ones. A pull request from a fork
   # or from Dependabot gets a read-only token here, so pr-report.yml posts its report instead.
