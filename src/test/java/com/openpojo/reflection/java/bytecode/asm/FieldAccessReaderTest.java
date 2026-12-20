@@ -28,6 +28,8 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.NamedThroughAConstructorReference;
+import com.openpojo.reflection.impl.sample.bytecode.Table;
 import com.openpojo.reflection.impl.sample.bytecode.CallsInACircle;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
 import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeSetsTheField;
@@ -122,6 +124,19 @@ public class FieldAccessReaderTest {
   public void aWitherThatMakesAnInstanceOfTheClassWritesTheField() throws Exception {
     assertThat(FieldAccessReader.writes(field(MutableWithAWither.class, "name"), "name",
         new Class<?>[] { String.class }), is(true));
+  }
+
+  @Test
+  public void aWitherThatMakesAnInstanceOfTheClassThroughAConstructorReferenceWritesTheField() throws Exception {
+    assertThat(FieldAccessReader.writes(field(NamedThroughAConstructorReference.class, "name"), "name",
+        new Class<?>[] { String.class }), is(true));
+  }
+
+  @Test
+  public void anAccessorOfANestedClassThatCallsTheClassEnclosingItUsesTheField() throws Exception {
+    assertThat(FieldAccessReader.reads(field(Table.Row.class, "size"), "getSize", new Class<?>[0]), is(true));
+    assertThat(FieldAccessReader.writes(field(Table.Row.class, "size"), "setSize", new Class<?>[] { int.class }),
+        is(true));
   }
 
   @Test

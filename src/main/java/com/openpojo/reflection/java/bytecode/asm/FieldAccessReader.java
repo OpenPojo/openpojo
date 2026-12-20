@@ -196,7 +196,7 @@ public final class FieldAccessReader {
 
         @Override
         public void visitTypeInsn(int opcode, String type) {
-          if (isNested(type))
+          if (isInTheNest(type))
             usesEveryField(read, written);
           else if (opcode == Opcodes.NEW && owner.equals(type))
             written.add(EVERY_FIELD);
@@ -205,7 +205,7 @@ public final class FieldAccessReader {
         @Override
         public void visitMethodInsn(int opcode, String insnOwner, String insnName, String insnDescriptor,
                                     boolean isInterface) {
-          if (isNested(insnOwner))
+          if (isInTheNest(insnOwner))
             usesEveryField(read, written);
           noteCall(called, insnOwner, insnName, insnDescriptor);
         }
@@ -216,7 +216,7 @@ public final class FieldAccessReader {
           for (Object argument : bootstrapArguments)
             if (argument instanceof Handle) {
               final Handle handle = (Handle) argument;
-              if (isNested(handle.getOwner()))
+              if (isInTheNest(handle.getOwner()))
                 usesEveryField(read, written);
               else if (owner.equals(handle.getOwner()) && "<init>".equals(handle.getName()))
                 written.add(EVERY_FIELD);
@@ -227,11 +227,15 @@ public final class FieldAccessReader {
     }
 
     /**
-     * An anonymous or nested class of the class has a class file of its own, which is not read: a method that makes
-     * one, calls it or refers to its method is taken to read and write every field.
+     * The classes nested in one top-level class, anonymous ones included, may use one another's fields, and each has a
+     * class file of its own, which is not read: a method that makes one of them, calls it or refers to its method is
+     * taken to read and write every field. This holds for a class the class is nested in, as much as for one nested
+     * in it.
      */
-    private boolean isNested(String type) {
-      return type.startsWith(owner + "$");
+    private boolean isInTheNest(String type) {
+      final int nested = owner.indexOf('$');
+      final String topLevel = nested < 0 ? owner : owner.substring(0, nested);
+      return !type.equals(owner) && (type.equals(topLevel) || type.startsWith(topLevel + "$"));
     }
 
     private static void usesEveryField(Set<String> read, Set<String> written) {
