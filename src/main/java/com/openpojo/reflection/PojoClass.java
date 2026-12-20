@@ -120,9 +120,10 @@ public interface PojoClass extends PojoElement, Accessible {
 
   /**
    * Get the PojoFields this class inherits from its supertypes, up to and including upTo. The walk goes from a type
-   * to each of its interfaces, in the order the type declares them, then to its superclass, so the nearest supertype
-   * comes first; each type's fields come as its {@link #getPojoFields()} lists them, and a type reached twice, as an
-   * interface both a class and its superclass implement, is listed once. Every field met is kept: static, private and
+   * to each of its interfaces, in the order the type declares them, each followed by its own supertypes, and then to
+   * its superclass: depth-first, in the order the JVM looks a field name up. Each type's fields come as its
+   * {@link #getPojoFields()} lists them, and a type reached twice, as an interface both a class and its superclass
+   * implement, is listed once, where it is first reached. Every field met is kept: static, private and
    * synthetic fields, the constants of interfaces, the fields of JDK classes, and a field shadowed by one of a subtype,
    * kept beside it.
    * <p>
@@ -135,7 +136,7 @@ public interface PojoClass extends PojoElement, Accessible {
    *     the type to stop at: this class or one of its supertypes.
    * @param filters
    *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
-   * @return the inherited PojoFields, nearest supertype first; an empty list if none. The list can not be modified.
+   * @return the inherited PojoFields, in the order of the walk; an empty list if none. The list can not be modified.
    * @throws IllegalArgumentException
    *     when upTo is null, or neither this class nor one of its supertypes.
    */
