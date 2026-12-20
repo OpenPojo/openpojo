@@ -281,6 +281,9 @@ runs on Java 8 (#171).
   get the comment too. The same comment shows code metrics against `master`: size and cyclomatic complexity,
   duplication (PMD CPD) and PMD's findings, each listed with a link to its line (#225). On `master`, CI also uploads
   PMD's findings to GitHub code scanning, which opens, tracks and closes them as alerts; pull requests never do.
+- PIT mutation testing (#228): a nightly workflow runs PIT on every class of `master` when it changed that day and
+  uploads the report to the Stryker Dashboard, whose score the README badge shows. `scripts/pit.sh` runs PIT locally and
+  opens its report; `scripts/pit.sh changed` mutates only the classes a branch changes. Pull request CI runs no PIT.
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
   within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.

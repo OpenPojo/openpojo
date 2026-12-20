@@ -20,8 +20,10 @@ package com.openpojo.validation.affirm;
 
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.mutation.NotUnderMutationTesting;
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 
 /**
  * @author oshoukry
@@ -37,6 +39,7 @@ public class TestNGAssertAffirmationTest extends AbstractAffirmationTest {
   }
 
   @Test
+  @Category(NotUnderMutationTesting.class)
   public void shouldTestToString() {
     // com.openpojo.validation.affirm.TestNGAssertAffirmation [@1c93d6bc: ]
     Assert.assertTrue(String.format("[%s] signature changed? expected=[%s]!!", testNGAssertAffirmation.toString(),

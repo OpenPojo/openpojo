@@ -26,6 +26,7 @@ import com.openpojo.utils.log.LogHelper;
 import com.openpojo.utils.log.MockAppender;
 import com.openpojo.utils.log.MockAppenderJavaLogger;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -41,6 +42,15 @@ public class JavaLoggerTest extends AbstractLoggerBase {
   public void setup() {
     LogHelper.initializeJavaLogger();
     LoggerFactory.setActiveLogger(JavaLogger.class);
+  }
+
+  /**
+   * The mock handler fails on levels OpenPojo never logs at (CONFIG, INFO), so it must not stay on the root logger
+   * for the tests that run after this one in the same JVM.
+   */
+  @After
+  public void tearDown() {
+    java.util.logging.LogManager.getLogManager().reset();
   }
 
   /**
