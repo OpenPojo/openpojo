@@ -328,3 +328,6 @@ runs on Java 8 (#171).
 8. **Running a tester again for other values**: a test that runs a tester on the same class several times to try more
    random values now gets the same values each time (#203). Loop over seeds instead, with
    `ValidatorBuilder.create().with(tester).withSeed(seed).build().validate(pojoClass)`.
+9. **Seeing the class path scan**: `JavaClassPathClassLoader` logs each jar it reads, and each entry it skips, at DEBUG
+   instead of INFO and WARN (#129). To see them, set the logger
+   `com.openpojo.reflection.java.packageloader.env.JavaClassPathClassLoader` to DEBUG.
