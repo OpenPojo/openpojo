@@ -25,7 +25,6 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.openpojo.reflection.cache.PojoCache;
-import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.registry.ScopedConfiguration;
 
 /**
@@ -86,11 +85,9 @@ public class AttributeHelper {
   public static List<String> getFieldNameVariations(final Field field) {
     List<String> fieldNameVariations = new ArrayList<String>();
     fieldNameVariations.add(formattedFieldName(field.getName()));
-    try {
-      String withoutPrefix = formattedFieldName(stripPrefix(field.getName()));
-      if (!fieldNameVariations.contains(withoutPrefix))
-        fieldNameVariations.add(withoutPrefix);
-    } catch (ReflectionException ignored) { /* ignored */ }
+    String withoutPrefix = formattedFieldName(stripPrefix(field.getName()));
+    if (!fieldNameVariations.contains(withoutPrefix))
+      fieldNameVariations.add(withoutPrefix);
     return fieldNameVariations;
   }
 
@@ -101,11 +98,8 @@ public class AttributeHelper {
       prefixes.addAll(scope.getFieldPrefixes());
     prefixes.addAll(fieldPrefixes);
     for (String prefix : prefixes) {
-      if (fieldName.equals(prefix)) {
-        throw ReflectionException.getInstance(
-            String.format("Field name =[%s] matches registered prefix=[%s], if stripped, empty string will result",
-                fieldName, prefix));
-      }
+      if (fieldName.equals(prefix))
+        return fieldName;
       if (fieldName.startsWith(prefix)) {
         return fieldName.substring(prefix.length(), fieldName.length());
       }
