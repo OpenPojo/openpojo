@@ -253,22 +253,69 @@ one JVM, in any order, without affecting each other.
 
 ## Running on newer JDKs
 
-Validating your own classes needs no JVM flags on any supported JDK. Two cases do; both apply to the `master` builds
-and the upcoming 1.0.0.
+Validating your own classes needs no JVM flags on any supported JDK, as long as OpenPojo can make a random value of
+each of their field types. A field of a type it cannot make needs a `RandomGenerator` of your own; on JDK 16 and later
+that includes some JDK types, for which a flag works too. These cases apply to the `master` builds and the upcoming
+1.0.0.
 
-### Fields in JDK internals (`--add-opens`)
+### Field types that need a generator
 
-Since JDK 16 the JDK refuses reflective access to packages its modules do not open. OpenPojo no longer fails on such a
-field: the validator logs a warning and skips it, and reading or writing it throws a `ReflectionException` that names
-the flag that would open it, for example:
+A tester fills each field with a random value. OpenPojo has generators for the JDK types beans usually hold:
+primitives and their wrappers, `String`, `BigDecimal`, `BigInteger`, `Date`, `Calendar`, the ISO dates, times and
+durations of `java.time`, collections and maps, `Optional`, `UUID`, `URI`, `URL`, `Currency`, `Pattern`,
+`InetAddress`, the `java.nio` buffers, `Charset`, `Clock`, input and output streams, readers and writers, and formats.
+It makes any other class through one of its constructors, with random arguments, an interface through a proxy, an
+abstract class through a generated subclass, and a sealed type through one of its permitted subclasses.
+
+A field of one of the following types fails the tester instead, until you register a generator for its type:
+
+- **From JDK 16**, a JDK type with no public constructor that OpenPojo has no generator for, such as
+  `java.nio.file.attribute.FileTime`, `java.util.regex.Matcher`, `java.util.logging.Level` and `Logger`,
+  `java.time.temporal.ValueRange`, `java.time.zone.ZoneRules`, the `JapaneseDate`, `MinguoDate` and
+  `ThaiBuddhistDate` of `java.time.chrono`, `java.lang.Package`, `java.net.NetworkInterface` and
+  `java.security.KeyStore`. The JDK does not let OpenPojo call their constructors. The failure names the type,
+  `RandomFactory.addRandomGenerator(..)`, and the `--add-opens` flag that would let OpenPojo call them instead.
+- **On any JDK**, a type whose constructor refuses the random arguments it gets: always, as for `ZipFile`, `JarFile`,
+  `GZIPInputStream` and `RandomAccessFile`, which need a real file, stream or mode; or for some seeds, as for
+  `CountDownLatch`, whose count must not be negative. The failure names the constructor and what it threw. No flag
+  helps.
+
+A generator for `FileTime`, given to one validator:
+
+```java
+public class FileTimeRandomGenerator implements RandomGenerator {
+  public Collection<Class<?>> getTypes() {
+    return Collections.<Class<?>>singletonList(FileTime.class);
+  }
+
+  public Object doGenerate(Class<?> type) {
+    return FileTime.fromMillis(RandomSource.getRandom().nextLong());
+  }
+}
+
+ValidatorBuilder.create()
+    .with(new GetterTester(), new SetterTester())
+    .withRandomGenerator(new FileTimeRandomGenerator())
+    .build()
+    .validate(pojoClass);
+```
+
+`RandomFactory.addRandomGenerator(new FileTimeRandomGenerator())` registers it for the whole JVM instead.
+
+### Validating JDK types themselves (`--add-opens`)
+
+Since JDK 16 the JDK refuses reflective access to packages its modules do not open. OpenPojo no longer fails on a
+field in such a package: the validator logs a warning and skips it, and reading or writing it throws a
+`ReflectionException` that names the flag that would open it, for example:
 
 ```
 --add-opens java.base/java.time=ALL-UNNAMED
 ```
 
-You only meet this when you validate JDK types themselves, or classes whose fields are JDK internals (the Kerberos types
-in `sun.security.krb5`, for example). Add `NoInaccessibleFieldsRule` to fail such a class instead of skipping its
-fields. To open the package for your tests:
+You only meet this when you validate JDK types themselves. OpenPojo's generators for the JDK-internal Kerberos types
+in `sun.security.krb5` need their package opened the same way, such as
+`--add-opens java.security.jgss/sun.security.krb5=ALL-UNNAMED`. Add `NoInaccessibleFieldsRule` to fail a class instead
+of skipping its inaccessible fields. To open a package for your tests:
 
 ```xml
 <plugin>
