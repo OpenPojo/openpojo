@@ -32,5 +32,8 @@ your `~/.m2/toolchains.xml` lists one, as CI's does. Two more checks you can run
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
 - Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
 
-Every pull request runs on JDK 8, 11, 17, 21, 25 and 27. A comment on the pull request then shows the coverage of the
-lines you changed and any PMD findings on them.
+Every pull request runs on JDK 8, 11, 17, 21, 25 and 27, plus JDK 27 with reflective final-field writes denied, and JDK
+17 and 27 without the `--add-opens` flags the build gives its own tests on JDK 9 and later. So a test passing locally
+can still fail there: one that needs a JDK package opened checks `JdkEncapsulation.isOpen(..)` first, and none writes a
+final field through reflection. A comment on the pull request then shows the coverage of the lines you changed and any
+PMD findings on them.
