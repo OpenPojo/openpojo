@@ -176,6 +176,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   memory), `NumberFormat` and `DateFormat` (in the root locale, dates in UTC), `DateTimeFormatter`, `MathContext` and
   `Void`. Each draws from `RandomSource`, so a seed repeats it on any machine. A `CharSequence` is still always a
   `String`.
+- A random generator for `java.io.File` (#232): a random relative path, which need not exist, drawn from
+  `RandomSource`. 0.9.1 built a `File` through whichever one-argument constructor the JVM listed first, and that order
+  can change from one run to the next; through `File(URI)` it refused the random `http` URI, so a bean with a `File`
+  field failed in about half the runs on JDK 11.
 - `getPojoClassesRecursively("java.lang")` and other JDK package scans work on Java 9+ by reading the runtime image
   (`jrt:/`).
 - `Automatic-Module-Name: com.openpojo` in the jar manifest.
