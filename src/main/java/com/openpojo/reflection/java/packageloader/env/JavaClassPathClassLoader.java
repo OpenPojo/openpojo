@@ -18,12 +18,15 @@
 
 package com.openpojo.reflection.java.packageloader.env;
 
+import java.io.File;
 import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
+import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.java.Java;
 import com.openpojo.reflection.java.packageloader.reader.JarFileReader;
@@ -39,6 +42,8 @@ public class JavaClassPathClassLoader {
   private static final String DEFAULT_CLASS_PATH_PROPERTY_NAMES[] = {
       "java.library.path", "java.class.path", "java.ext.dirs", "sun.boot.class.path"
   };
+
+  private static final String[] ARCHIVE_EXTENSIONS = { ".jar", ".zip" };
 
   private static final JavaClassPathClassLoader INSTANCE = new JavaClassPathClassLoader();
 
@@ -91,22 +96,64 @@ public class JavaClassPathClassLoader {
   }
 
   private void loadClassNames() {
+    Logger logger = LoggerFactory.getLogger(this.getClass());
     for (String name : classPathPropertyNames) {
       String envProperty = System.getProperty(name);
       if (envProperty != null) {
         String[] entries = envProperty.split(Java.CLASSPATH_DELIMITER);
         for (String entry : entries) {
-          LoggerFactory.getLogger(this.getClass()).info("Loading classes from: {0}", entry);
-
           JarFileReader jarFileReader = JarFileReader.getInstance(entry);
-          if (jarFileReader.isValid())
+          if (jarFileReader.isValid()) {
+            logger.debug("Loading classes from: [{0}]", entry);
             classNames.addAll(jarFileReader.getClassNames());
-          else
-            LoggerFactory.getLogger(this.getClass()).warn("Failed to load entries from: [{0}]", entry);
+          } else
+            logUnreadEntry(logger, entry);
         }
       } else
-        LoggerFactory.getLogger(this.getClass()).warn("Failed to get value for environment variable: [{0}]", name);
+        logger.debug("Class path property [{0}] is not set on this JVM, skipping", name);
     }
+  }
+
+  /**
+   * Only a jar or zip that fails to read, or that is missing, costs classes: the classes in a class path directory, and
+   * the jars in an extension folder, are found through the class loader, and a missing folder or another kind of file,
+   * such as a native library, holds none. A jar missing from inside the JDK is the JDK's own: JDK 8's boot class path
+   * lists sunrsasign.jar and does not ship it.
+   * <p>
+   * The name is checked before the disk: an entry that is not named as a jar or zip, such as a directory, is skipped
+   * without another file system call, which on an unreachable network share could each wait for a timeout.
+   */
+  private static void logUnreadEntry(Logger logger, String entry) {
+    if (entry.isEmpty()) {
+      logger.debug("Skipping an empty class path entry, the JVM reads it as the current directory");
+      return;
+    }
+    if (!isArchiveName(entry)) {
+      logger.debug("Skipping class path entry [{0}], it is not a jar or zip", entry);
+      return;
+    }
+    File file = new File(entry);
+    if (file.isFile())
+      logger.warn("Failed to load entries from: [{0}]", entry);
+    else if (file.isDirectory())
+      logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
+    else if (isInsideTheJdk(file))
+      logger.debug("Skipping class path entry [{0}], it does not exist in the JDK", entry);
+    else
+      logger.warn("Failed to load entries from: [{0}], it does not exist", entry);
+  }
+
+  private static boolean isInsideTheJdk(File file) {
+    String javaHome = new File(System.getProperty("java.home")).getAbsolutePath() + File.separator;
+    return file.getAbsolutePath().startsWith(javaHome);
+  }
+
+  private static boolean isArchiveName(String entry) {
+    String name = entry.toLowerCase(Locale.ROOT);
+    for (String extension : ARCHIVE_EXTENSIONS)
+      if (name.endsWith(extension))
+        return true;
+    return false;
   }
 
   public boolean hasPackage(String packageName) {
