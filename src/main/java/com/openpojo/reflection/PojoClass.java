@@ -147,7 +147,9 @@ public interface PojoClass extends PojoElement, Accessible {
    *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
    * @return the inherited PojoFields, in the order of the walk; an empty list if none. The list can not be modified.
    * @throws IllegalArgumentException
-   *     when upTo is null, or neither this class nor one of its supertypes.
+   *     when upTo is null, or neither this class nor one of its supertypes. A bare {@code null} argument is a null
+   *     filter array for the overload without upTo, which filters nothing; a null upTo needs the
+   *     {@code (Class<?>) null} cast.
    */
   default List<PojoField> getInheritedPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
     return InheritedFields.inheritedUpTo(this, upTo, filters);
@@ -176,7 +178,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * @return {@link #getPojoFields()} followed by {@link #getInheritedPojoFields(Class, PojoFieldFilter...)}, filtered.
    * The list can not be modified.
    * @throws IllegalArgumentException
-   *     when upTo is null, or neither this class nor one of its supertypes.
+   *     when upTo is null, or neither this class nor one of its supertypes. A bare {@code null} argument is a null
+   *     filter array for the overload without upTo, which filters nothing; a null upTo needs the
+   *     {@code (Class<?>) null} cast.
    */
   default List<PojoField> getAllPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
     return InheritedFields.allUpTo(this, upTo, filters);
