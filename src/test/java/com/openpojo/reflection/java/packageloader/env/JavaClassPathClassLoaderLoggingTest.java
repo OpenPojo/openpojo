@@ -82,6 +82,16 @@ public class JavaClassPathClassLoaderLoggingTest {
   }
 
   @Test
+  public void aDirectoryNamedLikeAJarIsNotWarnedAbout() throws IOException {
+    String directory = folder.newFolder("exploded.jar").getAbsolutePath();
+
+    scan(directory);
+
+    assertNoWarnings();
+    Assert.assertThat(debugMessages(), hasItem(containsString(directory)));
+  }
+
+  @Test
   public void theCurrentDirectoryIsNotWarnedAbout() {
     scan(".");
 

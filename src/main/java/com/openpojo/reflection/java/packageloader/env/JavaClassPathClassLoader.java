@@ -119,20 +119,24 @@ public class JavaClassPathClassLoader {
    * the jars in an extension folder, are found through the class loader, and a missing folder or another kind of file,
    * such as a native library, holds none. A jar missing from inside the JDK is the JDK's own: JDK 8's boot class path
    * lists sunrsasign.jar and does not ship it.
+   * <p>
+   * The name is checked before the disk: an entry that is not named as a jar or zip, such as a directory, is skipped
+   * without another file system call, which on an unreachable network share could each wait for a timeout.
    */
   private static void logUnreadEntry(Logger logger, String entry) {
-    File file = new File(entry);
-    if (entry.isEmpty())
+    if (entry.isEmpty()) {
       logger.debug("Skipping an empty class path entry, the JVM reads it as the current directory");
+      return;
+    }
+    if (!isArchiveName(entry)) {
+      logger.debug("Skipping class path entry [{0}], it is not a jar or zip", entry);
+      return;
+    }
+    File file = new File(entry);
+    if (file.isFile())
+      logger.warn("Failed to load entries from: [{0}]", entry);
     else if (file.isDirectory())
       logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
-    else if (!isArchiveName(entry)) {
-      if (file.isFile())
-        logger.debug("Skipping class path entry [{0}], it is not a jar or zip", entry);
-      else
-        logger.debug("Skipping class path entry [{0}], it does not exist", entry);
-    } else if (file.isFile())
-      logger.warn("Failed to load entries from: [{0}]", entry);
     else if (isInsideTheJdk(file))
       logger.debug("Skipping class path entry [{0}], it does not exist in the JDK", entry);
     else
