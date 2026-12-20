@@ -40,6 +40,9 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.load.ClassUtil;
+import com.openpojo.structural.sampleclasses.internal.InternalException;
+import com.openpojo.structural.sampleclasses.internal.InternalInterface;
+import com.openpojo.structural.sampleclasses.internal.InternalType;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
@@ -185,9 +188,37 @@ public class StructuralTest {
    */
   @Test
   public void noApiNamesAnInternalType() {
+    List<Class<?>> classes = new ArrayList<Class<?>>();
+    for (PojoClass pojoClass : getPojoClassesRecursively("com.openpojo", new MainClassesFilter()))
+      classes.add(pojoClass.getClazz());
+    Assert.assertTrue("The scan should reach OpenPojo's API, such as ValidatorBuilder",
+        classes.contains(ValidatorBuilder.class));
+
+    Assert.assertEquals("API that names an internal type", Collections.<String>emptyList(), leaksIn(classes));
+  }
+
+  @Test
+  public void eachWayAnApiCanNameAnInternalTypeIsFound() {
+    Class<?>[] leaking = new Class<?>[] {
+        ExtendsAnInternalType.class, ImplementsAnInternalType.class, AnInternalField.class,
+        AnInternalConstructorParameter.class, AnInternalReturnType.class, AnInternalTypeArgument.class,
+        AnInternalWildcardBound.class, AnInternalGenericArray.class, AnInternalExceptionType.class,
+        AnInternalClassTypeBound.class, AnInternalMethodTypeBound.class };
+    for (Class<?> clazz : leaking) {
+      List<String> leaks = leaksIn(Collections.<Class<?>>singletonList(clazz));
+      Assert.assertEquals("One leak in " + clazz.getSimpleName() + ": " + leaks, 1, leaks.size());
+    }
+  }
+
+  @Test
+  public void anInternalTypeOutOfTheApiIsNotALeak() {
+    Assert.assertEquals(Collections.<String>emptyList(),
+        leaksIn(Arrays.<Class<?>>asList(UsesInternalTypesPrivately.class, HiddenClass.class)));
+  }
+
+  private static List<String> leaksIn(Iterable<Class<?>> classes) {
     List<String> leaks = new ArrayList<String>();
-    for (PojoClass pojoClass : getPojoClassesRecursively("com.openpojo", new MainClassesFilter())) {
-      Class<?> clazz = pojoClass.getClazz();
+    for (Class<?> clazz : classes) {
       if (isInternal(clazz) || !isVisible(clazz))
         continue;
       addBoundLeaks(leaks, clazz.getName(), clazz.getTypeParameters());
@@ -210,7 +241,7 @@ public class StructuralTest {
           addLeaks(leaks, method.toGenericString(), method.getGenericExceptionTypes());
         }
     }
-    Assert.assertEquals("API that names an internal type", Collections.<String>emptyList(), leaks);
+    return leaks;
   }
 
   private static boolean isVisible(Class<?> clazz) {
@@ -288,5 +319,68 @@ public class StructuralTest {
 
       return includeReturn;
     }
+  }
+
+  public static class ExtendsAnInternalType extends InternalType {
+  }
+
+  public static class ImplementsAnInternalType implements InternalInterface {
+  }
+
+  public static class AnInternalField {
+    public InternalType internal;
+  }
+
+  public static class AnInternalConstructorParameter {
+    protected AnInternalConstructorParameter(InternalType internal) {
+    }
+  }
+
+  public static class AnInternalReturnType {
+    public InternalType internal() {
+      return null;
+    }
+  }
+
+  public static class AnInternalTypeArgument {
+    public List<InternalType> internals() {
+      return null;
+    }
+  }
+
+  public static class AnInternalWildcardBound {
+    public void use(List<? super InternalType> internals) {
+    }
+  }
+
+  public static class AnInternalGenericArray {
+    public List<InternalType>[] internals() {
+      return null;
+    }
+  }
+
+  public static class AnInternalExceptionType {
+    public void fail() throws InternalException {
+    }
+  }
+
+  public static class AnInternalClassTypeBound<T extends InternalType> {
+  }
+
+  public static class AnInternalMethodTypeBound {
+    public <T extends Comparable<T>, U extends InternalType> void use(T comparable, U internal) {
+    }
+  }
+
+  public static class UsesInternalTypesPrivately {
+    private InternalType internal;
+
+    InternalType internal() {
+      return internal;
+    }
+  }
+
+  private static class HiddenClass {
+    public InternalType internal;
   }
 }
