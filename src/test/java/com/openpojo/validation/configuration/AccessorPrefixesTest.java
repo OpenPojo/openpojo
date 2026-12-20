@@ -44,6 +44,7 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFi
 import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterAndAFluentWither;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterBothPrefixedAndNamedAfterTheField;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AStaticFieldAndAStaticFactory;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AStaticFieldWithInstancePrefixedAccessors;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AStaticWithFactoryAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndABareSetter;
@@ -168,6 +169,13 @@ public class AccessorPrefixesTest {
     Assert.assertNull(getterOf(ValidatorBuilder.create().withGetterPrefix("fetch"),
         AStaticFieldWithInstancePrefixedAccessors.class, "name"));
     Assert.assertNull(setterOf(withers(), AStaticFieldWithInstancePrefixedAccessors.class, "name"));
+  }
+
+  @Test
+  public void aStaticFactoryNamedWithASetterPrefixIsNotTheSetterOfAStaticField() {
+    Assert.assertNull(setterOf(withers(), AStaticFieldAndAStaticFactory.class, "greeting"));
+    ValidatorBuilder.create().with(new SetterTester()).withSetterPrefix("with").build()
+        .validate(PojoClassFactory.getPojoClass(AStaticFieldAndAStaticFactory.class));
   }
 
   @Test

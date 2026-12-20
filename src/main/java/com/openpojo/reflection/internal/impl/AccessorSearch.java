@@ -294,7 +294,8 @@ public final class AccessorSearch {
     final Class<?> clazz = field.getDeclaringClass();
     for (final Candidate candidate : generateSetMethodNames(field)) {
       final PojoMethod pojoMethod = PojoMethodFactory.getMethod(clazz, candidate.name, field.getType());
-      if (pojoMethod == null || candidate.cannotAccess(selection, "Setter", pojoMethod, field))
+      if (pojoMethod == null || candidate.cannotAccess(selection, "Setter", pojoMethod, field)
+          || candidate.isAStaticFactory(selection, pojoMethod, field))
         continue;
       if (candidate.kind == Kind.BARE_NAME && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
         candidate.logRejection(selection,
@@ -407,14 +408,18 @@ public final class AccessorSearch {
   }
 
   /**
-   * A candidate accessor name, and its kind: where it comes from. A bare name gets the checks for methods named after the field, and its rejection is logged at
-   * debug: name() is as likely to be anything else as an accessor, while a rejected getX(), isX() or setX(..) still
-   * warns. A name a JavaBeans rule also produces, isX() for a boolean isX, keeps that rule's behaviour. A name only a
-   * validator's prefix produces is treated as getX() or setX(..) is, with two differences. It must be static exactly
-   * when the field is, and its rejection for that is logged at debug, as a bare name's is: a static factory
-   * withName(..) is not the setter of an instance field name, nor a mistake. When abstract, it is passed over for the
-   * next name, where an abstract getX(), isX() or setX(..) ends the search: the get/is/set names a class leaves
-   * abstract are still its accessors' names, while a prefix the validator adds may name anything.
+   * A candidate accessor name, and its kind: where it comes from. A bare name gets the checks for methods named after
+   * the field, and its rejection is logged at debug: name() is as likely to be anything else as an accessor, while a
+   * rejected getX(), isX() or setX(..) still warns. A name a JavaBeans rule also produces, isX() for a boolean isX,
+   * keeps that rule's behaviour. A name only a validator's prefix produces is treated as getX() or setX(..) is, but:
+   * <ul>
+   * <li>it must be static exactly when the field is, and a static one named with a setter prefix that returns an
+   * instance of its class is a factory, not a setter. Either rejection is logged at debug, as a bare name's is: a
+   * static factory withName(..) is not the setter of a field name, nor a mistake;</li>
+   * <li>when abstract, it is passed over for the next name, where an abstract getX(), isX() or setX(..) ends the
+   * search: the get/is/set names a class leaves abstract are still its accessors' names, while a prefix the validator
+   * adds may name anything.</li>
+   * </ul>
    */
   private static final class Candidate {
     private final String name;
@@ -471,6 +476,18 @@ public final class AccessorSearch {
         return reject(selection, accessor, pojoMethod, field, "a JDK type declares it, so it is not the accessor of "
             + "field=[{3}]");
       return false;
+    }
+
+    /**
+     * A static method named with a validator's setter prefix that returns an instance of its class, as withName(..)
+     * returning a new instance, is a factory, not the setter of a static field name.
+     */
+    private boolean isAStaticFactory(Selection selection, PojoMethod pojoMethod, Field field) {
+      if (kind != Kind.ADDED_PREFIX || !pojoMethod.isStatic() || pojoMethod.getReturnType() == void.class
+          || !pojoMethod.getReturnType().isAssignableFrom(field.getDeclaringClass()))
+        return false;
+      return reject(selection, "Setter", pojoMethod, field, "a static method that returns an instance of its class is"
+          + " a factory, not the setter of field=[{3}]");
     }
 
     /**
