@@ -180,7 +180,7 @@ public class JavaClassPathClassLoaderLoggingTest {
   }
 
   @Test
-  public void everyKindOfEntryInOnePathIsReadOrSkippedAndOnlyTheBrokenJarIsWarnedAbout() throws IOException {
+  public void aPathOfMixedEntriesWarnsOnlyAboutTheBrokenJar() throws IOException {
     File broken = folder.newFile("broken.jar");
     write(broken, "not a zip");
     String path = folder.newFolder("dir").getAbsolutePath() + Java.CLASSPATH_DELIMITER
