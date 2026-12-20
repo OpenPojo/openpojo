@@ -102,4 +102,13 @@ public final class ToStringHelper {
   private ToStringHelper() {
     throw new UnsupportedOperationException(ToStringHelper.class.getName() +  " should not be constructed!");
   }
+
+  /**
+   * Demo for #228 only: a value no greater than the limit.
+   */
+  static int demoClamp(final int value, final int limit) {
+    if (value > limit)
+      return limit;
+    return value;
+  }
 }
