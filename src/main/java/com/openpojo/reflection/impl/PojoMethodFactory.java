@@ -139,6 +139,26 @@ public class PojoMethodFactory {
   }
 
   /**
+   * @param pojoField
+   *     a field.
+   * @return true when the field's setter is named after the field itself, as name(..) for a field name or mName,
+   * rather than set + its name.
+   */
+  public static boolean isSetterNamedAfterTheField(final PojoField pojoField) {
+    if (!pojoField.hasSetter())
+      return false;
+    final Field field;
+    try {
+      field = pojoField.getDeclaringPojoClass().getClazz().getDeclaredField(pojoField.getName());
+    } catch (NoSuchFieldException notDeclaredThere) {
+      return false;
+    }
+    final String setterName = pojoField.getSetter().getName();
+    return bareNames(field).contains(setterName)
+        && !concat(javaBeansSetMethodNames(field), lombokSetMethodNames(field)).contains(setterName);
+  }
+
+  /**
    * Returns a list for candidate getter names.
    *
    * @param field
@@ -270,6 +290,8 @@ public class PojoMethodFactory {
             pojoMethod.getName(), clazz.getName());
         return null;
       }
+      if (candidate.neverWrites(pojoMethod, field))
+        continue;
       return pojoMethod;
     }
     return null;
@@ -369,17 +391,36 @@ public class PojoMethodFactory {
     /**
      * Under ValidatorBuilder.withAccessorsCheckedByBytecode(), a getter that never reads the field has another job:
      * size() or getSize() that counts a list's items. The next candidate is tried. Otherwise it is taken, and
-     * GetterTester fails it if it does not return the field. A record's accessor is its component's getter. A JDK
-     * class's getters, met when a random value is built, are taken as they are: its bytecode is not read, so it may be
-     * newer than ASM, and nothing of OpenPojo's is kept for it.
+     * GetterTester fails it if it does not return the field. A record's accessor is its component's getter.
      */
     private boolean neverReads(PojoMethod pojoMethod, Field field) {
-      if (isRecordComponent(field) || !ScopedConfiguration.currentlyChecksAccessorsByBytecode()
-          || JavaRuntime.isJdkClass(field.getDeclaringClass()) || FieldUses.reads(field, pojoMethod))
+      if (isRecordComponent(field) || !checksByBytecode(field) || FieldUses.reads(field, pojoMethod))
         return false;
       logRejection("Getter=[{0}] in class=[{1}] rejected: it never reads field=[{2}]", pojoMethod.getName(),
           field.getDeclaringClass().getName(), field.getName());
       return true;
+    }
+
+    /**
+     * Under ValidatorBuilder.withAccessorsCheckedByBytecode(), a setter that neither writes the field nor makes an
+     * instance of its class, as a wither does, has another job: setSize(int) that trims a list. The next candidate is
+     * tried. Otherwise it is taken, and SetterTester fails it if it does not store its value.
+     */
+    private boolean neverWrites(PojoMethod pojoMethod, Field field) {
+      if (!checksByBytecode(field) || FieldUses.writes(field, pojoMethod))
+        return false;
+      logRejection("Setter=[{0}] in class=[{1}] rejected: it never writes field=[{2}]", pojoMethod.getName(),
+          field.getDeclaringClass().getName(), field.getName());
+      return true;
+    }
+
+    /**
+     * A JDK class's accessors, met when a random value is built, are taken as they are: its bytecode is not read, so
+     * it may be newer than ASM, and nothing of OpenPojo's is kept for it.
+     */
+    private static boolean checksByBytecode(Field field) {
+      return ScopedConfiguration.currentlyChecksAccessorsByBytecode()
+          && !JavaRuntime.isJdkClass(field.getDeclaringClass());
     }
 
     private static boolean reject(String accessor, PojoMethod pojoMethod, Field field, String reason) {

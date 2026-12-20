@@ -29,6 +29,8 @@ import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.bytecode.CallsInACircle;
+import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
+import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeSetsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.StringNamed;
 import org.junit.Assert;
 import org.junit.Test;
@@ -100,6 +102,32 @@ public class FieldAccessReaderTest {
 
     Object kept = FieldAccessReader.keptFor(ItemsWithASizeField.class);
     assertThat(kept.getClass().getClassLoader(), nullValue());
+  }
+
+  @Test
+  public void aSetterThatAssignsTheFieldWritesIt() throws Exception {
+    assertThat(FieldAccessReader.writes(field(SetSizeTrimsAndSizeSetsTheField.class, "size"), "size",
+        new Class<?>[] { int.class }), is(true));
+    assertThat(FieldAccessReader.writes(field(StaticFieldsAndBareNames.class, "count"), "count",
+        new Class<?>[] { int.class }), is(true));
+  }
+
+  @Test
+  public void aSetterThatNeverAssignsTheFieldDoesNotWriteIt() throws Exception {
+    assertThat(FieldAccessReader.writes(field(ItemsWithASetSize.class, "size"), "setSize",
+        new Class<?>[] { int.class }), is(false));
+  }
+
+  @Test
+  public void aWitherThatMakesAnInstanceOfTheClassWritesTheField() throws Exception {
+    assertThat(FieldAccessReader.writes(field(MutableWithAWither.class, "name"), "name",
+        new Class<?>[] { String.class }), is(true));
+  }
+
+  @Test
+  public void aGetterDoesNotWriteTheField() throws Exception {
+    assertThat(FieldAccessReader.writes(field(MutableWithAWither.class, "name"), "name", new Class<?>[0]),
+        is(false));
   }
 
   @Test

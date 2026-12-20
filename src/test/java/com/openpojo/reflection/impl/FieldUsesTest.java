@@ -27,6 +27,7 @@ import java.net.URLClassLoader;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.version.VersionFactory;
 import org.junit.Assert;
@@ -50,6 +51,14 @@ public class FieldUsesTest {
   public void withASMACountIsSeenNotToReadTheField() throws Exception {
     assertThat(FieldUses.reads(field(ItemsWithASizeField.class, "size"), method(ItemsWithASizeField.class, "size")),
         is(false));
+  }
+
+  @Test
+  public void withASMAWitherIsSeenToWriteTheFieldAndATrimIsNot() throws Exception {
+    assertThat(FieldUses.writes(field(MutableWithAWither.class, "name"),
+        PojoMethodFactory.getMethod(MutableWithAWither.class, "name", String.class)), is(true));
+    assertThat(FieldUses.writes(field(ItemsWithASetSize.class, "size"),
+        PojoMethodFactory.getMethod(ItemsWithASetSize.class, "setSize", int.class)), is(false));
   }
 
   @Test

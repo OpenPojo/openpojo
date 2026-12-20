@@ -30,11 +30,17 @@ import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
+import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
+import com.openpojo.reflection.impl.sample.barename.broken.BareNameSetterIgnoresValue;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
 import com.openpojo.reflection.impl.sample.bytecode.ConstantFields;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeOfAnotherTypeAndSizeIsWrong;
 import com.openpojo.reflection.impl.sample.bytecode.IsOpenComputedAndOpenIsWrong;
+import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
+import com.openpojo.reflection.impl.sample.bytecode.SetSizeIsWrong;
+import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeIsWrong;
+import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeSetsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.GetSizeCountsAndSizeReturnsTheField;
 import com.openpojo.reflection.impl.sample.bytecode.ItemsWithAGetSize;
 import com.openpojo.registry.ScopedConfiguration;
@@ -43,9 +49,11 @@ import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
+import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import com.openpojo.validation.test.impl.sampleclasses.Bad_AGetterAndSetterClass;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_Good;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -181,6 +189,109 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       return;
     }
     Assert.fail(GetSizeOfAnotherTypeAndSizeIsWrong.class + " passed GetterTester");
+  }
+
+  @Test
+  public void aSetXThatNeverWritesTheFieldIsItsSetterByDefault() {
+    assertThat(field(ItemsWithASetSize.class, "size").getSetter().getName(), is("setSize"));
+
+    CommonCode.shouldFailTesterValidation(new SetterTester(), ItemsWithASetSize.class);
+  }
+
+  @Test
+  public void aSetXThatNeverWritesTheFieldIsNotItsSetterUnderTheBytecodeCheck() {
+    assertThat(fieldCheckedByBytecode(ItemsWithASetSize.class, "size").hasSetter(), is(false));
+
+    ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester(), new SetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(ItemsWithASetSize.class));
+    try {
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new SetterMustExistRule()).build()
+          .validate(PojoClassFactory.getPojoClass(ItemsWithASetSize.class));
+    } catch (AssertionError expected) {
+      return;
+    }
+    throw new AssertionError("SetterMustExistRule passed a field whose only setter never writes it");
+  }
+
+  @Test
+  public void underTheBytecodeCheckTheNextSetterCandidateThatWritesTheFieldIsItsSetter() {
+    assertThat(field(SetSizeTrimsAndSizeSetsTheField.class, "size").getSetter().getName(), is("setSize"));
+    assertThat(fieldCheckedByBytecode(SetSizeTrimsAndSizeSetsTheField.class, "size").getSetter().getName(),
+        is("size"));
+
+    ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new GetterTester(), new SetterTester()).build()
+        .validate(PojoClassFactory.getPojoClass(SetSizeTrimsAndSizeSetsTheField.class));
+  }
+
+  @Test
+  public void underTheBytecodeCheckAWitherIsStillASetterAndIsTestedOnTheInstanceItReturns() {
+    assertThat(fieldCheckedByBytecode(MutableWithAWither.class, "name").getSetter().getName(), is("name"));
+    assertThat(fieldCheckedByBytecode(Withers_Good.class, "name").getSetter().getName(), is("setName"));
+    assertThat(fieldCheckedByBytecode(Withers_Good.class, "count").getSetter().getName(), is("count"));
+
+    for (Class<?> clazz : new Class<?>[] { MutableWithAWither.class, Withers_Good.class })
+      ValidatorBuilder.create().withAccessorsCheckedByBytecode().with(new SetterMustExistRule())
+          .with(new SetterTester()).build().validate(PojoClassFactory.getPojoClass(clazz));
+  }
+
+  @Test
+  public void aSetXPassedOverWarnsAndABareNamePassedOverLogsAtDebug() {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      fieldCheckedByBytecode(ItemsWithASetSize.class, "size");
+      fieldCheckedByBytecode(BareNameSetterIgnoresValue.class, "name");
+
+      List<LogEvent> events = spyAppender.getEventsForLogger(PojoMethodFactory.class);
+      assertThat(priorityOf(events, "Setter=[setSize] in class=[" + ItemsWithASetSize.class.getName()),
+          is(LogEvent.Priority.WARN));
+      assertThat(priorityOf(events, "Setter=[name] in class=[" + BareNameSetterIgnoresValue.class.getName()),
+          is(LogEvent.Priority.DEBUG));
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
+  }
+
+  @Test
+  public void aSetXThatFailsPointsToTheBytecodeCheck() {
+    String message = setterTesterFailure(ValidatorBuilder.create(), ItemsWithASetSize.class);
+
+    assertThat(message, containsString("If [setSize(..)] is not the setter of field [size], validate with"
+        + " ValidatorBuilder.withAccessorsCheckedByBytecode()"));
+    assertThat(message, containsString("leaves the field without one, which only SetterMustExistRule reports"));
+  }
+
+  @Test
+  public void aBareNameSetterThatFailsPointsToSetXAndTheBytecodeCheck() {
+    String message = setterTesterFailure(ValidatorBuilder.create(), BareNameSetterIgnoresValue.class);
+
+    assertThat(message, containsString("[name(..)] is named after the field, so it was taken as its setter: if it is"
+        + " not, add setName(..), or validate with ValidatorBuilder.withAccessorsCheckedByBytecode()"));
+  }
+
+  @Test
+  public void underTheBytecodeCheckAFailingSetXHasNoHint() {
+    assertThat(setterTesterFailure(ValidatorBuilder.create().withAccessorsCheckedByBytecode(), SetSizeIsWrong.class),
+        not(containsString("withAccessorsCheckedByBytecode")));
+  }
+
+  @Test
+  public void underTheBytecodeCheckAFailingBareNameSetterNamesTheSetXItPassedOver() {
+    String message = setterTesterFailure(ValidatorBuilder.create().withAccessorsCheckedByBytecode(),
+        SetSizeTrimsAndSizeIsWrong.class);
+
+    assertThat(message, containsString("[size(..)] is named after the field and writes it, so it was taken as its"
+        + " setter; [setSize(..)] was passed over: it never writes the field"));
+  }
+
+  private static String setterTesterFailure(ValidatorBuilder builder, Class<?> clazz) {
+    try {
+      builder.with(new SetterTester()).build().validate(PojoClassFactory.getPojoClass(clazz));
+    } catch (AssertionError failure) {
+      return failure.getMessage();
+    }
+    throw new AssertionError(clazz + " passed SetterTester");
   }
 
   /**

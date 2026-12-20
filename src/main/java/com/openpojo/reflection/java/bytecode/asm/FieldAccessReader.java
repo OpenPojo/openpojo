@@ -39,26 +39,30 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * Reads a class's bytecode with ASM to tell whether a method reads a field. Each class file is read once, the first
- * time one of its methods is asked about; what is kept for the class is made of JDK types only, so it does not keep
- * OpenPojo's class loader alive.
+ * Reads a class's bytecode with ASM to tell whether a method reads or writes a field. Each class file is read once,
+ * the first time one of its methods is asked about; what is kept for the class is made of JDK types only, so it does
+ * not keep OpenPojo's class loader alive.
  * <br>
  * This class is internal to OpenPojo and may change. It needs ASM 9 on the classpath.
  */
 public final class FieldAccessReader {
-  /**
-   * Among a method's fields, stands for every field: the method uses a nested class. As a method, it holds the fields
-   * set to a constant.
-   */
+  /** Among the fields a method reads or writes, stands for every field. */
   private static final String EVERY_FIELD = "*";
-  private static final ClassValue<Map<String, Set<String>>> FIELD_READS = new ClassValue<Map<String, Set<String>>>() {
-    @Override
-    protected Map<String, Set<String>> computeValue(Class<?> type) {
-      final FieldReads fieldReads = new FieldReads(Type.getInternalName(type));
-      ClassReaderFactory.getClassReader(type).accept(fieldReads, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-      return fieldReads.byMethod();
-    }
-  };
+  /** Keys the fields set to a constant. */
+  private static final String CONSTANTS = "constants";
+  private static final String READS = "reads ";
+  private static final String WRITES = "writes ";
+
+  private static final ClassValue<Map<String, Set<String>>> FIELD_ACCESSES =
+      new ClassValue<Map<String, Set<String>>>() {
+        @Override
+        protected Map<String, Set<String>> computeValue(Class<?> type) {
+          final FieldAccesses fieldAccesses = new FieldAccesses(Type.getInternalName(type));
+          ClassReaderFactory.getClassReader(type)
+              .accept(fieldAccesses, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+          return fieldAccesses.byMethod();
+        }
+      };
 
   private FieldAccessReader() {
     throw new UnsupportedOperationException(FieldAccessReader.class.getName() + " should not be constructed!");
@@ -79,30 +83,59 @@ public final class FieldAccessReader {
    *     when the class file cannot be read, as for a class defined at run time.
    */
   public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
-    final Class<?> clazz = field.getDeclaringClass();
-    final Map<String, Set<String>> fieldReads;
-    try {
-      fieldReads = FIELD_READS.get(clazz);
-    } catch (RuntimeException unreadable) {
-      throw ReflectionException.getInstance("Cannot read the bytecode of class [" + clazz.getName() + "] to tell"
-          + " whether [" + methodName + "] reads field [" + field.getName() + "]", unreadable);
-    }
-    final String fieldKey = field.getName() + ':' + Type.getDescriptor(field.getType());
-    if (fieldReads.get(EVERY_FIELD).contains(fieldKey))
-      return true;
-    final String nameAndParameters = methodName + parametersDescriptor(parameterTypes);
-    for (Map.Entry<String, Set<String>> method : fieldReads.entrySet())
-      if (method.getKey().startsWith(nameAndParameters)
-          && (method.getValue().contains(fieldKey) || method.getValue().contains(EVERY_FIELD)))
-        return true;
-    return false;
+    final Map<String, Set<String>> fieldAccesses = of(field, methodName, "reads");
+    return fieldAccesses.get(CONSTANTS).contains(key(field))
+        || uses(fieldAccesses, READS, field, methodName, parameterTypes);
+  }
+
+  /**
+   * @param field
+   *     a field.
+   * @param methodName
+   *     the name of a method of the field's class.
+   * @param parameterTypes
+   *     its parameters, as for {@link #reads(Field, String, Class[])}.
+   * @return true when the method writes the field, on any instance of the class, itself or through a method of its
+   * class it calls (a lambda body included, a constructor not); when it makes an instance of the class, as a wither
+   * that returns a copy with the value does; or when it makes or calls an anonymous or nested class of the class,
+   * whose class file is not read.
+   * @throws ReflectionException
+   *     when the class file cannot be read, as for a class defined at run time.
+   */
+  public static boolean writes(Field field, String methodName, Class<?>[] parameterTypes) {
+    return uses(of(field, methodName, "writes"), WRITES, field, methodName, parameterTypes);
   }
 
   /**
    * @return what is kept for the class once it is read.
    */
   static Object keptFor(Class<?> clazz) {
-    return FIELD_READS.get(clazz);
+    return FIELD_ACCESSES.get(clazz);
+  }
+
+  private static Map<String, Set<String>> of(Field field, String methodName, String use) {
+    final Class<?> clazz = field.getDeclaringClass();
+    try {
+      return FIELD_ACCESSES.get(clazz);
+    } catch (RuntimeException unreadable) {
+      throw ReflectionException.getInstance("Cannot read the bytecode of class [" + clazz.getName() + "] to tell"
+          + " whether [" + methodName + "] " + use + " field [" + field.getName() + "]", unreadable);
+    }
+  }
+
+  private static boolean uses(Map<String, Set<String>> fieldAccesses, String use, Field field, String methodName,
+                              Class<?>[] parameterTypes) {
+    final String fieldKey = key(field);
+    final String method = use + methodName + parametersDescriptor(parameterTypes);
+    for (Map.Entry<String, Set<String>> accesses : fieldAccesses.entrySet())
+      if (accesses.getKey().startsWith(method)
+          && (accesses.getValue().contains(fieldKey) || accesses.getValue().contains(EVERY_FIELD)))
+        return true;
+    return false;
+  }
+
+  private static String key(Field field) {
+    return field.getName() + ':' + Type.getDescriptor(field.getType());
   }
 
   private static String parametersDescriptor(Class<?>[] parameterTypes) {
@@ -113,18 +146,18 @@ public final class FieldAccessReader {
   }
 
   /**
-   * Notes, for each method of the class, which fields of the class it reads itself, whether it uses an anonymous or
-   * nested class of the class, and which methods of the class it calls, lambda bodies included; and which fields are
-   * set to a constant.
+   * Notes, for each method of the class, which fields of the class it reads and writes itself, whether it uses an
+   * anonymous or nested class of the class or makes an instance of the class, and which methods of the class it calls,
+   * lambda bodies included; and which fields are set to a constant.
    */
-  private static final class FieldReads extends ClassVisitor {
+  private static final class FieldAccesses extends ClassVisitor {
     private final String owner;
     private final Map<String, List<String>> calls = new HashMap<String, List<String>>();
     private final Map<String, Set<String>> fieldsRead = new HashMap<String, Set<String>>();
-    private final Set<String> usersOfNestedClasses = new HashSet<String>();
+    private final Map<String, Set<String>> fieldsWritten = new HashMap<String, Set<String>>();
     private final Set<String> constants = new HashSet<String>();
 
-    private FieldReads(String owner) {
+    private FieldAccesses(String owner) {
       super(Opcodes.ASM9);
       this.owner = owner;
     }
@@ -146,26 +179,34 @@ public final class FieldAccessReader {
       final String method = name + descriptor;
       final List<String> called = new ArrayList<String>();
       final Set<String> read = new HashSet<String>();
+      final Set<String> written = new HashSet<String>();
       calls.put(method, called);
       fieldsRead.put(method, read);
+      fieldsWritten.put(method, written);
       return new MethodVisitor(Opcodes.ASM9) {
         @Override
         public void visitFieldInsn(int opcode, String insnOwner, String insnName, String insnDescriptor) {
-          if ((opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC) && owner.equals(insnOwner))
+          if (!owner.equals(insnOwner))
+            return;
+          if (opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC)
             read.add(insnName + ':' + insnDescriptor);
+          else
+            written.add(insnName + ':' + insnDescriptor);
         }
 
         @Override
         public void visitTypeInsn(int opcode, String type) {
           if (isNested(type))
-            usersOfNestedClasses.add(method);
+            usesEveryField(read, written);
+          else if (opcode == Opcodes.NEW && owner.equals(type))
+            written.add(EVERY_FIELD);
         }
 
         @Override
         public void visitMethodInsn(int opcode, String insnOwner, String insnName, String insnDescriptor,
                                     boolean isInterface) {
           if (isNested(insnOwner))
-            usersOfNestedClasses.add(method);
+            usesEveryField(read, written);
           noteCall(called, insnOwner, insnName, insnDescriptor);
         }
 
@@ -176,7 +217,9 @@ public final class FieldAccessReader {
             if (argument instanceof Handle) {
               final Handle handle = (Handle) argument;
               if (isNested(handle.getOwner()))
-                usersOfNestedClasses.add(method);
+                usesEveryField(read, written);
+              else if (owner.equals(handle.getOwner()) && "<init>".equals(handle.getName()))
+                written.add(EVERY_FIELD);
               noteCall(called, handle.getOwner(), handle.getName(), handle.getDesc());
             }
         }
@@ -185,10 +228,15 @@ public final class FieldAccessReader {
 
     /**
      * An anonymous or nested class of the class has a class file of its own, which is not read: a method that makes
-     * one, calls it or refers to its method is taken to read every field.
+     * one, calls it or refers to its method is taken to read and write every field.
      */
     private boolean isNested(String type) {
       return type.startsWith(owner + "$");
+    }
+
+    private static void usesEveryField(Set<String> read, Set<String> written) {
+      read.add(EVERY_FIELD);
+      written.add(EVERY_FIELD);
     }
 
     /**
@@ -200,19 +248,21 @@ public final class FieldAccessReader {
     }
 
     /**
-     * @return for each method of the class, the fields it reads, itself or through the methods of the class it calls
-     * however deep, {@code EVERY_FIELD} when one of them uses a nested class; and under {@code EVERY_FIELD}, the
-     * fields set to a constant.
+     * @return for each method of the class, under {@code READS} and {@code WRITES} + the method, the fields it reads or
+     * writes, itself or through the methods of the class it calls however deep, or {@code EVERY_FIELD}; and under
+     * {@code CONSTANTS}, the fields set to a constant.
      */
     private Map<String, Set<String>> byMethod() {
       final Map<String, Set<String>> byMethod = new HashMap<String, Set<String>>();
-      for (String method : calls.keySet())
-        byMethod.put(method, Collections.unmodifiableSet(reachedFrom(method)));
-      byMethod.put(EVERY_FIELD, Collections.unmodifiableSet(constants));
+      for (String method : calls.keySet()) {
+        byMethod.put(READS + method, Collections.unmodifiableSet(reachedFrom(method, fieldsRead)));
+        byMethod.put(WRITES + method, Collections.unmodifiableSet(reachedFrom(method, fieldsWritten)));
+      }
+      byMethod.put(CONSTANTS, Collections.unmodifiableSet(constants));
       return Collections.unmodifiableMap(byMethod);
     }
 
-    private Set<String> reachedFrom(String start) {
+    private Set<String> reachedFrom(String start, Map<String, Set<String>> fieldsUsed) {
       final Set<String> reached = new HashSet<String>();
       final Deque<String> toVisit = new ArrayDeque<String>();
       toVisit.add(start);
@@ -221,9 +271,7 @@ public final class FieldAccessReader {
         final String method = toVisit.poll();
         if (!visited.add(method) || !calls.containsKey(method))
           continue;
-        if (usersOfNestedClasses.contains(method))
-          reached.add(EVERY_FIELD);
-        reached.addAll(fieldsRead.get(method));
+        reached.addAll(fieldsUsed.get(method));
         toVisit.addAll(calls.get(method));
       }
       return reached;

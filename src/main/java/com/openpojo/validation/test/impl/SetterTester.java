@@ -22,6 +22,8 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.impl.PojoMethodFactory;
+import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.test.Tester;
@@ -68,17 +70,18 @@ public class SetterTester implements Tester {
           LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]",
               fieldEntry, safeToString(value));
 
+          final String hint = hint(fieldEntry);
           final Object before = fieldEntry.get(classInstance);
           final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
 
           if (isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, non equal value on the instance it returned for"
-                + " field=[" + fieldEntry + "]"), value, fieldEntry.get(returned));
+                + " field=[" + fieldEntry + "]" + hint), value, fieldEntry.get(returned));
             Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
                 + " field=[" + fieldEntry + "]"), before, fieldEntry.get(classInstance));
           } else {
-            Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"),
-                value, fieldEntry.get(classInstance));
+            Affirm.affirmEquals(SeededMessage.of("Setter test failed, non equal value for field=[" + fieldEntry + "]"
+                + hint), value, fieldEntry.get(classInstance));
           }
         } catch (AssertionError failure) {
           violations.add(failure);
@@ -89,6 +92,30 @@ public class SetterTester implements Tester {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no setter skipping", fieldEntry);
       }
     }
+  }
+
+  /**
+   * A setter that never writes its field, setSize(int) that trims a list, is taken as its setter unless the validator
+   * checks accessors by bytecode. A method named after the field is taken even without set.
+   */
+  private static String hint(final PojoField fieldEntry) {
+    final String setter = fieldEntry.getSetter().getName();
+    final boolean checkedByBytecode = ScopedConfiguration.currentlyChecksAccessorsByBytecode();
+    final String option = "validate with ValidatorBuilder.withAccessorsCheckedByBytecode(), which passes over a setter"
+        + " that never writes its field; a setter it passes over leaves the field without one, which only"
+        + " SetterMustExistRule reports";
+    if (!PojoMethodFactory.isSetterNamedAfterTheField(fieldEntry))
+      return checkedByBytecode ? "" : ". If [" + setter + "(..)] is not the setter of field [" + fieldEntry.getName()
+          + "], " + option;
+    final String setX = "set" + Character.toUpperCase(setter.charAt(0)) + setter.substring(1);
+    if (!checkedByBytecode)
+      return ". [" + setter + "(..)] is named after the field, so it was taken as its setter: if it is not, add " + setX
+          + "(..), or " + option;
+    if (PojoMethodFactory.getMethod(fieldEntry.getDeclaringPojoClass().getClazz(), setX, fieldEntry.getType()) != null)
+      return ". [" + setter + "(..)] is named after the field and writes it, so it was taken as its setter; [" + setX
+          + "(..)] was passed over: it never writes the field";
+    return ". [" + setter + "(..)] is named after the field and writes it, so it was taken as its setter: if it is not,"
+        + " add " + setX + "(..)";
   }
 
   /**
