@@ -44,7 +44,26 @@ public class ConstructorArgumentsTest {
   }
 
   @Test
-  public void aFailureNamesTheClassAndTheConstructor() {
+  public void aValueThatCannotBeMadeNamesTheClassAndTheConstructor() {
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(TakesUnbuildable.class);
+    PojoMethod constructor = pojoClass.getPojoConstructors().get(0);
+
+    try {
+      ConstructorArguments.random(pojoClass, constructor);
+      Assert.fail("Expected ReflectionException");
+    } catch (ReflectionException e) {
+      Assert.assertEquals("Failed to create parameters to pass to constructor for class ["
+          + TakesUnbuildable.class.getName() + "] using constructor [" + constructor + "]", e.getMessage());
+      Throwable cause = e.getCause();
+      while (cause != null && !(cause instanceof IllegalStateException))
+        cause = cause.getCause();
+      Assert.assertNotNull("Expected the constructor's IllegalStateException among the causes of " + e, cause);
+      Assert.assertEquals(Unbuildable.MESSAGE, cause.getMessage());
+    }
+  }
+
+  @Test
+  public void aConstructorWhoseParametersCannotBeReadIsNamedToo() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(TwoArguments.class);
     final IllegalStateException cause = new IllegalStateException("no parameters");
     PojoMethod constructor = (PojoMethod) Proxy.newProxyInstance(getClass().getClassLoader(),
@@ -63,6 +82,20 @@ public class ConstructorArgumentsTest {
       Assert.assertEquals("Failed to create parameters to pass to constructor for class ["
           + TwoArguments.class.getName() + "] using constructor [stub constructor]", e.getMessage());
       Assert.assertSame(cause, e.getCause());
+    }
+  }
+
+  @SuppressWarnings("unused")
+  private static final class TakesUnbuildable {
+    private TakesUnbuildable(Unbuildable unbuildable) {
+    }
+  }
+
+  private static final class Unbuildable {
+    private static final String MESSAGE = "Unbuildable refuses every instance";
+
+    private Unbuildable() {
+      throw new IllegalStateException(MESSAGE);
     }
   }
 
