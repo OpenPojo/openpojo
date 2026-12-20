@@ -60,8 +60,8 @@ public class ConstructorArgumentsTest {
       ConstructorArguments.random(pojoClass, constructor);
       Assert.fail("Expected ReflectionException");
     } catch (ReflectionException e) {
-      Assert.assertEquals("Failed to create parameters to pass to constructor for class [" + TwoArguments.class.getName()
-          + "] using constructor [stub constructor]", e.getMessage());
+      Assert.assertEquals("Failed to create parameters to pass to constructor for class ["
+          + TwoArguments.class.getName() + "] using constructor [stub constructor]", e.getMessage());
       Assert.assertSame(cause, e.getCause());
     }
   }
