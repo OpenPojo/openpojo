@@ -140,8 +140,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   did, instead of reporting every violation of the run. `DefaultValidator` takes it as a third constructor argument.
 - `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one
   validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
-  `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were. Two validators with
-  different generators, prefixes or seeds run in one JVM, in any order, without affecting each other.
+  `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
+  deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
+  without affecting each other.
   `com.openpojo.registry.ScopedConfiguration` is how OpenPojo's static entry points find it.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
