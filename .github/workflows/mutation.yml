@@ -10,6 +10,8 @@ on:
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
+  # Demo only: lets this draft pull request run the nightly workflow before it is on master.
+  pull_request:
 
 permissions:
   contents: read
