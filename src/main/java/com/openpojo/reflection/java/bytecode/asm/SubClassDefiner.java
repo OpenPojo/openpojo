@@ -23,6 +23,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.ProtectionDomain;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -49,6 +50,8 @@ abstract class SubClassDefiner {
       : methodOrNull(GET_MODULE.getReturnType(), "getName");
   private static final Map<ClassLoader, WeakReference<SubClassLoader>> SUB_CLASS_LOADERS =
       new WeakHashMap<ClassLoader, WeakReference<SubClassLoader>>();
+  private static final Map<ClassLoader, Map<String, String>> FAILED_TO_LINK =
+      new WeakHashMap<ClassLoader, Map<String, String>>();
 
   private final String whyOutsideParentPackage;
 
@@ -93,7 +96,7 @@ abstract class SubClassDefiner {
     if (!(Boolean) invoke(MODULE_CAN_READ, parentModule, openPojoModule))
       return inChildLoader(parent, "its module does not read OpenPojo's; start the test JVM with [--add-reads "
           + moduleName(parentModule) + "=" + moduleName(openPojoModule) + "]");
-    return new LookupDefiner(privateLookup);
+    return new LookupDefiner(privateLookup, parent.getClassLoader());
   }
 
   private static String moduleName(Object module) {
@@ -125,7 +128,53 @@ abstract class SubClassDefiner {
     return whyOutsideParentPackage;
   }
 
-  abstract Class<?> define(String className, byte[] byteCode);
+  /**
+   * Defines the subclass. A class that fails to link stays in the loader that defined it, which then refuses the class
+   * as a duplicate; so a later attempt to define it there reports the first failure instead.
+   *
+   * @throws ReflectionException when an earlier attempt to define the class in that loader failed to link it.
+   */
+  final Class<?> define(String className, byte[] byteCode) {
+    ClassLoader loader = definingLoader();
+    String earlierFailure = earlierFailureToLink(loader, className);
+    if (earlierFailure != null)
+      throw ReflectionException.getInstance("Failed to define [" + className + "] in [" + loader + "] earlier, so it"
+          + " cannot be defined there again: " + earlierFailure);
+    try {
+      return defineIn(className, byteCode);
+    } catch (LinkageError failure) {
+      rememberFailureToLink(loader, className, failure);
+      throw failure;
+    }
+  }
+
+  /**
+   * @return the class loader the subclass is defined in.
+   */
+  abstract ClassLoader definingLoader();
+
+  abstract Class<?> defineIn(String className, byte[] byteCode);
+
+  private static String earlierFailureToLink(ClassLoader loader, String className) {
+    synchronized (FAILED_TO_LINK) {
+      Map<String, String> failures = FAILED_TO_LINK.get(loader);
+      return failures == null ? null : failures.get(className);
+    }
+  }
+
+  /**
+   * Keeps the failure's text, not the failure: its stack could hold the loader's classes, and so the loader.
+   */
+  private static void rememberFailureToLink(ClassLoader loader, String className, LinkageError failure) {
+    synchronized (FAILED_TO_LINK) {
+      Map<String, String> failures = FAILED_TO_LINK.get(loader);
+      if (failures == null) {
+        failures = new HashMap<String, String>();
+        FAILED_TO_LINK.put(loader, failures);
+      }
+      failures.put(className, failure.toString());
+    }
+  }
 
   private static String whyItCannotCallOpenPojo(ClassLoader loader) {
     Class<?> randomFactory;
@@ -167,14 +216,21 @@ abstract class SubClassDefiner {
 
   private static final class LookupDefiner extends SubClassDefiner {
     private final Object privateLookup;
+    private final ClassLoader loader;
 
-    private LookupDefiner(Object privateLookup) {
+    private LookupDefiner(Object privateLookup, ClassLoader loader) {
       super(null);
       this.privateLookup = privateLookup;
+      this.loader = loader;
     }
 
     @Override
-    Class<?> define(String className, byte[] byteCode) {
+    ClassLoader definingLoader() {
+      return loader;
+    }
+
+    @Override
+    Class<?> defineIn(String className, byte[] byteCode) {
       return (Class<?>) invoke(LOOKUP_DEFINE_CLASS, privateLookup, (Object) byteCode);
     }
   }
@@ -190,7 +246,12 @@ abstract class SubClassDefiner {
     }
 
     @Override
-    Class<?> define(String className, byte[] byteCode) {
+    ClassLoader definingLoader() {
+      return loader;
+    }
+
+    @Override
+    Class<?> defineIn(String className, byte[] byteCode) {
       return (Class<?>) invoke(ClassLoaderDefineClass.METHOD, loader, className, byteCode, 0, byteCode.length,
           protectionDomain);
     }
@@ -205,7 +266,12 @@ abstract class SubClassDefiner {
     }
 
     @Override
-    Class<?> define(String className, byte[] byteCode) {
+    ClassLoader definingLoader() {
+      return subClassLoaderFor(parentLoader);
+    }
+
+    @Override
+    Class<?> defineIn(String className, byte[] byteCode) {
       return subClassLoaderFor(parentLoader).define(className, byteCode);
     }
 

@@ -27,6 +27,7 @@ import java.util.AbstractList;
 
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.random.RandomFactory;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractGreeter;
 import com.openpojo.reflection.java.bytecode.asm.sample.inheritance.AnAbstractNamed;
 import com.openpojo.reflection.java.runtime.Accessibility;
@@ -34,14 +35,19 @@ import com.openpojo.reflection.java.runtime.JavaRuntime;
 import org.junit.Assume;
 import org.junit.Test;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.fail;
 
 public class SubClassDefinerTest {
   private static final String NON_PUBLIC_ABSTRACT_NAMED = AnAbstractNamed.class.getPackage().getName()
@@ -158,6 +164,72 @@ public class SubClassDefinerTest {
 
     assertThat(subClassLoader.loadClass(RandomFactory.class.getName()), sameInstance((Object) RandomFactory.class));
     assertThat(subClassLoader.loadClass(AnAbstractNamed.class.getName()).getClassLoader(), sameInstance(isolated));
+  }
+
+  /**
+   * A lookup links the class it defines, and a class that fails to link stays in its loader.
+   */
+  @Test
+  public void aSubclassThatFailedToLinkIsReportedAgainInsteadOfAsADuplicateDefinition() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+    String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    byte[] unverifiable = unverifiableSubClass(parent, name);
+
+    Throwable first = defineFailure(SubClassDefiner.throughLookup(parent), name, unverifiable);
+    Throwable second = defineFailure(SubClassDefiner.throughLookup(parent), name, unverifiable);
+
+    assertThat(first, instanceOf(VerifyError.class));
+    assertThat(second, instanceOf(ReflectionException.class));
+    assertThat(second.getMessage(), containsString(name));
+    assertThat(second.getMessage(), containsString(first.toString()));
+    assertThat(second.getMessage(), not(containsString("duplicate")));
+  }
+
+  @Test
+  public void aFailureToLinkIsRememberedForItsOwnLoaderOnly() throws Exception {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+    Class<?> sameNameElsewhere =
+        new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
+    String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    defineFailure(SubClassDefiner.throughLookup(parent), name, unverifiableSubClass(parent, name));
+
+    Throwable elsewhere = defineFailure(SubClassDefiner.throughLookup(sameNameElsewhere), name,
+        unverifiableSubClass(sameNameElsewhere, name));
+
+    assertThat(elsewhere, instanceOf(VerifyError.class));
+  }
+
+  /**
+   * @return a subclass whose constructor loads its this as an int, which the verifier refuses.
+   */
+  private static byte[] unverifiableSubClass(Class<?> parent, String name) {
+    String parentName = Type.getInternalName(parent);
+    ClassWriter classWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+    classWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, name.replace('.', '/'), null, parentName,
+        null);
+    MethodVisitor constructor = classWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+    constructor.visitCode();
+    constructor.visitVarInsn(Opcodes.ALOAD, 0);
+    constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, parentName, "<init>", "()V", false);
+    constructor.visitVarInsn(Opcodes.ILOAD, 0);
+    constructor.visitInsn(Opcodes.POP);
+    constructor.visitInsn(Opcodes.RETURN);
+    constructor.visitMaxs(0, 0);
+    constructor.visitEnd();
+    classWriter.visitEnd();
+    return classWriter.toByteArray();
+  }
+
+  private static Throwable defineFailure(SubClassDefiner definer, String name, byte[] byteCode) {
+    try {
+      definer.define(name, byteCode);
+    } catch (Throwable failure) {
+      return failure;
+    }
+    fail("Expected defining [" + name + "] to fail");
+    return null;
   }
 
   /**

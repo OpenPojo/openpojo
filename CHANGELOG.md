@@ -215,7 +215,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `AbstractList` subclass, whose `size()` was generated, loop for ever.
 - An abstract class with a multi-dimensional array constructor argument, such as `int[][]` or `String[][]`, failed
   with `VerifyError: Bad local variable type` (#202). The generated subclass now passes every constructor argument on
-  to the class's constructor from the right slot.
+  to the class's constructor from the right slot. A generated subclass that fails to link stays in its class loader,
+  so every later attempt failed with "attempted duplicate class definition", which hid the first error; a later
+  attempt now reports the first error.
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `SerializableTester` on a class whose superclass is a JDK class, such as a custom exception or a subclass of
   `ArrayList` or `Date` (#195). On JDK 16+ it failed every such class with "OpenPojo cannot reach [...serialVersionUID]",
