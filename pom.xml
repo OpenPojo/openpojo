@@ -236,6 +236,15 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-pmd-plugin</artifactId>
           <version>${maven-pmd-plugin.version}</version>
+          <!-- PMD reads the running JDK's classes with ASM: its own ASM can be too old for a new JDK's class files,
+               as PMD 7.17's is for JDK 27. The ASM the tests already use reads them. -->
+          <dependencies>
+            <dependency>
+              <groupId>org.ow2.asm</groupId>
+              <artifactId>asm</artifactId>
+              <version>${asm.version}</version>
+            </dependency>
+          </dependencies>
           <configuration>
             <targetJdk>1.8</targetJdk>
             <linkXRef>false</linkXRef>
