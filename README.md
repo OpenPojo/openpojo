@@ -245,16 +245,15 @@ one JVM, in any order, without affecting each other.
 - A validator with a field, getter or setter prefix, or the bytecode check, builds its own `PojoClass` for each class
   it validates, since accessors are found when a `PojoClass` is built. A `PojoClass` you pass it counts only for its
   class.
-- Getter and setter prefixes are tried in the order you add them, before `get`/`is` and `set`, which are still tried,
-  so `hasActive()` is the getter of `active` even when `isActive()` exists. They apply to fields of any type, in the
-  forms `get` and `set` take: Lombok's `withAField(..)` for `aField`, `withActive(..)` for `isActive`, and
-  `withName(..)` for `mName` with the field prefix `m`. A getter must still return a type the field's value fits.
-  A getter or setter found through a prefix must be static exactly when its field is, and a static `withName(..)`
-  that returns an instance of its class is a factory, not a setter, even of a static field. An abstract one is passed
-  over for the next name.
-  A setter found through a prefix may return anything: `SetterTester` checks a fluent one, which returns the
-  instance, as any setter, and a wither, such as one Lombok's `@With` makes, on the copy it returns. It is found on
-  final fields too; `SetterMustExistRule` still asks no final field for a setter.
+- Getter and setter prefixes are tried in the order you add them, before `get`/`is` and `set`, which are still tried, so
+  `hasActive()` is the getter of `active` even when `isActive()` exists, and `isActive()` is then not tested. They apply
+  to fields of any type, in the forms `get` and `set` take: Lombok's `withAField(..)` for `aField`, `withActive(..)` for
+  `isActive`, and `withName(..)` for `mName` with the field prefix `m`. A getter must still return a type the field's
+  value fits. A getter or setter found through a prefix must be static exactly when its field is, and a static
+  `withName(..)` that returns an instance of its class is a factory, not a setter, even of a static field. An abstract
+  one is passed over for the next name. A setter found through a prefix may return anything: `SetterTester` checks a
+  fluent one, which returns the instance, as any setter, and a wither, such as one Lombok's `@With` makes, on the copy
+  it returns. It is found on final fields too; `SetterMustExistRule` still asks no final field for a setter.
 - A method named after a field, `name()` or `name(..)`, is its getter or setter when the class has no `getName()` or
   `setName(..)`, unless it is private or a JDK type the class extends declares it (`Iterator.next()`,
   `Collection.size()`, `hashCode()`). So `size()` next to a field `size` is taken as its getter, and `GetterTester`

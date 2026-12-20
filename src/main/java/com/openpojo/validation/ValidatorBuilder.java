@@ -133,13 +133,14 @@ public class ValidatorBuilder {
    * {@code hasExtensions()} the getter of {@code extensions}, while the built validator runs. Other validators and
    * later tests are not affected.
    * <br>
-   * The prefixes are tried in the order they were added, before {@code get} and {@code is}, so {@code hasActive()}
-   * is the getter of {@code active} even when {@code isActive()} exists; {@code get}, {@code is}, then the field's
-   * bare name, {@code extensions()}, are still tried after them. A prefix applies to a field of any type, and the
-   * method must return a type the field's value fits: {@code boolean hasItems()} is not the getter of a list
-   * {@code items}. It must be static exactly when the field is, and an abstract one is passed over for the next name.
-   * It takes the forms {@code get} does: {@code hasaField()} and Lombok's {@code hasAField()} for a field
-   * {@code aField}, and the name without a field prefix, {@code hasName()} for {@code mName}.
+   * The prefixes are tried in the order they were added, before {@code get} and {@code is}, so {@code hasActive()} is
+   * the getter of {@code active} even when {@code isActive()} exists, and {@code isActive()} is then not tested;
+   * {@code get}, {@code is}, then the field's bare name, {@code extensions()}, are still tried after them. A prefix
+   * applies to a field of any type, and the method must return a type the field's value fits: {@code boolean
+   * hasItems()} is not the getter of a list {@code items}. It must be static exactly when the field is, and an abstract
+   * one is passed over for the next name. It takes the forms {@code get} does: {@code hasaField()} and Lombok's
+   * {@code hasAField()} for a field {@code aField}, and the name without a field prefix, {@code hasName()} for
+   * {@code mName}.
    * <br>
    * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
    *
@@ -159,16 +160,16 @@ public class ValidatorBuilder {
    * are not affected.
    * <br>
    * The prefixes are tried in the order they were added, before {@code set}, so {@code withName(..)} is the setter of
-   * {@code name} even when {@code setName(..)} exists; {@code set}, then the field's bare name, {@code name(..)}, are
-   * still tried after them. Such a setter may return anything: one that returns the instance, a fluent setter, is
-   * checked by {@code SetterTester} as any other, and one that returns a copy holding the value and leaves its own
-   * instance alone, a wither as Lombok's {@code @With} makes, is checked as a wither. It is found on a final field
-   * too, though {@code SetterMustExistRule} still asks no final field for a setter. It must be static exactly when the
-   * field is, and a static one that returns an instance of its class is a factory, not a setter: a static
-   * {@code withName(..)} that returns a new instance is the setter of no field {@code name}, static or not. An
-   * abstract one is passed over for the next name. It takes the forms {@code set} does: {@code withaField(..)} and
-   * Lombok's {@code withAField(..)} for a field {@code aField}, {@code withActive(..)} for a field {@code isActive},
-   * and the name without a field prefix, {@code withName(..)} for {@code mName}.
+   * {@code name} even when {@code setName(..)} exists, and {@code setName(..)} is then not tested; {@code set}, then
+   * the field's bare name, {@code name(..)}, are still tried after them. Such a setter may return anything: one that
+   * returns the instance, a fluent setter, is checked by {@code SetterTester} as any other, and one that returns a copy
+   * holding the value and leaves its own instance alone, a wither as Lombok's {@code @With} makes, is checked as a
+   * wither. It is found on a final field too, though {@code SetterMustExistRule} still asks no final field for a
+   * setter. It must be static exactly when the field is, and a static one that returns an instance of its class is a
+   * factory, not a setter: a static {@code withName(..)} that returns a new instance is the setter of no field
+   * {@code name}, static or not. An abstract one is passed over for the next name. It takes the forms {@code set} does:
+   * {@code withaField(..)} and Lombok's {@code withAField(..)} for a field {@code aField}, {@code withActive(..)} for a
+   * field {@code isActive}, and the name without a field prefix, {@code withName(..)} for {@code mName}.
    * <br>
    * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
    *
