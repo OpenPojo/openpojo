@@ -199,7 +199,7 @@ def short_path(path):
 
 def pr_section(metrics, baseline, lines, changed, findings, duplications):
     """What the pull request's own changes look like: their coverage, findings and duplication."""
-    out = ["## PR Quality Report", ""]
+    out = ["# PR Quality Report", ""]
     if not changed:
         return out + ["This PR changes no Java code under `%s`, so there is nothing of its own to measure."
                       % SOURCE_ROOT, ""]
@@ -269,7 +269,7 @@ def project_section(metrics, baseline):
     """The whole project with this PR in it, against master's last report."""
     before = baseline or {}
     totals, before_totals = metrics["coverage"]["totals"], before.get("coverage", {}).get("totals", {})
-    out = ["## Project Quality Report", "", "| | This PR | master | Change |", "|---|---|---|---|"]
+    out = ["# Project Quality Report", "", "| | This PR | master | Change |", "|---|---|---|---|"]
     for kind, label in (("LINE", "Line coverage"), ("BRANCH", "Branch coverage")):
         now, then = percent(totals.get(kind)), percent(before_totals.get(kind))
         out.append("| %s | %s | %s | %s |" % (label, show_ratio(totals.get(kind)), show_percent(then),
@@ -378,7 +378,7 @@ def main():
             baseline = json.load(stream)
     changed = changed_lines(args.diff) if args.diff else None
 
-    report = [MARKER, "# OpenPojo code quality", ""]
+    report = [MARKER]
     if args.partial:
         report += ["> [!WARNING]", "> Not every CI leg passed, so the coverage below leaves out the failed legs' tests "
                    "and reads lower than it is. The footer names the legs that were merged.", ""]
