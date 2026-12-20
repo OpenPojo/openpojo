@@ -44,6 +44,7 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFi
 import com.openpojo.validation.configuration.sample.accessorprefixes.APrefixedFieldWithAHasGetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterAndAFluentWither;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ASetterBothPrefixedAndNamedAfterTheField;
+import com.openpojo.validation.configuration.sample.accessorprefixes.AStaticWithFactoryAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndABareSetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWithThatNeverWritesAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.AWitherThatDropsTheValue;
@@ -150,6 +151,13 @@ public class AccessorPrefixesTest {
     String prefixed = setterFailure(ValidatorBuilder.create().withFieldPrefix("with").withSetterPrefix("with"));
     assertThat(prefixed, containsString("If [withName(..)] is not the setter of field [withName]"));
     assertThat(prefixed, not(containsString(namedAfterTheField)));
+  }
+
+  @Test
+  public void aStaticMethodNamedWithAPrefixIsNotTheAccessorOfAnInstanceField() {
+    Assert.assertEquals("setName", setterOf(withers(), AStaticWithFactoryAndASetter.class, "name"));
+    Assert.assertEquals("getName",
+        getterOf(ValidatorBuilder.create().withGetterPrefix("fetch"), AStaticWithFactoryAndASetter.class, "name"));
   }
 
   @Test

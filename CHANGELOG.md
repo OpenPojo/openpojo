@@ -158,8 +158,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   any type whose value the method's return type fits. `withSetterPrefix("with")` makes `withName(..)` the setter of
   `name`, also on a final field: `SetterTester` checks a fluent one, which returns the instance, as any setter, and a
   wither, such as Lombok's `@With`, on the copy it returns. A prefix takes the forms `get` and `set` do: Lombok's
-  `withAField(..)` for `aField`, `withActive(..)` for `isActive`, and the name without a field prefix. There is no
-  JVM-wide registry for them.
+  `withAField(..)` for `aField`, `withActive(..)` for `isActive`, and the name without a field prefix. A method found
+  through one must be static exactly when its field is, so a static factory `withName(..)` is not the setter of an
+  instance field `name`. There is no JVM-wide registry for them.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;

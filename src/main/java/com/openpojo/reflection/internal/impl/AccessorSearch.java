@@ -164,20 +164,37 @@ public final class AccessorSearch {
    * @return List of candidate method names.
    */
   private static List<Candidate> generateGetMethodNames(final Field field) {
-    return Candidate.of(prefixedGetMethodNames(field), bareNames(field), isRecordComponent(field));
+    return Candidate.of(addedGetMethodNames(field), standardGetMethodNames(field), bareNames(field),
+        isRecordComponent(field));
   }
 
   /**
-   * The names a getter may have other than the field's bare name: each getter prefix of the validator running on this
-   * thread, in the order it was added, then get and is, each in its JavaBeans form, then its Lombok form.
+   * The names a getter may have other than the field's bare name: the added names, then the standard ones.
    */
   private static List<String> prefixedGetMethodNames(final Field field) {
+    final List<String> names = addedGetMethodNames(field);
+    names.addAll(standardGetMethodNames(field));
+    return names;
+  }
+
+  /**
+   * Each getter prefix of the validator running on this thread, in the order it was added, in its JavaBeans form, then
+   * its Lombok form.
+   */
+  private static List<String> addedGetMethodNames(final Field field) {
     final List<String> names = new ArrayList<String>();
     for (String prefix : ScopedConfiguration.currentGetterPrefixes()) {
       names.addAll(appendFieldNamesWithPrefix(prefix, field));
       names.addAll(appendLombokNamesWithPrefix(prefix, field));
     }
-    names.addAll(javaBeansGetMethodNames(field));
+    return names;
+  }
+
+  /**
+   * get and is, in their JavaBeans forms, then their Lombok forms.
+   */
+  private static List<String> standardGetMethodNames(final Field field) {
+    final List<String> names = javaBeansGetMethodNames(field);
     names.addAll(lombokGetMethodNames(field));
     return names;
   }
@@ -340,21 +357,37 @@ public final class AccessorSearch {
     final List<String> bareNames = Modifier.isFinal(field.getModifiers())
         ? Collections.<String>emptyList()
         : bareNames(field);
-    return Candidate.of(prefixedSetMethodNames(field), bareNames, false);
+    return Candidate.of(addedSetMethodNames(field), standardSetMethodNames(field), bareNames, false);
   }
 
   /**
-   * The names a setter may have other than the field's bare name: each setter prefix of the validator running on this
-   * thread, in the order it was added, then set, each in its JavaBeans forms, then its Lombok form.
+   * The names a setter may have other than the field's bare name: the added names, then the standard ones.
    */
   private static List<String> prefixedSetMethodNames(final Field field) {
+    final List<String> names = addedSetMethodNames(field);
+    names.addAll(standardSetMethodNames(field));
+    return names;
+  }
+
+  /**
+   * Each setter prefix of the validator running on this thread, in the order it was added, in its JavaBeans forms,
+   * then its Lombok form.
+   */
+  private static List<String> addedSetMethodNames(final Field field) {
     final List<String> names = new ArrayList<String>();
     for (String prefix : ScopedConfiguration.currentSetterPrefixes()) {
       names.addAll(appendFieldNamesWithPrefix(prefix, field));
       names.addAll(appendIsNamesWithPrefix(prefix, field));
       names.addAll(appendLombokNamesWithPrefix(prefix, field));
     }
-    names.addAll(javaBeansSetMethodNames(field));
+    return names;
+  }
+
+  /**
+   * set, in its JavaBeans forms, then its Lombok form.
+   */
+  private static List<String> standardSetMethodNames(final Field field) {
+    final List<String> names = javaBeansSetMethodNames(field);
     names.addAll(lombokSetMethodNames(field));
     return names;
   }
@@ -380,31 +413,41 @@ public final class AccessorSearch {
    * A candidate accessor name, and whether it comes only from the field's bare name. Such a name gets the checks for
    * methods named after the field, and its rejection is logged at debug: name() is as likely to be anything else as
    * an accessor, while a rejected getX(), isX() or setX(..) still warns. A name a JavaBeans rule also produces, isX()
-   * for a boolean isX, keeps that rule's behaviour.
+   * for a boolean isX, keeps that rule's behaviour. A name only a validator's getter or setter prefix produces is
+   * treated as getX() or setX(..) is, but must be static exactly when the field is: a static factory withName(..) is
+   * not the setter of an instance field name.
    */
   private static final class Candidate {
     private final String name;
     private final boolean bareName;
+    private final boolean addedPrefix;
 
-    private Candidate(String name, boolean bareName) {
+    private Candidate(String name, boolean bareName, boolean addedPrefix) {
       this.name = name;
       this.bareName = bareName;
+      this.addedPrefix = addedPrefix;
     }
 
-    private static List<Candidate> of(List<String> prefixedNames, List<String> bareNames, boolean bareNamesFirst) {
+    private static List<Candidate> of(List<String> addedNames, List<String> standardNames, List<String> bareNames,
+                                      boolean bareNamesFirst) {
       final Set<String> names = new LinkedHashSet<String>();
       if (bareNamesFirst)
         names.addAll(bareNames);
-      names.addAll(prefixedNames);
+      names.addAll(addedNames);
+      names.addAll(standardNames);
       names.addAll(bareNames);
       final List<Candidate> candidates = new ArrayList<Candidate>(names.size());
-      for (String name : names)
-        candidates.add(new Candidate(name, !prefixedNames.contains(name)));
+      for (String name : names) {
+        final boolean standard = standardNames.contains(name);
+        final boolean added = !standard && addedNames.contains(name);
+        candidates.add(new Candidate(name, !standard && !added, added));
+      }
       return candidates;
     }
 
     /**
-     * A method named after the field accesses it only if:
+     * A method named with a validator's prefix accesses the field only if both are static or both are not. A method
+     * named after the field accesses it only if:
      * <ul>
      * <li>both are static or both are not: a static factory defaults() is not the getter of an instance field
      * defaults;</li>
@@ -415,10 +458,12 @@ public final class AccessorSearch {
      * </ul>
      */
     private boolean cannotAccess(Selection selection, String accessor, PojoMethod pojoMethod, Field field) {
-      if (!bareName)
+      if (!bareName && !addedPrefix)
         return false;
       if (pojoMethod.isStatic() != Modifier.isStatic(field.getModifiers()))
         return reject(selection, accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
+      if (!bareName)
+        return false;
       if (pojoMethod.isPrivate())
         return reject(selection, accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
       if (!isRecordComponent(field) && JdkDeclaredMethods.declares(field.getDeclaringClass(), pojoMethod.getName(),
