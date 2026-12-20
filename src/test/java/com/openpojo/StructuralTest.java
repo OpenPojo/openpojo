@@ -31,7 +31,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.openpojo.reflection.PojoClass;
@@ -199,15 +201,25 @@ public class StructuralTest {
 
   @Test
   public void eachWayAnApiCanNameAnInternalTypeIsFound() {
-    Class<?>[] leaking = new Class<?>[] {
-        ExtendsAnInternalType.class, ImplementsAnInternalType.class, AnInternalField.class,
-        AnInternalConstructorParameter.class, AnInternalReturnType.class, AnInternalTypeArgument.class,
-        AnInternalWildcardBound.class, AnInternalGenericArray.class, AnInternalExceptionType.class,
-        AnInternalClassTypeBound.class, AnInternalMethodTypeBound.class, InheritsAnInternalMethod.class,
-        InheritsAnInternalField.class, InheritsAnInternalInterface.class };
-    for (Class<?> clazz : leaking) {
-      List<String> leaks = leaksIn(Collections.<Class<?>>singletonList(clazz));
-      Assert.assertEquals("One leak in " + clazz.getSimpleName() + ": " + leaks, 1, leaks.size());
+    Map<Class<?>, String> leakByClass = new LinkedHashMap<Class<?>, String>();
+    leakByClass.put(ExtendsAnInternalType.class, "ExtendsAnInternalType extends");
+    leakByClass.put(ImplementsAnInternalType.class, "ImplementsAnInternalType implements");
+    leakByClass.put(AnInternalField.class, "AnInternalField.internal");
+    leakByClass.put(AnInternalConstructorParameter.class, "AnInternalConstructorParameter(");
+    leakByClass.put(AnInternalReturnType.class, "AnInternalReturnType.internal()");
+    leakByClass.put(AnInternalTypeArgument.class, "AnInternalTypeArgument.internals()");
+    leakByClass.put(AnInternalWildcardBound.class, "AnInternalWildcardBound.use(");
+    leakByClass.put(AnInternalGenericArray.class, "AnInternalGenericArray.internals()");
+    leakByClass.put(AnInternalExceptionType.class, "AnInternalExceptionType.fail() throws");
+    leakByClass.put(AnInternalClassTypeBound.class, "AnInternalClassTypeBound <T>");
+    leakByClass.put(AnInternalMethodTypeBound.class, "AnInternalMethodTypeBound.use(T,U) <U>");
+    leakByClass.put(InheritsAnInternalMethod.class, "HiddenBaseWithAnInternalMethod.internal()");
+    leakByClass.put(InheritsAnInternalField.class, "HiddenBaseWithAnInternalField.internal");
+    leakByClass.put(InheritsAnInternalInterface.class, "HiddenBaseWithAnInternalInterface implements");
+    for (Map.Entry<Class<?>, String> entry : leakByClass.entrySet()) {
+      List<String> leaks = leaksIn(Collections.<Class<?>>singletonList(entry.getKey()));
+      Assert.assertEquals("One leak in " + entry.getKey().getSimpleName() + ": " + leaks, 1, leaks.size());
+      Assert.assertTrue("Expected [" + entry.getValue() + "] in " + leaks, leaks.get(0).contains(entry.getValue()));
     }
   }
 
