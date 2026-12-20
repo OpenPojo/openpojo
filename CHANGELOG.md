@@ -135,6 +135,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
   that class (#203).
+- **`PojoClassFactory.getPojoClasses` and `getPojoClassesRecursively` take any number of filters** (#114), as
+  `Validator.validate` and `validateRecursively` do: a class is listed only when every filter includes it. With none,
+  they list every class, as `getPojoClasses(String)` does. They replace the methods taking one `PojoClassFilter`: code
+  that passes one filter compiles unchanged, and so does a bare `null`, which javac now warns about; a null array or a
+  null filter filters nothing. Code compiled against 0.9.1 must be recompiled (see Upgrading).
 - `Violations` (#179): where a rule or tester reports each violation, through the new default methods
   `Rule.evaluate(PojoClass, Violations)` and `Tester.run(PojoClass, Violations)`. `Violations.evaluate(rule, pojoClass)`
   and `Violations.run(tester, pojoClass)` run one and fail with everything it reported.
@@ -331,3 +336,7 @@ runs on Java 8 (#171).
 9. **Seeing the class path scan**: `JavaClassPathClassLoader` logs each jar it reads, and each entry it skips, at DEBUG
    instead of INFO and WARN (#129). To see them, set the logger
    `com.openpojo.reflection.java.packageloader.env.JavaClassPathClassLoader` to DEBUG.
+10. **Recompiling callers of `PojoClassFactory`**: `getPojoClasses(String, PojoClassFilter)` and
+    `getPojoClassesRecursively(String, PojoClassFilter)` now take `PojoClassFilter...` (#114). Your source compiles as
+    it is, but code compiled against 0.9.1 that calls either one, yours or a library's, fails with `NoSuchMethodError`
+    until it is recompiled. To silence javac's warning on a bare `null` filter, drop the `null`.
