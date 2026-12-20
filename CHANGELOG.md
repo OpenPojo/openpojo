@@ -282,10 +282,10 @@ runs on Java 8 (#171).
   duplication (PMD CPD) and PMD's findings, each listed with a link to its line (#225). On `master`, CI also uploads
   PMD's findings to GitHub code scanning, which opens, tracks and closes them as alerts; pull requests never do.
 - The code report also shows PIT mutation testing (#228): for the lines a pull request changes, the share of mutants a
-  test killed (mutation coverage) and the share of those a test reaches (test strength), with every mutant no test
-  killed linked to its line, and the project's mutation score and test strength against `master`. A pull request
-  mutates only the classes it changes and takes `master`'s last results for the others; every merge to `master`
-  mutates every class. `master`'s full report is on the Stryker Dashboard, and the README badge shows its score.
+  test killed (mutation coverage) and the share killed of the mutants a test reaches (test strength), with every mutant
+  no test killed linked to its line, and the project's mutation score and test strength against `master`. A pull request
+  mutates only the classes it changes and takes `master`'s last results for the others; every merge to `master` mutates
+  every class. `master`'s full report is on the Stryker Dashboard, and the README badge shows its score.
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes updates
   within that limit (#171).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.
