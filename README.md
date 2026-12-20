@@ -350,7 +350,7 @@ No JDK allows writing a `static final` field through reflection.
 
 ## Internal packages
 
-A package with `internal` in its name, such as `com.openpojo.reflection.internal.construct`, is not API. It holds
+A package named `internal`, or inside one, such as `com.openpojo.reflection.internal.construct`, is not API. It holds
 classes that OpenPojo's own packages share. Code outside OpenPojo must not use them: any release may change or remove
 them, and the API check that guards every other public class leaves them out.
 
