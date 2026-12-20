@@ -15,8 +15,10 @@ That compiles, runs the test suite and builds the jar. The tests for records and
 compile and run only on JDK 17 or later. The build compiles for Java 8: with the JDK that runs Maven, or with JDK 21 when
 your `~/.m2/toolchains.xml` lists one, as CI's does. Two more checks you can run locally:
 
-- `./mvnw verify -Papi-check` (on JDK 21) fails on a change to the public API of the last release, as it does on every
-  pull request. Packages named `internal` are left out; see the README.
+- `./mvnw verify -Papi-check` fails on a change to the public API that breaks code built against the last release, as
+  it does on every pull request; a new method or class passes. A break made on purpose needs an `<exclude>` in the
+  `api-check` profile of `pom.xml` and an entry under "Removed" in the CHANGELOG. Packages named `internal`, or inside
+  one, are left out; see [Internal packages](README.md#internal-packages).
 - `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes and opens its report. Pull
   requests don't run PIT; `master` runs it nightly.
 
