@@ -21,7 +21,6 @@ package com.openpojo.reflection;
 import java.lang.annotation.Annotation;
 import java.util.List;
 
-import com.openpojo.reflection.internal.impl.InheritedFields;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
 
 /**

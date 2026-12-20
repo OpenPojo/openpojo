@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.internal.impl;
+package com.openpojo.reflection;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,22 +24,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.openpojo.reflection.PojoClass;
-import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.PojoFieldFilter;
-
 /**
  * The walk behind {@link PojoClass#getInheritedPojoFields(PojoFieldFilter...)},
  * {@link PojoClass#getAllPojoFields(PojoFieldFilter...)} and their overloads that take upTo: from a type to each of its
  * direct interfaces, in the order it declares them, then to its superclass, listing each type's fields once, at the
  * first place it is reached. upTo stops only the superclasses.
  */
-public final class InheritedFields {
+final class InheritedFields {
 
   /**
    * @return the fields pojoClass inherits from all its supertypes, filtered; it can not be modified.
    */
-  public static List<PojoField> inherited(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
+  static List<PojoField> inherited(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
     return filtered(supertypeFieldsOf(pojoClass, null), filters);
   }
 
@@ -49,8 +45,8 @@ public final class InheritedFields {
    * @throws IllegalArgumentException
    *     when upTo is null, or neither pojoClass's class nor one of its supertypes.
    */
-  public static List<PojoField> inheritedUpTo(final PojoClass pojoClass, final Class<?> upTo,
-                                              final PojoFieldFilter[] filters) {
+  static List<PojoField> inheritedUpTo(final PojoClass pojoClass, final Class<?> upTo,
+                                       final PojoFieldFilter[] filters) {
     checkUpTo(pojoClass, upTo);
     return filtered(supertypeFieldsOf(pojoClass, upTo), filters);
   }
@@ -59,7 +55,7 @@ public final class InheritedFields {
    * @return pojoClass's own fields followed by those it inherits from all its supertypes, filtered; it can not be
    * modified.
    */
-  public static List<PojoField> all(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
+  static List<PojoField> all(final PojoClass pojoClass, final PojoFieldFilter[] filters) {
     return filtered(ownThenInherited(pojoClass, null), filters);
   }
 
@@ -69,8 +65,8 @@ public final class InheritedFields {
    * @throws IllegalArgumentException
    *     when upTo is null, or neither pojoClass's class nor one of its supertypes.
    */
-  public static List<PojoField> allUpTo(final PojoClass pojoClass, final Class<?> upTo,
-                                        final PojoFieldFilter[] filters) {
+  static List<PojoField> allUpTo(final PojoClass pojoClass, final Class<?> upTo,
+                                 final PojoFieldFilter[] filters) {
     checkUpTo(pojoClass, upTo);
     return filtered(ownThenInherited(pojoClass, upTo), filters);
   }

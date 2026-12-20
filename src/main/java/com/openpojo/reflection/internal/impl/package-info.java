@@ -17,7 +17,7 @@
  */
 
 /**
- * How OpenPojo finds a field's getter and setter, and the fields a class inherits.
+ * How OpenPojo finds a field's getter and setter.
  * <br>
  * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */
