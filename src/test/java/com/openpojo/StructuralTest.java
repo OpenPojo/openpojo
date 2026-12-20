@@ -203,7 +203,8 @@ public class StructuralTest {
         ExtendsAnInternalType.class, ImplementsAnInternalType.class, AnInternalField.class,
         AnInternalConstructorParameter.class, AnInternalReturnType.class, AnInternalTypeArgument.class,
         AnInternalWildcardBound.class, AnInternalGenericArray.class, AnInternalExceptionType.class,
-        AnInternalClassTypeBound.class, AnInternalMethodTypeBound.class };
+        AnInternalClassTypeBound.class, AnInternalMethodTypeBound.class, InheritsAnInternalMethod.class,
+        InheritsAnInternalField.class, InheritsAnInternalInterface.class };
     for (Class<?> clazz : leaking) {
       List<String> leaks = leaksIn(Collections.<Class<?>>singletonList(clazz));
       Assert.assertEquals("One leak in " + clazz.getSimpleName() + ": " + leaks, 1, leaks.size());
@@ -222,26 +223,37 @@ public class StructuralTest {
       if (isInternal(clazz) || !isVisible(clazz))
         continue;
       addBoundLeaks(leaks, clazz.getName(), clazz.getTypeParameters());
-      addLeaks(leaks, clazz.getName() + " extends", clazz.getGenericSuperclass());
-      for (Type implemented : clazz.getGenericInterfaces())
-        addLeaks(leaks, clazz.getName() + " implements", implemented);
-      for (Field field : clazz.getDeclaredFields())
-        if (isVisible(field.getModifiers()) && !field.isSynthetic())
-          addLeaks(leaks, field.toGenericString(), field.getGenericType());
       for (Constructor<?> constructor : clazz.getDeclaredConstructors())
         if (isVisible(constructor.getModifiers()) && !constructor.isSynthetic()) {
           addBoundLeaks(leaks, constructor.toGenericString(), constructor.getTypeParameters());
           addLeaks(leaks, constructor.toGenericString(), constructor.getGenericParameterTypes());
         }
-      for (Method method : clazz.getDeclaredMethods())
-        if (isVisible(method.getModifiers()) && !method.isSynthetic()) {
-          addBoundLeaks(leaks, method.toGenericString(), method.getTypeParameters());
-          addLeaks(leaks, method.toGenericString(), method.getGenericReturnType());
-          addLeaks(leaks, method.toGenericString(), method.getGenericParameterTypes());
-          addLeaks(leaks, method.toGenericString(), method.getGenericExceptionTypes());
-        }
+      addInheritableLeaks(leaks, clazz);
+      for (Class<?> hidden = clazz.getSuperclass(); hidden != null && !isVisible(hidden);
+           hidden = hidden.getSuperclass())
+        addInheritableLeaks(leaks, hidden);
     }
     return leaks;
+  }
+
+  /**
+   * What a class passes on to a subclass: its supertypes and its public and protected fields and methods. A visible
+   * class is also checked for these of its superclasses that are not visible, as its API includes what they declare.
+   */
+  private static void addInheritableLeaks(List<String> leaks, Class<?> clazz) {
+    addLeaks(leaks, clazz.getName() + " extends", clazz.getGenericSuperclass());
+    for (Type implemented : clazz.getGenericInterfaces())
+      addLeaks(leaks, clazz.getName() + " implements", implemented);
+    for (Field field : clazz.getDeclaredFields())
+      if (isVisible(field.getModifiers()) && !field.isSynthetic())
+        addLeaks(leaks, field.toGenericString(), field.getGenericType());
+    for (Method method : clazz.getDeclaredMethods())
+      if (isVisible(method.getModifiers()) && !method.isSynthetic()) {
+        addBoundLeaks(leaks, method.toGenericString(), method.getTypeParameters());
+        addLeaks(leaks, method.toGenericString(), method.getGenericReturnType());
+        addLeaks(leaks, method.toGenericString(), method.getGenericParameterTypes());
+        addLeaks(leaks, method.toGenericString(), method.getGenericExceptionTypes());
+      }
   }
 
   private static boolean isVisible(Class<?> clazz) {
@@ -370,6 +382,28 @@ public class StructuralTest {
   public static class AnInternalMethodTypeBound {
     public <T extends Comparable<T>, U extends InternalType> void use(T comparable, U internal) {
     }
+  }
+
+  public static class InheritsAnInternalMethod extends HiddenBaseWithAnInternalMethod {
+  }
+
+  public static class InheritsAnInternalField extends HiddenBaseWithAnInternalField {
+  }
+
+  public static class InheritsAnInternalInterface extends HiddenBaseWithAnInternalInterface {
+  }
+
+  static class HiddenBaseWithAnInternalMethod {
+    public InternalType internal() {
+      return null;
+    }
+  }
+
+  static class HiddenBaseWithAnInternalField {
+    protected InternalType internal;
+  }
+
+  static class HiddenBaseWithAnInternalInterface implements InternalInterface {
   }
 
   public static class UsesInternalTypesPrivately {
