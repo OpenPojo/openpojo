@@ -196,9 +196,13 @@ The failure messages of the testers that use random values also end with the see
 run carries it as a suppressed exception.
 
 Pass that flag to the JVM that runs your tests, for example `mvn test -Dopenpojo.random.seed=4152776493`, and each
-class gets the same values again. The validator restarts the random source for every class it validates, from the seed
-and the class's name, so the values do not depend on which tests ran before. A seed that is not a whole number fails
-the run instead of being ignored.
+class gets the same values again. The validator restarts the random source before each tester, from the seed and the
+name of the class it tests, and OpenPojo's testers also do so when you call them directly, such as
+`new GetterTester().run(pojoClass)`, so the values do not depend on which tests ran before. A tester of your own that
+you call directly calls `RandomSource.reseed(pojoClass.getClazz())` first to do the same. Running a tester again on a
+class in the same JVM therefore repeats its values; to try other values, validate with other seeds, such as
+`ValidatorBuilder.create().with(tester).withSeed(seed).build().validate(pojoClass)` for a few values of `seed`. A seed
+that is not a whole number fails the run instead of being ignored.
 
 A `RandomGenerator` you register should draw from `RandomSource.getRandom()` for the seed to repeat its values too.
 

@@ -91,7 +91,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   name of the class it tests, and OpenPojo's testers also do so when you call them directly, such as
   `new GetterTester().run(pojoClass)`, so a tester gets the same values on a class whichever tests or testers ran before
   it (#203). A tester of your own called directly calls `RandomSource.reseed(pojoClass.getClazz())` first. Validating
-  the same class twice in one JVM uses the same values. A seed that is not a whole number fails the run.
+  the same class twice in one JVM, or calling a tester on it twice, uses the same values, so a loop that ran a tester
+  again to try other values tries the same ones; validate with `ValidatorBuilder.withSeed(seed)` for a few seeds
+  instead. A seed that is not a whole number fails the run.
   0.9.1 seeded 14 separate sources from the clock and never reported them.
 - **Generated values no longer vary with the JVM or the clock** (#178). Among several registered generators for an
   interface, the one used is picked by class name order rather than hash order, and a random `ZoneId` or
