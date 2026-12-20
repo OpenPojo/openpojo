@@ -172,6 +172,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
 - `PojoClass.isRecord()` and `PojoClass.isSealed()`, false on JDKs without records or sealed types.
+- `PojoClass.getInheritedPojoFields()` and `PojoClass.getAllPojoFields()` (#101): the fields of each superclass,
+  nearest first, up to the first JDK class, whose fields are left out; and the class's own `getPojoFields()` followed
+  by those. Shadowed, static and private fields are kept, as `getPojoFields()` lists them. Both are default methods,
+  so a class of your own that implements `PojoClass` gets them without a change.
 - `PojoField.isAccessible()`, and `PojoMethod.isAccessible()` for methods and constructors (#194).
 - `NoInaccessibleFieldsRule`.
 - Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,
