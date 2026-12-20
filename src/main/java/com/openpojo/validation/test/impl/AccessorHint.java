@@ -20,7 +20,7 @@ package com.openpojo.validation.test.impl;
 
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.impl.PojoMethodFactory;
+import com.openpojo.reflection.impl.AccessorSearch;
 import com.openpojo.registry.ScopedConfiguration;
 import com.openpojo.validation.affirm.Affirm;
 
@@ -37,11 +37,11 @@ enum AccessorHint {
     }
 
     boolean isNamedAfterTheField(PojoField fieldEntry) {
-      return PojoMethodFactory.isGetterNamedAfterTheField(fieldEntry);
+      return AccessorSearch.isGetterNamedAfterTheField(fieldEntry);
     }
 
     PojoMethod passedOverByBytecode(PojoField fieldEntry) {
-      return PojoMethodFactory.getterPassedOverByBytecode(fieldEntry);
+      return AccessorSearch.getterPassedOverByBytecode(fieldEntry);
     }
   },
   SETTER("setter", "write", "set", "(..)", "SetterMustExistRule") {
@@ -50,11 +50,11 @@ enum AccessorHint {
     }
 
     boolean isNamedAfterTheField(PojoField fieldEntry) {
-      return PojoMethodFactory.isSetterNamedAfterTheField(fieldEntry);
+      return AccessorSearch.isSetterNamedAfterTheField(fieldEntry);
     }
 
     PojoMethod passedOverByBytecode(PojoField fieldEntry) {
-      return PojoMethodFactory.setterPassedOverByBytecode(fieldEntry);
+      return AccessorSearch.setterPassedOverByBytecode(fieldEntry);
     }
   };
 
