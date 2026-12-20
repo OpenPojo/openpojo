@@ -87,11 +87,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `java.util.logging` or Log4j 2 left at their defaults), and the failure messages of `GetterTester`, `SetterTester`,
   `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. Any other failure while testers
   run, such as an exception the class under test throws or a failure of your own tester, carries it as a suppressed
-  exception, printed with the stack trace. Each tester restarts the source from the seed and the name of the class it
-  tests, whether a validator runs it or you call it directly, such as `new GetterTester().run(pojoClass)`, so a tester
-  gets the same values on a class whichever tests or testers ran before it (#203). The validator also restarts it before
-  each tester of your own. Validating the same class twice in one JVM uses the same values. A seed that is not a whole
-  number fails the run.
+  exception, printed with the stack trace. The validator restarts the source before each tester from the seed and the
+  name of the class it tests, and OpenPojo's testers also do so when you call them directly, such as
+  `new GetterTester().run(pojoClass)`, so a tester gets the same values on a class whichever tests or testers ran before
+  it (#203). A tester of your own called directly calls `RandomSource.reseed(pojoClass.getClazz())` first. Validating
+  the same class twice in one JVM uses the same values. A seed that is not a whole number fails the run.
   0.9.1 seeded 14 separate sources from the clock and never reported them.
 - **Generated values no longer vary with the JVM or the clock** (#178). Among several registered generators for an
   interface, the one used is picked by class name order rather than hash order, and a random `ZoneId` or
