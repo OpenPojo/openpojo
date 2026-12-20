@@ -10,10 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A run on master is never cancelled: each merge keeps its own code report and mutation results, and the full PIT
-  # run takes long enough that the next merge often comes first.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  # Each run on master has a group of its own, so none is cancelled or kept waiting: each merge keeps its own code
+  # report and mutation results, and the full PIT run takes long enough that the next merges often come first. A
+  # group holds one waiting run at most, so a shared one would drop all but the latest merge's run.
+  group: ci-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
