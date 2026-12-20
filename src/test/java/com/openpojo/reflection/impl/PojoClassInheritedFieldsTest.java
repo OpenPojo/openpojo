@@ -332,6 +332,16 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
+  public void aFilterGivenWithUpToLeavesOutWhatItExcludes() {
+    final PojoClass pojoClass = getPojoClass(ALeaf.class);
+    final List<PojoField> expected = new ArrayList<PojoField>(pojoClass.getAllPojoFields(AMiddle.class));
+    Assert.assertTrue(expected.removeAll(fieldsOf(AMiddle.class)));
+
+    Assert.assertEquals(expected,
+        pojoClass.getAllPojoFields(AMiddle.class, field -> !field.getName().equals("middleField")));
+  }
+
+  @Test
   public void aNullFilterArrayFiltersNothing() {
     final PojoClass pojoClass = getPojoClass(ALeaf.class);
     Assert.assertEquals(pojoClass.getAllPojoFields(), pojoClass.getAllPojoFields((PojoFieldFilter[]) null));
