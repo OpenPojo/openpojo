@@ -18,16 +18,24 @@
 
 package com.openpojo.reflection.impl;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.filters.FilterNonConcrete;
 import com.openpojo.reflection.impl.sample.classes.AClassWithBadMethodDump;
 import com.openpojo.reflection.java.Java;
 import com.openpojo.reflection.java.bytecode.asm.SimpleClassLoader;
 import com.openpojo.utils.dummypackage.Persistable;
 import com.openpojo.utils.dummypackage.Person;
+import com.openpojo.utils.dummypackage.level2.AnotherPerson;
+import com.openpojo.utils.dummypackage.level2.level3.YetAnotherPerson;
 import com.openpojo.utils.filter.LoggingPojoClassFilter;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.Assert;
 import org.junit.Test;
 
 import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
@@ -38,6 +46,7 @@ import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENER
 public class PojoClassFactoryTest {
   private static final String DUMMY_PACKAGE = "com.openpojo.utils.dummypackage";
   private static final Class<?>[] DUMMY_PACKAGE_CLASSES = new Class<?>[] { Persistable.class, Person.class };
+  private static final PojoClassFilter NOT_PERSON = pojoClass -> pojoClass.getClazz() != Person.class;
 
   /**
    * Test that the factory is able to create a pojoClass correctly mapping back to PojoClassFactoryTest.
@@ -108,6 +117,79 @@ public class PojoClassFactoryTest {
   public void testGetPojoClassesRecursively() {
     List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, null);
     Affirm.affirmEquals(pojoClasses.toString(), 4, pojoClasses.size());
+  }
+
+  @Test
+  public void getPojoClassesWithNoFilterReturnsEveryClassOfThePackage() {
+    Assert.assertEquals(classes(Persistable.class, Person.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE)));
+    Assert.assertEquals(classes(Persistable.class, Person.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, new PojoClassFilter[0])));
+  }
+
+  @Test
+  public void getPojoClassesAppliesEveryFilter() {
+    Assert.assertEquals(classes(Person.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, new FilterNonConcrete())));
+    Assert.assertEquals(classes(Persistable.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, NOT_PERSON)));
+    Assert.assertEquals(classes(),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, new FilterNonConcrete(), NOT_PERSON)));
+  }
+
+  @Test
+  public void getPojoClassesTakesANullArrayAsNoFilter() {
+    Assert.assertEquals(classes(Persistable.class, Person.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, (PojoClassFilter[]) null)));
+  }
+
+  @Test
+  public void getPojoClassesSkipsANullFilter() {
+    Assert.assertEquals(classes(Persistable.class, Person.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, (PojoClassFilter) null)));
+    Assert.assertEquals(classes(Person.class),
+        classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, null, new FilterNonConcrete(), null)));
+  }
+
+  @Test
+  public void getPojoClassesRecursivelyWithNoFilterReturnsEveryClassOfThePackageTree() {
+    Assert.assertEquals(classes(Persistable.class, Person.class, AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE)));
+  }
+
+  @Test
+  public void getPojoClassesRecursivelyAppliesEveryFilter() {
+    Assert.assertEquals(classes(Person.class, AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, new FilterNonConcrete())));
+    Assert.assertEquals(classes(Persistable.class, AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, NOT_PERSON)));
+    Assert.assertEquals(classes(AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, new FilterNonConcrete(), NOT_PERSON)));
+  }
+
+  @Test
+  public void getPojoClassesRecursivelyTakesANullArrayAsNoFilter() {
+    Assert.assertEquals(classes(Persistable.class, Person.class, AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, (PojoClassFilter[]) null)));
+  }
+
+  @Test
+  public void getPojoClassesRecursivelySkipsANullFilter() {
+    Assert.assertEquals(classes(Persistable.class, Person.class, AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, (PojoClassFilter) null)));
+    Assert.assertEquals(classes(Person.class, AnotherPerson.class, YetAnotherPerson.class),
+        classesOf(PojoClassFactory.getPojoClassesRecursively(DUMMY_PACKAGE, null, new FilterNonConcrete(), null)));
+  }
+
+  private static Set<Class<?>> classes(Class<?>... classes) {
+    return new HashSet<Class<?>>(Arrays.asList(classes));
+  }
+
+  private static Set<Class<?>> classesOf(List<PojoClass> pojoClasses) {
+    Set<Class<?>> classes = new HashSet<Class<?>>();
+    for (PojoClass pojoClass : pojoClasses)
+      Assert.assertTrue("listed twice: " + pojoClass, classes.add(pojoClass.getClazz()));
+    return classes;
   }
 
   /**
