@@ -18,6 +18,7 @@
 
 package com.openpojo.random.generator.jdk.sample;
 
+import java.io.File;
 import java.io.InputStream;
 import java.io.Reader;
 import java.net.InetAddress;
@@ -45,6 +46,7 @@ public class ABeanOfJdkTypes {
   private InputStream input;
   private Reader reader;
   private NumberFormat numberFormat;
+  private File file;
 
   public Optional<Integer> getOptional() {
     return optional;
@@ -132,5 +134,13 @@ public class ABeanOfJdkTypes {
 
   public void setNumberFormat(NumberFormat numberFormat) {
     this.numberFormat = numberFormat;
+  }
+
+  public File getFile() {
+    return file;
+  }
+
+  public void setFile(File file) {
+    this.file = file;
   }
 }
