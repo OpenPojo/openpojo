@@ -16,13 +16,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Turns the build's JaCoCo, PMD and CPD reports into the code report CI shows on a pull request.
+"""Turns the build's JaCoCo, PMD, CPD and PIT reports into the code report CI shows on a pull request.
 
 Writes these files to --out:
-  report.md     the Markdown posted as the PR comment, cut to fit one if it must be;
-  summary.md    the whole report, for the job summary;
-  pmd.sarif     PMD's findings as SARIF 2.1.0, which master's CI uploads to GitHub code scanning (with --pmd);
-  metrics.json  the numbers, kept by master runs as the baseline the next pull requests compare against.
+  report.md        the Markdown posted as the PR comment, cut to fit one if it must be;
+  summary.md       the whole report, for the job summary;
+  pmd.sarif        PMD's findings as SARIF 2.1.0, which master's CI uploads to GitHub code scanning (with --pmd);
+  mutation.json    PIT's mutants in the mutation-testing-elements format, which master's CI uploads to the Stryker
+                   Dashboard (with --mutations and --mutation-scope all);
+  metrics.json     the numbers, kept by master runs as the baseline the next pull requests compare against.
 
 Standard library only: CI runs it with the runner's python3, before anything is installed.
 """
@@ -165,6 +167,68 @@ def read_cpd(path):
     return blocks
 
 
+Mutant = collections.namedtuple("Mutant", "path line status detected mutator description method test")
+
+
+def read_mutations(path):
+    """PIT's mutants from mutations.xml, as Mutant tuples sorted by file and line. A mutant counts as killed when PIT
+    marks it detected: a test failed, timed out or crashed with it in place."""
+    mutants = []
+    for mutation in ElementTree.parse(path).getroot():
+        if local_name(mutation.tag) != "mutation":
+            continue
+        fields = {local_name(child.tag): (child.text or "").strip() for child in mutation}
+        package = fields["mutatedClass"].split("$", 1)[0].rpartition(".")[0]
+        name = SOURCE_ROOT + (package.replace(".", "/") + "/" if package else "") + fields["sourceFile"]
+        mutants.append(Mutant(name, int(fields["lineNumber"]), mutation.get("status"),
+                              mutation.get("detected") == "true", fields["mutator"].rsplit(".", 1)[-1],
+                              fields.get("description", ""), fields.get("mutatedMethod", ""),
+                              fields.get("killingTest", "")))
+    return sorted(mutants)
+
+
+def mutation_counts(mutants):
+    """{"mutants", "covered", "killed"}: all mutants, those a test reached and those a test killed."""
+    return {"mutants": len(mutants),
+            "covered": sum(1 for mutant in mutants if mutant.status != "NO_COVERAGE"),
+            "killed": sum(1 for mutant in mutants if mutant.detected)}
+
+
+# How the mutation-testing-elements format names PIT's statuses.
+ELEMENTS_STATUS = {"KILLED": "Killed", "SURVIVED": "Survived", "NO_COVERAGE": "NoCoverage", "TIMED_OUT": "Timeout",
+                   "MEMORY_ERROR": "RuntimeError", "RUN_ERROR": "RuntimeError", "NON_VIABLE": "CompileError"}
+
+
+def mutation_elements(mutants, read_source):
+    """PIT's mutants as a mutation-testing-elements report (schema 1), the format the Stryker Dashboard shows.
+
+    PIT reports a line, not a column, so each mutant spans its line's code. read_source(path) gives a file's text, or
+    None when the file cannot be read; that file is left out.
+    """
+    files = {}
+    for number, mutant in enumerate(mutants, 1):
+        if mutant.path not in files:
+            source = read_source(mutant.path)
+            files[mutant.path] = None if source is None else {"language": "java", "source": source, "mutants": []}
+        entry = files[mutant.path]
+        if entry is None:
+            continue
+        lines = entry["source"].split("\n")
+        text = lines[mutant.line - 1] if 0 < mutant.line <= len(lines) else ""
+        start = len(text) - len(text.lstrip()) + 1
+        end = max(len(text.rstrip()) + 1, start + 1)
+        element = {"id": str(number), "mutatorName": mutant.mutator,
+                   "description": mutant.description, "status": ELEMENTS_STATUS.get(mutant.status, "RuntimeError"),
+                   "location": {"start": {"line": mutant.line, "column": start},
+                                "end": {"line": mutant.line, "column": end}}}
+        if mutant.detected and mutant.test:
+            element["killedBy"] = [mutant.test]
+        entry["mutants"].append(element)
+    return {"$schema": "https://git.io/mutation-testing-schema", "schemaVersion": "1",
+            "thresholds": {"high": 80, "low": 60},
+            "files": {path: entry for path, entry in sorted(files.items()) if entry is not None}}
+
+
 def changed_lines(diff_path):
     """The added or changed line numbers per file, from `git diff -U0 --src-prefix=a/ --dst-prefix=b/` output.
 
@@ -261,8 +325,22 @@ def findings_table(findings, link_base):
     return out
 
 
-def pr_section(metrics, baseline, lines, changed, findings, duplications, link_base=""):
-    """What the pull request's own changes look like: their coverage, findings and duplication."""
+def mutants_table(mutants, link_base):
+    out = ["| Where | Status | Method | Mutation |", "|---|---|---|---|"]
+    for mutant in mutants[:MAX_ROWS]:
+        out.append("| %s | %s | `%s` | %s |" % (place(mutant.path, mutant.line, link_base),
+                                               MUTANT_STATUS.get(mutant.status, mutant.status), mutant.method,
+                                               mutant.description.replace("|", "\\|")))
+    if len(mutants) > MAX_ROWS:
+        out.append("| %d more mutants | | | |" % (len(mutants) - MAX_ROWS))
+    return out
+
+
+MUTANT_STATUS = {"SURVIVED": "survived", "NO_COVERAGE": "no test reaches it"}
+
+
+def pr_section(metrics, baseline, lines, changed, findings, duplications, link_base="", mutants=None):
+    """What the pull request's own changes look like: their coverage, findings, duplication and mutants."""
     out = ["# PR Quality Report", ""]
     if not changed:
         return out + ["This PR changes no Java code under `%s`, so there is nothing of its own to measure."
@@ -293,6 +371,16 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications, link_b
         out.append("| PMD findings on changed lines | %s |" % show_count(len(on_changed)))
     if duplications is not None:
         out.append("| Duplicated blocks touching changed lines (CPD) | %s |" % show_count(len(touching)))
+    survivors = []
+    if mutants is not None:
+        on_lines = [mutant for mutant in mutants if mutant.line in changed.get(mutant.path, ())]
+        counts = mutation_counts(on_lines)
+        survivors = sorted((mutant for mutant in on_lines if not mutant.detected),
+                           key=lambda mutant: (mutant.status != "SURVIVED", mutant.path, mutant.line))
+        out.append("| Mutants on changed lines killed (mutation coverage) | %s |"
+                   % show_ratio([counts["mutants"] - counts["killed"], counts["killed"]]))
+        out.append("| Mutants a test reaches killed (test strength) | %s |"
+                   % show_ratio([counts["covered"] - counts["killed"], counts["killed"]]))
     out.append("")
 
     files = sorted(path for path in changed if path in metrics["coverage"]["files"])
@@ -321,7 +409,21 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications, link_b
         out += ["- " + ", ".join("`%s` %d–%d" % (short_path(path), first, last) for path, first, last in copies)
                 for copies in touching[:MAX_ROWS]]
         out += ["", "</details>", ""]
+
+    if survivors:
+        out += ["<details open><summary>Mutants on changed lines no test killed (%d)</summary>" % len(survivors), "",
+                "PIT changed the code like this and every test still passed. A test that checks the result would "
+                "fail on the change.", ""]
+        out += mutants_table(survivors, link_base)
+        out += ["", "</details>", ""]
     return out
+
+
+def mutation_percent(mutation, key):
+    """Killed mutants as a percentage of all mutants ("mutants") or of those a test reaches ("covered")."""
+    if not mutation or not mutation.get(key):
+        return None
+    return 100.0 * mutation["killed"] / mutation[key]
 
 
 def project_section(metrics, baseline, findings=None, link_base=""):
@@ -333,6 +435,13 @@ def project_section(metrics, baseline, findings=None, link_base=""):
         now, then = percent(totals.get(kind)), percent(before_totals.get(kind))
         out.append("| %s | %s | %s | %s |" % (label, show_ratio(totals.get(kind)), show_percent(then),
                                                show_change(now, then)))
+    mutation, before_mutation = metrics.get("mutation"), before.get("mutation")
+    if mutation or before_mutation:
+        for key, label in (("mutants", "Mutation score (PIT)"), ("covered", "Test strength (PIT)")):
+            now = mutation_percent(mutation, key)
+            then = mutation_percent(before_mutation, key)
+            shown = show_ratio([mutation[key] - mutation["killed"], mutation["killed"]]) if mutation else "–"
+            out.append("| %s | %s | %s | %s |" % (label, shown, show_percent(then), show_change(now, then)))
 
     rows = []
     size, before_size = metrics["size"], before.get("size", {})
@@ -355,6 +464,16 @@ def project_section(metrics, baseline, findings=None, link_base=""):
     out += ["", "Coverage changes are in percentage points. Classes, methods and lines are JaCoCo's counts of those "
                 "that hold code; PMD runs its default rule set on `%s` (priority 1 is the most serious)."
             % SOURCE_ROOT, ""]
+    if mutation or before_mutation:
+        note = ("The mutation score is the share of PIT's mutants a test killed; test strength counts only the "
+                "mutants a test reaches.")
+        if mutation:
+            note += (" PIT reuses master's last result for a mutant whose class and covering tests did not change; "
+                     "a weekly run on master tests every mutant again.")
+        else:
+            note += (" No master history was found, so PIT mutated only the classes this pull request changes: "
+                     "its own numbers are in the PR Quality Report.")
+        out += [note, ""]
     if findings:
         out += ["<details><summary>All PMD findings (%d)</summary>" % len(findings), ""]
         out += findings_table(sorted(findings, key=lambda finding: (finding.priority, finding.path, finding.line)),
@@ -402,12 +521,25 @@ def footer(args, baseline):
     return ["<sub>%s</sub>" % " ".join(parts)]
 
 
+def read_text(path):
+    """A file's text, or None when it cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as stream:
+            return stream.read()
+    except OSError:
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--jacoco", required=True, help="target/site/jacoco/jacoco.xml")
     parser.add_argument("--pmd", help="target/pmd.xml; leave out to skip the PMD rows")
     parser.add_argument("--cpd", help="target/cpd.xml; leave out to skip the duplication rows")
     parser.add_argument("--diff", help="`git diff -U0` of the pull request; leave out on master")
+    parser.add_argument("--mutations", help="PIT's mutations.xml; leave out to skip the mutation rows")
+    parser.add_argument("--mutation-scope", choices=("all", "changed"), default="changed",
+                        help="all: PIT mutated every class, so its score is the project's; changed: only the "
+                             "classes the pull request changes")
     parser.add_argument("--baseline", help="metrics.json from the latest green master run")
     parser.add_argument("--leg", action="append", default=[],
                         help="a CI leg whose coverage the JaCoCo report merges, e.g. jacoco-jdk17-no-opens; repeatable")
@@ -443,13 +575,16 @@ def main():
         with open(args.baseline, encoding="utf-8") as stream:
             baseline = json.load(stream)
     changed = changed_lines(args.diff) if args.diff else None
+    mutants = read_mutations(args.mutations) if args.mutations else None
+    if mutants is not None and args.mutation_scope == "all":
+        metrics["mutation"] = mutation_counts(mutants)
 
     report = [MARKER]
     if args.partial:
         report += ["> [!WARNING]", "> Not every CI leg passed, so the coverage below leaves out the failed legs' tests "
                    "and reads lower than it is. The footer names the legs that were merged.", ""]
     if changed is not None:
-        report += pr_section(metrics, baseline, lines, changed, findings, duplications, args.link_base)
+        report += pr_section(metrics, baseline, lines, changed, findings, duplications, args.link_base, mutants)
     report += project_section(metrics, baseline, findings, args.link_base)
     text = fit(report, footer(args, baseline))
     summary = "\n".join(report + footer(args, baseline)) + "\n"
@@ -461,6 +596,9 @@ def main():
         stream.write(summary)
     with open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump(metrics, stream, sort_keys=True)
+    if mutants is not None and args.mutation_scope == "all":
+        with open(os.path.join(args.out, "mutation.json"), "w", encoding="utf-8") as stream:
+            json.dump(mutation_elements(mutants, read_text), stream)
     if findings is not None:
         version = ElementTree.parse(args.pmd).getroot().get("version", "")
         with open(os.path.join(args.out, "pmd.sarif"), "w", encoding="utf-8") as stream:

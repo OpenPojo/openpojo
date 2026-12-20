@@ -105,6 +105,33 @@ diff --git a/README.md b/README.md
 +b
 """
 
+MUTATIONS = """<?xml version="1.0" encoding="UTF-8"?>
+<mutations partial="true">
+<mutation detected='true' status='KILLED' numberOfTestsRun='2'><sourceFile>Foo.java</sourceFile>
+<mutatedClass>com.example.Foo</mutatedClass><mutatedMethod>bar</mutatedMethod><methodDescription>()I</methodDescription>
+<lineNumber>10</lineNumber><mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+<indexes><index>3</index></indexes><blocks><block>0</block></blocks><killingTest>com.example.FooTest.bar</killingTest>
+<description>Replaced integer addition with subtraction</description></mutation>
+<mutation detected='false' status='SURVIVED' numberOfTestsRun='1'><sourceFile>Foo.java</sourceFile>
+<mutatedClass>com.example.Foo$Inner</mutatedClass><mutatedMethod>baz</mutatedMethod>
+<methodDescription>()Z</methodDescription><lineNumber>11</lineNumber>
+<mutator>org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator</mutator>
+<indexes><index>1</index></indexes><blocks><block>0</block></blocks><killingTest/>
+<description>replaced boolean | return with true</description></mutation>
+<mutation detected='false' status='NO_COVERAGE' numberOfTestsRun='0'><sourceFile>Foo.java</sourceFile>
+<mutatedClass>com.example.Foo</mutatedClass><mutatedMethod>qux</mutatedMethod><methodDescription>()V</methodDescription>
+<lineNumber>12</lineNumber><mutator>org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator</mutator>
+<indexes><index>1</index></indexes><blocks><block>0</block></blocks><killingTest/>
+<description>removed call to run</description></mutation>
+<mutation detected='true' status='TIMED_OUT' numberOfTestsRun='1'><sourceFile>Foo.java</sourceFile>
+<mutatedClass>com.example.Foo</mutatedClass><mutatedMethod>loop</mutatedMethod>
+<methodDescription>()V</methodDescription>
+<lineNumber>40</lineNumber><mutator>org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator</mutator>
+<indexes><index>1</index></indexes><blocks><block>0</block></blocks><killingTest/>
+<description>changed conditional boundary</description></mutation>
+</mutations>
+"""
+
 FOO = "src/main/java/com/example/Foo.java"
 
 
@@ -152,6 +179,18 @@ class ReadersTest(Files):
                          findings[0][4:])
         self.assertEqual(("parens", "", "", 40, 0, 0), findings[1][4:])
 
+    def test_pit_mutants_with_their_file_status_and_killing_test(self):
+        mutants = pr_report.read_mutations(self.write("mutations.xml", MUTATIONS))
+        self.assertEqual([(FOO, 10, "KILLED", True), (FOO, 11, "SURVIVED", False), (FOO, 12, "NO_COVERAGE", False),
+                          (FOO, 40, "TIMED_OUT", True)], [mutant[:4] for mutant in mutants])
+        self.assertEqual(("MathMutator", "Replaced integer addition with subtraction", "bar",
+                          "com.example.FooTest.bar"), mutants[0][4:])
+        self.assertEqual("", mutants[1].test)
+
+    def test_mutation_counts(self):
+        mutants = pr_report.read_mutations(self.write("mutations.xml", MUTATIONS))
+        self.assertEqual({"mutants": 4, "covered": 3, "killed": 2}, pr_report.mutation_counts(mutants))
+
     def test_cpd_blocks_keep_their_line_count_and_copies(self):
         blocks = pr_report.read_cpd(self.write("cpd.xml", CPD))
         self.assertEqual(2, len(blocks))
@@ -190,13 +229,49 @@ class FormattingTest(unittest.TestCase):
 
 
 class SectionsTest(Files):
-    def sections(self, changed, baseline=None):
+    def sections(self, changed, baseline=None, mutations=None):
         coverage, lines = pr_report.read_jacoco(self.write("jacoco.xml", JACOCO))
         metrics = {"coverage": coverage, "size": {"classes": 1, "methods": 2, "lines": 3, "complexity": 3}}
         findings = pr_report.read_pmd(self.write("pmd.xml", PMD))
         blocks = pr_report.read_cpd(self.write("cpd.xml", CPD))
-        text = pr_report.pr_section(metrics, baseline, lines, changed, findings, blocks, "https://gh/blob/sha")
+        mutants = pr_report.read_mutations(self.write("mutations.xml", mutations)) if mutations else None
+        text = pr_report.pr_section(metrics, baseline, lines, changed, findings, blocks, "https://gh/blob/sha", mutants)
         return "\n".join(text), metrics
+
+    def test_mutants_on_changed_lines(self):
+        text, _ = self.sections({FOO: {10, 11, 12, 13}}, mutations=MUTATIONS)
+        self.assertIn("| Mutants on changed lines killed (mutation coverage) | 33.33% (1 / 3) |", text)
+        self.assertIn("| Mutants a test reaches killed (test strength) | 50.00% (1 / 2) |", text)
+        self.assertIn("<details open><summary>Mutants on changed lines no test killed (2)</summary>", text)
+        self.assertIn("| [`com/example/Foo.java:11`](https://gh/blob/sha/%s#L11) | survived | `baz` | "
+                      "replaced boolean \\| return with true |" % FOO, text)
+        self.assertLess(text.index("survived"), text.index("no test reaches it"))
+        self.assertNotIn("changed conditional boundary", text)
+
+    def test_no_mutation_rows_without_pit(self):
+        text, _ = self.sections({FOO: {10}})
+        self.assertNotIn("Mutants", text)
+
+    def test_project_section_shows_master_mutation_score_on_a_pull_request(self):
+        _, metrics = self.sections({})
+        baseline = {"mutation": {"mutants": 8, "covered": 6, "killed": 3}}
+        text = "\n".join(pr_report.project_section(metrics, baseline))
+        self.assertIn("| Mutation score (PIT) | – | 37.50% | – |", text)
+        self.assertIn("| Test strength (PIT) | – | 50.00% | – |", text)
+        self.assertIn("No master history was found", text)
+
+    def test_project_section_mutation_score_against_master(self):
+        _, metrics = self.sections({})
+        metrics["mutation"] = {"mutants": 4, "covered": 3, "killed": 2}
+        baseline = {"mutation": {"mutants": 8, "covered": 6, "killed": 3}}
+        text = "\n".join(pr_report.project_section(metrics, baseline))
+        self.assertIn("| Mutation score (PIT) | 50.00% (2 / 4) | 37.50% | +12.50 |", text)
+        self.assertIn("| Test strength (PIT) | 66.67% (2 / 3) | 50.00% | +16.67 |", text)
+        self.assertIn("PIT reuses master's last result", text)
+
+    def test_no_mutation_rows_when_nothing_ran_pit(self):
+        _, metrics = self.sections({})
+        self.assertNotIn("Mutation", "\n".join(pr_report.project_section(metrics, {})))
 
     def test_changed_lines_branches_findings_and_duplication(self):
         text, _ = self.sections({FOO: {10, 11, 12, 13}})
@@ -252,12 +327,41 @@ class SarifTest(Files):
         self.assertEqual([], pr_report.sarif([])["runs"][0]["results"])
 
 
+class MutationElementsTest(Files):
+    def test_mutants_as_a_mutation_testing_elements_report(self):
+        mutants = pr_report.read_mutations(self.write("mutations.xml", MUTATIONS))
+        source = "\n" * 9 + "    return a + b;\n" + "x\n" * 30
+        report = pr_report.mutation_elements(mutants, {FOO: source}.get)
+        self.assertEqual("1", report["schemaVersion"])
+        self.assertEqual({"high": 80, "low": 60}, report["thresholds"])
+        entry = report["files"][FOO]
+        self.assertEqual(("java", source), (entry["language"], entry["source"]))
+        self.assertEqual(["Killed", "Survived", "NoCoverage", "Timeout"],
+                         [mutant["status"] for mutant in entry["mutants"]])
+        first = entry["mutants"][0]
+        self.assertEqual({"id": "1", "mutatorName": "MathMutator", "status": "Killed",
+                          "description": "Replaced integer addition with subtraction",
+                          "killedBy": ["com.example.FooTest.bar"],
+                          "location": {"start": {"line": 10, "column": 5}, "end": {"line": 10, "column": 18}}}, first)
+        self.assertNotIn("killedBy", entry["mutants"][1])
+
+    def test_a_file_that_cannot_be_read_is_left_out(self):
+        mutants = pr_report.read_mutations(self.write("mutations.xml", MUTATIONS))
+        self.assertEqual({}, pr_report.mutation_elements(mutants, lambda path: None)["files"])
+
+    def test_a_line_past_the_end_still_gets_a_valid_location(self):
+        mutants = pr_report.read_mutations(self.write("mutations.xml", MUTATIONS))
+        location = pr_report.mutation_elements(mutants, {FOO: ""}.get)["files"][FOO]["mutants"][0]["location"]
+        self.assertEqual({"start": {"line": 10, "column": 1}, "end": {"line": 10, "column": 2}}, location)
+
+
 class ScriptTest(Files):
     def test_writes_the_comment_the_summary_and_the_metrics(self):
         out = os.path.join(self.dir, "out")
         subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
                         "--jacoco", self.write("jacoco.xml", JACOCO), "--pmd", self.write("pmd.xml", PMD),
                         "--cpd", self.write("cpd.xml", CPD), "--diff", self.write("pr.diff", DIFF),
+                        "--mutations", self.write("mutations.xml", MUTATIONS),
                         "--leg", "jacoco-jdk21-standard", "--sha", "abc", "--base-sha", "def", "--partial",
                         "--out", out], check=True)
         with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:
@@ -267,11 +371,27 @@ class ScriptTest(Files):
         self.assertTrue(report.startswith(pr_report.MARKER + "\n> [!WARNING]"))
         self.assertIn("# PR Quality Report", report)
         self.assertIn("# Project Quality Report", report)
+        self.assertIn("| Mutants on changed lines killed (mutation coverage) | 50.00% (1 / 2) |", report)
         self.assertEqual({"blocks": 2, "lines": 5 * 2 + 3 * 1}, metrics["cpd"])
         self.assertEqual({"total": 2, "priorities": {"3": 1, "4": 1}}, metrics["pmd"])
         self.assertTrue(os.path.exists(os.path.join(out, "summary.md")))
         with open(os.path.join(out, "pmd.sarif"), encoding="utf-8") as stream:
             self.assertEqual(2, len(json.load(stream)["runs"][0]["results"]))
+        self.assertNotIn("mutation", metrics)
+        self.assertFalse(os.path.exists(os.path.join(out, "mutation.json")))
+
+    def test_a_full_pit_run_is_the_project_score_and_writes_the_dashboard_report(self):
+        out = os.path.join(self.dir, "out")
+        subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
+                        "--jacoco", self.write("jacoco.xml", JACOCO),
+                        "--mutations", self.write("mutations.xml", MUTATIONS), "--mutation-scope", "all",
+                        "--out", out], check=True)
+        with open(os.path.join(out, "metrics.json"), encoding="utf-8") as stream:
+            self.assertEqual({"mutants": 4, "covered": 3, "killed": 2}, json.load(stream)["mutation"])
+        with open(os.path.join(out, "mutation.json"), encoding="utf-8") as stream:
+            self.assertEqual("1", json.load(stream)["schemaVersion"])
+        with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:
+            self.assertIn("| Mutation score (PIT) | 50.00% (2 / 4) | – | – |", stream.read())
 
 
 if __name__ == "__main__":
