@@ -18,9 +18,9 @@
 #
 # Usage: post-pr-comment.sh <pr-number> <report.md>
 #
-# Posts the code report as a new comment at the bottom of the pull request, then deletes the report comments posted
-# before it, so a pull request carries one report, always the latest one. Needs GH_TOKEN with pull-requests: write and
-# GITHUB_REPOSITORY.
+# Posts the code report as a new comment at the bottom of the pull request, then hides the earlier reports as
+# outdated: the latest report is the one on show, and the earlier ones stay a click away. Needs GH_TOKEN with
+# pull-requests: write and GITHUB_REPOSITORY.
 set -euo pipefail
 
 pr="$1"
@@ -36,12 +36,24 @@ fi
 body="$(mktemp)"
 { echo "$marker"; grep -vF "$marker" "$report" | head -c 64000; } > "$body"
 
-# The earlier reports, found before posting so the new one is never among them.
-earlier="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
-  --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")"
+# The earlier reports still on show, found before posting so the new one is never among them. GraphQL names the
+# Actions bot github-actions; the last 100 comments are enough, since every report before them was hidden then.
+earlier="$(gh api graphql -F owner="${GITHUB_REPOSITORY%/*}" -F name="${GITHUB_REPOSITORY#*/}" -F pr="$pr" -f query='
+  query($owner: String!, $name: String!, $pr: Int!) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $pr) {
+        comments(last: 100) { nodes { id isMinimized body author { login } } }
+      }
+    }
+  }' --jq ".data.repository.pullRequest.comments.nodes[]
+    | select(.author.login == \"github-actions\" and (.isMinimized | not) and (.body | startswith(\"$marker\")))
+    | .id")"
 
-# Post first, delete after: the pull request is never without a report.
+# Post first, hide after: the pull request always shows a report.
 gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -F "body=@$body" --jq .html_url
 for id in $earlier; do
-  gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id"
+  gh api graphql -F id="$id" -f query='
+    mutation($id: ID!) {
+      minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) { minimizedComment { isMinimized } }
+    }' --jq .data.minimizeComment.minimizedComment.isMinimized > /dev/null
 done
