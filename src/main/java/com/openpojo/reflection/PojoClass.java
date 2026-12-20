@@ -138,8 +138,8 @@ public interface PojoClass extends PojoElement, Accessible {
    * <p>
    * The fields of a JDK superclass, such as the {@code modCount} of an {@code AbstractList}, can not be reached from
    * JDK 16 unless its package is opened: their {@link PojoField#isAccessible()} is false, and getting or setting them
-   * throws. To leave them out, stop at your own topmost class with upTo, or pass the filter
-   * {@code PojoField::isAccessible}.
+   * throws. To leave them out, stop at your own topmost class with upTo; to keep only the fields you can reach, on
+   * any JDK, pass the filter {@code PojoField::isAccessible}.
    *
    * @param upTo
    *     the type to stop at: this class or one of its supertypes.
