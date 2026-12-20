@@ -49,7 +49,6 @@ import static org.hamcrest.CoreMatchers.is;
  */
 public class JavaClassPathClassLoaderLoggingTest {
   private static final String PROPERTY = JavaClassPathClassLoaderLoggingTest.class.getName() + ".classPath";
-  private static final String BOOT_CLASS_PATH = "sun.boot.class.path";
 
   @Rule
   public TemporaryFolder folder = new TemporaryFolder();
@@ -118,21 +117,23 @@ public class JavaClassPathClassLoaderLoggingTest {
   }
 
   @Test
-  public void aJarMissingFromTheBootClassPathIsNotWarnedAbout() {
-    String missing = new File(folder.getRoot(), "sunrsasign.jar").getAbsolutePath();
-    String bootClassPath = System.getProperty(BOOT_CLASS_PATH);
-    System.setProperty(BOOT_CLASS_PATH, missing);
-    try {
-      JavaClassPathClassLoader.getInstance(BOOT_CLASS_PATH);
-    } finally {
-      if (bootClassPath == null)
-        System.clearProperty(BOOT_CLASS_PATH);
-      else
-        System.setProperty(BOOT_CLASS_PATH, bootClassPath);
-    }
+  public void aJarMissingFromTheJdkIsNotWarnedAbout() {
+    File jdkLib = new File(System.getProperty("java.home"), "lib");
+    String missing = new File(jdkLib, "openpojo-absent.jar").getAbsolutePath();
+
+    scan(missing);
 
     assertNoWarnings();
     Assert.assertThat(debugMessages(), hasItem(containsString(missing)));
+  }
+
+  @Test
+  public void aJarMissingFromAFolderNamedLikeTheJdkIsWarnedAbout() {
+    String missing = new File(System.getProperty("java.home") + "-other", "missing.jar").getAbsolutePath();
+
+    scan(missing);
+
+    Assert.assertThat(messages(LogEvent.Priority.WARN).size(), is(1));
   }
 
   @Test

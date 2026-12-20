@@ -261,8 +261,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `sun.boot.class.path` and `java.ext.dirs`, which JDK 9 removed. None of them cost a class: what a class path directory
   holds, classes or jars, is found through the class loader. Those are now logged at DEBUG, as is each jar it reads, which was INFO. An entry
   whose name ends in `.jar` or `.zip` that fails to read, or that does not exist, is still a warning, except a jar
-  missing from JDK 8's boot class path, such as `sunrsasign.jar`, which the JDK lists but does not ship. Classes are
-  found as before.
+  missing from inside the JDK (`java.home`), such as `sunrsasign.jar`, which JDK 8's boot class path lists but the JDK
+  does not ship. Classes are found as before.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
