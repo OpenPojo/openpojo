@@ -120,7 +120,9 @@ public class JavaClassPathClassLoader {
    */
   private static void logUnreadEntry(Logger logger, String entry) {
     File file = new File(entry);
-    if (file.isDirectory())
+    if (entry.isEmpty())
+      logger.debug("Skipping an empty class path entry, the JVM reads it as the current directory");
+    else if (file.isDirectory())
       logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
     else if (!file.isFile())
       logger.debug("Skipping class path entry [{0}], it does not exist", entry);

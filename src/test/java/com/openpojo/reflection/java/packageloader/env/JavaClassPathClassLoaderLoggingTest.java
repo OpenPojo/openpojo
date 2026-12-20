@@ -123,6 +123,17 @@ public class JavaClassPathClassLoaderLoggingTest {
     JavaClassPathClassLoader.getInstance(PROPERTY);
 
     assertNoWarnings();
+    Assert.assertThat(debugMessages(), hasItem(containsString("empty class path entry")));
+  }
+
+  @Test
+  public void anEmptyEntryBetweenTwoDelimitersIsNotWarnedAbout() throws IOException {
+    String directory = folder.newFolder("dir").getAbsolutePath();
+
+    scan(directory + Java.CLASSPATH_DELIMITER + Java.CLASSPATH_DELIMITER + directory);
+
+    assertNoWarnings();
+    Assert.assertThat(debugMessages(), hasItem(containsString("empty class path entry")));
   }
 
   @Test
