@@ -46,4 +46,4 @@ can still fail there. A test that needs a JDK package opened checks the test hel
 (in `src/test/java/com/openpojo/utils/jdk`) and, where the package is closed, asserts that the failure names the flag
 with `JdkEncapsulation.assertRefusedNaming(..)`. A test that writes a final field through reflection also passes when
 the JDK denies the write, as `PojoFieldImplAccessibilityTest` does. A comment on the pull request then shows the
-coverage of the lines you changed and any PMD findings on them.
+coverage of the lines you changed. A PMD finding fails the build instead, and that leg's log names it.
