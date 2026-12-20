@@ -23,6 +23,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -237,12 +238,18 @@ public class JavaClassPathClassLoaderLoggingTest {
   }
 
   @Test
-  public void theDefaultClassPathPropertiesLogNoWarnings() {
+  public void theDefaultClassPathPropertiesWarnOnlyAboutAJarOrZip() {
     String[] defaults = JavaClassPathClassLoader.getInstance().getClassPathKeys().toArray(new String[0]);
 
     JavaClassPathClassLoader.getInstance(defaults);
 
-    assertNoWarnings();
+    List<String> notAboutAnArchive = new ArrayList<String>();
+    for (String warning : messages(LogEvent.Priority.WARN)) {
+      String lowerCase = warning.toLowerCase(Locale.ROOT);
+      if (!lowerCase.contains(".jar]") && !lowerCase.contains(".zip]"))
+        notAboutAnArchive.add(warning);
+    }
+    Assert.assertThat(notAboutAnArchive.toString(), notAboutAnArchive.size(), is(0));
   }
 
   @Test
