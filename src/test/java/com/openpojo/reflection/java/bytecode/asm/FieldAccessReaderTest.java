@@ -29,24 +29,26 @@ import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
 import com.openpojo.reflection.impl.sample.barename.broken.StaticFieldsAndBareNames;
 import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.impl.sample.bytecode.$Generated;
+import com.openpojo.reflection.impl.sample.bytecode.CallsInACircle;
 import com.openpojo.reflection.impl.sample.bytecode.CountedByAnUpdater;
+import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
 import com.openpojo.reflection.impl.sample.bytecode.Ledger;
 import com.openpojo.reflection.impl.sample.bytecode.MeasuredBySizes;
-import com.openpojo.reflection.impl.sample.bytecode.SizedThroughItsSupertype;
-import com.openpojo.reflection.impl.sample.bytecode.$Generated;
-import com.openpojo.reflection.impl.sample.bytecode.Order;
-import com.openpojo.reflection.impl.sample.bytecode.dollar$sign.Counted;
 import com.openpojo.reflection.impl.sample.bytecode.NamedThroughAConstructorReference;
-import com.openpojo.reflection.impl.sample.bytecode.Table;
-import com.openpojo.reflection.impl.sample.bytecode.CallsInACircle;
-import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
+import com.openpojo.reflection.impl.sample.bytecode.Order;
 import com.openpojo.reflection.impl.sample.bytecode.SetSizeTrimsAndSizeSetsTheField;
+import com.openpojo.reflection.impl.sample.bytecode.SizedThroughItsSupertype;
 import com.openpojo.reflection.impl.sample.bytecode.StringNamed;
+import com.openpojo.reflection.impl.sample.bytecode.Table;
+import com.openpojo.reflection.impl.sample.bytecode.dollar$sign.Counted;
+import com.openpojo.reflection.java.runtime.JavaRuntime;
 import org.junit.Assert;
+import org.junit.Assume;
+import org.junit.Test;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
-import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
@@ -170,6 +172,7 @@ public class FieldAccessReaderTest {
 
   @Test
   public void aTopLevelClassOfJava11WhoseNameHasADollarSignIsItsOwnNest() throws Exception {
+    Assume.assumeTrue("A class file of Java 11 needs Java 11+", JavaRuntime.featureVersion() >= 11);
     Class<?> proxy = new GeneratedClassLoader().define("com.openpojo.generated.Foo$Proxy",
         topLevelOfJava11CallingAnotherClass("com/openpojo/generated/Foo$Proxy", "com/openpojo/generated/Foo"));
 
