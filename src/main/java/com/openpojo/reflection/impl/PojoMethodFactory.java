@@ -122,6 +122,8 @@ public class PojoMethodFactory {
   }
 
   /**
+   * This method is internal to OpenPojo and may change: GetterTester and SetterTester word their hints with it.
+   *
    * @param pojoField
    *     a field.
    * @return true when the field's getter is named after the field itself, as name() for a field name or mName, rather
@@ -136,6 +138,8 @@ public class PojoMethodFactory {
   }
 
   /**
+   * This method is internal to OpenPojo and may change: GetterTester and SetterTester word their hints with it.
+   *
    * @param pojoField
    *     a field.
    * @return true when the field's setter is named after the field itself, as name(..) for a field name or mName,
@@ -149,6 +153,8 @@ public class PojoMethodFactory {
   }
 
   /**
+   * This method is internal to OpenPojo and may change: GetterTester and SetterTester word their hints with it.
+   *
    * @param pojoField
    *     a field.
    * @return the first getX() or isX() of the field that the validator running on this thread, built with
@@ -161,6 +167,8 @@ public class PojoMethodFactory {
   }
 
   /**
+   * This method is internal to OpenPojo and may change: GetterTester and SetterTester word their hints with it.
+   *
    * @param pojoField
    *     a field.
    * @return the first setX(..) of the field that the validator running on this thread, built with
