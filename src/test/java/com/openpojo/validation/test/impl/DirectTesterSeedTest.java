@@ -127,6 +127,7 @@ public class DirectTesterSeedTest {
   @Test
   public void aTesterInAValidatorDrawsWhatItDrawsRunDirectly() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class);
+    nextDrawAfter(new GetterTester(), pojoClass);
     long direct = nextDrawAfter(new GetterTester(), pojoClass);
 
     ValidatorBuilder.create().with(new SetterTester(), new GetterTester()).build().validate(pojoClass);
