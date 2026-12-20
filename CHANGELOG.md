@@ -315,7 +315,8 @@ runs on Java 8 (#171).
 7. **Accessors named after the field**: `GetterTester` and `SetterTester` now test a method named like its field,
    `size()` or `name(..)`, in a class with no `getSize()` or `setName(..)` (#122, #201). If one fails because it is not
    that field's accessor, such as a `size()` that returns `items.size()`, rename it, build the validator with
-   `withAccessorsCheckedByBytecode()` to pass over it, or leave the field out with `new GetterTester("size")`.
+   `withAccessorsCheckedByBytecode()` to pass over it (this needs ASM 9), or leave the field out with
+   `new GetterTester("size")` or `new SetterTester("name")`.
 8. **Running a tester again for other values**: a test that runs a tester on the same class several times to try more
    random values now gets the same values each time (#203). Loop over seeds instead, with
    `ValidatorBuilder.create().with(tester).withSeed(seed).build().validate(pojoClass)`.
