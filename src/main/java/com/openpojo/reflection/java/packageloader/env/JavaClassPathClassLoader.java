@@ -18,12 +18,15 @@
 
 package com.openpojo.reflection.java.packageloader.env;
 
+import java.io.File;
 import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
+import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.java.Java;
 import com.openpojo.reflection.java.packageloader.reader.JarFileReader;
@@ -39,6 +42,8 @@ public class JavaClassPathClassLoader {
   private static final String DEFAULT_CLASS_PATH_PROPERTY_NAMES[] = {
       "java.library.path", "java.class.path", "java.ext.dirs", "sun.boot.class.path"
   };
+
+  private static final String JAR_EXTENSION = ".jar";
 
   private static final JavaClassPathClassLoader INSTANCE = new JavaClassPathClassLoader();
 
@@ -91,22 +96,38 @@ public class JavaClassPathClassLoader {
   }
 
   private void loadClassNames() {
+    Logger logger = LoggerFactory.getLogger(this.getClass());
     for (String name : classPathPropertyNames) {
       String envProperty = System.getProperty(name);
       if (envProperty != null) {
         String[] entries = envProperty.split(Java.CLASSPATH_DELIMITER);
         for (String entry : entries) {
-          LoggerFactory.getLogger(this.getClass()).info("Loading classes from: {0}", entry);
-
           JarFileReader jarFileReader = JarFileReader.getInstance(entry);
-          if (jarFileReader.isValid())
+          if (jarFileReader.isValid()) {
+            logger.debug("Loading classes from: [{0}]", entry);
             classNames.addAll(jarFileReader.getClassNames());
-          else
-            LoggerFactory.getLogger(this.getClass()).warn("Failed to load entries from: [{0}]", entry);
+          } else
+            logUnreadEntry(logger, entry);
         }
       } else
-        LoggerFactory.getLogger(this.getClass()).warn("Failed to get value for environment variable: [{0}]", name);
+        logger.debug("Class path property [{0}] is not set on this JVM, skipping", name);
     }
+  }
+
+  /**
+   * Only a jar that fails to read costs classes: a directory's classes are found through the class loader, and a
+   * missing entry or another kind of file, such as a native library, holds none.
+   */
+  private static void logUnreadEntry(Logger logger, String entry) {
+    File file = new File(entry);
+    if (file.isDirectory())
+      logger.debug("Skipping directory [{0}], its classes are found through the class loader", entry);
+    else if (!file.isFile())
+      logger.debug("Skipping class path entry [{0}], it does not exist", entry);
+    else if (entry.toLowerCase(Locale.ROOT).endsWith(JAR_EXTENSION))
+      logger.warn("Failed to load entries from: [{0}]", entry);
+    else
+      logger.debug("Skipping class path entry [{0}], it is not a jar", entry);
   }
 
   public boolean hasPackage(String packageName) {
