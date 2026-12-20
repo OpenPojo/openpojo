@@ -106,8 +106,8 @@ final class JdkDeclaredMethods {
       try {
         if (type.getDeclaredMethod(name, parameterTypes).isBridge())
           return true;
-      } catch (NoSuchMethodException notDeclared) {
-        // look above
+      } catch (NoSuchMethodException ignored) {
+        // not declared here: look above
       }
     return false;
   }
