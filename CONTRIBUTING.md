@@ -26,8 +26,9 @@ your `~/.m2/toolchains.xml` lists one, as CI's does. Two more checks you can run
 
 - Branch from `master`, and start each commit message with the issue number, as in `#114 ...`.
 - Write the test first. Tests use JUnit 4; check an expected exception with `try`, `Assert.fail` and `catch`.
-- Keep to the Java 8 language and library: CI runs the suite on JDK 8. A test that needs a newer JDK skips itself
-  below it with `Assume`.
+- Keep to the Java 8 language and library: CI runs the suite on JDK 8. A test that needs a newer JDK at run time skips
+  itself below it with `Assume`; one that needs newer language, such as records or sealed types, goes in
+  `src/test/java17`.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
 - Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
 
