@@ -48,7 +48,6 @@ public final class InheritedFields {
                                           final PojoFieldFilter[] filters) {
     final List<PojoField> fields = new ArrayList<PojoField>();
     final Set<Class<?>> visited = new HashSet<Class<?>>();
-    visited.add(pojoClass.getClazz());
     walkSupertypesOf(pojoClass, upTo, visited, fields);
     return filtered(fields, filters);
   }
