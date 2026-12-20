@@ -101,6 +101,10 @@ public class JdkTypesNeedingAGeneratorTest {
     assertThat(String.valueOf(failures), failures, is(Collections.<String>emptyList()));
   }
 
+  /**
+   * The constructor may also be stopped by one of its arguments: a File built through File(URI), which the JVM can list
+   * before File(String), refuses the random http URI it gets. Either way the failure names the type and what threw.
+   */
   @Test
   public void theJdkTypesTheReadmeNamesRefuseRandomArgumentsOnEveryJdk() throws ClassNotFoundException {
     final List<String> failures = new ArrayList<String>();
@@ -109,9 +113,9 @@ public class JdkTypesNeedingAGeneratorTest {
         RandomFactory.getRandomValue(Class.forName(name));
         failures.add(name + " was made");
       } catch (ReflectionException expected) {
-        final String message = expected.getMessage();
-        if (!message.contains(name + "(") || !message.contains("] threw "))
-          failures.add(name + " failed with [" + message + "]");
+        final String report = stackTrace(expected);
+        if (!expected.getMessage().contains(name) || !report.contains("] threw "))
+          failures.add(name + " failed with [" + report + "]");
       }
     }
     assertThat(String.valueOf(failures), failures, is(Collections.<String>emptyList()));
@@ -185,7 +189,7 @@ public class JdkTypesNeedingAGeneratorTest {
           .validate(PojoClassFactory.getPojoClass(ABeanWithAZipFile.class));
     } catch (Throwable expected) {
       final String report = stackTrace(expected);
-      assertThat(report, containsString("java.util.zip.ZipFile("));
+      assertThat(report, containsString("java.util.zip.ZipFile"));
       assertThat(report, containsString("] threw "));
       return;
     }

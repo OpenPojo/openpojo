@@ -279,8 +279,8 @@ A field or constructor argument of one of the following types fails the tester i
   generator for the type, or pass the flag.
 - **On any JDK**, a type whose constructor refuses the random arguments it gets: always, as for `ZipFile`, `JarFile`,
   `GZIPInputStream` and `RandomAccessFile`, which need a real file, stream or mode; or for some seeds, as for
-  `CountDownLatch`, whose count must not be negative. The failure names the constructor and what it threw. Register
-  a generator for the type; no flag helps.
+  `CountDownLatch`, whose count must not be negative. The failure names the constructor and the exception that
+  stopped it. Register a generator for the type; no flag helps.
 - **From JDK 16**, a JDK-internal type, such as the Kerberos types in `sun.security.krb5`. OpenPojo's generators for
   them need their packages opened, `sun.security.krb5` and `sun.security.krb5.internal` of `java.security.jgss`, and
   a generator of your own could not reach them either. The failure names the flag for the package it needs.
