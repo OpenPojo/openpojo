@@ -69,22 +69,21 @@ public class JdkTypesNeedingAGeneratorTest {
       "java.util.zip.ZipFile", "java.util.jar.JarFile", "java.util.zip.GZIPInputStream", "java.io.RandomAccessFile");
 
   /**
-   * The build opens java.lang to its own tests, so java.lang.Package shows the flag working; CI's no-opens legs check
-   * it without the flag too.
+   * Below JDK 16 every listed type is made. From JDK 16 the build opens java.lang to its own tests, so
+   * java.lang.Package shows the flag working; CI's no-opens legs check it without the flag too.
    */
   @Test
   public void theJdkTypesTheReadmeNamesAreMadeFromJdk16OnlyWithTheirPackageOpened() throws ClassNotFoundException {
-    Assume.assumeTrue(JavaRuntime.featureVersion() >= 16);
     final List<String> failures = new ArrayList<String>();
     for (final String name : NOT_MADE_FROM_JDK_16) {
       final Class<?> type = Class.forName(name);
-      if (anyConstructorIsAccessible(type)) {
+      if (JavaRuntime.featureVersion() < 16 || anyConstructorIsAccessible(type)) {
         try {
           final Object value = RandomFactory.getRandomValue(type);
           if (!type.isInstance(value))
-            failures.add(name + " made [" + value + "] with its package opened");
+            failures.add(name + " made [" + value + "]");
         } catch (ReflectionException notMade) {
-          failures.add(name + " was not made with its package opened: " + notMade.getMessage());
+          failures.add(name + " was not made: " + notMade.getMessage());
         }
         continue;
       }
