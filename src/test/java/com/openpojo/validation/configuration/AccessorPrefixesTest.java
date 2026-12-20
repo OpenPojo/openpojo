@@ -235,23 +235,20 @@ public class AccessorPrefixesTest {
 
   @Test
   public void aRejectedPrefixedGetterWarnsAsARejectedGetXDoes() {
-    PojoCache.clear();
-    LoggerFactory.setActiveLogger(Log4J2Logger.class);
-    SpyAppender spyAppender = new SpyAppender();
-    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
-    try {
-      getterOf(ValidatorBuilder.create().withGetterPrefix("has"), AHasQueryOfAList.class, "items");
+    Assert.assertEquals(LogEvent.Priority.WARN, priorityOfRejection(new Runnable() {
+      public void run() {
+        getterOf(ValidatorBuilder.create().withGetterPrefix("has"), AHasQueryOfAList.class, "items");
+      }
+    }, "Getter=[hasItems] in class=[" + AHasQueryOfAList.class.getName() + "] rejected"));
+  }
 
-      String rejected = "Getter=[hasItems] in class=[" + AHasQueryOfAList.class.getName() + "] rejected";
-      for (LogEvent event : spyAppender.getEventsForLogger(PojoMethodFactory.class))
-        if (event.getMessage().startsWith(rejected)) {
-          Assert.assertEquals(LogEvent.Priority.WARN, event.getPriority());
-          return;
-        }
-      Assert.fail("No log event for " + rejected);
-    } finally {
-      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
-    }
+  @Test
+  public void aStaticMethodNamedWithAPrefixIsRejectedAtDebugAsAStaticBareNameIs() {
+    Assert.assertEquals(LogEvent.Priority.DEBUG, priorityOfRejection(new Runnable() {
+      public void run() {
+        setterOf(withers(), AStaticWithFactoryAndASetter.class, "name");
+      }
+    }, "Setter=[withName] in class=[" + AStaticWithFactoryAndASetter.class.getName() + "] rejected"));
   }
 
   @Test
@@ -290,6 +287,25 @@ public class AccessorPrefixesTest {
     return ValidatorBuilder.create()
         .with(new GetterMustExistRule(), new SetterMustExistRule())
         .with(new GetterTester(), new SetterTester());
+  }
+
+  /**
+   * The level the first log event starting with the text is logged at, while PojoClasses are built afresh.
+   */
+  private static LogEvent.Priority priorityOfRejection(Runnable building, String start) {
+    PojoCache.clear();
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(PojoMethodFactory.class);
+    try {
+      building.run();
+      for (LogEvent event : spyAppender.getEventsForLogger(PojoMethodFactory.class))
+        if (event.getMessage().startsWith(start))
+          return event.getPriority();
+      throw new AssertionError("No log event for " + start);
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+    }
   }
 
   private static String getterFailure(ValidatorBuilder builder) {
