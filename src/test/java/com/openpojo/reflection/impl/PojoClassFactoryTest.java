@@ -121,9 +121,13 @@ public class PojoClassFactoryTest {
   }
 
   @Test
-  public void getPojoClassesWithNoFilterReturnsEveryClassOfThePackage() {
+  public void getPojoClassesOfAPackageNameReturnsEveryClassOfThePackage() {
     Assert.assertEquals(classes(Persistable.class, Person.class),
         classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE)));
+  }
+
+  @Test
+  public void getPojoClassesWithAnEmptyFilterArrayReturnsEveryClassOfThePackage() {
     Assert.assertEquals(classes(Persistable.class, Person.class),
         classesOf(PojoClassFactory.getPojoClasses(DUMMY_PACKAGE, new PojoClassFilter[0])));
   }
