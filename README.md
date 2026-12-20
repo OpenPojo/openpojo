@@ -264,8 +264,9 @@ A tester fills each field with a random value. OpenPojo has generators for the J
 primitives and their wrappers, `String`, `BigDecimal`, `BigInteger`, `Date`, `Calendar`, the ISO dates, times and
 durations of `java.time`, collections and maps, `Optional`, `UUID`, `URI`, `URL`, `Currency`, `Pattern`,
 `InetAddress`, the `java.nio` buffers, `Charset`, `Clock`, `InputStream`, `OutputStream`, `Reader` and `Writer` (in
-memory), and formats. It makes any other class through one of its constructors, with random arguments, an interface through a proxy, an
-abstract class through a generated subclass, and a sealed type through one of its permitted subclasses.
+memory), and formats. It makes any other class through one of its constructors, with random arguments, an interface
+through a proxy, an abstract class through a generated subclass, and a sealed type through one of its permitted
+subclasses.
 
 A field of one of the following types fails the tester instead:
 
