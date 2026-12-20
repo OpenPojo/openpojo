@@ -125,14 +125,17 @@ public class JavaClassPathClassLoader {
       logger.debug("Skipping an empty class path entry, the JVM reads it as the current directory");
     else if (file.isDirectory())
       logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
-    else if (!file.isFile() && isArchiveName(entry) && !isInsideTheJdk(file))
-      logger.warn("Failed to load entries from: [{0}], it does not exist", entry);
-    else if (!file.isFile())
-      logger.debug("Skipping class path entry [{0}], it does not exist", entry);
-    else if (isArchiveName(entry))
+    else if (!isArchiveName(entry)) {
+      if (file.isFile())
+        logger.debug("Skipping class path entry [{0}], it is not a jar or zip", entry);
+      else
+        logger.debug("Skipping class path entry [{0}], it does not exist", entry);
+    } else if (file.isFile())
       logger.warn("Failed to load entries from: [{0}]", entry);
+    else if (isInsideTheJdk(file))
+      logger.debug("Skipping class path entry [{0}], it does not exist in the JDK", entry);
     else
-      logger.debug("Skipping class path entry [{0}], it is not a jar or zip", entry);
+      logger.warn("Failed to load entries from: [{0}], it does not exist", entry);
   }
 
   private static boolean isInsideTheJdk(File file) {
