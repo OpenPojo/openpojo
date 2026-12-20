@@ -154,9 +154,15 @@ public class PojoClassInheritedFieldsTest {
 
   @Test
   public void upToAJdkClassStopsThere() {
+    Assert.assertEquals(fieldsOf(AListOfStrings.class, ArrayList.class),
+        getPojoClass(AChildOfAListOfStrings.class).getInheritedPojoFields(ArrayList.class));
+    Assert.assertEquals(fieldsOf(Enum.class), getPojoClass(AnEnumWithAField.class).getInheritedPojoFields(Enum.class));
+  }
+
+  @Test
+  public void upToAClassOfYourOwnStopsBeforeTheJdk() {
     Assert.assertEquals(fieldsOf(AListOfStrings.class),
         getPojoClass(AChildOfAListOfStrings.class).getInheritedPojoFields(AListOfStrings.class));
-    assertInheritsNone(AnEnumWithAField.class, AnEnumWithAField.class);
   }
 
   @Test
