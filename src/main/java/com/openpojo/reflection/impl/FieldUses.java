@@ -33,6 +33,11 @@ import com.openpojo.reflection.java.version.Version;
  */
 final class FieldUses {
   private static final String WITHOUT_THE_BYTECODE_CHECK = ", or validate without withAccessorsCheckedByBytecode()";
+  private static final ASMCheck ASM_ON_THE_CLASSPATH = new ASMCheck() {
+    public void require(String cannotRead) {
+      ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK);
+    }
+  };
 
   private FieldUses() {
     throw new UnsupportedOperationException(FieldUses.class.getName() + " should not be constructed!");
@@ -44,9 +49,7 @@ final class FieldUses {
    *     when ASM 9 is not on the classpath, or OpenPojo's class loader cannot reach it.
    */
   static boolean reads(Field field, PojoMethod pojoMethod) {
-    final String cannotRead = cannotRead(field, pojoMethod, "getter");
-    ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK);
-    return readsWithASM(field, pojoMethod, cannotRead);
+    return uses(true, field, pojoMethod, ASM_ON_THE_CLASSPATH);
   }
 
   /**
@@ -56,9 +59,7 @@ final class FieldUses {
    *     when ASM 9 is not on the classpath, or OpenPojo's class loader cannot reach it.
    */
   static boolean writes(Field field, PojoMethod pojoMethod) {
-    final String cannotRead = cannotRead(field, pojoMethod, "setter");
-    ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK);
-    return writesWithASM(field, pojoMethod, cannotRead);
+    return uses(false, field, pojoMethod, ASM_ON_THE_CLASSPATH);
   }
 
   /**
@@ -66,9 +67,7 @@ final class FieldUses {
    */
   static boolean reads(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
                        boolean asmIsASM9) {
-    final String cannotRead = cannotRead(field, pojoMethod, "getter");
-    ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK, asmLoaded, asmVersion, asmIsASM9);
-    return readsWithASM(field, pojoMethod, cannotRead);
+    return uses(true, field, pojoMethod, asmFound(asmLoaded, asmVersion, asmIsASM9));
   }
 
   /**
@@ -76,25 +75,33 @@ final class FieldUses {
    */
   static boolean writes(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
                         boolean asmIsASM9) {
-    final String cannotRead = cannotRead(field, pojoMethod, "setter");
-    ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK, asmLoaded, asmVersion, asmIsASM9);
-    return writesWithASM(field, pojoMethod, cannotRead);
+    return uses(false, field, pojoMethod, asmFound(asmLoaded, asmVersion, asmIsASM9));
   }
 
-  private static boolean readsWithASM(Field field, PojoMethod pojoMethod, String cannotRead) {
+  private static boolean uses(boolean reads, Field field, PojoMethod pojoMethod, ASMCheck asm) {
+    final String cannotRead = cannotRead(field, pojoMethod, reads ? "getter" : "setter");
+    asm.require(cannotRead);
     try {
-      return FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
+      return reads ? FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes())
+          : FieldAccessReader.writes(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
     } catch (LinkageError cannotLinkASM) {
       throw cannotLink(cannotRead, cannotLinkASM);
     }
   }
 
-  private static boolean writesWithASM(Field field, PojoMethod pojoMethod, String cannotRead) {
-    try {
-      return FieldAccessReader.writes(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
-    } catch (LinkageError cannotLinkASM) {
-      throw cannotLink(cannotRead, cannotLinkASM);
-    }
+  private static ASMCheck asmFound(final boolean asmLoaded, final Version asmVersion, final boolean asmIsASM9) {
+    return new ASMCheck() {
+      public void require(String cannotRead) {
+        ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK, asmLoaded, asmVersion, asmIsASM9);
+      }
+    };
+  }
+
+  /**
+   * Fails when the ASM that the bytecode check needs is not found.
+   */
+  private interface ASMCheck {
+    void require(String cannotRead);
   }
 
   private static String cannotRead(Field field, PojoMethod pojoMethod, String accessor) {
