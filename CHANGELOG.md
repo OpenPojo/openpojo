@@ -38,15 +38,18 @@ on JDK 8, 11, 17, 21, 25 and 27.
   prefix is stripped first, so `mName` finds `name()`. A class whose `getName()` exists still uses it. A class that
   only has `name()` now gets it tested by `GetterTester`, and fails if `name()` doesn't return the field.
   Such a method is passed over (#201) when it is private, or when a JDK class or interface the class extends declares
-  it (`next()` of an `Iterator`, `size()` of a `Collection`, `hashCode()`); a record's accessors are always the getters
+  it (`next()` of an `Iterator`, `size()` of a `Collection`, `hashCode()`, `accept(String)` of a
+  `Consumer<String>`); a record's accessors are always the getters
   of its components. Any other one is taken, so a `size()` that returns `items.size()` next to a field `size` fails
   `GetterTester`, whose message says why and what to do.
 - **`ValidatorBuilder.withAccessorsCheckedByBytecode()`** (#201): while that validator runs, a getter that never reads
   its field, and a setter that never writes it, itself or through a lambda or another method of its class, are passed
   over for the next name tried. So a `getSize()` or `size()` that returns `items.size()` is not the getter of a field
   `size`, and a `setSize(int)` that trims a list is not its setter. A wither, which makes an instance of its class, is
-  still a setter. A call of an inner or anonymous class, of the class it is nested in, or of a nested class handed
-  the instance counts as using every field, since their class files are not read. Without it, such an accessor is
+  still a setter. A call on the instance through a supertype is followed into the class's own method. A call of an
+  inner or anonymous class or of the class it is nested in, a call of any class handed the instance (or of a nested
+  class handed it elsewhere in the class), and a field updater or `VarHandle` count as using every field, since their
+  class files are not read. Without it, such an accessor is
   taken and fails `GetterTester` or `SetterTester`, whose message points to this option. It reads bytecode with ASM:
   building the validator fails without ASM 9.
 - **`SetterTester` tests withers** (#201): a setter that returns another instance of its class without setting the
