@@ -18,6 +18,9 @@
 
 package com.openpojo.reflection.impl.sample.inherited;
 
-public interface AnInterfaceWithAConstant extends AnotherInterfaceWithAConstant {
-  String CONSTANT = "constant";
+/**
+ * Declares {@link AnInterface} again, though {@link ABase} already implements it.
+ */
+public class ALeaf extends AMiddle implements AnInterface, AnotherInterface {
+  private String leafField;
 }

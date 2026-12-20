@@ -18,6 +18,6 @@
 
 package com.openpojo.reflection.impl.sample.inherited;
 
-public interface AnotherInterfaceWithAConstant {
-  String ANOTHER_CONSTANT = "another constant";
+public interface AnInterface extends ATopInterface {
+  String INTERFACE_CONSTANT = "interface";
 }
