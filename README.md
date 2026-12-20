@@ -280,8 +280,8 @@ A field of one of the following types fails the tester instead:
   `CountDownLatch`, whose count must not be negative. The failure names the constructor and what it threw. Register
   a generator for the type; no flag helps.
 - **From JDK 16**, a JDK-internal type, such as the Kerberos types in `sun.security.krb5`. OpenPojo's generators for
-  them need their package opened, such as `--add-opens java.security.jgss/sun.security.krb5=ALL-UNNAMED`, and a
-  generator of your own could not reach them either.
+  them need their packages opened, `sun.security.krb5` and `sun.security.krb5.internal` of `java.security.jgss`, and
+  a generator of your own could not reach them either. The failure names the flag for the package it needs.
 
 A generator for `FileTime`, given to one validator:
 
