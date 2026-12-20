@@ -46,11 +46,7 @@ final class FieldUses {
   static boolean reads(Field field, PojoMethod pojoMethod) {
     final String cannotRead = cannotRead(field, pojoMethod, "getter");
     ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK);
-    try {
-      return FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
-    } catch (LinkageError asmOutOfReach) {
-      throw outOfReach(cannotRead, asmOutOfReach);
-    }
+    return readsWithASM(field, pojoMethod, cannotRead);
   }
 
   /**
@@ -62,25 +58,43 @@ final class FieldUses {
   static boolean writes(Field field, PojoMethod pojoMethod) {
     final String cannotRead = cannotRead(field, pojoMethod, "setter");
     ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK);
+    return writesWithASM(field, pojoMethod, cannotRead);
+  }
+
+  /**
+   * As {@link #reads(Field, PojoMethod)}, with the ASM found given.
+   */
+  static boolean reads(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
+                       boolean asmIsASM9) {
+    final String cannotRead = cannotRead(field, pojoMethod, "getter");
+    ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK, asmLoaded, asmVersion, asmIsASM9);
+    return readsWithASM(field, pojoMethod, cannotRead);
+  }
+
+  /**
+   * As {@link #writes(Field, PojoMethod)}, with the ASM found given.
+   */
+  static boolean writes(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
+                        boolean asmIsASM9) {
+    final String cannotRead = cannotRead(field, pojoMethod, "setter");
+    ASMRequirement.require(cannotRead, WITHOUT_THE_BYTECODE_CHECK, asmLoaded, asmVersion, asmIsASM9);
+    return writesWithASM(field, pojoMethod, cannotRead);
+  }
+
+  private static boolean readsWithASM(Field field, PojoMethod pojoMethod, String cannotRead) {
     try {
-      return FieldAccessReader.writes(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
-    } catch (LinkageError asmOutOfReach) {
-      throw outOfReach(cannotRead, asmOutOfReach);
+      return FieldAccessReader.reads(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
+    } catch (LinkageError cannotLinkASM) {
+      throw cannotLink(cannotRead, cannotLinkASM);
     }
   }
 
-  static boolean reads(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
-                       boolean asmIsASM9) {
-    ASMRequirement.require(cannotRead(field, pojoMethod, "getter"), WITHOUT_THE_BYTECODE_CHECK, asmLoaded,
-        asmVersion, asmIsASM9);
-    return reads(field, pojoMethod);
-  }
-
-  static boolean writes(Field field, PojoMethod pojoMethod, boolean asmLoaded, Version asmVersion,
-                        boolean asmIsASM9) {
-    ASMRequirement.require(cannotRead(field, pojoMethod, "setter"), WITHOUT_THE_BYTECODE_CHECK, asmLoaded,
-        asmVersion, asmIsASM9);
-    return writes(field, pojoMethod);
+  private static boolean writesWithASM(Field field, PojoMethod pojoMethod, String cannotRead) {
+    try {
+      return FieldAccessReader.writes(field, pojoMethod.getName(), pojoMethod.getParameterTypes());
+    } catch (LinkageError cannotLinkASM) {
+      throw cannotLink(cannotRead, cannotLinkASM);
+    }
   }
 
   private static String cannotRead(Field field, PojoMethod pojoMethod, String accessor) {
@@ -88,11 +102,21 @@ final class FieldUses {
         + "] to tell whether it is the " + accessor + " of field [" + field.getName() + "]: ";
   }
 
-  private static ASMNotLoadedException outOfReach(String cannotRead, LinkageError asmOutOfReach) {
-    final ASMNotLoadedException failure = ASMNotLoadedException.getInstance(cannotRead + "ASM is out of the reach of"
-        + " OpenPojo's class loader, though the thread's context class loader sees it. Put ASM 9.x (org.ow2.asm:asm)"
-        + " next to OpenPojo" + WITHOUT_THE_BYTECODE_CHECK);
-    failure.initCause(asmOutOfReach);
+  /**
+   * ASM was found on the classpath, so a class of ASM OpenPojo cannot link to is out of the reach of its class loader,
+   * though the thread's context class loader sees it. Any other error is reported as it is.
+   */
+  static ASMNotLoadedException cannotLink(String cannotRead, LinkageError cannotLinkASM) {
+    final String message = String.valueOf(cannotLinkASM.getMessage());
+    final ASMNotLoadedException failure;
+    if (message.contains("org/objectweb/asm") || message.contains("org.objectweb.asm"))
+      failure = ASMNotLoadedException.getInstance(cannotRead + "ASM is out of the reach of OpenPojo's class loader,"
+          + " though the thread's context class loader sees it. Put ASM 9.x (org.ow2.asm:asm) next to OpenPojo"
+          + WITHOUT_THE_BYTECODE_CHECK);
+    else
+      failure = ASMNotLoadedException.getInstance(cannotRead + "OpenPojo cannot link to ASM: " + cannotLinkASM
+          + ". Put one ASM 9.x (org.ow2.asm:asm) next to OpenPojo" + WITHOUT_THE_BYTECODE_CHECK);
+    failure.initCause(cannotLinkASM);
     return failure;
   }
 }

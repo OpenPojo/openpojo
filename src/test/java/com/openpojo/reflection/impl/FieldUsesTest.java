@@ -141,6 +141,23 @@ public class FieldUsesTest {
     }
   }
 
+  @Test
+  public void aLinkageErrorThatDoesNotNameASMIsReportedAsItIs() {
+    ASMNotLoadedException failure = FieldUses.cannotLink("Cannot read: ",
+        new IncompatibleClassChangeError("Found interface X, but class was expected"));
+
+    assertThat(failure.getMessage(), containsString("Found interface X, but class was expected"));
+    assertThat(failure.getMessage(), not(containsString("out of the reach")));
+  }
+
+  @Test
+  public void aLinkageErrorThatNamesASMIsReportedAsASMOutOfReach() {
+    ASMNotLoadedException failure = FieldUses.cannotLink("Cannot read: ",
+        new NoClassDefFoundError("org/objectweb/asm/ClassVisitor"));
+
+    assertThat(failure.getMessage(), containsString("out of the reach of OpenPojo's class loader"));
+  }
+
   private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {
     return clazz.getDeclaredField(name);
   }
