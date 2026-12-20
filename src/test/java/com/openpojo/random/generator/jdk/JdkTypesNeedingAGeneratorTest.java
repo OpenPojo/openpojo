@@ -68,16 +68,24 @@ public class JdkTypesNeedingAGeneratorTest {
   private static final List<String> REFUSING_RANDOM_ARGUMENTS = Arrays.asList(
       "java.util.zip.ZipFile", "java.util.jar.JarFile", "java.util.zip.GZIPInputStream", "java.io.RandomAccessFile");
 
+  /**
+   * The build opens java.lang to its own tests, so java.lang.Package shows the flag working; CI's no-opens legs check
+   * it without the flag too.
+   */
   @Test
-  public void theJdkTypesTheReadmeNamesAreNotMadeFromJdk16() throws ClassNotFoundException {
+  public void theJdkTypesTheReadmeNamesAreMadeFromJdk16OnlyWithTheirPackageOpened() throws ClassNotFoundException {
     Assume.assumeTrue(JavaRuntime.featureVersion() >= 16);
     final List<String> failures = new ArrayList<String>();
-    int checked = 0;
     for (final String name : NOT_MADE_FROM_JDK_16) {
       final Class<?> type = Class.forName(name);
-      if (anyConstructorIsAccessible(type))
-        continue; // the build opens java.lang to its own tests; CI's no-opens legs check these too
-      checked++;
+      if (anyConstructorIsAccessible(type)) {
+        try {
+          RandomFactory.getRandomValue(type);
+        } catch (ReflectionException notMade) {
+          failures.add(name + " was not made with its package opened: " + notMade.getMessage());
+        }
+        continue;
+      }
       try {
         RandomFactory.getRandomValue(type);
         failures.add(name + " was made");
@@ -89,7 +97,6 @@ public class JdkTypesNeedingAGeneratorTest {
       }
     }
     assertThat(String.valueOf(failures), failures, is(Collections.<String>emptyList()));
-    assertThat("types checked", checked > 0, is(true));
   }
 
   @Test
