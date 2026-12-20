@@ -18,7 +18,17 @@
 
 package com.openpojo;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,6 +44,7 @@ import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.rule.impl.TestClassMustBeProperlyNamedRule;
 import com.openpojo.validation.test.Tester;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -164,6 +175,78 @@ public class StructuralTest {
     for (Class<?> nonInstantiable : nonInstantiables)
       Affirm.affirmContains("Detected class [" + nonInstantiable.getName() + "] being tested but was filtered out",
           getPojoClass(nonInstantiable), staticClasses);
+  }
+
+  /**
+   * Packages named internal are not API and the api-check leaves them out (#222), so no API may name one of their
+   * types: not as a superclass or interface, nor in a public or protected field, method or constructor.
+   */
+  @Test
+  public void noApiNamesAnInternalType() {
+    List<String> leaks = new ArrayList<String>();
+    for (PojoClass pojoClass : getPojoClassesRecursively("com.openpojo", new MainClassesFilter())) {
+      Class<?> clazz = pojoClass.getClazz();
+      if (isInternal(clazz) || !isVisible(clazz))
+        continue;
+      addLeaks(leaks, clazz.getName() + " extends", clazz.getGenericSuperclass());
+      for (Type implemented : clazz.getGenericInterfaces())
+        addLeaks(leaks, clazz.getName() + " implements", implemented);
+      for (Field field : clazz.getDeclaredFields())
+        if (isVisible(field.getModifiers()) && !field.isSynthetic())
+          addLeaks(leaks, field.toGenericString(), field.getGenericType());
+      for (Constructor<?> constructor : clazz.getDeclaredConstructors())
+        if (isVisible(constructor.getModifiers()) && !constructor.isSynthetic())
+          addLeaks(leaks, constructor.toGenericString(), constructor.getGenericParameterTypes());
+      for (Method method : clazz.getDeclaredMethods())
+        if (isVisible(method.getModifiers()) && !method.isSynthetic()) {
+          addLeaks(leaks, method.toGenericString(), method.getGenericReturnType());
+          addLeaks(leaks, method.toGenericString(), method.getGenericParameterTypes());
+          addLeaks(leaks, method.toGenericString(), method.getGenericExceptionTypes());
+        }
+    }
+    Assert.assertEquals("API that names an internal type", Collections.<String>emptyList(), leaks);
+  }
+
+  private static boolean isVisible(Class<?> clazz) {
+    for (Class<?> enclosing = clazz; enclosing != null; enclosing = enclosing.getEnclosingClass())
+      if (!isVisible(enclosing.getModifiers()))
+        return false;
+    return true;
+  }
+
+  private static boolean isVisible(int modifiers) {
+    return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers);
+  }
+
+  private static boolean isInternal(Class<?> clazz) {
+    String name = clazz.getName();
+    String packageName = name.lastIndexOf('.') < 0 ? "" : name.substring(0, name.lastIndexOf('.'));
+    return packageName.endsWith(".internal") || packageName.contains(".internal.");
+  }
+
+  private static void addLeaks(List<String> leaks, String member, Type... types) {
+    for (Type type : types)
+      if (type instanceof Class) {
+        Class<?> clazz = (Class<?>) type;
+        while (clazz.isArray())
+          clazz = clazz.getComponentType();
+        if (isInternal(clazz))
+          leaks.add(member + " names " + clazz.getName());
+      } else if (type instanceof ParameterizedType) {
+        addLeaks(leaks, member, ((ParameterizedType) type).getRawType());
+        addLeaks(leaks, member, ((ParameterizedType) type).getActualTypeArguments());
+      } else if (type instanceof WildcardType) {
+        addLeaks(leaks, member, ((WildcardType) type).getUpperBounds());
+        addLeaks(leaks, member, ((WildcardType) type).getLowerBounds());
+      } else if (type instanceof GenericArrayType) {
+        addLeaks(leaks, member, ((GenericArrayType) type).getGenericComponentType());
+      }
+  }
+
+  private static class MainClassesFilter implements PojoClassFilter {
+    public boolean include(PojoClass pojoClass) {
+      return !pojoClass.getSourcePath().contains("test-classes") && !pojoClass.isSynthetic();
+    }
   }
 
   private static class NonStaticClassesFilter implements PojoClassFilter {
