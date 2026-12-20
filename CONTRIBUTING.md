@@ -40,6 +40,8 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 
 Every pull request runs on JDK 8, 11, 17, 21, 25 and 27, plus JDK 27 with reflective final-field writes denied, and JDK
 17 and 27 without the `--add-opens` flags the build gives its own tests on JDK 9 and later. So a test passing locally
-can still fail there: one that needs a JDK package opened checks `JdkEncapsulation.isOpen(..)` first, and none writes a
-final field through reflection. A comment on the pull request then shows the coverage of the lines you changed and any
+can still fail there. A test that needs a JDK package opened checks the test helper `JdkEncapsulation.isOpen(..)`
+(in `src/test/java/com/openpojo/utils/jdk`) and, where the package is closed, asserts that the failure names the flag
+with `JdkEncapsulation.assertRefusedNaming(..)`. A test that writes a final field through reflection also passes when
+the JDK denies the write, as `PojoFieldImplAccessibilityTest` does. A comment on the pull request then shows the coverage of the lines you changed and any
 PMD findings on them.
