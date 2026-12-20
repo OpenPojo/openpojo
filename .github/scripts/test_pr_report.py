@@ -255,10 +255,10 @@ class SectionsTest(Files):
     def test_project_section_shows_master_mutation_score_on_a_pull_request(self):
         _, metrics = self.sections({})
         baseline = {"mutation": {"mutants": 8, "covered": 6, "killed": 3}}
-        text = "\n".join(pr_report.project_section(metrics, baseline))
+        text = "\n".join(pr_report.project_section(metrics, baseline, mutation_note="Why none."))
         self.assertIn("| Mutation score (PIT) | – | 37.50% | – |", text)
         self.assertIn("| Test strength (PIT) | – | 50.00% | – |", text)
-        self.assertIn("No master history was found", text)
+        self.assertIn("test strength counts only the mutants a test reaches. Why none.", text)
 
     def test_project_section_mutation_score_against_master(self):
         _, metrics = self.sections({})
@@ -267,7 +267,6 @@ class SectionsTest(Files):
         text = "\n".join(pr_report.project_section(metrics, baseline))
         self.assertIn("| Mutation score (PIT) | 50.00% (2 / 4) | 37.50% | +12.50 |", text)
         self.assertIn("| Test strength (PIT) | 66.67% (2 / 3) | 50.00% | +16.67 |", text)
-        self.assertIn("PIT reuses master's last result", text)
 
     def test_no_mutation_rows_when_nothing_ran_pit(self):
         _, metrics = self.sections({})
@@ -327,6 +326,26 @@ class SarifTest(Files):
         self.assertEqual([], pr_report.sarif([])["runs"][0]["results"])
 
 
+class ProjectMutantsTest(unittest.TestCase):
+    def mutant(self, path, line, detected=True):
+        return pr_report.Mutant(path, line, "KILLED" if detected else "SURVIVED", detected, "M", "d", "m", "")
+
+    def test_own_mutants_replace_master_s_for_the_files_redone(self):
+        own = [self.mutant(FOO, 10, False)]
+        master = [self.mutant(FOO, 10), self.mutant(FOO, 99), self.mutant("src/main/java/Bar.java", 1),
+                  self.mutant("src/main/java/Renamed.java", 1), self.mutant("src/main/java/Iface.java", 1)]
+        here = {FOO, "src/main/java/Bar.java", "src/main/java/Iface.java"}
+        mutants = pr_report.project_mutants(own, master, {FOO: {10}, "src/main/java/Iface.java": {3}},
+                                            exists=here.__contains__)
+        self.assertEqual([("src/main/java/Bar.java", 1, True), (FOO, 10, False)],
+                         [(mutant.path, mutant.line, mutant.detected) for mutant in mutants])
+
+    def test_a_file_pit_redid_without_a_changed_line_still_replaces_master_s(self):
+        own = [self.mutant(FOO, 10, False)]
+        mutants = pr_report.project_mutants(own, [self.mutant(FOO, 10)], {}, exists=lambda path: True)
+        self.assertEqual([False], [mutant.detected for mutant in mutants])
+
+
 class MutationElementsTest(Files):
     def test_mutants_as_a_mutation_testing_elements_report(self):
         mutants = pr_report.read_mutations(self.write("mutations.xml", MUTATIONS))
@@ -379,15 +398,36 @@ class ScriptTest(Files):
             self.assertEqual(2, len(json.load(stream)["runs"][0]["results"]))
         self.assertNotIn("mutation", metrics)
         self.assertFalse(os.path.exists(os.path.join(out, "mutation.json")))
+        self.assertNotIn("Mutation score", report)
+
+    def test_a_pull_request_counts_the_project_with_master_s_mutants_for_the_other_files(self):
+        out = os.path.join(self.dir, "out")
+        bar = os.path.join(self.dir, "Bar.java")
+        gone = os.path.join(self.dir, "Gone.java")
+        master = [[bar, 1, "KILLED", True], [FOO, 10, "KILLED", True], [gone, 1, "KILLED", True]]
+        self.write("Bar.java", "class Bar {}")
+        subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
+                        "--jacoco", self.write("jacoco.xml", JACOCO), "--diff", self.write("pr.diff", DIFF),
+                        "--mutations", self.write("mutations.xml", MUTATIONS),
+                        "--baseline-mutants", self.write("mutants.json", json.dumps(master)),
+                        "--out", out], check=True)
+        with open(os.path.join(out, "metrics.json"), encoding="utf-8") as stream:
+            self.assertEqual({"mutants": 5, "covered": 4, "killed": 3}, json.load(stream)["mutation"])
+        with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:
+            self.assertIn("for the others, its numbers take master's last results", stream.read())
+        self.assertFalse(os.path.exists(os.path.join(out, "mutants.json")))
 
     def test_a_full_pit_run_is_the_project_score_and_writes_the_dashboard_report(self):
         out = os.path.join(self.dir, "out")
         subprocess.run([sys.executable, os.path.join(HERE, "pr_report.py"),
                         "--jacoco", self.write("jacoco.xml", JACOCO),
-                        "--mutations", self.write("mutations.xml", MUTATIONS), "--mutation-scope", "all",
-                        "--out", out], check=True)
+                        "--mutations", self.write("mutations.xml", MUTATIONS), "--out", out], check=True)
         with open(os.path.join(out, "metrics.json"), encoding="utf-8") as stream:
             self.assertEqual({"mutants": 4, "covered": 3, "killed": 2}, json.load(stream)["mutation"])
+        with open(os.path.join(out, "mutants.json"), encoding="utf-8") as stream:
+            self.assertEqual([(FOO, 10, "KILLED", True), (FOO, 11, "SURVIVED", False), (FOO, 12, "NO_COVERAGE", False),
+                              (FOO, 40, "TIMED_OUT", True)],
+                             [mutant[:4] for mutant in pr_report.read_mutants(stream.name)])
         with open(os.path.join(out, "mutation.json"), encoding="utf-8") as stream:
             self.assertEqual("1", json.load(stream)["schemaVersion"])
         with open(os.path.join(out, "report.md"), encoding="utf-8") as stream:

@@ -23,7 +23,9 @@ Writes these files to --out:
   summary.md       the whole report, for the job summary;
   pmd.sarif        PMD's findings as SARIF 2.1.0, which master's CI uploads to GitHub code scanning (with --pmd);
   mutation.json    PIT's mutants in the mutation-testing-elements format, which master's CI uploads to the Stryker
-                   Dashboard (with --mutations and --mutation-scope all);
+                   Dashboard (with --mutations and no --diff: PIT mutated every class);
+  mutants.json     each mutant's file, line and status, kept by master runs so a pull request, which mutates only
+                   the classes it changes, can count the project's mutants with master's results for the others;
   metrics.json     the numbers, kept by master runs as the baseline the next pull requests compare against.
 
 Standard library only: CI runs it with the runner's python3, before anything is installed.
@@ -187,6 +189,25 @@ def read_mutations(path):
     return sorted(mutants)
 
 
+def mutant_rows(mutants):
+    """The mutants as [path, line, status, detected] rows for mutants.json: all a count needs."""
+    return [[mutant.path, mutant.line, mutant.status, mutant.detected] for mutant in mutants]
+
+
+def read_mutants(path):
+    """Mutant tuples from a mutants.json that main() wrote, without mutator, description, method or test."""
+    with open(path, encoding="utf-8") as stream:
+        return [Mutant(path, line, status, detected, "", "", "", "") for path, line, status, detected in
+                json.load(stream)]
+
+
+def project_mutants(own, master, redone, exists=os.path.exists):
+    """A pull request's mutants for the whole project: its own, for the classes it changes, and master's last results
+    for every other file it still has. redone holds the files PIT mutated again for the pull request."""
+    redone = set(redone) | {mutant.path for mutant in own}
+    return sorted(list(own) + [mutant for mutant in master if mutant.path not in redone and exists(mutant.path)])
+
+
 def mutation_counts(mutants):
     """{"mutants", "covered", "killed"}: all mutants, those a test reached and those a test killed."""
     return {"mutants": len(mutants),
@@ -325,6 +346,9 @@ def findings_table(findings, link_base):
     return out
 
 
+MUTANT_STATUS = {"SURVIVED": "survived", "NO_COVERAGE": "no test reaches it"}
+
+
 def mutants_table(mutants, link_base):
     out = ["| Where | Status | Method | Mutation |", "|---|---|---|---|"]
     for mutant in mutants[:MAX_ROWS]:
@@ -334,9 +358,6 @@ def mutants_table(mutants, link_base):
     if len(mutants) > MAX_ROWS:
         out.append("| %d more mutants | | | |" % (len(mutants) - MAX_ROWS))
     return out
-
-
-MUTANT_STATUS = {"SURVIVED": "survived", "NO_COVERAGE": "no test reaches it"}
 
 
 def pr_section(metrics, baseline, lines, changed, findings, duplications, link_base="", mutants=None):
@@ -426,8 +447,9 @@ def mutation_percent(mutation, key):
     return 100.0 * mutation["killed"] / mutation[key]
 
 
-def project_section(metrics, baseline, findings=None, link_base=""):
-    """The whole project with this PR in it, against master's last report."""
+def project_section(metrics, baseline, findings=None, link_base="", mutation_note=""):
+    """The whole project with this PR in it, against master's last report. mutation_note says where the mutation
+    numbers come from."""
     before = baseline or {}
     totals, before_totals = metrics["coverage"]["totals"], before.get("coverage", {}).get("totals", {})
     out = ["# Project Quality Report", "", "| | This PR | master | Change |", "|---|---|---|---|"]
@@ -465,15 +487,8 @@ def project_section(metrics, baseline, findings=None, link_base=""):
                 "that hold code; PMD runs its default rule set on `%s` (priority 1 is the most serious)."
             % SOURCE_ROOT, ""]
     if mutation or before_mutation:
-        note = ("The mutation score is the share of PIT's mutants a test killed; test strength counts only the "
-                "mutants a test reaches.")
-        if mutation:
-            note += (" PIT reuses master's last result for a mutant whose class and covering tests did not change; "
-                     "a weekly run on master tests every mutant again.")
-        else:
-            note += (" No master history was found, so PIT mutated only the classes this pull request changes: "
-                     "its own numbers are in the PR Quality Report.")
-        out += [note, ""]
+        out += [("The mutation score is the share of PIT's mutants a test killed; test strength counts only the "
+                 "mutants a test reaches. %s" % mutation_note).strip(), ""]
     if findings:
         out += ["<details><summary>All PMD findings (%d)</summary>" % len(findings), ""]
         out += findings_table(sorted(findings, key=lambda finding: (finding.priority, finding.path, finding.line)),
@@ -536,10 +551,10 @@ def main():
     parser.add_argument("--pmd", help="target/pmd.xml; leave out to skip the PMD rows")
     parser.add_argument("--cpd", help="target/cpd.xml; leave out to skip the duplication rows")
     parser.add_argument("--diff", help="`git diff -U0` of the pull request; leave out on master")
-    parser.add_argument("--mutations", help="PIT's mutations.xml; leave out to skip the mutation rows")
-    parser.add_argument("--mutation-scope", choices=("all", "changed"), default="changed",
-                        help="all: PIT mutated every class, so its score is the project's; changed: only the "
-                             "classes the pull request changes")
+    parser.add_argument("--mutations",
+                        help="PIT's mutations.xml: every class without --diff, else the classes the pull request "
+                             "changes; leave out to skip the mutation rows")
+    parser.add_argument("--baseline-mutants", help="mutants.json from the latest green master run")
     parser.add_argument("--baseline", help="metrics.json from the latest green master run")
     parser.add_argument("--leg", action="append", default=[],
                         help="a CI leg whose coverage the JaCoCo report merges, e.g. jacoco-jdk17-no-opens; repeatable")
@@ -576,8 +591,20 @@ def main():
             baseline = json.load(stream)
     changed = changed_lines(args.diff) if args.diff else None
     mutants = read_mutations(args.mutations) if args.mutations else None
-    if mutants is not None and args.mutation_scope == "all":
+    every_class = mutants is not None and changed is None
+    mutation_note = ""
+    if every_class:
         metrics["mutation"] = mutation_counts(mutants)
+        mutation_note = "Every merge to master mutates every class."
+    elif mutants is not None and args.baseline_mutants and os.path.exists(args.baseline_mutants):
+        metrics["mutation"] = mutation_counts(project_mutants(mutants, read_mutants(args.baseline_mutants), changed))
+        mutation_note = ("This pull request mutates only the classes it changes; for the others, its numbers take "
+                         "master's last results, so a change only to tests shows in them after the merge.")
+    elif mutants is not None:
+        mutation_note = ("Master's last report kept no mutation results, so this pull request has numbers only for "
+                         "the lines it changes, in the PR Quality Report.")
+    else:
+        mutation_note = "PIT did not run or failed on this commit, so it has no mutation numbers."
 
     report = [MARKER]
     if args.partial:
@@ -585,7 +612,7 @@ def main():
                    "and reads lower than it is. The footer names the legs that were merged.", ""]
     if changed is not None:
         report += pr_section(metrics, baseline, lines, changed, findings, duplications, args.link_base, mutants)
-    report += project_section(metrics, baseline, findings, args.link_base)
+    report += project_section(metrics, baseline, findings, args.link_base, mutation_note)
     text = fit(report, footer(args, baseline))
     summary = "\n".join(report + footer(args, baseline)) + "\n"
 
@@ -596,9 +623,11 @@ def main():
         stream.write(summary)
     with open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump(metrics, stream, sort_keys=True)
-    if mutants is not None and args.mutation_scope == "all":
+    if every_class:
         with open(os.path.join(args.out, "mutation.json"), "w", encoding="utf-8") as stream:
             json.dump(mutation_elements(mutants, read_text), stream)
+        with open(os.path.join(args.out, "mutants.json"), "w", encoding="utf-8") as stream:
+            json.dump(mutant_rows(mutants), stream)
     if findings is not None:
         version = ElementTree.parse(args.pmd).getroot().get("version", "")
         with open(os.path.join(args.out, "pmd.sarif"), "w", encoding="utf-8") as stream:
