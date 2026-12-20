@@ -27,8 +27,8 @@ import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 
 /**
  * A sealed interface or abstract class (Java 17+) is made from one of its permitted subclasses, since the JVM loads no

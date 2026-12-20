@@ -24,8 +24,8 @@ import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.random.thread.GeneratedRandomValues;
 import com.openpojo.reflection.Parameterizable;
-import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.registry.ServiceRegistrar;
+import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**
  * This factory is responsible for generating the random values using the registered RandomGenerator(s). <br>

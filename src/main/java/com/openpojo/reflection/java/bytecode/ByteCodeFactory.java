@@ -23,8 +23,8 @@ import java.lang.reflect.Modifier;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.internal.bytecode.asm.ASMRequirement;
-import com.openpojo.reflection.java.bytecode.asm.ASMService;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
+import com.openpojo.reflection.java.bytecode.asm.ASMService;
 import com.openpojo.reflection.java.version.Version;
 
 /**

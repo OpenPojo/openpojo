@@ -21,9 +21,9 @@ package com.openpojo.reflection.internal.impl;
 import java.lang.reflect.Field;
 
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.internal.bytecode.asm.ASMRequirement;
 import com.openpojo.reflection.internal.bytecode.asm.FieldAccessReader;
+import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.version.Version;
 
 /**

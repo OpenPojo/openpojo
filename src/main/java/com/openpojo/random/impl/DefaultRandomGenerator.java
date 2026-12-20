@@ -30,8 +30,8 @@ import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.random.thread.GeneratedRandomValues;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
-import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 
 /**
  * @author oshoukry
