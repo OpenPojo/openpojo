@@ -39,7 +39,7 @@ public class DefaultSubClassDefinition implements SubClassDefinition {
    * protected.
    */
   static String generatedClassNameFor(Class<?> parentClass) {
-    final String name = parentClass.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
+    final String name = parentClass.getName() + GENERATED_CLASS_POSTFIX;
     return RuntimePackage.isJdkOnly(name) ? OUTSIDE_JAVA_PREFIX + name : name;
   }
 

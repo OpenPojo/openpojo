@@ -91,7 +91,7 @@ public class Affirm {
         }
       }
     }
-    Affirm.fail(message + ":expected value [" + expected + "] not found");
+    fail(message + ":expected value [" + expected + "] not found");
   }
 
   private Affirm() {

@@ -55,7 +55,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getInstance(final PojoClass pojoClass) {
-    return InstanceFactory.getInstance(pojoClass, (Object[]) null);
+    return getInstance(pojoClass, (Object[]) null);
   }
 
   /**
