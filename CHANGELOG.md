@@ -176,14 +176,14 @@ on JDK 8, 11, 17, 21, 25 and 27.
   its own `getPojoFields()` followed by those. The walk goes from each type to its interfaces, each followed by its own
   supertypes, then to its superclass: depth-first, the order the JVM looks a field name up. An interface reached twice
   is listed once. Every field met is kept: static, private and synthetic fields, interface constants, the fields of JDK
-  classes, and shadowed fields. An overload taking a type keeps only the supertypes that are that type or a subtype of
-  it, that type included: for a class other than `Object`, its superclasses up to it and none of their interfaces; for
-  an interface, the classes and interfaces that implement or extend it, up to the interface itself; for `Object`, every
-  supertype. Both take any number of `PojoFieldFilter`s, the new interface for leaving fields out, such as
-  `getAllPojoFields(field -> !field.isStatic())`. A field is kept only when every filter includes it. All four are
-  default methods, so a class of your own that implements `PojoClass` gets them without a change. From JDK 16 the fields
-  of a JDK superclass can not be reached without `--add-opens`: stop at your own topmost class with the type, or keep
-  only the fields you can reach with the filter `PojoField::isAccessible`.
+  classes, and shadowed fields. An overload taking a type stops the superclasses there: for a class, up to and including
+  it; for an interface, up to the last class that implements it. The interfaces of every class walked are still walked
+  to the top of their tree, so the result is always the start of the whole walk. Both take any number of
+  `PojoFieldFilter`s, the new interface for leaving fields out, such as `getAllPojoFields(field -> !field.isStatic())`
+  or `field -> !field.getDeclaringPojoClass().isInterface()`. A field is kept only when every filter includes it. All
+  four are default methods, so a class of your own that implements `PojoClass` gets them without a change. From JDK 16
+  the fields of a JDK superclass can not be reached without `--add-opens`: stop at your own topmost class with the type,
+  or keep only the fields you can reach with the filter `PojoField::isAccessible`.
 - `PojoField.isAccessible()`, and `PojoMethod.isAccessible()` for methods and constructors (#194).
 - `NoInaccessibleFieldsRule`.
 - Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,

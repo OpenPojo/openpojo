@@ -120,18 +120,21 @@ public interface PojoClass extends PojoElement, Accessible {
   }
 
   /**
-   * Get the PojoFields this class inherits from its supertypes, up to and including upTo. The walk goes from a type
-   * to each of its interfaces, in the order the type declares them, each followed by its own supertypes, and then to
-   * its superclass: depth-first, in the order the JVM looks a field name up. Each type's fields come as its
-   * {@link #getPojoFields()} lists them, and a type reached twice, as an interface both a class and its superclass
-   * implement, is listed once, where it is first reached. Every field met is kept: static, private and
-   * synthetic fields, the constants of interfaces, the fields of JDK classes, and a field shadowed by one of a subtype,
-   * kept beside it.
+   * Get the PojoFields this class inherits from its superclasses up to upTo, and from all their interfaces. The walk
+   * goes from a type to each of its interfaces, in the order the type declares them, each followed by its own
+   * supertypes, and then to its superclass: depth-first, in the order the JVM looks a field name up. Each type's fields
+   * come as its {@link #getPojoFields()} lists them, and a type reached twice, as an interface both a class and its
+   * superclass implement, is listed once, where it is first reached. Every field met is kept: static, private and
+   * synthetic fields, the constants of interfaces, the fields of JDK classes, and a field shadowed by one of a
+   * subtype, kept beside it.
    * <p>
-   * A supertype is walked only while it is still upTo or a subtype of it. For a class other than Object, that is every
-   * superclass up to and including it, and none of their interfaces. For an interface, it is every class that
-   * implements it, however it comes to, and the interfaces that extend it, up to the interface itself. Object walks
-   * every supertype; this class itself, none.
+   * upTo stops only the superclasses: the walk goes on to a superclass while it is still upTo or a subtype of it, so
+   * for a class, up to and including that class, and for an interface, up to the last class that implements it,
+   * however it comes to. The interfaces of every class walked, this class included, are walked to the top of their
+   * tree, whatever upTo is; those of a superclass past upTo are not reached. So the result is always the start of the
+   * whole walk, and Object gives all of it. For an interface, whose supertypes are all interfaces, upTo leaves the walk
+   * as it is. To leave the fields of interfaces out, pass a filter such as
+   * {@code field -> !field.getDeclaringPojoClass().isInterface()}.
    * <p>
    * The fields of a JDK superclass, such as the {@code modCount} of an {@code AbstractList}, can not be reached from
    * JDK 16 unless its package is opened: their {@link PojoField#isAccessible()} is false, and getting or setting them
