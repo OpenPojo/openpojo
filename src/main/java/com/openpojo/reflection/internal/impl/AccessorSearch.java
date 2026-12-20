@@ -88,9 +88,8 @@ public final class AccessorSearch {
           continue;
         return selection;
       }
-      if (candidate.neverReads(selection, pojoMethod, field))
-        continue;
-      return selection.chose(pojoMethod);
+      if (!candidate.neverReads(selection, pojoMethod, field))
+        return selection.chose(pojoMethod);
     }
     return selection;
   }
@@ -310,9 +309,8 @@ public final class AccessorSearch {
           continue;
         return selection;
       }
-      if (candidate.neverWrites(selection, pojoMethod, field))
-        continue;
-      return selection.chose(pojoMethod);
+      if (!candidate.neverWrites(selection, pojoMethod, field))
+        return selection.chose(pojoMethod);
     }
     return selection;
   }
