@@ -35,9 +35,10 @@ import com.openpojo.registry.ServiceRegistrar;
 
 /**
  * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix},
- * {@code withGetterPrefix}, {@code withSetterPrefix}, {@code withSeed} or {@code withAccessorsCheckedByBytecode}. While that validator runs, on the thread that runs it,
- * OpenPojo's static entry points ({@code RandomFactory}, {@code AttributeHelper}, {@code RandomSource} and
- * {@code PojoClassFactory}) apply it before their defaults, and nothing they hold changes.
+ * {@code withGetterPrefix}, {@code withSetterPrefix}, {@code withSeed} or {@code withAccessorsCheckedByBytecode}. While
+ * that validator runs, on the thread that runs it, OpenPojo's static entry points ({@code RandomFactory},
+ * {@code AttributeHelper}, {@code RandomSource} and {@code PojoClassFactory}) apply it before their defaults, and
+ * nothing they hold changes.
  * <br>
  * This is how those entry points find it: configure a validator through {@code ValidatorBuilder} rather than using this
  * class, which is internal to OpenPojo and may change.
