@@ -600,10 +600,7 @@ def main():
         metrics["mutation"] = mutation_counts(project_mutants(mutants, read_mutants(args.baseline_mutants), changed))
         mutation_note = ("This pull request mutates only the classes it changes; for the others, its numbers take "
                          "master's last results, so a change only to tests shows in them after the merge.")
-    elif mutants is not None:
-        mutation_note = ("Master's last report kept no mutation results, so this pull request has numbers only for "
-                         "the lines it changes, in the PR Quality Report.")
-    else:
+    elif mutants is None:
         mutation_note = "PIT did not run or failed on this commit, so it has no mutation numbers."
 
     report = [MARKER]
