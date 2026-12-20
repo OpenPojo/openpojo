@@ -102,8 +102,8 @@ public class JdkTypesNeedingAGeneratorTest {
   }
 
   /**
-   * The constructor may also be stopped by one of its arguments: a File built through File(URI), which the JVM can list
-   * before File(String), refuses the random http URI it gets. Either way the failure names the type and what threw.
+   * The constructor may also be stopped by one of its arguments, so the failure is checked for the type and what
+   * threw, not for the constructor itself.
    */
   @Test
   public void theJdkTypesTheReadmeNamesRefuseRandomArgumentsOnEveryJdk() throws ClassNotFoundException {
