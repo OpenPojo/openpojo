@@ -255,6 +255,12 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - A JDK class whose only constructors OpenPojo cannot call, such as `java.util.regex.Matcher` on JDK 16+, fails with a
   message that names it and says to register a `RandomGenerator` for it (#194). When the class has a public
   constructor, such as `StackTraceElement` or `ThreadGroup`, OpenPojo uses that one instead of failing on a private one.
+- Scanning a package no longer logs about ten warnings from `JavaClassPathClassLoader` (#129). It warned about every
+  class path entry it could not read as a jar and every class path property the JVM does not set: `target/classes`,
+  `target/test-classes`, an IDE's output folders, `.`, native library and Java extension folders, and
+  `sun.boot.class.path` and `java.ext.dirs`, which JDK 9 removed. None of them cost a class: a directory's classes are
+  found through the class loader. Those are now logged at DEBUG, as is each jar it reads, which was INFO. A file whose
+  name ends in `.jar` that fails to read is still a warning. Classes are found as before.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
