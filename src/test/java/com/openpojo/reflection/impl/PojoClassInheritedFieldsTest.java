@@ -144,6 +144,17 @@ public class PojoClassInheritedFieldsTest {
   }
 
   @Test
+  public void aPrimitiveIsNotAnObject() {
+    try {
+      getPojoClass(int.class).getInheritedPojoFields(Object.class);
+    } catch (IllegalArgumentException expected) {
+      Assert.assertEquals("upTo=[java.lang.Object] is neither [int] nor one of its supertypes", expected.getMessage());
+      return;
+    }
+    Assert.fail("getInheritedPojoFields(Object.class) accepted a primitive");
+  }
+
+  @Test
   public void upToAClassIncludesThatClass() {
     Assert.assertEquals(fieldsOf(AMiddle.class, ABase.class),
         getPojoClass(ALeaf.class).getInheritedPojoFields(ABase.class));
