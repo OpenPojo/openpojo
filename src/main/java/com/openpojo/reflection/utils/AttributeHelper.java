@@ -86,9 +86,9 @@ public class AttributeHelper {
    * The names an accessor of this field may be named after: the field's name, its first letter made upper case unless
    * the second letter already is, then the same with a field prefix stripped, if one matches and leaves another name.
    * The prefixes tried are those of the validator that is running, then those registered with
-   * {@link #registerFieldPrefix(String)}; the first one the field's name starts with is stripped, and a field named
-   * exactly as a prefix keeps its name. So with the prefix {@code m}, {@code mName} gives {@code [mName, Name]} and
-   * {@code name} gives {@code [Name]}.
+   * {@link #registerFieldPrefix(String)}. The first prefix the field's name equals or starts with decides: one it
+   * equals leaves the name as it is, any other is stripped. So with the prefix {@code m}, {@code mName} gives
+   * {@code [mName, Name]} and {@code name} gives {@code [Name]}.
    *
    * @param field
    *     the field.
