@@ -269,7 +269,7 @@ abstract class through a generated subclass, and a sealed type through one of it
 
 A field of one of the following types fails the tester instead, until you register a generator for its type:
 
-- **From JDK 16**, a JDK type with no public constructor that OpenPojo has no generator for, such as
+- **From JDK 16**, a concrete JDK class with no public constructor that OpenPojo has no generator for, such as
   `java.nio.file.attribute.FileTime`, `java.util.regex.Matcher`, `java.util.logging.Level` and `Logger`,
   `java.time.temporal.ValueRange`, `java.time.zone.ZoneRules`, the `JapaneseDate`, `MinguoDate` and
   `ThaiBuddhistDate` of `java.time.chrono`, `java.lang.Package`, `java.net.NetworkInterface` and
