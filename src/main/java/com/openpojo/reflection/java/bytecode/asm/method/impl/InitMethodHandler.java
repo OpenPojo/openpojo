@@ -18,13 +18,11 @@
 
 package com.openpojo.reflection.java.bytecode.asm.method.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.openpojo.reflection.java.Java;
 import com.openpojo.reflection.java.bytecode.asm.method.MethodHandler;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 import static org.objectweb.asm.Opcodes.INVOKESPECIAL;
 import static org.objectweb.asm.Opcodes.RETURN;
@@ -54,67 +52,17 @@ public class InitMethodHandler implements MethodHandler {
     methodVisitor.visitEnd();
   }
 
+  /**
+   * Loads this and every argument, each from its own slot: a long or double takes two.
+   */
   private void prepareParametersToPassToSuper(String description, MethodVisitor methodVisitor) {
-
-    int offset = 0;
-
     methodVisitor.visitCode();
-    methodVisitor.visitVarInsn(Opcodes.ALOAD, offset++);
+    methodVisitor.visitVarInsn(Opcodes.ALOAD, 0);
 
-    List<Integer> opCodes = getOpCodes(description);
-
-    for (int idx = 0; idx < opCodes.size(); idx++) {
-      final Integer opcode = opCodes.get(idx);
-      methodVisitor.visitVarInsn(opcode, idx + offset);
-      if (opcode == Opcodes.DLOAD || opcode == Opcodes.LLOAD) // Double and Long take two registers.
-        offset++;
+    int slot = 1;
+    for (Type argumentType : Type.getArgumentTypes(description)) {
+      methodVisitor.visitVarInsn(argumentType.getOpcode(Opcodes.ILOAD), slot);
+      slot += argumentType.getSize();
     }
-
-  }
-
-  private String getDescWithoutReturnOrBrackets(String desc) {
-    return desc.substring(desc.indexOf('(') + 1).substring(0, desc.indexOf(")"));
-  }
-
-  private List<Integer> getOpCodes(String description) {
-    List<Integer> opcodes = new ArrayList<Integer>();
-    String desc = getDescWithoutReturnOrBrackets(description);
-
-    for (int idx = 0; idx < desc.length(); idx++)
-      switch (desc.charAt(idx)) {
-        case 'Z':
-        case 'B':
-        case 'C':
-        case 'S':
-        case 'I':
-          opcodes.add(Opcodes.ILOAD);
-          break;
-        case 'J':
-          opcodes.add(Opcodes.LLOAD);
-          break;
-        case 'F':
-          opcodes.add(Opcodes.FLOAD);
-          break;
-        case 'L': // advance to the next object
-          opcodes.add(Opcodes.ALOAD);
-          while (desc.charAt(idx) != ';')
-            idx++;
-          break;
-        case 'D':
-          opcodes.add(Opcodes.DLOAD);
-          break;
-        case '[':
-          opcodes.add(Opcodes.ALOAD);
-          if (desc.charAt(idx + 1) == 'L')
-            while (desc.charAt(idx) != ';')
-              idx++;
-          else
-            idx++;
-          break;
-        default:
-          break;
-      }
-
-    return opcodes;
   }
 }

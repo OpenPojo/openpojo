@@ -213,6 +213,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - The generated subclass of an abstract class returns, from each method it implements, the same value on every call to
   the same instance (#200). A new random value on each call made the inherited `hashCode()` of an abstract
   `AbstractList` subclass, whose `size()` was generated, loop for ever.
+- An abstract class with a multi-dimensional array constructor argument, such as `int[][]` or `String[][]`, failed
+  with `VerifyError: Bad local variable type` (#202). The generated subclass now passes every constructor argument on
+  to the class's constructor from the right slot.
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `SerializableTester` on a class whose superclass is a JDK class, such as a custom exception or a subclass of
   `ArrayList` or `Date` (#195). On JDK 16+ it failed every such class with "OpenPojo cannot reach [...serialVersionUID]",
