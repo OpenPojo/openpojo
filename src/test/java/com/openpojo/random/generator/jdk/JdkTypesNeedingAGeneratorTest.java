@@ -29,6 +29,7 @@ import java.util.concurrent.CountDownLatch;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
+import com.openpojo.random.generator.jdk.sample.ABeanBuiltFromAFileTime;
 import com.openpojo.random.generator.jdk.sample.ABeanWithAFileTime;
 import com.openpojo.random.generator.jdk.sample.ABeanWithAZipFile;
 import com.openpojo.random.generator.jdk.sample.FileTimeRandomGenerator;
@@ -151,6 +152,23 @@ public class JdkTypesNeedingAGeneratorTest {
       return;
     }
     fail("The JDK keeps OpenPojo from making a FileTime, yet the bean passed");
+  }
+
+  @Test
+  public void aBeanWhoseConstructorTakesSuchATypeFailsTheSameWay() {
+    Assume.assumeTrue(JavaRuntime.featureVersion() >= 16);
+    Assume.assumeTrue(!anyConstructorIsAccessible(FileTime.class));
+    try {
+      ValidatorBuilder.create().with(new GetterTester(), new SetterTester()).build()
+          .validate(PojoClassFactory.getPojoClass(ABeanBuiltFromAFileTime.class));
+    } catch (Throwable expected) {
+      final String report = stackTrace(expected);
+      assertThat(report, containsString("[java.nio.file.attribute.FileTime]"));
+      assertThat(report, containsString("RandomFactory.addRandomGenerator"));
+      assertThat(report, containsString("--add-opens java.base/java.nio.file.attribute=ALL-UNNAMED"));
+      return;
+    }
+    fail("The JDK keeps OpenPojo from making the FileTime the constructor takes, yet the bean passed");
   }
 
   @Test

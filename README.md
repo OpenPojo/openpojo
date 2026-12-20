@@ -254,21 +254,21 @@ one JVM, in any order, without affecting each other.
 ## Running on newer JDKs
 
 Validating your own classes needs no JVM flags on any supported JDK, as long as OpenPojo can make a random value of
-each of their field types. A field of a type it cannot make needs a `RandomGenerator` of your own, or, for some JDK
-types on JDK 16 and later, a flag; for a JDK-internal type only the flag works. These cases apply to the `master`
-builds and the upcoming 1.0.0.
+each of their field and constructor argument types. A type it cannot make needs a `RandomGenerator` of your own, or,
+for some JDK types on JDK 16 and later, a flag; for a JDK-internal type only the flag works. These cases apply to the
+`master` builds and the upcoming 1.0.0.
 
 ### Field types OpenPojo cannot make
 
-A tester fills each field with a random value. OpenPojo has generators for the JDK types beans usually hold:
-primitives and their wrappers, `String`, `BigDecimal`, `BigInteger`, `Date`, `Calendar`, the ISO dates, times and
-durations of `java.time`, collections and maps, `Optional`, `UUID`, `URI`, `URL`, `Currency`, `Pattern`,
-`InetAddress`, the `java.nio` buffers, `Charset`, `Clock`, `InputStream`, `OutputStream`, `Reader` and `Writer` (in
-memory), and formats. It makes any other class through one of its constructors, with random arguments, an interface
-through a proxy, an abstract class through a generated subclass, and a sealed type through one of its permitted
-subclasses.
+A tester builds instances through a constructor with random arguments and fills each field with a random value.
+OpenPojo has generators for the JDK types beans usually hold: primitives and their wrappers, `String`, `BigDecimal`,
+`BigInteger`, `Date`, `Calendar`, the ISO dates, times and durations of `java.time`, collections and maps,
+`Optional`, `UUID`, `URI`, `URL`, `Currency`, `Pattern`, `InetAddress`, the `java.nio` buffers, `Charset`, `Clock`,
+`InputStream`, `OutputStream`, `Reader` and `Writer` (in memory), and formats. It makes any other class through one
+of its constructors, with random arguments, an interface through a proxy, an abstract class through a generated
+subclass, and a sealed type through one of its permitted subclasses.
 
-A field of one of the following types fails the tester instead:
+A field or constructor argument of one of the following types fails the tester instead:
 
 - **From JDK 16**, a concrete JDK class with no public constructor that OpenPojo has no generator for, such as
   `java.nio.file.attribute.FileTime`, `java.util.regex.Matcher`, `java.util.logging.Level` and `Logger`,
