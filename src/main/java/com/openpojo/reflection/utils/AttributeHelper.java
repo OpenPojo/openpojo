@@ -77,26 +77,11 @@ public class AttributeHelper {
     List<String> fieldNameVariations = new ArrayList<String>();
     fieldNameVariations.add(formattedFieldName(field.getName()));
     try {
-      String withoutPrefix = getAttributeName(field);
+      String withoutPrefix = formattedFieldName(stripPrefix(field.getName()));
       if (!fieldNameVariations.contains(withoutPrefix))
         fieldNameVariations.add(withoutPrefix);
     } catch (ReflectionException ignored) { /* ignored */ }
     return fieldNameVariations;
-  }
-
-  /**
-   * This method returns the attribute name given a field name. The field name will get stripped of prefixes
-   * @deprecated Please rewire to utilize getFieldNameVariations instead.
-   *
-   * @param field
-   *     The field to inspect for attribute name
-   * @return Normalized attribute name
-   */
-  @Deprecated
-  public static String getAttributeName(final Field field) {
-    String normalizedFieldName = field.getName();
-    normalizedFieldName = stripPrefix(normalizedFieldName);
-    return formattedFieldName(normalizedFieldName);
   }
 
   private static String stripPrefix(final String fieldName) {

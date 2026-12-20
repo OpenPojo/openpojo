@@ -192,6 +192,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   caches in one step, so a `PojoClass` built while the cache is cleared, as when another thread registers a field
   prefix, is not kept. To put a `PojoClass` of your own in the cache, call `PojoCache.clear()` and then
   `getPojoClass(clazz, c -> yours)`.
+- **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
+  `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
+  named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
+  `ReflectionException`.
 
 ### Fixed
 

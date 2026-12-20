@@ -19,11 +19,11 @@
 package com.openpojo.reflection.impl;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.cache.PojoCache;
-import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.sample.classes.AClassWithFieldsNotPrefixed;
 import com.openpojo.reflection.impl.sample.classes.AClassWithFieldsPrefixed;
 import com.openpojo.reflection.utils.AttributeHelper;
@@ -63,11 +63,11 @@ public class PojoFieldPrefixedFieldsTest {
     }
   }
 
-  @Test(expected = ReflectionException.class)
-  public void shouldFailAttributeName() throws NoSuchFieldException {
+  @Test
+  public void aFieldNamedAsAPrefixKeepsOnlyItsOwnName() throws NoSuchFieldException {
     AttributeHelper.registerFieldPrefix("mName");
     Field mNameField = AClassWithFieldsPrefixed.class.getDeclaredField("mName");
-    AttributeHelper.getAttributeName(mNameField);
+    Assert.assertEquals(Collections.singletonList("mName"), AttributeHelper.getFieldNameVariations(mNameField));
   }
 
   @Test
