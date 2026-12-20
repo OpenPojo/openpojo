@@ -144,6 +144,18 @@ public class JavaClassPathClassLoaderLoggingTest {
   }
 
   @Test
+  public void aZipThatFailsToReadIsWarnedAbout() throws IOException {
+    File broken = folder.newFile("classes.zip");
+    write(broken, "not a zip");
+
+    scan(broken.getAbsolutePath());
+
+    List<String> warnings = messages(LogEvent.Priority.WARN);
+    Assert.assertThat(warnings.size(), is(1));
+    Assert.assertThat(warnings.get(0), containsString(broken.getAbsolutePath()));
+  }
+
+  @Test
   public void aJarIsStillReadWithoutWarnings() throws IOException {
     File jar = folder.newFile("classes.jar");
     JarOutputStream out = new JarOutputStream(new FileOutputStream(jar));

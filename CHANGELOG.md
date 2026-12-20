@@ -260,7 +260,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `target/test-classes`, an IDE's output folders, `.`, native library and Java extension folders, and
   `sun.boot.class.path` and `java.ext.dirs`, which JDK 9 removed. None of them cost a class: a directory's classes are
   found through the class loader. Those are now logged at DEBUG, as is each jar it reads, which was INFO. A file whose
-  name ends in `.jar` that fails to read is still a warning. Classes are found as before.
+  name ends in `.jar` or `.zip` that fails to read is still a warning. Classes are found as before.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).

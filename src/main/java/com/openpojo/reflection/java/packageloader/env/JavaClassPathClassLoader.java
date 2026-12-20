@@ -43,7 +43,7 @@ public class JavaClassPathClassLoader {
       "java.library.path", "java.class.path", "java.ext.dirs", "sun.boot.class.path"
   };
 
-  private static final String JAR_EXTENSION = ".jar";
+  private static final String[] ARCHIVE_EXTENSIONS = { ".jar", ".zip" };
 
   private static final JavaClassPathClassLoader INSTANCE = new JavaClassPathClassLoader();
 
@@ -115,7 +115,7 @@ public class JavaClassPathClassLoader {
   }
 
   /**
-   * Only a jar that fails to read costs classes: a directory's classes are found through the class loader, and a
+   * Only a jar or zip that fails to read costs classes: a directory's classes are found through the class loader, and a
    * missing entry or another kind of file, such as a native library, holds none.
    */
   private static void logUnreadEntry(Logger logger, String entry) {
@@ -124,10 +124,18 @@ public class JavaClassPathClassLoader {
       logger.debug("Skipping directory [{0}], its classes are found through the class loader", entry);
     else if (!file.isFile())
       logger.debug("Skipping class path entry [{0}], it does not exist", entry);
-    else if (entry.toLowerCase(Locale.ROOT).endsWith(JAR_EXTENSION))
+    else if (isArchiveName(entry))
       logger.warn("Failed to load entries from: [{0}]", entry);
     else
-      logger.debug("Skipping class path entry [{0}], it is not a jar", entry);
+      logger.debug("Skipping class path entry [{0}], it is not a jar or zip", entry);
+  }
+
+  private static boolean isArchiveName(String entry) {
+    String name = entry.toLowerCase(Locale.ROOT);
+    for (String extension : ARCHIVE_EXTENSIONS)
+      if (name.endsWith(extension))
+        return true;
+    return false;
   }
 
   public boolean hasPackage(String packageName) {
