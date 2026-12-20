@@ -1,0 +1,99 @@
+name: Mutation testing
+
+# PIT on every main class of master, each night master changed, and on demand. The full report goes to the Stryker
+# Dashboard, which shows each mutant on its line and serves the README's badge; the job summary has the scores, and
+# PIT's own HTML report is kept as an artifact. Pull requests run no PIT: scripts/pit.sh runs it locally, and
+# `scripts/pit.sh changed` mutates only the classes a branch changes.
+
+on:
+  # 23:00 Pacific standard time, midnight in summer: GitHub's cron runs in UTC.
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pit:
+    name: PIT on every class
+    runs-on: ubuntu-latest
+    # A full run took about 10 minutes on 8 cores; the runner has 4.
+    timeout-minutes: 90
+    # actions: read finds the commit of the last successful run.
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Skip a night master did not change
+        id: due
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow mutation.yml --branch master --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')
+          if [ "$last" = "$GITHUB_SHA" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Master is still at ${GITHUB_SHA:0:10}, which the last successful run measured: nothing to do."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.due.outputs.skip != 'true'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        if: steps.due.outputs.skip != 'true'
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+
+      # The report never fails a test, so a bug in it would only show as wrong numbers: its tests run first.
+      - name: Test the report script
+        if: steps.due.outputs.skip != 'true'
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .github/scripts -v
+
+      # CI is set, so the script opens no browser.
+      - name: Run PIT on every main class
+        if: steps.due.outputs.skip != 'true'
+        run: scripts/pit.sh -- -ntp
+
+      - name: Write the report
+        if: steps.due.outputs.skip != 'true'
+        run: |
+          python3 .github/scripts/mutation_report.py --mutations target/pit-reports/mutations.xml \
+            --sha "$GITHUB_SHA" --out target/mutation-report
+          cat target/mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep PIT's report
+        if: steps.due.outputs.skip != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pit-report
+          path: |
+            target/pit-reports
+            target/mutation-report
+          if-no-files-found: error
+          retention-days: 30
+
+      # Only master's report goes to the dashboard, under the version "master" the README's badge reads.
+      - name: Upload the report to the Stryker Dashboard
+        if: steps.due.outputs.skip != 'true' && github.ref == 'refs/heads/master'
+        # A dashboard outage or a bad key must not fail the run: the report is kept above either way.
+        continue-on-error: true
+        env:
+          API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
+        run: |
+          if [ -z "$API_KEY" ]; then
+            echo "::notice::No STRYKER_DASHBOARD_API_KEY secret: the report is not uploaded."
+            exit 0
+          fi
+          url="https://dashboard.stryker-mutator.io/api/reports/github.com/$GITHUB_REPOSITORY/master"
+          curl --fail-with-body -sS -X PUT -H "Content-Type: application/json" -H "X-Api-Key: $API_KEY" \
+            --data-binary @target/mutation-report/mutation.json "$url"
