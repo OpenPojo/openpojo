@@ -80,7 +80,9 @@ public class JdkTypesNeedingAGeneratorTest {
       final Class<?> type = Class.forName(name);
       if (anyConstructorIsAccessible(type)) {
         try {
-          RandomFactory.getRandomValue(type);
+          final Object value = RandomFactory.getRandomValue(type);
+          if (!type.isInstance(value))
+            failures.add(name + " made [" + value + "] with its package opened");
         } catch (ReflectionException notMade) {
           failures.add(name + " was not made with its package opened: " + notMade.getMessage());
         }
