@@ -22,7 +22,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
+import com.openpojo.random.RandomGenerator;
+import com.openpojo.registry.ScopedConfiguration;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -51,6 +54,23 @@ public class AttributeHelperTest {
       Assert.assertEquals(Arrays.asList("mName", "Name"), AttributeHelper.getFieldNameVariations(mName));
     } finally {
       AttributeHelper.unregisterFieldPrefix("m");
+    }
+  }
+
+  @Test
+  public void aValidatorsOwnPrefixIsStrippedUnlessTheFieldIsNamedAsIt() throws NoSuchFieldException {
+    Field mName = AClassWithAPrefixedField.class.getDeclaredField("mName");
+    Assert.assertEquals(Arrays.asList("mName", "Name"), variationsWithValidatorPrefix(mName, "m"));
+    Assert.assertEquals(Collections.singletonList("mName"), variationsWithValidatorPrefix(mName, "mName"));
+  }
+
+  private static List<String> variationsWithValidatorPrefix(Field field, String prefix) {
+    ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
+        Collections.singletonList(prefix), null).enter();
+    try {
+      return AttributeHelper.getFieldNameVariations(field);
+    } finally {
+      ScopedConfiguration.leave(previous);
     }
   }
 
