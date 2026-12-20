@@ -126,10 +126,10 @@ public interface PojoClass extends PojoElement, Accessible {
    * synthetic fields, the constants of interfaces, the fields of JDK classes, and a field shadowed by one of a subtype,
    * kept beside it.
    * <p>
-   * A supertype is walked only while it is still upTo or a subtype of it. For a class, that is every superclass up to
-   * and including it, and none of their interfaces. For an interface, it is every class that implements it, however it
-   * comes to, and the interfaces that extend it, up to the interface itself. Object walks every supertype; this class
-   * itself, none.
+   * A supertype is walked only while it is still upTo or a subtype of it. For a class other than Object, that is every
+   * superclass up to and including it, and none of their interfaces. For an interface, it is every class that
+   * implements it, however it comes to, and the interfaces that extend it, up to the interface itself. Object walks
+   * every supertype; this class itself, none.
    *
    * @param upTo
    *     the type to stop at: this class or one of its supertypes.
