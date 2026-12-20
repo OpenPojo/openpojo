@@ -115,9 +115,10 @@ public class JavaClassPathClassLoader {
   }
 
   /**
-   * Only a jar or zip that fails to read, or that is missing, costs classes: what a class path directory holds is found
-   * through the class loader, and a missing folder or another kind of file, such as a native library, holds none. A jar
-   * missing from inside the JDK is the JDK's own: JDK 8's boot class path lists sunrsasign.jar and does not ship it.
+   * Only a jar or zip that fails to read, or that is missing, costs classes: the classes in a class path directory, and
+   * the jars in an extension folder, are found through the class loader, and a missing folder or another kind of file,
+   * such as a native library, holds none. A jar missing from inside the JDK is the JDK's own: JDK 8's boot class path
+   * lists sunrsasign.jar and does not ship it.
    */
   private static void logUnreadEntry(Logger logger, String entry) {
     File file = new File(entry);
