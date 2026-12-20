@@ -31,8 +31,29 @@ public final class ASMRequirement {
   /** The first ASM release that is not accepted: OpenPojo is written against the ASM 9 API. */
   private static final Version NEXT_MAJOR_VERSION = VersionFactory.getVersion("10");
 
+  /** What ASMDetector finds, read once. */
+  private static final class Found {
+    private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
+    private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
+    private static final boolean ASM_IS_ASM9 = ASM_LOADED && ASMDetector.getInstance().isASM9();
+  }
+
   private ASMRequirement() {
     throw new UnsupportedOperationException(ASMRequirement.class.getName() + " should not be constructed!");
+  }
+
+  /**
+   * Requires the ASM on the classpath to be one OpenPojo works with.
+   *
+   * @param cannot
+   *     what cannot be done without ASM, ending with ": ".
+   * @param orElse
+   *     what else to do, appended to the message: empty, or starting with ", or ".
+   * @throws ASMNotLoadedException
+   *     when ASM is missing, or of another version.
+   */
+  public static void require(String cannot, String orElse) {
+    require(cannot, orElse, Found.ASM_LOADED, Found.ASM_VERSION, Found.ASM_IS_ASM9);
   }
 
   /**

@@ -22,7 +22,6 @@ import java.lang.reflect.Modifier;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.java.bytecode.asm.ASMRequirement;
 import com.openpojo.reflection.java.bytecode.asm.ASMService;
 import com.openpojo.reflection.java.runtime.JavaTypes;
@@ -35,9 +34,6 @@ import com.openpojo.reflection.java.version.Version;
  */
 public class ByteCodeFactory {
   private static final Logger LOGGER = LoggerFactory.getLogger(ByteCodeFactory.class);
-  private static final boolean ASM_LOADED = ASMDetector.getInstance().isASMLoaded();
-  private static final Version ASM_VERSION = ASMDetector.getInstance().getVersion();
-  private static final boolean ASM_IS_ASM9 = ASM_LOADED && ASMDetector.getInstance().isASM9();
 
 
   public static <T> Class<? extends T> getSubClass(Class<T> clazz) {
@@ -53,7 +49,7 @@ public class ByteCodeFactory {
       return null;
     }
 
-    verifyASM(clazz, ASM_LOADED, ASM_VERSION, ASM_IS_ASM9);
+    ASMRequirement.require(cannotSubclass(clazz), "");
 
     LOGGER.info("Generating subclass for class [{0}]", clazz);
     return ASMService.getInstance().createSubclassFor(clazz);

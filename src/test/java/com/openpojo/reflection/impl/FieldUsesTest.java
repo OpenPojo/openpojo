@@ -77,6 +77,22 @@ public class FieldUsesTest {
   }
 
   @Test
+  public void withoutASMWritingFailsNamingTheSetter() throws Exception {
+    boolean asmLoaded = false;
+    try {
+      FieldUses.writes(field(ItemsWithASetSize.class, "size"),
+          PojoMethodFactory.getMethod(ItemsWithASetSize.class, "setSize", int.class), asmLoaded,
+          VersionFactory.getVersion(null), false);
+    } catch (ASMNotLoadedException expected) {
+      assertThat(expected.getMessage(), containsString("[" + ItemsWithASetSize.class.getName() + ".setSize] to tell"
+          + " whether it is the setter of field [size]"));
+      assertThat(expected.getMessage(), containsString("ASM is not on the classpath"));
+      return;
+    }
+    Assert.fail("Writing without ASM did not fail");
+  }
+
+  @Test
   public void withAnASMOtherThan9ReadingFailsNamingTheVersionFound() throws Exception {
     boolean asmLoaded = true;
     try {
