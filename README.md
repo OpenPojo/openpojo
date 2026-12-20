@@ -312,10 +312,11 @@ field in such a package: the validator logs a warning and skips it, and reading 
 --add-opens java.base/java.time=ALL-UNNAMED
 ```
 
-You only meet this when you validate JDK types themselves. OpenPojo's generators for the JDK-internal Kerberos types
-in `sun.security.krb5` need their package opened the same way, such as
-`--add-opens java.security.jgss/sun.security.krb5=ALL-UNNAMED`. Add `NoInaccessibleFieldsRule` to fail a class instead
-of skipping its inaccessible fields. To open a package for your tests:
+You meet this when you validate JDK types themselves. Add `NoInaccessibleFieldsRule` to fail such a class instead of
+skipping its fields. A field of yours whose type is a JDK internal, such as the Kerberos types in `sun.security.krb5`,
+fails instead: OpenPojo's generators for those types need their package opened, such as
+`--add-opens java.security.jgss/sun.security.krb5=ALL-UNNAMED`, and a generator of your own could not reach them
+either. To open a package for your tests:
 
 ```xml
 <plugin>
