@@ -20,6 +20,7 @@ package com.openpojo.random.generator.jdk;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringWriter;
@@ -44,12 +45,13 @@ import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class JdkRandomGeneratorsTest {
   private static final List<RandomGenerator> GENERATORS = Arrays.<RandomGenerator>asList(
       BufferRandomGenerator.getInstance(), CharsetRandomGenerator.getInstance(), ClockRandomGenerator.getInstance(),
-      CurrencyRandomGenerator.getInstance(), FormatRandomGenerator.getInstance(),
+      CurrencyRandomGenerator.getInstance(), FileRandomGenerator.getInstance(), FormatRandomGenerator.getInstance(),
       InetAddressRandomGenerator.getInstance(), MathContextRandomGenerator.getInstance(),
       OptionalRandomGenerator.getInstance(), PatternRandomGenerator.getInstance(), StreamRandomGenerator.getInstance());
 
@@ -83,6 +85,20 @@ public class JdkRandomGeneratorsTest {
   @Test
   public void anOptionalHoldsAValue() {
     assertThat(((Optional<?>) OptionalRandomGenerator.getInstance().doGenerate(Optional.class)).isPresent(), is(true));
+  }
+
+  @Test
+  public void aFileIsARelativePath() {
+    final File file = (File) FileRandomGenerator.getInstance().doGenerate(File.class);
+    assertThat(file + " is absolute", file.isAbsolute(), is(false));
+    assertThat(file + " has a parent", file.getParent(), nullValue());
+  }
+
+  @Test
+  public void twoFilesDiffer() {
+    RandomSource.reseed("two files");
+    final Object first = FileRandomGenerator.getInstance().doGenerate(File.class);
+    assertThat(FileRandomGenerator.getInstance().doGenerate(File.class), not(first));
   }
 
   @Test

@@ -32,6 +32,7 @@ import com.openpojo.random.generator.jdk.BufferRandomGenerator;
 import com.openpojo.random.generator.jdk.CharsetRandomGenerator;
 import com.openpojo.random.generator.jdk.ClockRandomGenerator;
 import com.openpojo.random.generator.jdk.CurrencyRandomGenerator;
+import com.openpojo.random.generator.jdk.FileRandomGenerator;
 import com.openpojo.random.generator.jdk.FormatRandomGenerator;
 import com.openpojo.random.generator.jdk.InetAddressRandomGenerator;
 import com.openpojo.random.generator.jdk.MathContextRandomGenerator;
@@ -144,6 +145,9 @@ public class ServiceRegistrar {
     newRandomGeneratorService.registerRandomGenerator(StreamRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(FormatRandomGenerator.getInstance());
     newRandomGeneratorService.registerRandomGenerator(MathContextRandomGenerator.getInstance());
+
+    // A JDK type whose constructors want input of a particular form (#232)
+    newRandomGeneratorService.registerRandomGenerator(FileRandomGenerator.getInstance());
 
     // Security
     newRandomGeneratorService.registerRandomGenerator(CredentialsRandomGenerator.getInstance());
