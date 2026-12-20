@@ -27,7 +27,7 @@ jobs:
         java: [8, 11, 17, 21, 25, 27]
         mode: [standard]
         include:
-          # The quality leg: JaCoCo report, the Coveralls upload and the API check.
+          # The quality leg: JaCoCo report, the Coveralls upload, the API check and the code report.
           - java: 21
             mode: standard
             quality: true
@@ -61,8 +61,9 @@ jobs:
           EXTRA_ARGS: ${{ matrix.mode == 'deny' && '--illegal-final-field-mutation=deny' || '' }}
           # Clears the pom's surefire.moduleArgs, the --add-opens flags the jdk9plus profile gives the tests.
           NO_OPENS: ${{ matrix.mode == 'no-opens' && '-Dsurefire.moduleArgs=' || '' }}
-          # The quality leg also fails on an API break against the last release (the api-check profile).
-          REPORT: ${{ matrix.quality && 'jacoco:report -Papi-check' || '' }}
+          # The quality leg also fails on an API break against the last release (the api-check profile), and
+          # writes the PMD and CPD reports for the code report (report-only).
+          REPORT: ${{ matrix.quality && 'jacoco:report pmd:pmd pmd:cpd -Papi-check' || '' }}
         run: ./mvnw -B -ntp verify $REPORT $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
       - name: Upload coverage to Coveralls
@@ -94,7 +95,8 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          args=(--jacoco target/site/jacoco/jacoco.xml --baseline target/baseline/metrics.json --sha "$SHA")
+          args=(--jacoco target/site/jacoco/jacoco.xml --pmd target/pmd.xml --cpd target/cpd.xml
+            --baseline target/baseline/metrics.json --sha "$SHA")
           if [ -n "$PR_NUMBER" ]; then
             git diff -U0 --no-color HEAD^1 HEAD > target/pr.diff
             args+=(--diff target/pr.diff)

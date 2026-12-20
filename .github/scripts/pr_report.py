@@ -16,7 +16,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Turns the build's JaCoCo report into the code report CI shows on a pull request.
+"""Turns the build's JaCoCo, PMD and CPD reports into the code report CI shows on a pull request.
 
 Writes two files to --out:
   report.md     the Markdown posted as the PR comment and added to the job summary;
@@ -65,6 +65,37 @@ def read_jacoco(path):
     return {"totals": counters(root), "files": files}, lines
 
 
+def repo_path(path):
+    """A report's absolute file name as a repository path, from src/main/java/ on."""
+    path = path.replace("\\", "/")
+    index = path.find(SOURCE_ROOT)
+    return path[index:] if index >= 0 else path
+
+
+def read_pmd(path):
+    """PMD's findings, each as (file, line, priority, rule)."""
+    findings = []
+    for source in ElementTree.parse(path).getroot():
+        if local_name(source.tag) == "file":
+            name = repo_path(source.get("name"))
+            for violation in source:
+                if local_name(violation.tag) == "violation":
+                    findings.append((name, int(violation.get("beginline")), int(violation.get("priority")),
+                                     violation.get("rule")))
+    return findings
+
+
+def read_cpd(path):
+    """CPD's duplications: how many blocks, and how many lines are copies (a block found n times adds n - 1)."""
+    blocks, lines = 0, 0
+    for duplication in ElementTree.parse(path).getroot():
+        if local_name(duplication.tag) == "duplication":
+            copies = sum(1 for child in duplication if local_name(child.tag) == "file")
+            blocks += 1
+            lines += int(duplication.get("lines")) * (copies - 1)
+    return {"blocks": blocks, "lines": lines}
+
+
 def changed_lines(diff_path):
     """The added or changed line numbers per file, from `git diff -U0` output."""
     changed = {}
@@ -106,6 +137,16 @@ def show_ratio(counter):
     if not counter or sum(counter) == 0:
         return "–"
     return "%s (%s / %s)" % (show_percent(percent(counter)), "{:,}".format(counter[1]), "{:,}".format(sum(counter)))
+
+
+def show_count(value):
+    return "–" if value is None else "{:,}".format(value)
+
+
+def show_count_change(now, before):
+    if now is None or before is None:
+        return "–"
+    return "±0" if now == before else "{:+,}".format(now - before)
 
 
 def ranges(numbers):
@@ -171,6 +212,50 @@ def coverage_section(metrics, baseline, lines, changed):
     return out
 
 
+def metrics_section(metrics, baseline, findings, changed):
+    before = baseline or {}
+    rows = []
+    size, before_size = metrics["size"], before.get("size", {})
+    for key, label in (("classes", "Classes"), ("methods", "Methods"), ("lines", "Executable lines"),
+                       ("complexity", "Cyclomatic complexity")):
+        rows.append((label, size.get(key), before_size.get(key)))
+    if "cpd" in metrics:
+        before_cpd = before.get("cpd", {})
+        rows.append(("Duplicated blocks (CPD)", metrics["cpd"]["blocks"], before_cpd.get("blocks")))
+        rows.append(("Duplicated lines (CPD)", metrics["cpd"]["lines"], before_cpd.get("lines")))
+    if "pmd" in metrics:
+        pmd, before_pmd = metrics["pmd"], before.get("pmd", {})
+        rows.append(("PMD findings", pmd["total"], before_pmd.get("total")))
+        then_priorities = before_pmd.get("priorities", {}) if before_pmd else {}
+        for priority in sorted(set(pmd["priorities"]) | set(then_priorities)):
+            rows.append(("&nbsp;&nbsp;priority %s" % priority, pmd["priorities"].get(priority, 0),
+                         then_priorities.get(priority, 0) if before_pmd else None))
+
+    out = ["## Metrics", "", "| | This PR | master | Change |", "|---|---|---|---|"]
+    out += ["| %s | %s | %s | %s |" % (label, show_count(now), show_count(then), show_count_change(now, then))
+            for label, now, then in rows]
+    out += ["", "Classes, methods and lines are JaCoCo's counts of those that hold code; PMD runs its default rule set "
+                "on `%s` (priority 1 is the most serious)." % SOURCE_ROOT, ""]
+
+    if findings is None or not changed:
+        return out
+    mine = sorted((path, line, priority, rule) for path, line, priority, rule in findings if path in changed)
+    if not mine:
+        return out
+    on_changed = [finding for finding in mine if finding[1] in changed[finding[0]]]
+    out += ["<details><summary>PMD findings in changed files (%d, %d on changed lines)</summary>"
+            % (len(mine), len(on_changed)), "",
+            "| File | Line | Rule | Priority | Changed line |", "|---|---|---|---|---|"]
+    mine.sort(key=lambda finding: (finding[1] not in changed[finding[0]], finding))
+    for path, line, priority, rule in mine[:MAX_ROWS]:
+        out.append("| `%s` | %d | %s | %d | %s |" % (short_path(path), line, rule, priority,
+                                                      "yes" if line in changed[path] else ""))
+    if len(mine) > MAX_ROWS:
+        out.append("| %d more findings | | | | |" % (len(mine) - MAX_ROWS))
+    out += ["", "</details>", ""]
+    return out
+
+
 def footer(args, baseline):
     parts = ["Commit %s." % args.sha[:10]] if args.sha else []
     if baseline:
@@ -184,6 +269,8 @@ def footer(args, baseline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--jacoco", required=True, help="target/site/jacoco/jacoco.xml")
+    parser.add_argument("--pmd", help="target/pmd.xml; leave out to skip the PMD rows")
+    parser.add_argument("--cpd", help="target/cpd.xml; leave out to skip the duplication rows")
     parser.add_argument("--diff", help="`git diff -U0` of the pull request; leave out on master")
     parser.add_argument("--baseline", help="metrics.json from the latest green master run")
     parser.add_argument("--sha", default="", help="the commit the report is for")
@@ -191,7 +278,19 @@ def main():
     args = parser.parse_args()
 
     coverage, lines = read_jacoco(args.jacoco)
-    metrics = {"sha": args.sha, "coverage": coverage}
+    totals = coverage["totals"]
+    size = {key: sum(totals[kind]) for key, kind in (("classes", "CLASS"), ("methods", "METHOD"), ("lines", "LINE"),
+                                                       ("complexity", "COMPLEXITY")) if kind in totals}
+    metrics = {"sha": args.sha, "coverage": coverage, "size": size}
+    findings = None
+    if args.pmd:
+        findings = read_pmd(args.pmd)
+        priorities = {}
+        for finding in findings:
+            priorities[str(finding[2])] = priorities.get(str(finding[2]), 0) + 1
+        metrics["pmd"] = {"total": len(findings), "priorities": priorities}
+    if args.cpd:
+        metrics["cpd"] = read_cpd(args.cpd)
     baseline = None
     if args.baseline and os.path.exists(args.baseline):
         with open(args.baseline, encoding="utf-8") as stream:
@@ -200,6 +299,7 @@ def main():
 
     report = [MARKER, "# Code report", ""]
     report += coverage_section(metrics, baseline, lines, changed)
+    report += metrics_section(metrics, baseline, findings, changed)
     report += footer(args, baseline)
     text = "\n".join(report) + "\n"
     if len(text) > MAX_CHARS:
