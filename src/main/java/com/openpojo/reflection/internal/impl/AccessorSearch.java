@@ -40,8 +40,8 @@ import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariatio
 /**
  * Finds a field's getter and setter among the methods named after it: the getter or setter prefixes of the validator
  * running on this thread first, then JavaBeans and Lombok names, then the bare name, under the rules each candidate
- * must meet. PojoMethodFactory's getFieldGetter and getFieldSetter use it, and
- * it logs the candidates it rejects under PojoMethodFactory's logger, as they did.
+ * must meet. PojoMethodFactory's getFieldGetter and getFieldSetter use it, and it logs the candidates it rejects under
+ * PojoMethodFactory's logger, as they did.
  * <br>
  * This class is internal to OpenPojo and may change: AccessorHint words the hints of GetterTester and SetterTester
  * with its other public methods.
@@ -99,8 +99,8 @@ public final class AccessorSearch {
    * @param pojoField
    *     a field.
    * @return true when the field's getter is named after the field itself, as name() for a field name or mName, rather
-   * than get or is + its name. A record component's accessor does not count: it is the component's getter by
-   * definition.
+   * than get or is + its name, or a getter prefix of the validator running on this thread + its name. A record
+   * component's accessor does not count: it is the component's getter by definition.
    */
   public static boolean isGetterNamedAfterTheField(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
@@ -112,7 +112,7 @@ public final class AccessorSearch {
    * @param pojoField
    *     a field.
    * @return true when the field's setter is named after the field itself, as name(..) for a field name or mName,
-   * rather than set + its name.
+   * rather than set + its name, or a setter prefix of the validator running on this thread + its name.
    */
   public static boolean isSetterNamedAfterTheField(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
@@ -124,9 +124,8 @@ public final class AccessorSearch {
    * @param pojoField
    *     a field.
    * @return the first getX() or isX(), or getter named with a getter prefix, of the field that the validator running
-   * on this thread, built with
-   * ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never reads the field; null when there
-   * is none, or no such validator runs.
+   * on this thread, built with ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never reads
+   * the field; null when there is none, or no such validator runs.
    */
   public static PojoMethod getterPassedOverByBytecode(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
@@ -137,9 +136,8 @@ public final class AccessorSearch {
    * @param pojoField
    *     a field.
    * @return the first setX(..), or setter named with a setter prefix, of the field that the validator running on this
-   * thread, built with
-   * ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never writes the field; null when there
-   * is none, or no such validator runs.
+   * thread, built with ValidatorBuilder.withAccessorsCheckedByBytecode(), passed over because it never writes the
+   * field; null when there is none, or no such validator runs.
    */
   public static PojoMethod setterPassedOverByBytecode(final PojoField pojoField) {
     final Field field = declaredField(pojoField);
@@ -319,8 +317,9 @@ public final class AccessorSearch {
   }
 
   /**
-   * What one search for a field's accessor found: the accessor it chose, and the first getX(), isX() or setX(..) it
-   * passed over for never reading or writing the field. Only the search that builds a PojoField logs its rejections.
+   * What one search for a field's accessor found: the accessor it chose, and the first getX(), isX() or setX(..), or
+   * name made with a validator's prefix, it passed over for never reading or writing the field. Only the search that
+   * builds a PojoField logs its rejections.
    */
   private static final class Selection {
     private final boolean logs;
@@ -414,14 +413,15 @@ public final class AccessorSearch {
   }
 
   /**
-   * A candidate accessor name, and whether it comes only from the field's bare name. Such a name gets the checks for
-   * methods named after the field, and its rejection is logged at debug: name() is as likely to be anything else as
-   * an accessor, while a rejected getX(), isX() or setX(..) still warns. A name a JavaBeans rule also produces, isX()
-   * for a boolean isX, keeps that rule's behaviour. A name only a validator's getter or setter prefix produces is
-   * treated as getX() or setX(..) is, but must be static exactly when the field is: a static factory withName(..) is
-   * not the setter of an instance field name. When abstract, it is passed over for the next name, where an abstract
-   * getX(), isX() or setX(..) ends the search: the get/is/set names a class leaves abstract are still its accessors'
-   * names, while a prefix the validator adds may name anything.
+   * A candidate accessor name, and whether it comes only from the field's bare name or only from a validator's getter
+   * or setter prefix. A bare name gets the checks for methods named after the field, and its rejection is logged at
+   * debug: name() is as likely to be anything else as an accessor, while a rejected getX(), isX() or setX(..) still
+   * warns. A name a JavaBeans rule also produces, isX() for a boolean isX, keeps that rule's behaviour. A name only a
+   * validator's prefix produces is treated as getX() or setX(..) is, with two differences. It must be static exactly
+   * when the field is, and its rejection for that is logged at debug, as a bare name's is: a static factory
+   * withName(..) is not the setter of an instance field name, nor a mistake. When abstract, it is passed over for the
+   * next name, where an abstract getX(), isX() or setX(..) ends the search: the get/is/set names a class leaves
+   * abstract are still its accessors' names, while a prefix the validator adds may name anything.
    */
   private static final class Candidate {
     private final String name;
