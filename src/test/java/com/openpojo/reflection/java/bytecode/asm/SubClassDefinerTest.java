@@ -50,6 +50,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.Assert.fail;
 
 public class SubClassDefinerTest {
+  private static final String LOOKUP_LINKS = "Lookup.defineClass links the class it defines from Java 15";
   private static final String NON_PUBLIC_ABSTRACT_NAMED = AnAbstractNamed.class.getPackage().getName()
       + ".ANonPublicAbstractNamed";
 
@@ -167,11 +168,11 @@ public class SubClassDefinerTest {
   }
 
   /**
-   * A lookup links the class it defines, and a class that fails to link stays in its loader.
+   * From Java 15 a lookup links the class it defines, and a class that fails to link stays in its loader.
    */
   @Test
   public void aSubclassThatFailedToLinkIsReportedAgainInsteadOfAsADuplicateDefinition() throws Exception {
-    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Assume.assumeTrue(LOOKUP_LINKS, JavaRuntime.featureVersion() >= 15);
     Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
     String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
     byte[] unverifiable = unverifiableSubClass(parent, name);
@@ -188,7 +189,7 @@ public class SubClassDefinerTest {
 
   @Test
   public void aFailureToLinkIsRememberedForItsOwnLoaderOnly() throws Exception {
-    Assume.assumeTrue(JavaRuntime.featureVersion() >= 9);
+    Assume.assumeTrue(LOOKUP_LINKS, JavaRuntime.featureVersion() >= 15);
     Class<?> parent = new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
     Class<?> sameNameElsewhere =
         new ChildFirstClassLoader(AnAbstractNamed.class).loadClass(AnAbstractNamed.class.getName());
