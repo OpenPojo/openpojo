@@ -27,7 +27,8 @@ import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.exception.ReflectionException;
 
 /**
- * Random arguments for a constructor, shared by {@code InstanceFactory} and {@link ConstructorBinder}.
+ * Random arguments for a constructor, shared by {@code InstanceFactory}, {@link ConstructorBinder} and
+ * {@link ConstructorBinding}.
  * <br>
  * This class is internal to OpenPojo and may change.
  *
