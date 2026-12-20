@@ -313,9 +313,15 @@ public class StructuralTest {
       }
   }
 
+  /**
+   * OpenPojo's own classes, told apart from the tests by their output folder. This test's sample classes, which leak on
+   * purpose, are also left out by name, in case a build puts the tests elsewhere.
+   */
   private static class MainClassesFilter implements PojoClassFilter {
     public boolean include(PojoClass pojoClass) {
-      return !pojoClass.getSourcePath().contains("test-classes") && !pojoClass.isSynthetic();
+      return !pojoClass.getSourcePath().contains("test-classes") && !pojoClass.isSynthetic()
+          && !pojoClass.getName().startsWith(StructuralTest.class.getName() + "$")
+          && !pojoClass.getName().startsWith(InternalType.class.getPackage().getName() + ".");
     }
   }
 
