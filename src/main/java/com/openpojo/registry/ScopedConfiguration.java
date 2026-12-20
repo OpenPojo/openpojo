@@ -76,7 +76,7 @@ public final class ScopedConfiguration {
    * @param seed
    *     the seed of the random values, or null for the JVM's.
    * @param accessorsCheckedByBytecode
-   *     true to pass over a getter that its bytecode shows never reads its field.
+   *     true to pass over a getter that its bytecode shows never reads its field, and a setter that never writes it.
    */
   public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
                              Long seed, boolean accessorsCheckedByBytecode) {
@@ -132,7 +132,8 @@ public final class ScopedConfiguration {
   }
 
   /**
-   * @return true when a method is a field's getter only if its bytecode reads the field.
+   * @return true when a method is a field's getter only if its bytecode reads the field, and its setter only if it
+   * writes it.
    */
   public boolean areAccessorsCheckedByBytecode() {
     return accessorsCheckedByBytecode;

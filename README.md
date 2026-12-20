@@ -240,8 +240,9 @@ one JVM, in any order, without affecting each other.
   `setName(..)`, unless it is private or a JDK type the class extends declares it (`Iterator.next()`,
   `Collection.size()`, `hashCode()`). So `size()` next to a field `size` is taken as its getter, and `GetterTester`
   fails it if it returns something else, such as `items.size()`.
-- `withAccessorsCheckedByBytecode()` reads each getter's bytecode with ASM, `getSize()` and `size()` alike, and passes
-  over one that never reads its field for the next name tried. Setters are not checked.
+- `withAccessorsCheckedByBytecode()` reads each accessor's bytecode with ASM, `getSize()` and `size()` alike, and
+  passes over a getter that never reads its field, or a setter that never writes it, for the next name tried. A
+  wither, which makes an instance of its class, is still a setter.
 - Values drawn on a thread your rule or tester starts use the JVM-wide configuration.
 - `RandomFactory.addRandomGenerator` called during the run still registers for the whole JVM.
 

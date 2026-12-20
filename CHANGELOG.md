@@ -42,10 +42,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   of its components. Any other one is taken, so a `size()` that returns `items.size()` next to a field `size` fails
   `GetterTester`, whose message says why and what to do.
 - **`ValidatorBuilder.withAccessorsCheckedByBytecode()`** (#201): while that validator runs, a getter that never reads
-  its field, itself or through a lambda or another method of its class, is passed over for the next name tried, so a
-  `getSize()` or `size()` that returns `items.size()` is not the getter of a field `size`. Without it, such a getter is
-  taken and fails `GetterTester`, whose message points to this option. It reads bytecode with ASM: building the
-  validator fails without ASM 9. Setters are not checked.
+  its field, and a setter that never writes it, itself or through a lambda or another method of its class, are passed
+  over for the next name tried. So a `getSize()` or `size()` that returns `items.size()` is not the getter of a field
+  `size`, and a `setSize(int)` that trims a list is not its setter. A wither, which makes an instance of its class, is
+  still a setter. Without it, such an accessor is taken and fails `GetterTester` or `SetterTester`, whose message
+  points to this option. It reads bytecode with ASM: building the validator fails without ASM 9.
 - **`SetterTester` tests withers** (#201): a setter that returns another instance of its class, such as `name(..)` or
   `setName(..)` returning a copy with the new name, is checked on the instance it returns, and the instance it was
   called on must keep its value. 0.9.1 checked the instance it was called on, and failed it.

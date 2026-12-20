@@ -123,13 +123,15 @@ public class ValidatorBuilder {
   }
 
   /**
-   * Read the bytecode of a getter, such as {@code getSize()} or {@code size()} for a field {@code size}, before taking
-   * it as the field's getter, while the built validator runs: a getter that never reads the field, as one that returns
-   * {@code items.size()}, is passed over for the next name tried ({@code getSize()}, {@code isSize()}, then
-   * {@code size()}). When none reads the field, {@code GetterTester} does not test it and {@code GetterMustExistRule}
-   * reports the field as having no getter. Without it, such a getter is taken and {@code GetterTester} fails it. A
-   * record's accessors are always its components' getters. Setters are not checked. Other validators and later tests
-   * are not affected.
+   * Read the bytecode of an accessor, such as {@code getSize()}, {@code size()}, {@code setSize(int)} or
+   * {@code size(int)} for a field {@code size}, before taking it as the field's getter or setter, while the built
+   * validator runs. A getter that never reads the field, as one that returns {@code items.size()}, and a setter that
+   * neither writes the field nor makes an instance of its class, as one that trims a list, are passed over for the
+   * next name tried ({@code getSize()}, {@code isSize()}, then {@code size()}; {@code setSize(..)}, then
+   * {@code size(..)}). A wither, which makes an instance of its class, is still a setter. When none is left,
+   * {@code GetterTester} or {@code SetterTester} does not test the field and {@code GetterMustExistRule} or
+   * {@code SetterMustExistRule} reports it. Without it, such an accessor is taken and its tester fails it. A record's
+   * accessors are always its components' getters. Other validators and later tests are not affected.
    * <br>
    * The bytecode is read with ASM: {@link #build()} fails without ASM 9 ({@code org.ow2.asm:asm}) on the classpath.
    * Like a field prefix, it makes the validator build its own PojoClass for each class it validates.
