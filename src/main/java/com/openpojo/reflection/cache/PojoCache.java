@@ -95,7 +95,7 @@ public class PojoCache {
     return scope == null
         ? new Variant(none, none, none, false)
         : new Variant(scope.getFieldPrefixes(), scope.getGetterPrefixes(), scope.getSetterPrefixes(),
-        scope.areAccessorsCheckedByBytecode());
+            scope.areAccessorsCheckedByBytecode());
   }
 
   /**
