@@ -82,6 +82,18 @@ public class AttributeHelper {
     }
   }
 
+  /**
+   * The names an accessor of this field may be named after: the field's name, its first letter made upper case unless
+   * the second letter already is, then the same with a field prefix stripped, if one matches and leaves another name.
+   * The prefixes tried are those of the validator that is running, then those registered with
+   * {@link #registerFieldPrefix(String)}; the first one the field's name starts with is stripped, and a field named
+   * exactly as a prefix keeps its name. So with the prefix {@code m}, {@code mName} gives {@code [mName, Name]} and
+   * {@code name} gives {@code [Name]}.
+   *
+   * @param field
+   *     the field.
+   * @return its name variations, the last of which has the prefix stripped.
+   */
   public static List<String> getFieldNameVariations(final Field field) {
     List<String> fieldNameVariations = new ArrayList<String>();
     fieldNameVariations.add(formattedFieldName(field.getName()));
