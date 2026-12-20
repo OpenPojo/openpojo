@@ -84,7 +84,7 @@ public final class AccessorSearch {
       if (pojoMethod.isAbstract()) {
         candidate.logRejection(selection, "Getter=[{0}] in class=[{1}] rejected due to method being abstract",
             pojoMethod.getName(), clazz.getName());
-        if (candidate.addedPrefix)
+        if (candidate.kind == Kind.ADDED_PREFIX)
           continue;
         return selection;
       }
@@ -296,7 +296,7 @@ public final class AccessorSearch {
       final PojoMethod pojoMethod = PojoMethodFactory.getMethod(clazz, candidate.name, field.getType());
       if (pojoMethod == null || candidate.cannotAccess(selection, "Setter", pojoMethod, field))
         continue;
-      if (candidate.bareName && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
+      if (candidate.kind == Kind.BARE_NAME && !returnsNothingOrTheInstance(pojoMethod, clazz)) {
         candidate.logRejection(selection,
             "Setter=[{0}] in class=[{1}] rejected: a method named after the field that returns [{2}] is a query",
             pojoMethod.getName(), clazz.getName(), pojoMethod.getReturnType());
@@ -305,7 +305,7 @@ public final class AccessorSearch {
       if (pojoMethod.isAbstract()) {
         candidate.logRejection(selection, "Setter=[{0}] in class=[{1}] rejected due to method being abstract",
             pojoMethod.getName(), clazz.getName());
-        if (candidate.addedPrefix)
+        if (candidate.kind == Kind.ADDED_PREFIX)
           continue;
         return selection;
       }
@@ -399,8 +399,15 @@ public final class AccessorSearch {
   }
 
   /**
-   * A candidate accessor name, and whether it comes only from the field's bare name or only from a validator's getter
-   * or setter prefix. A bare name gets the checks for methods named after the field, and its rejection is logged at
+   * Where a candidate accessor name comes from: get, is or set (a JavaBeans or Lombok name), only a validator's getter
+   * or setter prefix, or only the field's bare name.
+   */
+  private enum Kind {
+    STANDARD, ADDED_PREFIX, BARE_NAME
+  }
+
+  /**
+   * A candidate accessor name, and its kind: where it comes from. A bare name gets the checks for methods named after the field, and its rejection is logged at
    * debug: name() is as likely to be anything else as an accessor, while a rejected getX(), isX() or setX(..) still
    * warns. A name a JavaBeans rule also produces, isX() for a boolean isX, keeps that rule's behaviour. A name only a
    * validator's prefix produces is treated as getX() or setX(..) is, with two differences. It must be static exactly
@@ -411,13 +418,11 @@ public final class AccessorSearch {
    */
   private static final class Candidate {
     private final String name;
-    private final boolean bareName;
-    private final boolean addedPrefix;
+    private final Kind kind;
 
-    private Candidate(String name, boolean bareName, boolean addedPrefix) {
+    private Candidate(String name, Kind kind) {
       this.name = name;
-      this.bareName = bareName;
-      this.addedPrefix = addedPrefix;
+      this.kind = kind;
     }
 
     private static List<Candidate> of(List<String> addedNames, List<String> standardNames, List<String> bareNames,
@@ -430,9 +435,12 @@ public final class AccessorSearch {
       names.addAll(bareNames);
       final List<Candidate> candidates = new ArrayList<Candidate>(names.size());
       for (String name : names) {
-        final boolean standard = standardNames.contains(name);
-        final boolean added = !standard && addedNames.contains(name);
-        candidates.add(new Candidate(name, !standard && !added, added));
+        if (standardNames.contains(name))
+          candidates.add(new Candidate(name, Kind.STANDARD));
+        else if (addedNames.contains(name))
+          candidates.add(new Candidate(name, Kind.ADDED_PREFIX));
+        else
+          candidates.add(new Candidate(name, Kind.BARE_NAME));
       }
       return candidates;
     }
@@ -450,11 +458,11 @@ public final class AccessorSearch {
      * </ul>
      */
     private boolean cannotAccess(Selection selection, String accessor, PojoMethod pojoMethod, Field field) {
-      if (!bareName && !addedPrefix)
+      if (kind == Kind.STANDARD)
         return false;
       if (pojoMethod.isStatic() != Modifier.isStatic(field.getModifiers()))
         return reject(selection, accessor, pojoMethod, field, "static-ness differs from field=[{3}]");
-      if (!bareName)
+      if (kind == Kind.ADDED_PREFIX)
         return false;
       if (pojoMethod.isPrivate())
         return reject(selection, accessor, pojoMethod, field, "a private method is not the accessor of field=[{3}]");
@@ -473,7 +481,7 @@ public final class AccessorSearch {
     private boolean neverReads(Selection selection, PojoMethod pojoMethod, Field field) {
       if (isRecordComponent(field) || !checksByBytecode(field) || FieldUses.reads(field, pojoMethod))
         return false;
-      if (!bareName)
+      if (kind != Kind.BARE_NAME)
         selection.passedOver(pojoMethod);
       logRejection(selection, "Getter=[{0}] in class=[{1}] rejected: it never reads field=[{2}]", pojoMethod.getName(),
           field.getDeclaringClass().getName(), field.getName());
@@ -488,7 +496,7 @@ public final class AccessorSearch {
     private boolean neverWrites(Selection selection, PojoMethod pojoMethod, Field field) {
       if (!checksByBytecode(field) || FieldUses.writes(field, pojoMethod))
         return false;
-      if (!bareName)
+      if (kind != Kind.BARE_NAME)
         selection.passedOver(pojoMethod);
       logRejection(selection, "Setter=[{0}] in class=[{1}] rejected: it never writes field=[{2}]", pojoMethod.getName(),
           field.getDeclaringClass().getName(), field.getName());
@@ -515,7 +523,7 @@ public final class AccessorSearch {
     private void logRejection(Selection selection, String message, Object... arguments) {
       if (!selection.logs)
         return;
-      if (bareName)
+      if (kind == Kind.BARE_NAME)
         LoggerFactory.getLogger(PojoMethodFactory.class).debug(message, arguments);
       else
         LoggerFactory.getLogger(PojoMethodFactory.class).warn(message, arguments);
