@@ -42,8 +42,8 @@ import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariatio
  * name, under the rules each candidate must meet. PojoMethodFactory's getFieldGetter and getFieldSetter use it, and
  * it logs the candidates it rejects under PojoMethodFactory's logger, as they did.
  * <br>
- * This class is internal to OpenPojo and may change: GetterTester and SetterTester word their hints with its public
- * methods.
+ * This class is internal to OpenPojo and may change: PojoMethodFactory finds accessors with its getter and setter,
+ * and GetterTester and SetterTester word their hints with its other public methods.
  */
 public final class AccessorSearch {
 
@@ -51,10 +51,20 @@ public final class AccessorSearch {
     throw new UnsupportedOperationException(AccessorSearch.class.getName() + " should not be constructed!");
   }
 
+  /**
+   * @param field
+   *     the field to find the getter of.
+   * @return the field's getter, or null when it has none.
+   */
   public static PojoMethod getter(final Field field) {
     return selectGetter(field, new Selection(true)).chosen;
   }
 
+  /**
+   * @param field
+   *     the field to find the setter of.
+   * @return the field's setter, or null when it has none.
+   */
   public static PojoMethod setter(final Field field) {
     return selectSetter(field, new Selection(true)).chosen;
   }
