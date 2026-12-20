@@ -108,11 +108,13 @@ public class ValidatorBuilder {
 
   /**
    * Strip this prefix from field names to find their accessors, such as {@code m} to match {@code mName} with
-   * {@code getName()}, while the built validator runs, before the prefixes registered with
-   * {@code AttributeHelper.registerFieldPrefix}. Other validators and later tests are not affected.
+   * {@code getName()}, while the built validator runs. Other validators and later tests are not affected.
    * <br>
    * A validator with a field prefix builds its own PojoClass for each class it validates, from the class, so a
    * PojoClass passed to it counts only for its class.
+   * <br>
+   * Until 2.0, prefixes registered with the deprecated {@code AttributeHelper.registerFieldPrefix} are still tried,
+   * after the validator's own.
    *
    * @param prefix
    *     the prefix; null or empty is ignored.

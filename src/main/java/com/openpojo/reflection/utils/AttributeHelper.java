@@ -25,7 +25,6 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.openpojo.reflection.cache.PojoCache;
-import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.registry.ScopedConfiguration;
 
 /**
@@ -44,7 +43,10 @@ public class AttributeHelper {
    *
    * @param prefix
    *     The prefix to register.
+   * @deprecated A registered prefix applies to every later test in the JVM. Give the prefix to the validator that needs
+   *     it with {@link com.openpojo.validation.ValidatorBuilder#withFieldPrefix(String)} instead. Removed in 2.0.
    */
+  @Deprecated
   public static void registerFieldPrefix(final String prefix) {
     // don't allow null, empty or duplicate prefixes.
     if (prefix != null && prefix.length() > 0 && fieldPrefixes.add(prefix)) {
@@ -57,7 +59,10 @@ public class AttributeHelper {
    *
    * @param prefix
    *     The prefix to un-register.
+   * @deprecated A registered prefix applies to every later test in the JVM. Give the prefix to the validator that needs
+   *     it with {@link com.openpojo.validation.ValidatorBuilder#withFieldPrefix(String)} instead. Removed in 2.0.
    */
+  @Deprecated
   public static void unregisterFieldPrefix(final String prefix) {
     if (fieldPrefixes.remove(prefix))
       PojoCache.clear();
@@ -65,7 +70,11 @@ public class AttributeHelper {
 
   /**
    * This method removes all registered values.
+   *
+   * @deprecated A registered prefix applies to every later test in the JVM. Give the prefix to the validator that needs
+   *     it with {@link com.openpojo.validation.ValidatorBuilder#withFieldPrefix(String)} instead. Removed in 2.0.
    */
+  @Deprecated
   public static void clearRegistry() {
     if (!fieldPrefixes.isEmpty()) {
       fieldPrefixes.clear();
@@ -73,30 +82,25 @@ public class AttributeHelper {
     }
   }
 
+  /**
+   * The names an accessor of this field may be named after: the field's name, its first letter made upper case unless
+   * the second letter already is, then the same with a field prefix stripped, if one matches and leaves another name.
+   * The prefixes tried are those of the validator that is running, then those registered with
+   * {@link #registerFieldPrefix(String)}. The first prefix the field's name equals or starts with decides: one it
+   * equals leaves the name as it is, any other is stripped. So with the prefix {@code m}, {@code mName} gives
+   * {@code [mName, Name]} and {@code name} gives {@code [Name]}.
+   *
+   * @param field
+   *     the field.
+   * @return its name variations: one, or two when a prefix is stripped, the second without it.
+   */
   public static List<String> getFieldNameVariations(final Field field) {
     List<String> fieldNameVariations = new ArrayList<String>();
     fieldNameVariations.add(formattedFieldName(field.getName()));
-    try {
-      String withoutPrefix = getAttributeName(field);
-      if (!fieldNameVariations.contains(withoutPrefix))
-        fieldNameVariations.add(withoutPrefix);
-    } catch (ReflectionException ignored) { /* ignored */ }
+    String withoutPrefix = formattedFieldName(stripPrefix(field.getName()));
+    if (!fieldNameVariations.contains(withoutPrefix))
+      fieldNameVariations.add(withoutPrefix);
     return fieldNameVariations;
-  }
-
-  /**
-   * This method returns the attribute name given a field name. The field name will get stripped of prefixes
-   * @deprecated Please rewire to utilize getFieldNameVariations instead.
-   *
-   * @param field
-   *     The field to inspect for attribute name
-   * @return Normalized attribute name
-   */
-  @Deprecated
-  public static String getAttributeName(final Field field) {
-    String normalizedFieldName = field.getName();
-    normalizedFieldName = stripPrefix(normalizedFieldName);
-    return formattedFieldName(normalizedFieldName);
   }
 
   private static String stripPrefix(final String fieldName) {
@@ -106,11 +110,8 @@ public class AttributeHelper {
       prefixes.addAll(scope.getFieldPrefixes());
     prefixes.addAll(fieldPrefixes);
     for (String prefix : prefixes) {
-      if (fieldName.equals(prefix)) {
-        throw ReflectionException.getInstance(
-            String.format("Field name =[%s] matches registered prefix=[%s], if stripped, empty string will result",
-                fieldName, prefix));
-      }
+      if (fieldName.equals(prefix))
+        return fieldName;
       if (fieldName.startsWith(prefix)) {
         return fieldName.substring(prefix.length(), fieldName.length());
       }

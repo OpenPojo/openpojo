@@ -526,6 +526,8 @@
                   <!-- A class name cannot tell two class loaders apart: replaced by Class-keyed methods (#197). -->
                   <exclude>com.openpojo.reflection.cache.PojoCache#getPojoClass(java.lang.String)</exclude>
                   <exclude>com.openpojo.reflection.cache.PojoCache#addPojoClass(java.lang.String,com.openpojo.reflection.PojoClass)</exclude>
+                  <!-- Deprecated since 0.9.1; getFieldNameVariations(Field) replaces it (#204). -->
+                  <exclude>com.openpojo.reflection.utils.AttributeHelper#getAttributeName(java.lang.reflect.Field)</exclude>
                 </excludes>
               </parameter>
             </configuration>

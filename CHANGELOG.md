@@ -140,8 +140,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   did, instead of reporting every violation of the run. `DefaultValidator` takes it as a third constructor argument.
 - `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one
   validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
-  `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were. Two validators with
-  different generators, prefixes or seeds run in one JVM, in any order, without affecting each other.
+  `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
+  deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
+  without affecting each other.
   `com.openpojo.registry.ScopedConfiguration` is how OpenPojo's static entry points find it.
 - `EqualsAndHashCodeTester` (#187): tests the `equals` and `hashCode` of any class that overrides `equals`, records
   included, by building equal instances and instances that differ in one field. A final field is varied through the
@@ -179,6 +180,13 @@ on JDK 8, 11, 17, 21, 25 and 27.
   (`jrt:/`).
 - `Automatic-Module-Name: com.openpojo` in the jar manifest.
 
+### Deprecated
+
+- **`AttributeHelper.registerFieldPrefix`, `unregisterFieldPrefix` and `clearRegistry`** (#204), removed in 2.0. A
+  registered prefix applies to every later test in the JVM; give it to the validator that needs it with
+  `ValidatorBuilder.withFieldPrefix(..)` instead. They work as before until 2.0: a registered prefix is still tried,
+  after a validator's own, and registering or unregistering one still clears the `PojoClass` cache.
+
 ### Removed
 
 - **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.
@@ -192,6 +200,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   caches in one step, so a `PojoClass` built while the cache is cleared, as when another thread registers a field
   prefix, is not kept. To put a `PojoClass` of your own in the cache, call `PojoCache.clear()` and then
   `getPojoClass(clazz, c -> yours)`.
+- **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
+  `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
+  named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
+  `ReflectionException`.
 
 ### Fixed
 
