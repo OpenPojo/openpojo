@@ -5,13 +5,15 @@ you write it.
 
 ## Building
 
-You need JDK 11 or later; the build compiles for Java 8 whatever JDK runs it. The Maven wrapper fetches Maven itself:
+Any JDK from 8 on builds OpenPojo, and the Maven wrapper fetches Maven itself:
 
 ```
 ./mvnw verify
 ```
 
-That compiles, runs the whole test suite and builds the jar. Two more checks you can run locally:
+That compiles, runs the test suite and builds the jar. The tests for records and sealed types, in `src/test/java17`,
+compile and run only on JDK 17 or later. The build compiles for Java 8: with the JDK that runs Maven, or with JDK 21 when
+your `~/.m2/toolchains.xml` lists one, as CI's does. Two more checks you can run locally:
 
 - `./mvnw verify -Papi-check` (on JDK 21) fails on a change to the public API of the last release, as it does on every
   pull request. Packages named `internal` are left out; see the README.
