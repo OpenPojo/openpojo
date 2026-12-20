@@ -179,6 +179,13 @@ on JDK 8, 11, 17, 21, 25 and 27.
   (`jrt:/`).
 - `Automatic-Module-Name: com.openpojo` in the jar manifest.
 
+### Deprecated
+
+- **`AttributeHelper.registerFieldPrefix`, `unregisterFieldPrefix` and `clearRegistry`** (#204), removed in 2.0. A
+  registered prefix applies to every later test in the JVM; give it to the validator that needs it with
+  `ValidatorBuilder.withFieldPrefix(..)` instead. They work as before until 2.0: a registered prefix is still tried,
+  after a validator's own, and registering or unregistering one still clears the `PojoClass` cache.
+
 ### Removed
 
 - **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.

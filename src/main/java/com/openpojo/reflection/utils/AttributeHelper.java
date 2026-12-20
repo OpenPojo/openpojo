@@ -44,7 +44,10 @@ public class AttributeHelper {
    *
    * @param prefix
    *     The prefix to register.
+   * @deprecated A registered prefix applies to every later test in the JVM. Give the prefix to the validator that needs
+   *     it with {@link com.openpojo.validation.ValidatorBuilder#withFieldPrefix(String)} instead. Removed in 2.0.
    */
+  @Deprecated
   public static void registerFieldPrefix(final String prefix) {
     // don't allow null, empty or duplicate prefixes.
     if (prefix != null && prefix.length() > 0 && fieldPrefixes.add(prefix)) {
@@ -57,7 +60,10 @@ public class AttributeHelper {
    *
    * @param prefix
    *     The prefix to un-register.
+   * @deprecated A registered prefix applies to every later test in the JVM. Give the prefix to the validator that needs
+   *     it with {@link com.openpojo.validation.ValidatorBuilder#withFieldPrefix(String)} instead. Removed in 2.0.
    */
+  @Deprecated
   public static void unregisterFieldPrefix(final String prefix) {
     if (fieldPrefixes.remove(prefix))
       PojoCache.clear();
@@ -65,7 +71,11 @@ public class AttributeHelper {
 
   /**
    * This method removes all registered values.
+   *
+   * @deprecated A registered prefix applies to every later test in the JVM. Give the prefix to the validator that needs
+   *     it with {@link com.openpojo.validation.ValidatorBuilder#withFieldPrefix(String)} instead. Removed in 2.0.
    */
+  @Deprecated
   public static void clearRegistry() {
     if (!fieldPrefixes.isEmpty()) {
       fieldPrefixes.clear();

@@ -35,4 +35,14 @@ public class AttributeHelperTest {
         Assert.fail("AttributeHelper.getAttributeName(Field) should be removed, use getFieldNameVariations: " + method);
     }
   }
+
+  @Test
+  public void theFieldPrefixRegistryIsDeprecated() throws NoSuchMethodException {
+    Method[] registry = { AttributeHelper.class.getMethod("registerFieldPrefix", String.class),
+        AttributeHelper.class.getMethod("unregisterFieldPrefix", String.class),
+        AttributeHelper.class.getMethod("clearRegistry") };
+    for (Method method : registry)
+      Assert.assertTrue(method + " should be deprecated for ValidatorBuilder.withFieldPrefix",
+          method.isAnnotationPresent(Deprecated.class));
+  }
 }
