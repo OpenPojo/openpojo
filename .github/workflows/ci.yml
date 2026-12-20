@@ -11,7 +11,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A run on master is never cancelled: each merge keeps its own code report and mutation results, and the full PIT
+  # run takes long enough that the next merge often comes first.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   build:
