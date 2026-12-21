@@ -71,6 +71,15 @@ public class CaseInsensitiveHashCodeTest {
   }
 
   @Test
+  public void everyCharacterHashesAsItsFoldedSelf() {
+    for (int codePoint = 0; codePoint <= Character.MAX_CODE_POINT; codePoint++) {
+      int folded = Character.toLowerCase(Character.toUpperCase(codePoint));
+      if (hashOf(string(codePoint)) != string(folded).hashCode())
+        Assert.fail(String.format("U+%04X does not hash as U+%04X", codePoint, folded));
+    }
+  }
+
+  @Test
   public void supplementaryLettersHashAlikeEvenWhereTheJdkFindsThemDifferent() {
     // Deseret long I: equalsIgnoreCase finds the two equal on newer JDKs only.
     Assert.assertEquals(hashOf(string(0x10428)), hashOf(string(0x10400)));

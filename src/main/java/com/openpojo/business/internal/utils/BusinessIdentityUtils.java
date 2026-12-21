@@ -181,7 +181,7 @@ public class BusinessIdentityUtils {
     for (int idx = 0; idx < text.length(); idx++) {
       final char character = text.charAt(idx);
       if (Character.isSurrogate(character)) {
-        return foldCase(text).hashCode();
+        return foldCase(text).hashCode(); // a supplementary letter folds as a pair of chars, not char by char
       }
       hash = 31 * hash + FOLDED[character];
     }
