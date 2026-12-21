@@ -168,9 +168,9 @@ public class BusinessIdentityUtils {
   }
 
   /**
-   * Folds case as {@link String#equalsIgnoreCase(String)} does, whatever the default locale, so texts equal ignoring
-   * case fold to the same text. It folds code points, not chars: newer JDKs also ignore the case of supplementary
-   * characters, where JDK 8 and 11 find them different.
+   * Folds case as {@link String#equalsIgnoreCase(String)} does, whatever the default locale, so well-formed texts equal
+   * ignoring case fold to the same text. It folds code points, not chars: newer JDKs also ignore the case of
+   * supplementary characters, where JDK 8 and 11 find them different.
    *
    * @param text
    *     The text to fold.

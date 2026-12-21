@@ -273,10 +273,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   other held an array or, for `@BusinessKey(caseSensitive = false)`, text, and an `IllegalArgumentException` when it
   compared an array with a value that is not one. A case-insensitive text key also equalled any value that printed as
   the same text, as `"5"` and the integer 5 in a field of type `Object`, but not the other way round.
-- Two objects equal by a `@BusinessKey(caseSensitive = false)` value have the same hash code in every locale (#281), so
-  a `HashSet` holding one finds the other. The hash followed the JVM's default locale, so `TITLE` and `title` hashed
-  differently in a Turkish one, and `ΟΣ` and `οσ` in any. The hash code of such a value can differ from 0.9.1's
-  when it has letters such as `ς` or `İ`, or when the default locale has its own case rules, as Turkish does.
+- Two objects whose `@BusinessKey(caseSensitive = false)` texts differ only in case have the same hash code in every
+  locale (#281), so a `HashSet` holding one finds the other. The hash followed the JVM's default locale, so `TITLE` and
+  `title` hashed differently in a Turkish one, and `ΟΣ` and `οσ` in any. The hash code of such a text can differ from
+  0.9.1's when it has letters such as `Σ`, `ς` or `İ`, or when the default locale has its own case rules, as Turkish
+  does.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
   abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and
