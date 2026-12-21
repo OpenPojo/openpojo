@@ -207,7 +207,19 @@ public class JarFileReaderTest {
   }
 
   @Test
-  public void aCachedJarIsLeftOpen() throws IOException {
+  public void aJarFromAConnectionThatUsesCachesIsNotClosed() throws IOException {
+    ListedJar jar = new ListedJar(newJar("shared.jar", new Manifest()), null);
+    try {
+      Assert.assertTrue(JarFileReader.getInstance(jar.getURL(true)).isValid());
+
+      Assert.assertFalse(jar.closed);
+    } finally {
+      jar.close();
+    }
+  }
+
+  @Test
+  public void theJarInTheJdkCacheIsLeftOpen() throws IOException {
     URL url = new URL("jar:" + newJar("cached.jar", new Manifest()).toURI() + "!/");
     JarFile cached = ((JarURLConnection) url.openConnection()).getJarFile();
     try {
