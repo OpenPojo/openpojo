@@ -73,17 +73,17 @@ public class BusinessKeyEqualityTest {
   }
 
   private static void assertDifferent(Object one, Object other) {
-    assertAreEqual(false, new IgnoringCase(one), new IgnoringCase(other));
-    assertAreEqual(false, new CaseSensitive(one), new CaseSensitive(other));
+    assertBothWays(false, new IgnoringCase(one), new IgnoringCase(other));
+    assertBothWays(false, new CaseSensitive(one), new CaseSensitive(other));
   }
 
   private static void assertEqual(Object one, Object other) {
-    assertAreEqual(true, new IgnoringCase(one), new IgnoringCase(other));
+    assertBothWays(true, new IgnoringCase(one), new IgnoringCase(other));
     Assert.assertEquals(BusinessIdentity.getHashCode(new IgnoringCase(one)),
         BusinessIdentity.getHashCode(new IgnoringCase(other)));
   }
 
-  private static void assertAreEqual(boolean expected, Object one, Object other) {
+  private static void assertBothWays(boolean expected, Object one, Object other) {
     Assert.assertEquals("one to the other", expected, BusinessIdentity.areEqual(one, other));
     Assert.assertEquals("the other to the one", expected, BusinessIdentity.areEqual(other, one));
   }
