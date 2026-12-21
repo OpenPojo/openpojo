@@ -37,12 +37,12 @@ public class CommonCodeDrawTest {
   public void passesWhenOnlyTheLastDrawDiffers() {
     int allButTheLast = CommonCode.DRAWS_FOR_A_DIFFERENT_VALUE;
 
-    CommonCode.testDoGenerateForClass(new RepeatingGenerator(allButTheLast), Character.class);
+    CommonCode.testDoGenerateForClass(new RepeatingGenerator(allButTheLast, 'd'), Character.class);
   }
 
   @Test
   public void failsWhenEveryDrawIsTheSame() {
-    RepeatingGenerator generator = new RepeatingGenerator(Integer.MAX_VALUE);
+    RepeatingGenerator generator = new RepeatingGenerator(Integer.MAX_VALUE, 'd');
     try {
       CommonCode.testDoGenerateForClass(generator, Character.class);
     } catch (AssertionError expected) {
@@ -55,12 +55,34 @@ public class CommonCodeDrawTest {
     Assert.fail("A generator that always returns the same value should fail");
   }
 
+  @Test
+  public void failsWhenTheDifferentValueIsNull() {
+    assertRefusesAsTheDifferentValue(null);
+  }
+
+  @Test
+  public void failsWhenTheDifferentValueIsOfAnotherType() {
+    assertRefusesAsTheDifferentValue("a String");
+  }
+
+  private static void assertRefusesAsTheDifferentValue(Object different) {
+    try {
+      CommonCode.testDoGenerateForClass(new RepeatingGenerator(1, different), Character.class);
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("received=[" + different + "] instead"));
+      return;
+    }
+    Assert.fail("[" + different + "] is not a Character, so it should fail");
+  }
+
   private static final class RepeatingGenerator implements RandomGenerator {
     private final int repeats;
+    private final Object different;
     private int draws;
 
-    private RepeatingGenerator(int repeats) {
+    private RepeatingGenerator(int repeats, Object different) {
       this.repeats = repeats;
+      this.different = different;
     }
 
     public Collection<Class<?>> getTypes() {
@@ -69,7 +91,7 @@ public class CommonCodeDrawTest {
 
     public Object doGenerate(Class<?> type) {
       draws++;
-      return draws <= repeats ? 'r' : 'd';
+      return draws <= repeats ? 'r' : different;
     }
   }
 }

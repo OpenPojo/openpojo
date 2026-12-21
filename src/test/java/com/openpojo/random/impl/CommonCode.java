@@ -43,8 +43,7 @@ public class CommonCode {
     Object object = randomGenerator.doGenerate(type);
 
     Affirm.affirmNotNull(String.format("Request to registered type [%s] must return non-null value!!", type), object);
-    Affirm.affirmTrue(String.format("Failed to get the requested type=[%s] from [%s] received=[%s] instead", type,
-        randomGenerator, object), type.isInstance(object));
+    affirmIsInstance(randomGenerator, type, object);
 
     Object anotherObject = randomGenerator.doGenerate(type);
     for (int draws = 1; object.equals(anotherObject) && draws < DRAWS_FOR_A_DIFFERENT_VALUE; draws++)
@@ -52,6 +51,12 @@ public class CommonCode {
 
     Affirm.affirmFalse(String.format("[%s] generating the same values for type=[%s]", randomGenerator, type),
         object.equals(anotherObject));
+    affirmIsInstance(randomGenerator, type, anotherObject);
+  }
+
+  private static void affirmIsInstance(RandomGenerator randomGenerator, Class<?> type, Object value) {
+    Affirm.affirmTrue(String.format("Failed to get the requested type=[%s] from [%s] received=[%s] instead", type,
+        randomGenerator, value), type.isInstance(value));
   }
 
   public static void testGetType(final RandomGenerator randomGenerator, final Class<?> type, final int expectedCount) {
