@@ -129,6 +129,19 @@ public class InternalPackagesTest {
     assertInternalTypes("sun/security/krb5/internal/KerberosTime");
   }
 
+  @Test
+  public void aTypeInNoComponentIsNamed() {
+    for (String type : Arrays.asList("Type", "unknown.internal.Type")) {
+      String failure = null;
+      try {
+        componentOf(type);
+      } catch (AssertionError expected) {
+        failure = expected.getMessage();
+      }
+      Assert.assertEquals("Say which component the package of " + type + " belongs to", failure);
+    }
+  }
+
   private static void assertInternalTypes(String constant, String... expected) {
     Assert.assertEquals(constant, new TreeSet<String>(Arrays.asList(expected)), internalTypesIn(constant));
   }
@@ -153,7 +166,7 @@ public class InternalPackagesTest {
   }
 
   private static String componentOf(String type) {
-    String component = COMPONENT_BY_PACKAGE.get(type.substring(0, type.indexOf('.')));
+    String component = COMPONENT_BY_PACKAGE.get(type.split("\\.")[0]);
     Assert.assertNotNull("Say which component the package of " + type + " belongs to", component);
     return component;
   }
