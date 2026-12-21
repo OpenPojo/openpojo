@@ -1,0 +1,49 @@
+name: Scorecard
+
+# OpenSSF Scorecard's checks of the repository's supply-chain security, on every push to master and weekly, since
+# some checks change without a push. The findings go to code scanning, and the score is published at
+# https://scorecard.dev/viewer/?uri=github.com/OpenPojo/openpojo.
+#
+# Publishing puts limits on this file (https://github.com/ossf/scorecard-action#workflow-restrictions): no env or
+# defaults on the workflow or the job, no write permission on the workflow, and no run steps in the job.
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '30 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scorecard
+  cancel-in-progress: true
+
+jobs:
+  scorecard:
+    name: Scorecard
+    if: github.repository == 'OpenPojo/openpojo'
+    runs-on: ubuntu-latest
+    # security-events: write uploads the findings; id-token: write proves to Scorecard's API which workflow publishes.
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: true
+
+      - name: Upload the findings
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: scorecard.sarif
+          category: scorecard
