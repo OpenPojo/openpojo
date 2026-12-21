@@ -234,10 +234,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `reflection.adapt.impl`, `reflection.coverage.service.impl` | the detectors in `reflection.coverage.impl`, and `PojoCoverageFilterServiceFactory` |
   | `random.service.impl.DefaultRandomGeneratorService`, `RandomGeneratorAdapter`; `random.dynamic`; `random.thread.GeneratedRandomValues` | `RandomFactory` |
   | `random.util`, `random.collection.util.CollectionHelper`, `random.map.util.MapHelper`, `random.generator.time.util.ReflectionHelper` | your own |
-  | `business.cache`, `business.utils`, `business.identity.BusinessValidator`, `HashCodeGenerator` and `IdentityEvaluator` | `BusinessIdentity`, or an `IdentityHandler` registered with `IdentityFactory` |
+  | `business.cache` (its `BusinessKeyFieldCache` is gone, #270), `business.utils`, `business.identity.BusinessValidator`, `HashCodeGenerator` and `IdentityEvaluator` | `BusinessIdentity`, or an `IdentityHandler` registered with `IdentityFactory` |
 
 - **`com.openpojo.cache`**, that is `CacheStorage`, `CacheStorageFactory` and their two implementations, is gone (#208).
-  `BusinessIdentity` was its only user in OpenPojo and keeps its own map now.
+  `BusinessIdentity` was its only user in OpenPojo and no longer needs it.
 - **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
   `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
   named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
@@ -261,6 +261,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   dropped by every garbage collection, and never keeps a class loader alive. Registering or unregistering a field
   prefix with `AttributeHelper` clears the cache, so it takes effect at once instead of after the next collection.
   The cache of a validator built with `withFieldPrefix` follows the same rules.
+- `BusinessIdentity` finds the `@BusinessKey` fields of a class by the class, not its name (#270). A class of the same
+  name from another class loader used to get the first one's fields, so `getHashCode` and `areEqual` threw a
+  `ReflectionException`, or `areEqual` ignored a key only the second class declares and returned true for objects that
+  differ in it. It took one copy of OpenPojo serving several class loaders, as in a container's shared library folder or
+  a hot reload. Using `BusinessIdentity` on a class no longer keeps its class loader alive either.
 - The caches behind `PojoClassFactory` and `BusinessIdentity` are safe to use from several threads at once (#146;
   thanks to Alisha-0321), so concurrent validation no longer risks a corrupted cache.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements

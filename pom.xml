@@ -602,9 +602,10 @@
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClasses(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClassesRecursively(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#enumerateClassesByExtendingType(java.lang.String,java.lang.Class,com.openpojo.reflection.PojoClassFilter)</exclude>
+                  <!-- Gone: each class keeps its own business keys (#270). -->
+                  <exclude>com.openpojo.business.cache.BusinessKeyFieldCache</exclude>
                   <!-- Moved to their component's internal packages, so 1.x is not bound to them (#208). -->
                   <exclude>com.openpojo.business.cache.BusinessKeyField</exclude>
-                  <exclude>com.openpojo.business.cache.BusinessKeyFieldCache</exclude>
                   <exclude>com.openpojo.business.cache.impl.DefaultBusinessKeyField</exclude>
                   <exclude>com.openpojo.business.identity.BusinessValidator</exclude>
                   <exclude>com.openpojo.business.identity.HashCodeGenerator</exclude>

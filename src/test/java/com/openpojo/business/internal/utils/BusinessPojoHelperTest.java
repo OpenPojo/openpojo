@@ -18,13 +18,18 @@
 
 package com.openpojo.business.internal.utils;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.internal.cache.BusinessKeyField;
-import com.openpojo.business.internal.cache.BusinessKeyFieldCache;
 import com.openpojo.reflection.PojoClass;
-import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -56,18 +61,48 @@ public class BusinessPojoHelperTest {
   public void whenGetBusinessKeyFields_FieldsAreCached() {
     List<BusinessKeyField> businessFields = BusinessPojoHelper.getBusinessKeyFields(DummyBusinessPojo.class);
 
-    PojoClass pojoClass = PojoClassFactory.getPojoClass(BusinessPojoHelper.class);
+    Assert.assertEquals(1, businessFields.size());
+    Assert.assertSame(businessFields, BusinessPojoHelper.getBusinessKeyFields(DummyBusinessPojo.class));
+  }
 
-    BusinessKeyFieldCache businessPojoHelperCache = null;
-    for (PojoField field : pojoClass.getPojoFields()) {
-      if (field.getType() == BusinessKeyFieldCache.class) {
-        businessPojoHelperCache = (BusinessKeyFieldCache) field.get(null);
-      }
+  @Test
+  public void theCachedFieldsCannotBeChanged() {
+    List<BusinessKeyField> businessFields = BusinessPojoHelper.getBusinessKeyFields(DummyBusinessPojo.class);
+    try {
+      businessFields.remove(0);
+    } catch (UnsupportedOperationException expected) {
+      return;
     }
+    Assert.fail("A caller changed the business keys of the class for every other caller");
+  }
 
-    assert businessPojoHelperCache != null;
-    businessPojoHelperCache.add("SomePojo", businessFields);
-    Assert.assertEquals(businessFields, businessPojoHelperCache.get(DummyBusinessPojo.class.getName()));
+  @Test
+  public void threadsLookingUpAClassAtOnceGetTheSameFields() throws Exception {
+    final int threads = 8;
+    final CyclicBarrier start = new CyclicBarrier(threads);
+    ExecutorService executor = Executors.newFixedThreadPool(threads);
+    try {
+      List<Future<List<BusinessKeyField>>> lookUps = new ArrayList<Future<List<BusinessKeyField>>>();
+      for (int i = 0; i < threads; i++)
+        lookUps.add(executor.submit(new Callable<List<BusinessKeyField>>() {
+          public List<BusinessKeyField> call() throws Exception {
+            start.await(10, TimeUnit.SECONDS);
+            return BusinessPojoHelper.getBusinessKeyFields(ConcurrentBusinessPojo.class);
+          }
+        }));
+
+      List<BusinessKeyField> first = lookUps.get(0).get(30, TimeUnit.SECONDS);
+      Assert.assertEquals(1, first.size());
+      for (Future<List<BusinessKeyField>> lookUp : lookUps)
+        Assert.assertSame(first, lookUp.get(30, TimeUnit.SECONDS));
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
+  private static class ConcurrentBusinessPojo {
+    @BusinessKey
+    private String name;
   }
 
   private static class DummyBusinessPojo {
