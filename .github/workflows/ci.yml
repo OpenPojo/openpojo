@@ -205,7 +205,7 @@ jobs:
 
   # On master only, PMD's findings go to the repository's code scanning alerts. GitHub opens an alert for a new
   # finding, closes it as fixed when a later upload no longer has it, and keeps dismissed ones dismissed. A pull
-  # request never runs this job, so it never writes alerts: its findings are listed in its comment instead.
+  # request never runs this job, so it never writes alerts: a finding fails its build, and the log names it.
   code-scanning:
     name: PMD to code scanning
     needs: report
