@@ -25,7 +25,7 @@ import com.openpojo.reflection.coverage.impl.Clover3;
 import com.openpojo.reflection.coverage.impl.Clover4;
 import com.openpojo.reflection.coverage.impl.Cobertura;
 import com.openpojo.reflection.coverage.impl.Jacoco;
-import com.openpojo.reflection.coverage.service.impl.DefaultPojoCoverageFilterService;
+import com.openpojo.reflection.internal.coverage.DefaultPojoCoverageFilterService;
 
 /**
  * @author oshoukry

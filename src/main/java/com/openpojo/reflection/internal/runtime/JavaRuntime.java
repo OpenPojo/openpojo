@@ -21,7 +21,7 @@ package com.openpojo.reflection.internal.runtime;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
-import com.openpojo.reflection.java.version.VersionParser;
+import com.openpojo.reflection.internal.version.VersionParser;
 
 /**
  * Facts about the running JVM.

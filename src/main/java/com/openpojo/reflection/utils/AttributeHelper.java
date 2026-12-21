@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
-import com.openpojo.reflection.cache.PojoCache;
+import com.openpojo.reflection.internal.cache.PojoCache;
 import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**

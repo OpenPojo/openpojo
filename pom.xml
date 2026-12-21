@@ -592,18 +592,99 @@
                 <excludes>
                   <!-- Removed on purpose with Log4j 1 support (#160). -->
                   <exclude>com.openpojo.log.impl.Log4JLogger</exclude>
-                  <!-- Made private: the accepted ASM range is ByteCodeFactory's own business (#176). -->
-                  <exclude>com.openpojo.reflection.java.bytecode.ByteCodeFactory#ASM_MIN_VERSION</exclude>
-                  <exclude>com.openpojo.reflection.java.bytecode.ByteCodeFactory#ASM_MAX_VERSION</exclude>
-                  <!-- A class name cannot tell two class loaders apart: replaced by Class-keyed methods (#197). -->
-                  <exclude>com.openpojo.reflection.cache.PojoCache#getPojoClass(java.lang.String)</exclude>
-                  <exclude>com.openpojo.reflection.cache.PojoCache#addPojoClass(java.lang.String,com.openpojo.reflection.PojoClass)</exclude>
                   <!-- Deprecated since 0.9.1; getFieldNameVariations(Field) replaces it (#204). -->
                   <exclude>com.openpojo.reflection.utils.AttributeHelper#getAttributeName(java.lang.reflect.Field)</exclude>
                   <!-- Replaced by PojoClassFilter... overloads; source passing one filter compiles unchanged (#114). -->
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClasses(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClassesRecursively(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#enumerateClassesByExtendingType(java.lang.String,java.lang.Class,com.openpojo.reflection.PojoClassFilter)</exclude>
+                  <!-- Moved to their component's internal packages, so 1.x is not bound to them (#208). -->
+                  <exclude>com.openpojo.random.collection.util.CollectionHelper</exclude>
+                  <exclude>com.openpojo.random.dynamic.ArrayRandomGenerator</exclude>
+                  <exclude>com.openpojo.random.dynamic.EnumRandomGenerator</exclude>
+                  <exclude>com.openpojo.random.dynamic.RandomInstanceFromInterfaceRandomGenerator</exclude>
+                  <exclude>com.openpojo.random.dynamic.RandomReturnInvocationHandler</exclude>
+                  <exclude>com.openpojo.random.generator.time.util.ReflectionHelper</exclude>
+                  <exclude>com.openpojo.random.map.util.MapHelper</exclude>
+                  <exclude>com.openpojo.random.service.impl.DefaultRandomGeneratorService</exclude>
+                  <exclude>com.openpojo.random.service.impl.RandomGeneratorAdapter</exclude>
+                  <exclude>com.openpojo.random.thread.GeneratedRandomValues</exclude>
+                  <exclude>com.openpojo.random.util.ComparableDelayed</exclude>
+                  <exclude>com.openpojo.random.util.Helper</exclude>
+                  <exclude>com.openpojo.random.util.SerializableComparableObject</exclude>
+                  <exclude>com.openpojo.random.util.SomeEnum</exclude>
+                  <exclude>com.openpojo.random.util.SomeRole</exclude>
+                  <exclude>com.openpojo.random.util.SomeRoleUnresolved</exclude>
+                  <exclude>com.openpojo.reflection.adapt.impl.CloverPojoClassAdapter</exclude>
+                  <exclude>com.openpojo.reflection.adapt.impl.CoberturaPojoClassAdapter</exclude>
+                  <exclude>com.openpojo.reflection.adapt.impl.JacocoPojoClassAdapter</exclude>
+                  <exclude>com.openpojo.reflection.cache.PojoCache</exclude>
+                  <exclude>com.openpojo.reflection.construct.utils.ArrayLengthBasedComparator</exclude>
+                  <exclude>com.openpojo.reflection.construct.utils.GreaterThan</exclude>
+                  <exclude>com.openpojo.reflection.construct.utils.LessThan</exclude>
+                  <exclude>com.openpojo.reflection.coverage.service.impl.DefaultPojoCoverageFilterService</exclude>
+                  <exclude>com.openpojo.reflection.coverage.service.impl.PojoClassCoverageAdapter</exclude>
+                  <exclude>com.openpojo.reflection.coverage.service.impl.PojoClassCoverageFilter</exclude>
+                  <exclude>com.openpojo.reflection.facade.FacadeFactory</exclude>
+                  <exclude>com.openpojo.reflection.impl.ParameterizableFactory</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoClassImpl</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoFieldFactory</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoMethodFactory</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoMethodImpl</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoPackageFactory</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoParameterFactory</exclude>
+                  <exclude>com.openpojo.reflection.impl.PojoParameterImpl</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.ByteCodeFactory</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.ASMDetector</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.ASMService</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.ClassReaderFactory</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.DefaultSubClassDefinition</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.SimpleClassLoader</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.SubClassDefinition</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.MethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.MethodHandlerFactory</exclude>
+                  <!-- Not public, but japicmp fails on a class that implements an excluded interface. -->
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.AbstractReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.BooleanReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.ByteReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.CharReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.DefaultReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.DoubleReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.FloatReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.InitMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.IntReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.LongReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.ShortReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.ToStringMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.VoidReturnTypeMethodHandler</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.Package</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.PackageLoader</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.env.JavaClassPathClassLoader</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.impl.FilePackageLoader</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.impl.JARPackageLoader</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.impl.URLToFileSystemAdapter</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.reader.FileSystemReader</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.reader.JarFileReader</exclude>
+                  <exclude>com.openpojo.reflection.java.packageloader.utils.Helper</exclude>
+                  <exclude>com.openpojo.reflection.java.type.Primitives</exclude>
+                  <exclude>com.openpojo.reflection.java.type.Resolver</exclude>
+                  <exclude>com.openpojo.reflection.java.type.TypeResolver</exclude>
+                  <exclude>com.openpojo.reflection.java.type.impl.GenericArrayTypeResolver</exclude>
+                  <exclude>com.openpojo.reflection.java.type.impl.NoResolveTypeResolver</exclude>
+                  <exclude>com.openpojo.reflection.java.type.impl.ParameterizedTypeResolver</exclude>
+                  <exclude>com.openpojo.reflection.java.type.impl.TypeVariableResolver</exclude>
+                  <exclude>com.openpojo.reflection.java.type.impl.WildcardTypeResolver</exclude>
+                  <exclude>com.openpojo.reflection.java.version.Version</exclude>
+                  <exclude>com.openpojo.reflection.java.version.VersionFactory</exclude>
+                  <exclude>com.openpojo.reflection.java.version.VersionParser</exclude>
+                  <exclude>com.openpojo.reflection.java.version.impl.VersionImp</exclude>
+                  <exclude>com.openpojo.reflection.service.impl.DefaultPojoClassLookupService</exclude>
+                  <exclude>com.openpojo.reflection.utils.ObjectToString</exclude>
+                  <exclude>com.openpojo.reflection.utils.ToStringHelper</exclude>
+                  <exclude>com.openpojo.validation.impl.DefaultValidator</exclude>
+                  <exclude>com.openpojo.validation.utils.CloseableHelper</exclude>
+                  <exclude>com.openpojo.validation.utils.SameInstanceIdentityHandlerStub</exclude>
+                  <exclude>com.openpojo.validation.utils.ToStringHelper</exclude>
                   <!-- Packages named internal are not API; any release may change them (#222). -->
                   <exclude>*.internal.*</exclude>
                 </excludes>

@@ -30,7 +30,6 @@ import java.util.Set;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.impl.PojoMethodFactory;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
 import com.openpojo.registry.internal.ScopedConfiguration;

@@ -23,7 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
+import com.openpojo.reflection.internal.bytecode.ByteCodeFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.impl.GetterTester;

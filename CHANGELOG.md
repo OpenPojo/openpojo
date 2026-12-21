@@ -116,11 +116,6 @@ on JDK 8, 11, 17, 21, 25 and 27.
   and report their first violation, and a subclass of a built-in rule or tester that overrides only
   `evaluate(PojoClass)` or `run(PojoClass)` is still called through it. Skips are still logged at WARN.
   `ValidatorBuilder.stopAtFirstViolation()` keeps 0.9.1's behaviour.
-- **`DefaultValidator`'s `validate` methods call no other public one** (#199). Each runs the rules and testers itself,
-  so a subclass may override any of them, and call `super`, without the others passing through its override. In 0.9.1
-  the package methods called `validate(List)`, and it called `validate(PojoClass)` for each class; now each validates
-  its whole run at once, to report it in one error, so an override of `validate(List)` or `validate(PojoClass)` is
-  called only when that method is. A subclass that wants to see every run overrides all four methods.
 - **Optional JDK modules**: the generators for `java.sql`, `java.xml`, `java.desktop` and `java.management` types are
   registered only when those modules are present, so OpenPojo starts on a jlink image without them.
 - **Logging** probes SLF4J, then Log4j 2, then `java.util.logging`; 0.9.1 tried Log4j 1 where Log4j 2 now sits.
@@ -128,11 +123,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Added
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
-- **Packages named `internal` are not API** (#222). Code outside OpenPojo must not use them, and any release may change
-  them. They hold the classes OpenPojo's packages share: `random.internal`, `registry.internal`, `validation.internal`
-  and `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor
-  search).
-  None of them was public in 0.9.1.
+- **Packages named `internal` are not API** (#222, #208). Code outside OpenPojo must not use them, and any release may
+  change them. They hold the classes OpenPojo's packages share: `random.internal`, `reflection.internal`,
+  `registry.internal` and `validation.internal`, with the packages inside them. Those that were public in 0.9.1 are
+  listed under Removed.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
   that class (#203).
@@ -146,7 +140,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   `ValidationHelper.runValidation(List<PojoClass>, rules, testers, stopAtFirstViolation)` validates several classes
   and reports their violations together.
 - `ValidatorBuilder.stopAtFirstViolation()` (#179): fail with the first violation and run nothing after it, as 0.9.1
-  did, instead of reporting every violation of the run. `DefaultValidator` takes it as a third constructor argument.
+  did, instead of reporting every violation of the run.
 - `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one
   validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
   `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
@@ -224,16 +218,23 @@ on JDK 8, 11, 17, 21, 25 and 27.
 ### Removed
 
 - **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.
-- **`ByteCodeFactory.ASM_MIN_VERSION` and `ASM_MAX_VERSION`** are no longer public (#176). OpenPojo accepts any ASM
-  9.x, and a refusal names the range it needs.
-- **`PojoCache.getPojoClass(String)` and `PojoCache.addPojoClass(String, PojoClass)`** are replaced by
-  `getPojoClass(Class<?>)` and `getPojoClass(Class<?>, Function)` (#197). A class name cannot tell apart two class
-  loaders that each load a class of that name. The `String` methods only looked up what was already cached and never
-  loaded a class: to get the `PojoClass` of a class by name, use
-  `PojoClassFactory.getPojoClass(ClassUtil.loadClass(name))`. `getPojoClass(Class<?>, Function)` looks up, builds and
-  caches in one step, so a `PojoClass` built while the cache is cleared, as when another thread registers a field
-  prefix, is not kept. To put a `PojoClass` of your own in the cache, call `PojoCache.clear()` and then
-  `getPojoClass(clazz, c -> yours)`.
+- **Classes that were public only so that OpenPojo's own packages could share them** are now in `internal` packages
+  (#208), so that 1.x can change them. The names on the left are below `com.openpojo`; where your code used one, use
+  what is on the right instead:
+
+  | Moved | Use instead |
+  |---|---|
+  | `validation.impl.DefaultValidator` | `ValidatorBuilder`. In place of a subclass, implement `Validator` and pass its calls on to the one the builder returns |
+  | `validation.utils.CloseableHelper`, `SameInstanceIdentityHandlerStub`, `ToStringHelper` | your own; `ValidationHelper` and `IdentityHandlerStub` stay |
+  | `reflection.impl.PojoClassImpl`, `PojoMethodImpl`, `PojoParameterImpl`, `PojoFieldFactory`, `PojoMethodFactory`, `PojoPackageFactory`, `PojoParameterFactory`, `ParameterizableFactory` | `PojoClassFactory`, and the `PojoClass` it returns |
+  | `reflection.cache.PojoCache`, `reflection.service.impl.DefaultPojoClassLookupService` | `PojoClassFactory.getPojoClass(Class<?>)`; for a class by name, `getPojoClass(ClassUtil.loadClass(name))` |
+  | `reflection.java.packageloader`, with its `env`, `impl`, `reader` and `utils` packages | `PojoClassFactory.getPojoClasses` and `getPojoClassesRecursively` |
+  | `reflection.java.bytecode.ByteCodeFactory`; everything in `reflection.java.bytecode.asm` except `ASMNotLoadedException`, with its `method` and `method.impl` packages | `InstanceFactory`, which generates the subclass an abstract class needs |
+  | `reflection.construct.utils`, `reflection.facade.FacadeFactory`, `reflection.java.type` and `reflection.java.version`, with their `impl` packages, `reflection.utils.ObjectToString` and `ToStringHelper` | your own; `AttributeHelper` stays |
+  | `reflection.adapt.impl`, `reflection.coverage.service.impl` | the detectors in `reflection.coverage.impl`, and `PojoCoverageFilterServiceFactory` |
+  | `random.service.impl.DefaultRandomGeneratorService`, `RandomGeneratorAdapter`; `random.dynamic`; `random.thread.GeneratedRandomValues` | `RandomFactory` |
+  | `random.util`, `random.collection.util.CollectionHelper`, `random.map.util.MapHelper`, `random.generator.time.util.ReflectionHelper` | your own |
+
 - **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
   `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
   named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
@@ -256,7 +257,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   loader no longer gets the first loader's `PojoClass`. An entry is kept while its class is reachable instead of being
   dropped by every garbage collection, and never keeps a class loader alive. Registering or unregistering a field
   prefix with `AttributeHelper` clears the cache, so it takes effect at once instead of after the next collection.
-  The cache of a validator built with `withFieldPrefix` follows the same rules, and `PojoCache.clear()` clears it too.
+  The cache of a validator built with `withFieldPrefix` follows the same rules.
 - The caches behind `PojoClassFactory` and `BusinessIdentity` are safe to use from several threads at once (#146;
   thanks to Alisha-0321): `WeakHashMapCacheStorage` and `StrongRefHashMapCacheStorage` synchronize their maps, so
   concurrent validation no longer risks a corrupted cache.
@@ -317,6 +318,8 @@ runs on Java 8 (#171).
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
   API break against the last release, except in packages named `internal` (#222).
+- A test fails when one of OpenPojo's components, validation, identity or the core they share, uses another's
+  `internal` packages, except for a short list of uses that names both types (#208).
 - Every pull request gets a code report comment at the bottom on each push, with the earlier ones hidden as outdated:
   coverage of the lines it changes and of each changed file, and line and branch coverage against `master` (#224).
   Coverage merges the test runs of every JDK leg, so code tested only on some JDKs counts. Pull requests from forks
@@ -375,8 +378,11 @@ runs on Java 8 (#171).
    `ValidatorBuilder.create().with(tester).withSeed(seed).build().validate(pojoClass)`.
 9. **Seeing the class path scan**: `JavaClassPathClassLoader` logs each jar it reads, and each entry it skips, at DEBUG
    instead of INFO and WARN (#129). To see them, set the logger
-   `com.openpojo.reflection.java.packageloader.env.JavaClassPathClassLoader` to DEBUG.
+   `com.openpojo.reflection.internal.packageloader.JavaClassPathClassLoader` to DEBUG.
 10. **Recompiling callers of `PojoClassFactory`**: `getPojoClasses`, `getPojoClassesRecursively` and
     `enumerateClassesByExtendingType` now take `PojoClassFilter...` in place of one `PojoClassFilter` (#114). Your
     source compiles as it is, but code compiled against 0.9.1 that calls one of them, yours or a library's, fails with
     `NoSuchMethodError` until it is recompiled. To silence javac's warning on a bare `null` filter, drop the `null`.
+11. **Classes moved to `internal` packages**: code that imports a class listed under "Removed" as moved no longer
+    compiles or links (#208). Use what the list names instead, not the class in its new package, which any release may
+    change.

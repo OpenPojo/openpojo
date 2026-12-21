@@ -21,7 +21,7 @@ package com.openpojo.random.collection.sample;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import com.openpojo.random.util.SerializableComparableObject;
+import com.openpojo.random.internal.util.SerializableComparableObject;
 import org.junit.Assert;
 
 /**

@@ -51,15 +51,15 @@ import com.openpojo.random.generator.time.XMLGregorianCalendarRandomGenerator;
 import com.openpojo.random.generator.time.ZoneIdRandomGenerator;
 import com.openpojo.random.generator.time.ZonedDateTimeRandomGenerator;
 import com.openpojo.random.impl.*;
+import com.openpojo.random.internal.service.DefaultRandomGeneratorService;
 import com.openpojo.random.map.*;
 import com.openpojo.random.service.RandomGeneratorService;
-import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
-import com.openpojo.reflection.cache.PojoCache;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterServiceFactory;
+import com.openpojo.reflection.internal.cache.PojoCache;
+import com.openpojo.reflection.internal.service.DefaultPojoClassLookupService;
 import com.openpojo.reflection.java.load.ClassUtil;
 import com.openpojo.reflection.service.PojoClassLookupService;
-import com.openpojo.reflection.service.impl.DefaultPojoClassLookupService;
 
 /**
  * @author oshoukry

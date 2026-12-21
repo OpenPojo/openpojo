@@ -25,8 +25,8 @@ import java.util.Queue;
 import java.util.Set;
 
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.random.util.MapCollectionAssertionHelper;
-import com.openpojo.random.util.SerializableComparableObject;
+import com.openpojo.random.internal.util.MapCollectionAssertionHelper;
+import com.openpojo.random.internal.util.SerializableComparableObject;
 
 /**
  * @author oshoukry

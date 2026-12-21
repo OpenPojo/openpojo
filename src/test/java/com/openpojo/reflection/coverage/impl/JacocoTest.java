@@ -18,7 +18,7 @@
 
 package com.openpojo.reflection.coverage.impl;
 
-import com.openpojo.reflection.adapt.impl.JacocoPojoClassAdapter;
+import com.openpojo.reflection.internal.adapt.JacocoPojoClassAdapter;
 import org.junit.Assert;
 import org.junit.Test;
 

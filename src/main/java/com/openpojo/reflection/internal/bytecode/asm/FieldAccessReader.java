@@ -29,8 +29,6 @@ import java.util.Map;
 import java.util.Set;
 
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
-import com.openpojo.reflection.java.bytecode.asm.ClassReaderFactory;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.FieldVisitor;

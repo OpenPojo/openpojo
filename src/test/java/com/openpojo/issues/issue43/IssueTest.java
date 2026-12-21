@@ -22,7 +22,7 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 
-import com.openpojo.reflection.java.packageloader.impl.URLToFileSystemAdapter;
+import com.openpojo.reflection.internal.packageloader.URLToFileSystemAdapter;
 import org.junit.Test;
 import org.testng.Assert;
 

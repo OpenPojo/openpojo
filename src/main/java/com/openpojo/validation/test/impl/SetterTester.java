@@ -25,11 +25,11 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.utils.SameInstanceIdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.SameInstanceIdentityHandlerStub;
 import com.openpojo.validation.utils.ValidationHelper;
 
-import static com.openpojo.validation.utils.ToStringHelper.safeToString;
+import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString;
 
 /**
  * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined. A setter that

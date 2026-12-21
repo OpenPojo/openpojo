@@ -21,7 +21,7 @@ package com.openpojo.log;
 import java.lang.reflect.Constructor;
 
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.facade.FacadeFactory;
+import com.openpojo.reflection.internal.facade.FacadeFactory;
 import com.openpojo.reflection.internal.runtime.Accessibility;
 
 /**

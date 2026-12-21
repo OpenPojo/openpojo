@@ -24,8 +24,8 @@ import javax.print.attribute.standard.JobStateReason;
 import javax.print.attribute.standard.JobStateReasons;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
-import com.openpojo.random.util.Helper;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
 import com.openpojo.reflection.Parameterizable;
 
 /**

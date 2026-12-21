@@ -31,7 +31,7 @@ import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.exception.ValidationException;
-import com.openpojo.validation.impl.DefaultValidator;
+import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.internal.ViolationReport;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.NoInaccessibleFieldsRule;

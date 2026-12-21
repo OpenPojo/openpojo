@@ -20,7 +20,7 @@ package com.openpojo.reflection.coverage.impl;
 
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.adapt.PojoClassAdapter;
-import com.openpojo.reflection.adapt.impl.JacocoPojoClassAdapter;
+import com.openpojo.reflection.internal.adapt.JacocoPojoClassAdapter;
 
 /**
  * @author oshoukry

@@ -41,8 +41,8 @@ import java.util.UUID;
 import java.util.concurrent.DelayQueue;
 import javax.print.attribute.standard.JobStateReason;
 
-import com.openpojo.random.dynamic.sampleclasses.ASimpleInterface;
-import com.openpojo.random.util.SomeEnum;
+import com.openpojo.random.internal.dynamic.sampleclasses.ASimpleInterface;
+import com.openpojo.random.internal.util.SomeEnum;
 
 @SuppressWarnings({ "unused", "rawtypes" })
 public class AClassWithManyKindsOfFields {

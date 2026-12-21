@@ -18,10 +18,9 @@
 
 package com.openpojo.reflection.internal.bytecode.asm;
 
-import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
+import com.openpojo.reflection.internal.version.Version;
+import com.openpojo.reflection.internal.version.VersionFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.version.Version;
-import com.openpojo.reflection.java.version.VersionFactory;
 
 /**
  * The ASM versions OpenPojo works with, for a generated subclass and for reading bytecode: 9.0 or later, before 10.

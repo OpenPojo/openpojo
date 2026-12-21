@@ -18,8 +18,8 @@
 
 package com.openpojo.validation;
 
+import com.openpojo.reflection.internal.version.VersionFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.version.VersionFactory;
 import com.openpojo.validation.test.impl.GetterTester;
 import org.junit.Assert;
 import org.junit.Test;

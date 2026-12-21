@@ -1,0 +1,93 @@
+/*
+ * Copyright (c) 2010-2018 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.internal.bytecode;
+
+import java.lang.reflect.Modifier;
+
+import com.openpojo.log.Logger;
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.reflection.internal.bytecode.asm.ASMRequirement;
+import com.openpojo.reflection.internal.bytecode.asm.ASMService;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
+import com.openpojo.reflection.internal.version.Version;
+
+/**
+ * This factory is to be used to generate a subclass for a given PojoClass.
+ *
+ * @author oshoukry
+ */
+public class ByteCodeFactory {
+  private static final Logger LOGGER = LoggerFactory.getLogger(ByteCodeFactory.class);
+
+
+  public static <T> Class<? extends T> getSubClass(Class<T> clazz) {
+    if (isNull(clazz) || isAnInterface(clazz) || isAnEnum(clazz) || isPrimitive(clazz) || isAnArray(clazz) || isFinal(clazz)) {
+      LOGGER.error("Invalid request to generate a subclass for [{0}], argument must be [not null, not an interface, not an" +
+          " enum, not primitive, not an array or a final class", clazz);
+      return null;
+    }
+
+    if (JavaTypes.isSealed(clazz)) {
+      LOGGER.error("Cannot generate a subclass for sealed class [{0}]: the JVM only loads the subclasses it permits."
+          + " Test one of its permitted subclasses instead.", clazz);
+      return null;
+    }
+
+    ASMRequirement.require(cannotSubclass(clazz), "");
+
+    LOGGER.info("Generating subclass for class [{0}]", clazz);
+    return ASMService.getInstance().createSubclassFor(clazz);
+  }
+
+  static void verifyASM(Class<?> clazz, boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {
+    ASMRequirement.require(cannotSubclass(clazz), "", asmLoaded, asmVersion, asmIsASM9);
+  }
+
+  private static String cannotSubclass(Class<?> clazz) {
+    return "Cannot generate a subclass of [" + clazz.getName() + "]: ";
+  }
+
+  private static <T> boolean isNull(Class<T> clazz) {
+    return clazz == null;
+  }
+
+  private static <T> boolean isAnInterface(Class<T> clazz) {
+    return Modifier.isInterface(clazz.getModifiers());
+  }
+
+  private static <T> boolean isAnEnum(Class<T> clazz) {
+    return clazz.isEnum();
+  }
+
+  private static <T> boolean isPrimitive(Class<T> clazz) {
+    return clazz.isPrimitive();
+  }
+
+  private static <T> boolean isAnArray(Class<T> clazz) {
+    return clazz.isArray();
+  }
+
+  private static <T> boolean isFinal(Class<T> clazz) {
+    return Modifier.isFinal(clazz.getModifiers());
+  }
+
+  private ByteCodeFactory() {
+    throw new UnsupportedOperationException(ByteCodeFactory.class.getName() + " should not be constructed!");
+  }
+}

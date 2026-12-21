@@ -28,8 +28,8 @@ import java.util.Set;
 
 import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.internal.service.DefaultRandomGeneratorService;
 import com.openpojo.random.service.RandomGeneratorService;
-import com.openpojo.random.service.impl.DefaultRandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
 import com.openpojo.registry.ServiceRegistrar;
 

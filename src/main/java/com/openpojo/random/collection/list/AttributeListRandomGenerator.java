@@ -24,8 +24,8 @@ import javax.management.Attribute;
 import javax.management.AttributeList;
 
 import com.openpojo.random.RandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
-import com.openpojo.random.util.Helper;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
 
 /**
  * @author oshoukry

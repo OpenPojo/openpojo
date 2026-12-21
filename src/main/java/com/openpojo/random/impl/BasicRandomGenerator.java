@@ -29,7 +29,7 @@ import java.util.Random;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
-import com.openpojo.reflection.java.type.Primitives;
+import com.openpojo.reflection.internal.type.Primitives;
 
 /**
  * This is the most basic random generator, it handles all basic java types (20 in total).<br>

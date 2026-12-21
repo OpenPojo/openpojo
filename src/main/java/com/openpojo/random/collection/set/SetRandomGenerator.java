@@ -24,7 +24,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
-import com.openpojo.random.util.Helper;
+import com.openpojo.random.internal.util.Helper;
 
 /**
  * @author oshoukry

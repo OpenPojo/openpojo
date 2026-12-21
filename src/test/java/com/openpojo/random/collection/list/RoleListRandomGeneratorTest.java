@@ -26,7 +26,7 @@ import javax.management.relation.RoleList;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.collection.support.ALeafChildClass;
 import com.openpojo.random.exception.RandomGeneratorException;
-import com.openpojo.random.util.SomeRole;
+import com.openpojo.random.internal.util.SomeRole;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;

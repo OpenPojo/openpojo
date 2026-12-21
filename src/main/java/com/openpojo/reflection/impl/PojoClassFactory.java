@@ -26,7 +26,7 @@ import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.registry.ServiceRegistrar;
 
 /**
- * This is a factory class that builds PojoClassImpl representation given a class.
+ * This is a factory class that builds a PojoClass representation given a class.
  *
  * @author oshoukry
  */

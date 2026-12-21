@@ -17,7 +17,7 @@
  */
 
 /**
- * Bytecode reading through ASM, and the ASM version OpenPojo needs.
+ * Bytecode reading and subclass generation through ASM, and the ASM version OpenPojo needs.
  * <br>
  * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */

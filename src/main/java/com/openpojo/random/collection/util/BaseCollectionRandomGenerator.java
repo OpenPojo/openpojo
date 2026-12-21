@@ -21,7 +21,8 @@ package com.openpojo.random.collection.util;
 import java.util.Collection;
 
 import com.openpojo.random.ParameterizableRandomGenerator;
-import com.openpojo.random.util.SerializableComparableObject;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.SerializableComparableObject;
 import com.openpojo.reflection.Parameterizable;
 
 /**

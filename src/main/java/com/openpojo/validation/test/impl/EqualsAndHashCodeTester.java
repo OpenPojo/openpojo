@@ -49,8 +49,8 @@ import com.openpojo.reflection.internal.construct.ConstructorBinder;
 import com.openpojo.reflection.internal.construct.ConstructorBinding;
 import com.openpojo.reflection.internal.construct.ConstructorBindings;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.type.Primitives;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.type.Primitives;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.test.Tester;
 

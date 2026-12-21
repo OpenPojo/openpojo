@@ -24,7 +24,7 @@ import java.util.concurrent.DelayQueue;
 import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.collection.support.DelayedType;
 import com.openpojo.random.collection.util.BaseCollectionRandomGeneratorTest;
-import com.openpojo.random.util.ComparableDelayed;
+import com.openpojo.random.internal.util.ComparableDelayed;
 
 /**
  * @author oshoukry
