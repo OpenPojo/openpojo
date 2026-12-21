@@ -4,8 +4,11 @@ name: Release
 # release. Run it from the Actions tab for a dry run: the same signed build, kept as an artifact, with nothing
 # uploaded unless "publish" is ticked. The pom on master stays at the next -SNAPSHOT; the version comes from here.
 #
-# Secrets: CENTRAL_USERNAME and CENTRAL_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (armored) and
-# GPG_PASSPHRASE.
+# The job runs in the "release" environment, so every run, dry runs included, waits for a reviewer's approval and starts
+# only from master or an openpojo-* tag. The environment holds the secrets: CENTRAL_USERNAME and CENTRAL_PASSWORD (a
+# Central Portal user token), GPG_PRIVATE_KEY (armored) and GPG_PASSPHRASE.
+#
+# The jars get a build provenance attestation; check one with: gh attestation verify <jar> -R OpenPojo/openpojo
 
 on:
   push:
@@ -32,8 +35,12 @@ jobs:
     name: Release ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
     if: github.repository == 'OpenPojo/openpojo'
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
+      # Both for the attestation: the token gets its signing certificate, the attestation is stored on GitHub.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -89,6 +96,11 @@ jobs:
           name: openpojo-${{ steps.version.outputs.version }}-bundle
           path: target/central-publishing/central-bundle.zip
           if-no-files-found: error
+
+      - name: Attest the jars
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: target/*.jar
 
       - name: Create the GitHub release
         if: github.event_name == 'push'

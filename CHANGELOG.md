@@ -335,6 +335,9 @@ runs on Java 8 (#171).
   higher fails its dependency review check, the workflows pin every action to a commit SHA, and OpenSSF Scorecard
   reports on the repository's supply-chain security (#255).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.
+- Each release's jars carry a build provenance attestation (#256): `gh attestation verify <jar> -R OpenPojo/openpojo`
+  checks that a jar was built on GitHub by this repository's workflow. The release job runs only after a maintainer
+  approves it.
 
 ### Upgrading from 0.9.1
 
