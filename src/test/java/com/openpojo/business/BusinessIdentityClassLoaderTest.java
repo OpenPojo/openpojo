@@ -110,43 +110,38 @@ public class BusinessIdentityClassLoaderTest {
     final Method getHashCode = businessIdentity.getMethod("getHashCode", Object.class);
     final Method areEqual = businessIdentity.getMethod("areEqual", Object.class, Object.class);
 
-    final Throwable[] thrown = new Throwable[4];
+    final Object other = selfReferring.getConstructor(String.class).newInstance("name");
+    final String[] thrown = new String[4];
     Thread calls = new Thread(null, new Runnable() {
       public void run() {
         thrown[0] = thrownBy(getHashCode, valid);
-        thrown[1] = thrownBy(areEqual, valid, selfReferring(valid));
+        thrown[1] = thrownBy(areEqual, valid, other);
         thrown[2] = thrownBy(getHashCode, invalid);
         thrown[3] = thrownBy(areEqual, valid, invalid);
-      }
-
-      private Object selfReferring(Object like) {
-        try {
-          return like.getClass().getConstructor(String.class).newInstance("name");
-        } catch (Exception e) {
-          throw new IllegalStateException(e);
-        }
       }
     }, "overflow", stackSize);
     calls.start();
     calls.join(60000);
     Assert.assertFalse("The calls were still running after 60 seconds", calls.isAlive());
 
-    String stack = "With a stack of " + stackSize + " bytes: ";
-    Assert.assertEquals(stack + thrown[0], StackOverflowError.class.getName(), thrown[0].getClass().getName());
-    Assert.assertEquals(stack + thrown[1], StackOverflowError.class.getName(), thrown[1].getClass().getName());
-    Assert.assertEquals(stack + thrown[2], BusinessException.class.getName(), thrown[2].getClass().getName());
-    Assert.assertEquals(stack + thrown[3], BusinessException.class.getName(), thrown[3].getClass().getName());
+    String stack = "With a stack of " + stackSize + " bytes, ";
+    Assert.assertEquals(stack + "getHashCode of a valid object", StackOverflowError.class.getName(), thrown[0]);
+    Assert.assertEquals(stack + "areEqual of valid objects", StackOverflowError.class.getName(), thrown[1]);
+    Assert.assertEquals(stack + "getHashCode of an invalid object", BusinessException.class.getName(), thrown[2]);
+    Assert.assertEquals(stack + "areEqual with an invalid object", BusinessException.class.getName(), thrown[3]);
   }
 
-  private static Throwable thrownBy(Method method, Object... arguments) {
+  /**
+   * The name of the class the method threw, or what went wrong.
+   */
+  private static String thrownBy(Method method, Object... arguments) {
     try {
-      method.invoke(null, arguments);
+      return "nothing thrown, returned " + method.invoke(null, arguments);
     } catch (InvocationTargetException expected) {
-      return expected.getCause();
-    } catch (IllegalAccessException e) {
-      return e;
+      return expected.getCause().getClass().getName();
+    } catch (Throwable unexpected) {
+      return "the call itself failed: " + unexpected;
     }
-    return null;
   }
 
   private static WeakReference<ClassLoader> loaderOfAClassWhoseHashCodeWasGenerated() throws Exception {

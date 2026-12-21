@@ -27,6 +27,7 @@ import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.identity.IdentityHandler;
 import com.openpojo.business.identity.impl.DefaultIdentityHandler;
+import com.openpojo.business.sampleclasses.SelfReferring;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -567,24 +568,4 @@ public class OnePassIdentityTest {
     }
   }
 
-  private static class SelfReferring {
-    @BusinessKey(required = false)
-    private final Object self = this;
-    @BusinessKey
-    private final String name;
-
-    SelfReferring(String name) {
-      this.name = name;
-    }
-
-    @Override
-    public int hashCode() {
-      return BusinessIdentity.getHashCode(this);
-    }
-
-    @Override
-    public boolean equals(Object other) {
-      return BusinessIdentity.areEqual(this, other);
-    }
-  }
 }
