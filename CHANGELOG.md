@@ -387,4 +387,16 @@ runs on Java 8 (#171).
     `NoSuchMethodError` until it is recompiled. To silence javac's warning on a bare `null` filter, drop the `null`.
 11. **Classes moved to `internal` packages**: code that imports a class listed under "Removed" as moved no longer
     compiles or links (#208). Use what the list names instead, not the class in its new package, which any release may
-    change.
+    change. The loggers named after these classes are renamed with them, so a logging setting that names one needs the
+    new name:
+
+    | Logger in 0.9.1, below `com.openpojo` | Now |
+    |---|---|
+    | `validation.impl.DefaultValidator` | `validation.internal.DefaultValidator` |
+    | `reflection.impl.PojoMethodFactory` | `reflection.internal.impl.PojoMethodFactory` |
+    | `reflection.service.impl.DefaultPojoClassLookupService` | `reflection.internal.service.DefaultPojoClassLookupService` |
+    | `reflection.java.bytecode.ByteCodeFactory`, `asm.ASMService` and `asm.SubClassCreator` | the same below `reflection.internal.bytecode` |
+    | the classes in `reflection.java.packageloader` and its `env` and `impl` packages | the same names in `reflection.internal.packageloader` |
+    | `random.service.impl.RandomGeneratorAdapter` | `random.internal.service.RandomGeneratorAdapter` |
+
+    A setting on `com.openpojo`, or on `com.openpojo.reflection`, `random` or `validation`, still covers them.
