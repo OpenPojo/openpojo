@@ -11,7 +11,8 @@ Any JDK from 8 on builds OpenPojo, and the Maven wrapper fetches Maven itself:
 ./mvnw verify
 ```
 
-That compiles, runs the test suite and builds the jar. The tests for records and sealed types, in
+That compiles, runs the test suite, builds the jar and runs PMD, which fails the build on any finding in
+`src/main/java` and names each one in the log. The tests for records and sealed types, in
 `src/test/java17`, compile and run only on JDK 17 or later. The build compiles for Java 8: with the JDK that runs
 Maven, or with JDK 21 when your `~/.m2/toolchains.xml` lists one, as CI's does. On a JDK newer than 21, list one, so
 the build doesn't depend on that JDK still compiling for Java 8. More checks you can run locally:
@@ -34,6 +35,8 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 - Keep to the Java 8 language and library: CI runs the suite on JDK 8, and the build fails when any dependency, test
   ones included, needs a newer JDK. A test that needs a newer JDK at run time skips itself below it with `Assume`; one
   that needs newer language, such as records or sealed types, goes in `src/test/java17`.
+- Fix what PMD finds. Where a finding is wrong, suppress that one occurrence with `@SuppressWarnings("PMD.<Rule>")` and
+  a comment saying why, rather than turning the rule off, so it keeps catching the rest.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
 - Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
 
@@ -43,4 +46,4 @@ can still fail there. A test that needs a JDK package opened checks the test hel
 (in `src/test/java/com/openpojo/utils/jdk`) and, where the package is closed, asserts that the failure names the flag
 with `JdkEncapsulation.assertRefusedNaming(..)`. A test that writes a final field through reflection also passes when
 the JDK denies the write, as `PojoFieldImplAccessibilityTest` does. A comment on the pull request then shows the
-coverage of the lines you changed and any PMD findings on them.
+coverage of the lines you changed. A PMD finding fails the build instead, and that leg's log names it.

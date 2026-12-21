@@ -38,8 +38,8 @@ public class ClassUtil {
   public static Class<?> loadClass(String className, boolean initialize, ClassLoader classloader) {
     try {
       return Class.forName(className, initialize, classloader);
-    } catch (LinkageError linkageError) { // class depends on another that wasn't found.
-    } catch (ClassNotFoundException classNotFoundException) { // no such class found.
+    } catch (LinkageError | ClassNotFoundException ignored) {
+      // LinkageError: the class depends on another that wasn't found; ClassNotFoundException: no such class found.
     }
     return null;
   }

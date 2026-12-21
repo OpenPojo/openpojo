@@ -91,7 +91,7 @@
     <!-- The release the api-check profile compares against; move it forward after each release. -->
     <api.baseline.version>0.9.1</api.baseline.version>
     <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
-    <!-- CI's code report runs pmd:pmd and pmd:cpd on the quality leg; report-only, never a build failure. -->
+    <!-- verify fails on any PMD finding in src/main/java (#243); CI's code report also runs pmd:cpd, report-only. -->
     <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
     <!-- PIT mutation testing: scripts/pit.sh locally, and the nightly mutation workflow on JDK 21. -->
     <pitest-maven.version>1.31.0</pitest-maven.version>
@@ -231,14 +231,25 @@
           <artifactId>maven-deploy-plugin</artifactId>
           <version>${maven-deploy-plugin.version}</version>
         </plugin>
-        <!-- Run by CI's quality leg only (pmd:pmd pmd:cpd) for the code report: main sources, the default rule set. -->
+        <!-- Main sources, the default rule set: the pmd-gate check below on every verify, and pmd:cpd on CI's quality
+             leg for the code report. -->
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-pmd-plugin</artifactId>
           <version>${maven-pmd-plugin.version}</version>
+          <!-- PMD reads the running JDK's classes with ASM: its own ASM can be too old for a new JDK's class files,
+               as PMD 7.17's is for JDK 27. The ASM the tests already use reads them. -->
+          <dependencies>
+            <dependency>
+              <groupId>org.ow2.asm</groupId>
+              <artifactId>asm</artifactId>
+              <version>${asm.version}</version>
+            </dependency>
+          </dependencies>
           <configuration>
             <targetJdk>1.8</targetJdk>
             <linkXRef>false</linkXRef>
+            <printFailingErrors>true</printFailingErrors>
           </configuration>
         </plugin>
         <!-- Run through scripts/pit.sh, which names the classes to mutate: only main classes, since PIT adds a field
@@ -387,6 +398,21 @@
             <configuration>
               <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
             </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Any PMD finding in src/main/java fails verify (#243), with PMD's default rules. Where a finding is wrong,
+           suppress that one occurrence with @SuppressWarnings("PMD.<Rule>") and a comment saying why, so the rule
+           keeps catching the rest. The check also writes target/pmd.xml, which CI's code report reads. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-pmd-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>pmd-gate</id>
+            <goals>
+              <goal>check</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>

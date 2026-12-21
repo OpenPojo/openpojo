@@ -632,16 +632,16 @@ public class EqualsAndHashCodeTester implements Tester {
         final Variation variation = Variation.buildFrom(with(differentArguments, values));
         if (variation.reasonNotVaried != null)
           return variation;
-        if (areEqual(field.get(variation.instance), held))
-          continue;
-        if (others == null)
-          return variation;
-        final List<PojoField> alsoDiffering = fieldsThatDiffer(others, baseline, variation.instance);
-        alsoDiffering.remove(field);
-        if (alsoDiffering.isEmpty())
-          return variation;
-        return Variation.notVaried("changing constructor argument " + index + " also changes "
-            + describe(names(alsoDiffering, fields)));
+        if (!areEqual(field.get(variation.instance), held)) {
+          if (others == null)
+            return variation;
+          final List<PojoField> alsoDiffering = fieldsThatDiffer(others, baseline, variation.instance);
+          alsoDiffering.remove(field);
+          if (alsoDiffering.isEmpty())
+            return variation;
+          return Variation.notVaried("changing constructor argument " + index + " also changes "
+              + describe(names(alsoDiffering, fields)));
+        }
       }
       return Variation.notVaried("the " + ATTEMPTS_FOR_A_DIFFERENT_VALUE + " other values tried for constructor"
           + " argument " + index + " all left it unchanged");
