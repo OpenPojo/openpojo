@@ -86,7 +86,7 @@ def page(states, texts=()):
 
 PAGE = page({10: "covered", 11: "covered", 12: "uncovered", 40: "covered"})
 
-# What `javap -c -l -s -p` prints for each class of Foo.java.
+# What `javap -v -p` prints for each class of Foo.java, cut to what is read.
 LISTINGS = {"Foo": """Compiled from "Foo.java"
 public final class com.example.Foo<T extends java.lang.Object> {
   private final int size;
@@ -321,20 +321,23 @@ class ExceptionsTest(Files):
         self.assertEqual({("<init>", "()V"): {9}, ("bar", "(Ljava/util/Map;I)I"): {10}, ("qux", "()V"): {12, 40},
                           ("lambda$qux$0", "()V"): {13}, ("<clinit>", "()V"): {8, 40}}, methods)
 
-    def test_what_javac_adds_to_an_enum_is_left_out(self):
-        listing = """final class com.example.E extends java.lang.Enum<com.example.E> {
-  public static com.example.E[] values();
-    descriptor: ()[Lcom/example/E;
-    LineNumberTable:
-      line 3: 0
-
-  void own();
-    descriptor: ()V
-    LineNumberTable:
-      line 5: 0
-}
-"""
-        self.assertEqual({("own", "()V"): {5}}, pit_scores.class_methods("com.example.E", listing))
+    def test_what_javac_adds_is_left_out(self):
+        def method(signature, descriptor, line, flags="(0x0009) ACC_PUBLIC, ACC_STATIC"):
+            return "  %s;\n    descriptor: %s\n    flags: %s\n    LineNumberTable:\n      line %d: 0\n" % (
+                signature, descriptor, flags, line)
+        synthetic = "(0x1041) ACC_PUBLIC, ACC_BRIDGE, ACC_SYNTHETIC"
+        listing = "final class a.E extends java.lang.Enum<a.E> {\n" + "".join((
+            method("public static a.E[] values()", "()[La/E;", 3),
+            method("public static a.E valueOf(java.lang.String)", "(Ljava/lang/String;)La/E;", 3),
+            method("static a.E valueOf(int)", "(I)La/E;", 5),
+            method("static a.E[] values(int)", "(I)[La/E;", 6),
+            method("private static a.E[] $values()", "()[La/E;", 3, synthetic),
+            method("public java.lang.Object get()", "()Ljava/lang/Object;", 3, synthetic),
+            method("public java.lang.String get()", "()Ljava/lang/String;", 7),
+            method("private static void lambda$get$0()", "()V", 8, synthetic))) + "}\n"
+        self.assertEqual({("valueOf", "(I)La/E;"): {5}, ("values", "(I)[La/E;"): {6},
+                          ("get", "()Ljava/lang/String;"): {7}, ("lambda$get$0", "()V"): {8}},
+                         pit_scores.class_methods("a.E", listing))
 
 
 class FormattingTest(unittest.TestCase):

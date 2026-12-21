@@ -43,7 +43,7 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   strength (the same, counting only the changes a test reaches). There is no allowance for a small change: under 50
   mutants, one that no test kills fails it. The Mutation testing check's log names each surviving mutant and each line
   no test runs, and the code report comment lists them. Only the lines you change count, not the rest of their class;
-  a change further down a statement of several lines counts on the line of it PIT reports.
+  a change further down a statement of several lines also counts the line above it that PIT reports for it.
 - Where no test can check a class or method, say because it runs only on JDK 8 and the check runs on JDK 21, add it to
   [.github/pit-exceptions.txt](.github/pit-exceptions.txt) with the reason, which is reviewed like the code.
 - Move code CPD finds duplicated into one place. Where a duplicate is meant to stay, put `// CPD-OFF` and a comment

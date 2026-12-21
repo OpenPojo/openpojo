@@ -90,7 +90,12 @@ threads=${PIT_THREADS:-$(getconf _NPROCESSORS_ONLN)}
 report=target/pit-reports/index.html
 echo "PIT's report: $PWD/$report"
 if [ -z "${CI:-}" ]; then
-  if command -v open > /dev/null; then open "$report"; elif command -v xdg-open > /dev/null; then xdg-open "$report"; fi
+  # A machine without a display opens nothing, and the scores still count.
+  if command -v open > /dev/null; then
+    open "$report" || true
+  elif command -v xdg-open > /dev/null; then
+    xdg-open "$report" || true
+  fi
 fi
 
 if [ "$changed" = true ]; then

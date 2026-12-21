@@ -55,19 +55,66 @@ def code_text(source):
     return LITERAL_OR_COMMENT.sub(replacement, source).split("\n")
 
 
+def opens_a_value(text, brace):
+    """Whether this { opens an array's elements, part of the statement around them, and not a block or a body."""
+    before = text[:brace].rstrip()
+    return before.endswith(("]", "=", ",", "(")) or before.endswith("{") and opens_a_value(text, len(before) - 1)
+
+
+def block_start(text, closing):
+    """Where the block that ends with this } starts, when the statement goes on after it, as after a lambda's body."""
+    if text[closing + 1:].lstrip()[:1] not in tuple(",).?:+-*/%&|^=<>!["):
+        return None
+    depth = 0
+    for position in range(closing, -1, -1):
+        depth += {"}": 1, "{": -1}.get(text[position], 0)
+        if depth == 0:
+            return position
+    return None
+
+
+def line_above(text, number, code):
+    """The nearest line above this one, in the same statement, that has a number of its own; None when the statement
+    starts here. javac numbers a later line of a statement only from its first call on, or not at all, so what stands
+    there before the call, such as a comparison, has the number above."""
+    joined = "\n".join(text)
+    position = len("\n".join(text[:number]).rstrip(" \t\n;{}")) - 1
+    line = joined.count("\n", 0, position + 1) + 1
+    while position >= 0:
+        char = joined[position]
+        if char == "\n":
+            line -= 1
+        elif char == "}":
+            start = block_start(joined, position)
+            if start is None:
+                return None
+            line -= joined.count("\n", start, position)
+            position = start
+        elif char == ";" or char == "{" and not opens_a_value(joined, position):
+            return None
+        elif char == ")" and line < number and re.match(r"[ \t]*\n\s*(?!instanceof\b)[\w@]", joined[position + 1:]):
+            return None  # The end of an if or a loop without braces: the next line is a statement of its own.
+        elif not char.isspace() and line < number and line in code:
+            return line
+        position -= 1
+    return None
+
+
 def scored_lines(numbers, text, code):
-    """The lines to score for these changed ones. A statement of several lines may have its code on fewer, as javac
-    numbers it: a changed line without a number of its own counts on the line of its statement above it that has one."""
+    """The lines to score for these changed ones: each that holds code, and the one its statement's code before it has.
+    """
     scored = set()
     for number in numbers:
-        if number not in code and re.fullmatch(r"[\s{}()\[\];,]*", text[number - 1]):
-            continue
-        while number > 0 and number not in code:
-            number -= 1
-            if text[number - 1].rstrip().endswith((";", "{", "}")):
-                number = 0
-        if number > 0:
+        if number in code:
             scored.add(number)
+        if re.fullmatch(r"[\s{}()\[\];,]*", text[number - 1]):
+            continue
+        above = line_above(text, number, code)
+        if above:
+            scored.add(above)
+        # An operator at the end of a line has the number of what follows it.
+        if number + 1 in code and re.search(r"[-+*/%&|^<>=]\s*$", text[number - 1]):
+            scored.add(number + 1)
     return scored
 
 
@@ -121,14 +168,14 @@ def section(result, mutants, lines, left_out, link_base=""):
                                       "none runs it" if mutant.status == "NO_COVERAGE" else "all pass with it")
                 for mutant in alive[:pr_report.MAX_ROWS]]
         if len(alive) > pr_report.MAX_ROWS:
-            out.append("| %d more mutants | | |" % (len(alive) - pr_report.MAX_ROWS))
+            out.append("| %d more mutants, in the check's log | | |" % (len(alive) - pr_report.MAX_ROWS))
         out += ["", "</details>", ""]
     missed = missed_lines(lines)
     if missed:
         out += ["<details open><summary>Changed lines no test runs on JDK 21 (%d)</summary>" % len(missed), ""]
         out += ["- " + pr_report.place(path, number, link_base) for path, number in missed[:pr_report.MAX_ROWS]]
         if len(missed) > pr_report.MAX_ROWS:
-            out.append("- %d more lines" % (len(missed) - pr_report.MAX_ROWS))
+            out.append("- %d more lines, in the check's log" % (len(missed) - pr_report.MAX_ROWS))
         out += ["", "</details>", ""]
     if left_out:
         out += ["%d mutants on changed lines are left out by `.github/pit-exceptions.txt`." % left_out
@@ -152,9 +199,10 @@ def log(result, mutants, lines, annotate):
                                                     else "No test killed this mutant", mutant.description))
              for mutant in mutants if not mutant.detected]
     found += [(path, number, "No test runs this line") for path, number in missed_lines(lines)]
-    for path, number, text in sorted(found):
-        out.append(pit_scores.annotation(text, path, number) if annotate and failed
-                   else "  %s:%d: %s" % (path, number, text))
+    out += ["  %s:%d: %s" % entry for entry in sorted(found)]
+    if annotate and failed:
+        # On the diff too, where GitHub shows the first ten.
+        out += [pit_scores.annotation(text, path, number) for path, number, text in sorted(found)]
     return out
 
 

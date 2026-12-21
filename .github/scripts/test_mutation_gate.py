@@ -65,11 +65,42 @@ class ScoredLinesTest(unittest.TestCase):
         self.assertEqual(["int c = x; ", " int d;"], mutation_gate.code_text("int c = '\"'; /* \" \n// */ int d;"))
         self.assertEqual(["s = x", "x;"], mutation_gate.code_text('s = """a; // "\nb""";'))
 
+    def of(self, source, code, *numbers):
+        """The lines scored in this source, which has code on these lines."""
+        return mutation_gate.scored_lines(numbers, mutation_gate.code_text(source), code)
+
     def test_lines_that_hold_code_count_as_they_are(self):
         self.assertEqual({8, 11, 15}, self.scored(8, 11, 15))
 
     def test_a_later_line_of_a_statement_counts_on_the_line_that_has_its_code(self):
         self.assertEqual({12}, self.scored(14))
+
+    def test_a_later_line_with_a_number_counts_on_both(self):
+        source = "a();\nreturn x != null && y > 1\n    && z != y && isIt(z);\nb();"
+        self.assertEqual({2, 3}, self.of(source, {1, 2, 3, 4}, 3))
+        self.assertEqual({2}, self.of(source, {1, 2, 3, 4}, 2))
+        self.assertEqual({4}, self.of(source, {1, 2, 3, 4}, 4))
+
+    def test_the_elements_of_an_array_count_on_its_statement(self):
+        for start in ("return new int[] {", "int[] x = {", "f(new int[] {", "int[][] x = { {"):
+            self.assertEqual({2}, self.of("a();\n%s\n  a + b,\n  a - b\n};" % start, {1, 2}, 4), start)
+
+    def test_the_last_line_of_an_array_with_its_closing_brace_does_too(self):
+        self.assertEqual({2}, self.of("a();\nint[] x = { 1,\n  a - b };", {1, 2}, 3))
+
+    def test_an_argument_after_a_lambda_or_a_class_counts_on_the_call_and_not_on_the_body(self):
+        for start in ("return g(x -> {", "return g(new F() {"):
+            self.assertEqual({2}, self.of("a();\n%s\n  int y = x;\n  return y;\n}, a + b);" % start, {1, 2, 3, 4}, 5))
+
+    def test_a_statement_after_a_block_or_a_header_without_braces_counts_alone(self):
+        self.assertEqual({3}, self.of("if (a) {\n}\nb();", {1, 3}, 3))
+        self.assertEqual({2}, self.of("if (a)\n  b();", {1, 2}, 2))
+        self.assertEqual({2}, self.of("g(x -> {\n  b();\n});", {1, 2}, 2))
+        self.assertEqual({1}, self.of("if (a\n    && b)\n  c();", {1, 3}, 2))
+        self.assertEqual({1, 2}, self.of("return (a)\n    instanceof B;", {1, 2}, 2))
+
+    def test_an_operator_at_the_end_of_a_line_counts_on_the_next_too(self):
+        self.assertEqual({1, 2}, self.of("return a -\n    f();", {1, 2}, 1))
 
     def test_comments_brackets_and_declarations_count_on_no_line(self):
         self.assertEqual(set(), self.scored(1, 3, 4, 5, 6, 9, 10, 13, 16))
@@ -218,6 +249,7 @@ case "$*" in *mutationCoverage*) cp -r report target/pit-reports ;; esac
         self.change(10, 11, 12)
         done = self.run_script(GITHUB_ACTIONS="true")
         self.assertEqual(1, done.returncode)
+        self.assertIn("  %s:11: No test killed this mutant: replaced boolean" % FOO, done.stdout)
         self.assertIn("::error file=%s,line=11::No test killed this mutant: replaced boolean | return with true" % FOO,
                       done.stdout)
         self.assertIn("::error file=%s,line=12::No test runs this mutant: removed call to run" % FOO, done.stdout)

@@ -88,34 +88,34 @@ def read_pages(report):
 
 
 def javap(class_files):
-    """The methods of these classes with their descriptors and line numbers, one class after the other."""
+    """These classes' methods with their descriptors, flags and line numbers, one class after the other."""
     home = os.environ.get("JAVA_HOME")
     tool = os.path.join(home, "bin", "javap") if home else shutil.which("javap") or "javap"
-    # Newer JDKs print the line numbers only with -c, along with the bytecode.
-    return subprocess.run([tool, "-c", "-l", "-s", "-p"] + class_files, check=True, stdout=subprocess.PIPE,
-                          encoding="utf-8").stdout
+    return subprocess.run([tool, "-v", "-p"] + class_files, check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
 
 
 def class_methods(owner, listing):
-    """{(method, descriptor): its lines} from one class's part of javap's output, without what javac adds to an enum."""
-    methods, name = {}, None
+    """{(method, descriptor): its lines} from one class's part of javap's output, without the methods javac adds, such
+    as bridges, which have the line of the class's declaration. A lambda's body is one too, but its lines are code."""
+    methods, name, descriptor = {}, None, None
     of_enum = " extends java.lang.Enum<" in listing.split("{", 1)[0]
     for line in listing.splitlines():
         numbered = re.fullmatch(r"\s+line (\d+): \d+", line)
-        if numbered and name:
-            methods[name].add(int(numbered.group(1)))
+        if numbered and (name, descriptor) in methods:
+            methods[name, descriptor].add(int(numbered.group(1)))
         elif line == "  static {};":
-            name = ("<clinit>", None)
-        elif re.match(r"  \S.*\(.*\).*;$", line):
+            name, descriptor = "<clinit>", None
+        elif re.match(r"  [^\s#].*\(.*\).*;$", line):
             called = line.split("(", 1)[0].split()[-1]
-            name = ("<init>" if called == owner else called, None)
-        elif name and name[1] is None and line.startswith("    descriptor: "):
-            name = (name[0], line.split(": ", 1)[1])
-            methods[name] = set()
-    if of_enum:
-        for added in ("values", "valueOf", "$values"):
-            for name in [name for name in methods if name[0] == added]:
-                del methods[name]
+            name, descriptor = "<init>" if called == owner else called, None
+        elif name and descriptor is None and line.startswith("    descriptor: "):
+            descriptor = line.split(": ", 1)[1]
+            array = "()[L%s;" % owner.replace(".", "/")
+            by_name = "(Ljava/lang/String;)L%s;" % owner.replace(".", "/")
+            if not (of_enum and (name, descriptor) in (("values", array), ("valueOf", by_name))):
+                methods[name, descriptor] = set()
+        elif line.startswith("    flags: ") and "ACC_SYNTHETIC" in line and not (name or "").startswith("lambda$"):
+            methods.pop((name, descriptor), None)
     return methods
 
 
@@ -125,7 +125,7 @@ def read_build(classes, read_classes=javap):
                    if name.endswith(".class"))
     if not files:
         raise SystemExit("No compiled class in %s." % classes)
-    parts = re.split(r'^Compiled from "([^"]+)"\n', read_classes(files), flags=re.MULTILINE)
+    parts = re.split(r'^ *Compiled from "([^"]+)"\n', read_classes(files), flags=re.MULTILINE)
     sources, listings = parts[1::2], parts[2::2]
     if len(sources) != len(files):
         raise SystemExit("javap listed %d of the %d classes in %s." % (len(sources), len(files), classes))
@@ -156,7 +156,8 @@ def covered_methods(path):
 
 
 def lines_without_a_page(methods_of_classes, covered, text):
-    """{line: whether a test ran it} for a file without a mutant, whose methods run from start to end or not at all."""
+    """{line: whether a test ran it} for a file without a mutant, by the methods that ran. PIT mutates each if and each
+    returned value, so such a method has no branch, except for a catch or a switch, whose lines count with it."""
     states = {}
     for owner, methods in methods_of_classes.items():
         for (method, descriptor), numbers in methods.items():
