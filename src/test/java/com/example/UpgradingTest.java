@@ -18,7 +18,7 @@
 
 package com.example;
 
-import com.example.shop.Customer;
+import com.example.tutorial.shop.Customer;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.filters.FilterNonConcrete;
 import com.openpojo.reflection.filters.FilterPackageInfo;
@@ -39,7 +39,7 @@ public class UpgradingTest {
   @Test
   public void leaveAbstractClassesOut() {
     // --8<-- [start:concrete]
-    validator.validate("com.example.shop", new FilterPackageInfo(), new FilterNonConcrete());
+    validator.validate("com.example.tutorial.shop", new FilterPackageInfo(), new FilterNonConcrete());
     // --8<-- [end:concrete]
   }
 
@@ -52,7 +52,7 @@ public class UpgradingTest {
         .stopAtFirstViolation()
         .build();
     // --8<-- [end:first]
-    validator.validate("com.example.shop", new FilterPackageInfo());
+    validator.validate("com.example.tutorial.shop", new FilterPackageInfo());
   }
 
   @Test

@@ -40,7 +40,7 @@ public class EqualsAndHashCodeTest {
     ValidatorBuilder.create()
         .with(new EqualsAndHashCodeTester())
         .build()
-        .validate("com.example.shop", new FilterPackageInfo());
+        .validate("com.example.tutorial.shop", new FilterPackageInfo());
   }
   // --8<-- [end:test]
 
@@ -84,7 +84,7 @@ public class EqualsAndHashCodeTest {
         .with(new EqualsAndHashCodeMatchRule())
         .with(new EqualsAndHashCodeTester())
         .build()
-        .validate("com.example.shop", new FilterPackageInfo());
+        .validate("com.example.tutorial.shop", new FilterPackageInfo());
     // --8<-- [end:rule]
   }
 

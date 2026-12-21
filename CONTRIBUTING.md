@@ -44,9 +44,17 @@ python3 -m venv ~/.venvs/openpojo-docs
 ~/.venvs/openpojo-docs/bin/zensical serve
 ```
 
-`zensical build --strict` fails on a broken link or a missing sample.
+`zensical build --strict` fails on a broken link or a missing sample. Its API reference is Javadoc, which
+`./mvnw -Pdocs javadoc:javadoc` writes to `docs/pages/apidocs`. Run it once before serving, on JDK 9 or later, or the
+links to the Javadoc lead nowhere: the build doesn't check them.
+
+The site has a tutorial (`tutorial/`, steps a reader does in order), guides (`guides/`, one task each), a
+troubleshooting page and a reference (`reference/`). Readers come with a task or a failing test, not to read:
 
 - Keep a page to one task: code first, few words. Draw diagrams in Mermaid.
+- A heading of `troubleshooting.md` quotes OpenPojo's message in a code span, with `…` for the parts that vary.
+  `DocsPagesTest` fails when a quoted message is no longer in `src/main/java`, and when
+  `reference/rules-and-testers.md` leaves out a public rule, tester or filter.
 - Don't type Java into a page. Put it in a test in `src/test/java/com/example`, or `src/test/java17/com/example` for
   records and sealed types, between `// --8<-- [start:name]` and `// --8<-- [end:name]`, and include it with
   `--8<-- "File.java:name"`. That way CI compiles and runs every sample.

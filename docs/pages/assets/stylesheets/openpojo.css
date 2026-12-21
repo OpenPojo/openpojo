@@ -1,0 +1,177 @@
+/* OpenPojo's colours, taken from the four layers of its logo. */
+:root {
+  --op-mint: #73ffa5;
+  --op-yellow: #ffe598;
+  --op-pink: #fca8e6;
+  --op-lavender: #caccff;
+  --op-ink: #16162a;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #4448c9;
+  --md-primary-fg-color--light: #6d70e0;
+  --md-primary-fg-color--dark: #2f3299;
+  --md-accent-fg-color: #c0398f;
+  --md-typeset-a-color: #4448c9;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #a9abff;
+  --md-primary-fg-color--light: #caccff;
+  --md-primary-fg-color--dark: #8285f0;
+  --md-accent-fg-color: #fca8e6;
+  --md-typeset-a-color: #b4b6ff;
+}
+
+/* The four layers as a band under the header. */
+.md-header::after {
+  content: "";
+  display: block;
+  height: 4px;
+  background: linear-gradient(90deg, var(--op-lavender) 0 25%, var(--op-pink) 25% 50%, var(--op-yellow) 50% 75%,
+    var(--op-mint) 75% 100%);
+}
+
+/* Home page */
+.op-hero {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  margin: 1rem 0 2rem;
+}
+
+.op-hero__logo {
+  flex: 0 0 11rem;
+  width: 11rem;
+  filter: drop-shadow(0 .4rem .6rem rgba(22, 22, 42, .18));
+}
+
+.md-typeset .op-hero h1 {
+  margin: 0 0 .3rem;
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--md-default-fg-color);
+}
+
+.op-hero__tagline {
+  margin: 0 0 1.2rem;
+  font-size: 1.15rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .op-hero .md-button {
+  margin: 0 .5rem .5rem 0;
+}
+
+.md-typeset ul.op-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.4rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset ul.op-facts li {
+  margin: 0;
+  list-style: none;
+}
+
+@media screen and (max-width: 44.9375em) {
+  .op-hero {
+    flex-direction: column;
+    text-align: center;
+    gap: 1rem;
+  }
+
+  .op-hero__logo {
+    flex-basis: 7rem;
+    width: 7rem;
+  }
+
+  .op-facts {
+    justify-content: center;
+  }
+}
+
+/* Cards, each topped with one of the logo's layers */
+.op-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: .8rem;
+  margin: 1em 0 2em;
+}
+
+.md-typeset .op-card {
+  display: block;
+  text-decoration: none;
+  padding: .9rem 1rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-top: 5px solid var(--op-layer, var(--op-lavender));
+  border-radius: .5rem;
+  color: var(--md-default-fg-color);
+  transition: box-shadow .15s, transform .15s;
+}
+
+.md-typeset .op-card:hover {
+  color: var(--md-default-fg-color);
+  box-shadow: 0 .3rem 1rem rgba(22, 22, 42, .12);
+  transform: translateY(-2px);
+}
+
+.md-typeset .op-card strong {
+  display: block;
+  margin-bottom: .3rem;
+  font-size: .9rem;
+}
+
+.md-typeset .op-card span {
+  display: block;
+  font-size: .75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.op-card--mint { --op-layer: var(--op-mint); }
+.op-card--yellow { --op-layer: var(--op-yellow); }
+.op-card--pink { --op-layer: var(--op-pink); }
+.op-card--lavender { --op-layer: var(--op-lavender); }
+
+/* "3 minutes" and "you'll learn" at the top of a tutorial step */
+.md-typeset .op-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  align-items: center;
+  margin: -.4rem 0 1.4rem;
+  font-size: .75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .op-step .op-time {
+  padding: .1rem .55rem;
+  border-radius: 1rem;
+  background: var(--op-yellow);
+  color: var(--op-ink);
+  font-weight: 700;
+}
+
+/* What it does, on the home page */
+.op-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1.2rem 2rem;
+  margin: 1em 0;
+}
+
+.md-typeset .op-features strong {
+  display: block;
+  margin-bottom: .2rem;
+}
+
+.md-typeset .op-features span {
+  font-size: .75rem;
+  color: var(--md-default-fg-color--light);
+}

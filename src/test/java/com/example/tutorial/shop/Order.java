@@ -15,14 +15,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.example.tutorial.shop;
 
-package com.example.shop;
+import java.time.LocalDateTime;
+import java.util.List;
 
-import java.math.BigDecimal;
-
+// --8<-- [start:class]
 public class Order {
   private Customer customer;
-  private BigDecimal total;
+  private List<OrderLine> lines;
+  private LocalDateTime placed;
 
   public Customer getCustomer() {
     return customer;
@@ -32,11 +34,20 @@ public class Order {
     this.customer = customer;
   }
 
-  public BigDecimal getTotal() {
-    return total;
+  public List<OrderLine> getLines() {
+    return lines;
   }
 
-  public void setTotal(BigDecimal total) {
-    this.total = total;
+  public void setLines(List<OrderLine> lines) {
+    this.lines = lines;
+  }
+
+  public LocalDateTime getPlaced() {
+    return placed;
+  }
+
+  public void setPlaced(LocalDateTime placed) {
+    this.placed = placed;
   }
 }
+// --8<-- [end:class]

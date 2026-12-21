@@ -15,24 +15,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.example.tutorial.shipping;
 
-package com.example.broken;
+// --8<-- [start:class]
+public class Shipment {
+  private TrackingNumber trackingNumber;
+  private String carrier;
 
-public class Customer {
-  private String name;
-  private String email;
-
-  public String getName() {
-    return name;
+  public TrackingNumber getTrackingNumber() {
+    return trackingNumber;
   }
 
-  // --8<-- [start:bug]
-  public void setName(String name) {
-    name = name; // meant this.name
+  public void setTrackingNumber(TrackingNumber trackingNumber) {
+    this.trackingNumber = trackingNumber;
   }
-  // --8<-- [end:bug]
 
-  public void setEmail(String email) {
-    this.email = email;
+  public String getCarrier() {
+    return carrier;
+  }
+
+  public void setCarrier(String carrier) {
+    this.carrier = carrier;
   }
 }
+// --8<-- [end:class]

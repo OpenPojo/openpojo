@@ -15,28 +15,29 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.example.tutorial.legacy;
 
-package com.example.shop;
+import java.util.Date;
 
 // --8<-- [start:class]
-public class Customer {
-  private String name;
-  private String email;
+public class Invoice {
+  private String number;
+  private Date issued;
 
-  public String getName() {
-    return name;
+  public String getNumber() {
+    return number;
   }
 
-  public void setName(String name) {
-    this.name = name;
+  public void setNumber(String number) {
+    this.number = number;
   }
 
-  public String getEmail() {
-    return email;
+  public Date getIssued() {
+    return issued;
   }
 
-  public void setEmail(String email) {
-    this.email = email;
+  public void setIssued(Date issued) {
+    this.issued = issued;
   }
 }
 // --8<-- [end:class]

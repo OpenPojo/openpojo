@@ -1,42 +1,46 @@
-# OpenPojo
+---
+hide:
+  - navigation
+  - toc
+---
 
-Test every POJO in a package with one short test, and give your classes an `equals` and `hashCode` you don't have to
-write.
+<div class="op-hero" markdown>
+<img class="op-hero__logo" src="assets/logo.svg" alt="">
+<div markdown>
+<h1>OpenPojo</h1>
+<p class="op-hero__tagline">POJO testing and identity management, made trivial.</p>
+
+[Start the tutorial](tutorial/index.md){ .md-button .md-button--primary }
+[Cheat sheet](reference/cheat-sheet.md){ .md-button }
+</div>
+</div>
+
+One test checks every class in a package. Add a class, or a field, and it's tested:
 
 ```java
---8<-- "GettingStartedTest.java:test"
+--8<-- "tutorial/WholePackageTest.java:core"
 ```
 
-Add a class to the package, or a field to a class, and this test covers it. Nothing to update.
+<div class="op-cards">
+<a class="op-card op-card--mint" href="tutorial/"><strong>New here?</strong><span>A tutorial in eight short steps, about three minutes each.</span></a>
+<a class="op-card op-card--yellow" href="reference/cheat-sheet/"><strong>Need it now?</strong><span>Every common snippet on one page.</span></a>
+<a class="op-card op-card--pink" href="troubleshooting/"><strong>A test failed?</strong><span>Find the message you got, and the fix.</span></a>
+<a class="op-card op-card--lavender" href="guides/upgrading/"><strong>On 0.9.1?</strong><span>Upgrade in three steps.</span></a>
+</div>
 
-[Get started](getting-started.md){ .md-button .md-button--primary }
+## What it does
 
-## What do you want to do?
+<div class="op-features">
+<div><strong>Tests getters and setters</strong><span>Fills each field with random values, and checks that accessors store and return them.</span></div>
+<div><strong>Tests equals and hashCode</strong><span>Whether you wrote them, your IDE did, Lombok did, or they're a record's.</span></div>
+<div><strong>Writes equals and hashCode for you</strong><span>Mark the fields that identify an object with <code>@BusinessKey</code>.</span></div>
+<div><strong>Reports everything at once</strong><span>One failure lists every problem, with the seed that repeats the run.</span></div>
+</div>
 
-| I want to | Page |
-|---|---|
-| Test getters and setters | [Getting started](getting-started.md) |
-| Test the `equals` and `hashCode` I have, from an IDE, Lombok or a record | [equals and hashCode](equals-and-hashcode.md) |
-| Stop writing `equals` and `hashCode` | [Identity](identity.md) |
-| Fix a message about `--add-opens` or final fields | [Running on newer JDKs](newer-jdks.md) |
-| Move from 0.9.1 to 1.0 | [Upgrading](upgrading.md) |
-
-## How it fits together
-
-```mermaid
-flowchart LR
-  subgraph tests [In your tests]
-    V[Validator] --> R["Rules<br/>is it built right?"]
-    V --> T["Testers<br/>does it work?"]
-  end
-  subgraph code [In your code]
-    K["@BusinessKey fields"] --> B[BusinessIdentity]
-  end
-  R --> P[Your classes]
-  T --> P
-  B --> P
-```
-
-The two halves are independent: use either, or both.
-
-OpenPojo runs on Java 8 and later, and is tested on JDK 8, 11, 17, 21, 25 and 27.
+<ul class="op-facts">
+<li>Java 8 to 27</li>
+<li>Records and sealed types</li>
+<li>No required dependencies</li>
+<li>JUnit, TestNG or any test framework</li>
+<li>Apache 2.0</li>
+</ul>

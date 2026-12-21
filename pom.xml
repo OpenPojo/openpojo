@@ -510,6 +510,33 @@
       </build>
     </profile>
     <profile>
+      <!-- The API reference of the documentation site: ./mvnw -Pdocs javadoc:javadoc writes it to docs/pages/apidocs,
+           with a link back to the site, and leaves the internal packages out. Run with JDK 9 or later. -->
+      <id>docs</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>${maven-javadoc-plugin.version}</version>
+            <configuration>
+              <outputDirectory>${project.basedir}/docs/pages</outputDirectory>
+              <doctitle>OpenPojo API</doctitle>
+              <windowtitle>OpenPojo API</windowtitle>
+              <excludePackageNames>*.internal:*.internal.*</excludePackageNames>
+              <top>
+                <![CDATA[<div class="op-back"><a href="{@docRoot}/../">&larr; OpenPojo documentation</a></div>]]>
+              </top>
+              <additionalOptions>
+                <additionalOption>--add-stylesheet</additionalOption>
+                <additionalOption>${project.basedir}/docs/javadoc.css</additionalOption>
+              </additionalOptions>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
       <!-- Signs and publishes to Maven Central; run by .github/workflows/release.yml. -->
       <id>release</id>
       <build>

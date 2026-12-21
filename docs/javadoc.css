@@ -1,0 +1,18 @@
+/* The site's API reference: Javadoc with a way back to the documentation. */
+.op-back {
+  padding: 8px 16px;
+  background:
+    linear-gradient(90deg, #caccff 0 25%, #fca8e6 25% 50%, #ffe598 50% 75%, #73ffa5 75% 100%) bottom / 100% 4px
+    no-repeat,
+    #16162a;
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+
+.op-back a:link, .op-back a:visited {
+  color: #fdfff7;
+  text-decoration: none;
+}
+
+.op-back a:hover {
+  color: #caccff;
+}
