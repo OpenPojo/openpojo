@@ -145,6 +145,8 @@ jobs:
           distribution: corretto
           java-version: 21
           cache: maven
+          # Without main code to test it finishes first, with few of the dependencies the other jobs need.
+          cache-read-only: true
 
       # A bug in the scripts could pass a pull request that should fail: their tests run first.
       - name: Test the report scripts
