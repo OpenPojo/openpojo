@@ -100,6 +100,8 @@ public class CaseInsensitiveHashCodeTest {
 
   private static void assertFound(Locale locale, Object stored, Object lookedUp) {
     Locale defaultLocale = Locale.getDefault();
+    Locale displayLocale = Locale.getDefault(Locale.Category.DISPLAY);
+    Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
     try {
       Locale.setDefault(locale);
       Keyed first = new Keyed(stored);
@@ -110,7 +112,9 @@ public class CaseInsensitiveHashCodeTest {
       Assert.assertEquals("Hash code in " + locale, first.hashCode(), second.hashCode());
       Assert.assertTrue("Found in a HashSet in " + locale, set.contains(second));
     } finally {
-      Locale.setDefault(defaultLocale);
+      Locale.setDefault(defaultLocale); // sets the other two as well
+      Locale.setDefault(Locale.Category.DISPLAY, displayLocale);
+      Locale.setDefault(Locale.Category.FORMAT, formatLocale);
     }
   }
 
