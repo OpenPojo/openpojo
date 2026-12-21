@@ -1,0 +1,4 @@
+# The tools that build the documentation site; docs/requirements.txt pins them, and what they need, by hash.
+zensical==0.1.7
+# Zensical's own fork of mike, until Zensical has versioning itself. It is only on GitHub, not on PyPI.
+mike @ https://github.com/squidfunk/mike/releases/download/2.2.0%2Bzensical-0.1.2/mike-2.2.0+zensical.0.1.2-py3-none-any.whl

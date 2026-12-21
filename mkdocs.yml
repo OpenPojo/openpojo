@@ -1,0 +1,82 @@
+# The documentation site, https://openpojo.com. Zensical builds it from docs/pages, and mike keeps one copy per minor
+# version on the gh-pages branch. See "Documentation" in CONTRIBUTING.md.
+site_name: OpenPojo
+site_url: https://openpojo.com/
+site_description: Test your POJOs, and manage their identity, in a few lines
+repo_url: https://github.com/OpenPojo/openpojo
+repo_name: OpenPojo/openpojo
+docs_dir: docs/pages
+site_dir: target/docs-site
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - equals and hashCode: equals-and-hashcode.md
+  - Identity: identity.md
+  - Running on newer JDKs: newer-jdks.md
+  - Upgrading from 0.9.1: upgrading.md
+  - API reference: https://javadoc.io/doc/com.openpojo/openpojo
+
+theme:
+  name: material
+  custom_dir: docs/theme
+  # System fonts: the site asks Google for nothing.
+  font: false
+  features:
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - navigation.footer
+    - navigation.instant
+    - navigation.top
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: lucide/sun-moon
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/sun
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/moon
+        name: Switch to system preference
+
+extra:
+  # Shows the "unreleased" banner. The build for a release sets DOCS_RELEASED=true.
+  released: !ENV [DOCS_RELEASED, false]
+  version:
+    provider: mike
+    default: stable
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  # The Java samples are sections of tests in src/test, so CI compiles and runs what the pages show. A section or file
+  # that is gone fails the build.
+  - pymdownx.snippets:
+      base_path: [src/test/java/com/example, src/test/java17/com/example]
+      check_paths: true
+      dedent_subsections: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn

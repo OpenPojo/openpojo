@@ -366,6 +366,8 @@ runs on Java 8 (#171).
 
 ### Build and release
 
+- The documentation has its own source in `docs/pages`, for a site with one copy per minor version (#240). Its Java
+  samples are tests, so CI compiles and runs each one.
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
   API break against the last release, except in packages named `internal` (#222). A leg on Windows also reads classes

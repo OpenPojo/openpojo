@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{#- The theme hides a banner whose block is empty, so these leave no whitespace behind. -#}
+{% block announce -%}
+  {%- if not config.extra.released -%}
+    These are the docs of <strong>unreleased</strong> code on <code>master</code>. Pick your version in the header.
+  {%- endif -%}
+{%- endblock %}
+
+{% block outdated -%}
+  {%- if config.extra.released -%}
+    You're reading the docs of an older version.
+    <a href="{{ '../' ~ base_url }}"><strong>Go to the latest release.</strong></a>
+  {%- endif -%}
+{%- endblock %}
