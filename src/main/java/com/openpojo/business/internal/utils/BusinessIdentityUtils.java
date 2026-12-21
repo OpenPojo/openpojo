@@ -94,25 +94,18 @@ public class BusinessIdentityUtils {
    */
   public static boolean areEqual(final BusinessKeyField pojoField, final Object first, final Object second, final boolean
       caseSensitive) {
-    Object firstField = pojoField.get(first);
-    Object secondField = pojoField.get(second);
-    if (firstField == null) {
-      return secondField == null;
-    }
-
-    return secondField != null && doEquals(firstField, secondField, caseSensitive);
-
+    return doEquals(pojoField.get(first), pojoField.get(second), caseSensitive);
   }
 
   private static boolean doEquals(Object first, Object second, boolean caseSensitive) {
     if (first == second)
       return true;
 
-    if (first == null) {
+    if (first == null || second == null) {
       return false;
     }
 
-    if (first.getClass().isArray()) {
+    if (first.getClass().isArray() && second.getClass().isArray()) {
       if (Array.getLength(first) != Array.getLength(second)) {
         return false;
       }
@@ -124,7 +117,7 @@ public class BusinessIdentityUtils {
       return runningEquality;
     }
 
-    if (!caseSensitive && isCharacterBased(first)) {
+    if (!caseSensitive && isCharacterBased(first) && isCharacterBased(second)) {
       return first.toString().equalsIgnoreCase(second.toString());
     }
 
