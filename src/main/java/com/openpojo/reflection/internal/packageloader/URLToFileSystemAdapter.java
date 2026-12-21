@@ -32,6 +32,7 @@ import com.openpojo.reflection.exception.ReflectionException;
 public class URLToFileSystemAdapter {
   private static final String FILE_URL_IN_JAR_URL = "file:";
   private static final String JAR_PROTOCOL = "jar";
+  private static final String EMPTY_HOST = "//";
 
   private final String protocol;
   private final String userInfo;
@@ -52,7 +53,7 @@ public class URLToFileSystemAdapter {
     this.query = url.getQuery();
     this.port = location.getPort();
     this.protocol = location.getProtocol();
-    this.path = decodeString(location.getPath());
+    this.path = withoutEmptyHost(decodeString(location.getPath()));
   }
 
   /*
@@ -67,6 +68,13 @@ public class URLToFileSystemAdapter {
     } catch (final MalformedURLException malformedURLException) {
       throw ReflectionException.getInstance(malformedURLException.getMessage(), malformedURLException);
     }
+  }
+
+  /*
+   * URL keeps the empty host of file:////server/share as part of the path, and URI would write it a second time.
+   */
+  private static String withoutEmptyHost(String path) {
+    return path.startsWith(EMPTY_HOST + "//") ? path.substring(EMPTY_HOST.length()) : path;
   }
 
   public URI getAsURI() {

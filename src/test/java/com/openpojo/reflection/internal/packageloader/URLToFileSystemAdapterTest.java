@@ -101,6 +101,18 @@ public class URLToFileSystemAdapterTest {
         new URLToFileSystemAdapter(url).getAsURI().toString());
   }
 
+  /**
+   * The URL File.toURI() makes of a UNC path: no host, and the server in the path after four slashes.
+   */
+  @Test
+  public void aUrlWithTheServerInItsPathStaysAsItIs() throws MalformedURLException {
+    for (String fileUrl : new String[] { "file:////ourserver.com/share/classes/", "file:////ourserver.com/my.jar!/" }) {
+      Assert.assertEquals(fileUrl, new URLToFileSystemAdapter(new URL(fileUrl)).getAsURI().toString());
+    }
+    Assert.assertEquals("file:////ourserver.com/my.jar!/",
+        new URLToFileSystemAdapter(new URL("jar:file:////ourserver.com/my.jar!/")).getAsURI().toString());
+  }
+
   @Test
   public void aJarUrlWhoseFileUrlIsMalformedShouldThrowException() throws MalformedURLException {
     URL url = new URL(null, "jar:file://ourserver.com:port/my.jar!/", new URLStreamHandler() {
