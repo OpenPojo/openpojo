@@ -129,8 +129,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
 - **Packages named `internal` are not API** (#222). Code outside OpenPojo must not use them, and any release may change
-  them. They hold the classes OpenPojo's packages share: `registry.internal`, `validation.internal` and
-  `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor search).
+  them. They hold the classes OpenPojo's packages share: `random.internal`, `registry.internal`, `validation.internal`
+  and `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor
+  search).
   None of them was public in 0.9.1.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
