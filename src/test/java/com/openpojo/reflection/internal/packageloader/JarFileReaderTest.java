@@ -365,7 +365,7 @@ public class JarFileReaderTest {
     classPath += Java.CLASSPATH_DELIMITER + System.getProperty("sun.boot.class.path");
     String[] classPathParts = classPath.split(Java.CLASSPATH_DELIMITER);
     for (String entry : classPathParts) {
-      if (entry.endsWith(Java.PATH_DELIMITER + jarFileName))
+      if (new File(entry).getName().equals(jarFileName))
         return entry;
     }
     return null;
