@@ -297,6 +297,16 @@ on JDK 8, 11, 17, 21, 25 and 27.
   is each jar it reads, which was INFO. An entry whose name ends in `.jar` or `.zip` that fails to read, or that does
   not exist, is still a warning, except a jar missing from inside the JDK (`java.home`), such as `sunrsasign.jar`, which
   JDK 8's boot class path lists but the JDK does not ship. Classes are found as before.
+- A jar that fails to read is named with the reason (#246): the warning `Failed to load entries from: [x.jar]` now ends
+  with the exception that stopped it, such as `java.util.zip.ZipException: zip END header not found`. A jar that opens
+  but whose entries cannot be listed, as one with a malformed entry comment on JDK 11, gets that warning too; it was
+  taken as a jar with no classes, and nothing was logged. The class path scan closes each jar once it has read it; it
+  kept every one open. A jar read through the JDK's cache of open jars, which class loaders share, is left open.
+- Scanning a package that the class loader finds in a jar OpenPojo then fails to read fails with a
+  `ReflectionException` that names the jar and the reason (#246). 0.9.1 failed with a `NullPointerException` when the
+  jar could not be opened, and found no classes, without a message, when its entries could not be listed. A jar the
+  class loader cannot open either is not found by the scan: the warning above is the only sign that its classes were
+  not checked.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).

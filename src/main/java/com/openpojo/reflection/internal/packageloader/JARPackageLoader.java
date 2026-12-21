@@ -22,6 +22,8 @@ import java.lang.reflect.Type;
 import java.net.URL;
 import java.util.Set;
 
+import com.openpojo.reflection.exception.ReflectionException;
+
 /**
  * @author oshoukry
  */
@@ -33,13 +35,28 @@ public final class JARPackageLoader extends PackageLoader {
     jarFileReader = JarFileReader.getInstance(packageURL);
   }
 
+  /**
+   * @throws ReflectionException
+   *     when the jar failed to read: finding no classes would let a validation pass without checking the ones in it.
+   */
   @Override
   public Set<Type> getTypes() {
-    return jarFileReader.getTypesInPackage(packageName);
+    return readJar().getTypesInPackage(packageName);
   }
 
+  /**
+   * @throws ReflectionException
+   *     when the jar failed to read.
+   */
   @Override
   public Set<String> getSubPackages() {
-    return jarFileReader.getSubPackagesOfPackage(packageName);
+    return readJar().getSubPackagesOfPackage(packageName);
+  }
+
+  private JarFileReader readJar() {
+    if (!jarFileReader.isValid())
+      throw ReflectionException.getInstance("Failed to load entries from: [" + packageURL + "], "
+          + jarFileReader.getFailure(), jarFileReader.getFailure());
+    return jarFileReader;
   }
 }
