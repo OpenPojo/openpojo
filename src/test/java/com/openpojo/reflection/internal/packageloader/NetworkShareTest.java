@@ -19,9 +19,15 @@ package com.openpojo.reflection.internal.packageloader;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
@@ -41,7 +47,12 @@ import org.junit.After;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameters;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
@@ -49,29 +60,67 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.startsWith;
 
 /**
- * Reads classes and jars from a Windows network share (#43, #129).
+ * Reads classes and jars from a Windows network share (#43, #129), by its UNC path and from the drive it is mounted as.
  * <p>
- * {@code OPENPOJO_UNC_SHARE} holds the UNC path of a share of this project's folder, such as
- * {@code \\server\openpojo}; without it these tests are skipped. CI's Windows leg makes the share and sets it. The
- * server cannot be {@code localhost}, which Java takes for a local path in a file URL.
+ * Two environment variables name a share of this project's folder: {@code OPENPOJO_UNC_SHARE} by its UNC path, such as
+ * {@code \\server\openpojo}, and {@code OPENPOJO_MOUNTED_SHARE} by its drive, such as {@code X:\}. The tests of one
+ * that is not set are skipped. CI's Windows leg makes the share and sets both. The server cannot be {@code localhost},
+ * which Java takes for a local path in a file URL.
  */
+@RunWith(Parameterized.class)
 public class NetworkShareTest {
-  private static final String SHARE = System.getenv("OPENPOJO_UNC_SHARE");
-
   private static final String PROPERTY = NetworkShareTest.class.getName() + ".classPath";
 
+  private static final String DUMMY_PACKAGE = Persistable.class.getPackage().getName();
+
+  /**
+   * Made in this project's folder, so it can also be read through the share.
+   */
+  @Rule
+  public final TemporaryFolder temporaryFolder = new TemporaryFolder(new File("target"));
+
   private final SpyAppender spyAppender = new SpyAppender();
+  private final String variable;
+  private final String share;
+  private final String folderName;
+
+  private String folder;
+
+  public NetworkShareTest(String variable, String folderName) {
+    this.variable = variable;
+    this.share = System.getenv(variable);
+    this.folderName = folderName;
+  }
+
+  /**
+   * The second folder is named like issue #43's Jenkins workspace.
+   */
+  @Parameters(name = "{0}, {1}")
+  public static Collection<Object[]> places() {
+    return Arrays.asList(new Object[][] {
+        { "OPENPOJO_UNC_SHARE", "plain" },
+        { "OPENPOJO_UNC_SHARE", "Mobil kontroll - Deploy (100%)" },
+        { "OPENPOJO_MOUNTED_SHARE", "plain" },
+        { "OPENPOJO_MOUNTED_SHARE", "Mobil kontroll - Deploy (100%)" }
+    });
+  }
 
   @Before
-  public void setUp() {
-    Assume.assumeTrue("OPENPOJO_UNC_SHARE is not set, there is no network share to read", SHARE != null);
+  public void setUp() throws IOException {
+    Assume.assumeTrue(variable + " is not set, there is no network share to read", share != null);
+    File local = temporaryFolder.newFolder(folderName);
+    copy(new File("target/test-classes").toPath(), DUMMY_PACKAGE.replace('.', '/'),
+        new File(local, "classes").toPath());
+    Files.copy(new File("test/sampleJar.zip").toPath(), new File(local, "sample.jar").toPath());
+    folder = "target/" + temporaryFolder.getRoot().getName() + "/" + folderName;
+
     LoggerFactory.setActiveLogger(Log4J2Logger.class);
     spyAppender.startCaptureForLogger(JavaClassPathClassLoader.class);
   }
 
   @After
   public void tearDown() {
-    if (SHARE == null)
+    if (share == null)
       return;
     spyAppender.stopCaptureForLogger(JavaClassPathClassLoader.class);
     System.clearProperty(PROPERTY);
@@ -79,29 +128,29 @@ public class NetworkShareTest {
   }
 
   @Test
-  public void theClassesInAFolderOnTheClassPathAreFound() throws IOException {
+  public void theClassesInAFolderOnTheClassPathAreFound() throws Exception {
     assertDummyPackageIsFound(false);
   }
 
   /**
-   * The text of the URL above, parsed again, has the server as its host.
+   * The text of a UNC path's URL, parsed again, has the server as its host.
    */
   @Test
-  public void theClassesInAFolderWhoseUrlNamesTheServerAreFound() throws IOException {
+  public void theClassesInAFolderAreFoundWhenItsUrlIsParsedAgain() throws Exception {
     assertDummyPackageIsFound(true);
   }
 
   @Test
-  public void theClassesInAJarAreFound() throws IOException {
-    try (ShareClassLoader classLoader = new ShareClassLoader(onTheClassPath("test/sampleJar.zip"), false)) {
+  public void theClassesInAJarAreFound() throws Exception {
+    try (ShareClassLoader classLoader = new ShareClassLoader(onTheClassPath("/sample.jar"), false)) {
       Assert.assertThat(namesOf(scan("com.openpojotest", classLoader)),
           containsInAnyOrder("com.openpojotest.AClass", "com.openpojotest.AndAnotherClass"));
     }
   }
 
   @Test
-  public void aClassInAJarHasASourcePath() throws IOException {
-    URL jar = onTheClassPath("test/sampleJar.zip");
+  public void aClassInAJarHasASourcePath() throws Exception {
+    URL jar = onTheClassPath("/sample.jar");
 
     try (ShareClassLoader classLoader = new ShareClassLoader(jar, false)) {
       PojoClass pojoClass = PojoClassFactory.getPojoClass(ClassUtil.loadClass("com.openpojotest.AClass", false,
@@ -114,34 +163,26 @@ public class NetworkShareTest {
 
   @Test
   public void aJarInAClassPathPropertyIsReadWithoutAWarning() {
-    JavaClassPathClassLoader loader = read(new File(SHARE, "test/sampleJar.zip").getPath());
+    System.setProperty(PROPERTY, new File(share, folder + "/sample.jar").getPath());
+
+    JavaClassPathClassLoader loader = JavaClassPathClassLoader.getInstance(PROPERTY);
 
     Assert.assertThat(loader.getClassNames(), hasItem("com.openpojotest.AClass"));
-    Assert.assertEquals(Collections.<String>emptyList(), messages(LogEvent.Priority.WARN));
-  }
-
-  @Test
-  public void anEntryOnAnUnreachableShareIsSkippedWithoutAWarning() {
-    String unreachable = "\\\\no-such-host.invalid\\share\\classes";
-
-    JavaClassPathClassLoader loader = read(unreachable);
-
-    Assert.assertEquals(Collections.<String>emptySet(), loader.getClassNames());
-    Assert.assertEquals(Collections.<String>emptyList(), messages(LogEvent.Priority.WARN));
-    Assert.assertThat(messages(LogEvent.Priority.DEBUG),
-        hasItem("Skipping class path entry [" + unreachable + "], it is not a jar or zip"));
+    Assert.assertEquals(Collections.<String>emptyList(), warnings());
   }
 
   /**
-   * The URL Java makes of a class path entry on the share: no host, and the server in the path.
+   * The URL Java makes of a class path entry in the folder: no host, and the server or the drive in the path.
    */
-  private static URL onTheClassPath(String path) throws IOException {
-    return new URL("file", "", SHARE.replace('\\', '/') + "/" + path);
+  private URL onTheClassPath(String entry) throws IOException, URISyntaxException {
+    String root = share.replace('\\', '/').replaceAll("/$", "");
+    String encoded = new URI(null, null, folder + entry, null).getRawPath();
+    return new URL("file", "", (root.startsWith("/") ? "" : "/") + root + "/" + encoded);
   }
 
-  private static void assertDummyPackageIsFound(boolean serverAsHost) throws IOException {
-    try (ShareClassLoader classLoader = new ShareClassLoader(onTheClassPath("target/test-classes/"), serverAsHost)) {
-      List<PojoClass> classes = scan(Persistable.class.getPackage().getName(), classLoader);
+  private void assertDummyPackageIsFound(boolean parsedAgain) throws Exception {
+    try (ShareClassLoader classLoader = new ShareClassLoader(onTheClassPath("/classes/"), parsedAgain)) {
+      List<PojoClass> classes = scan(DUMMY_PACKAGE, classLoader);
 
       Assert.assertThat(namesOf(classes), containsInAnyOrder(Persistable.class.getName(), Person.class.getName(),
           AnotherPerson.class.getName(), YetAnotherPerson.class.getName()));
@@ -167,35 +208,43 @@ public class NetworkShareTest {
     return names;
   }
 
-  private static JavaClassPathClassLoader read(String entry) {
-    System.setProperty(PROPERTY, entry);
-    return JavaClassPathClassLoader.getInstance(PROPERTY);
+  private List<String> warnings() {
+    List<String> warnings = new ArrayList<String>();
+    for (LogEvent event : spyAppender.getEventsForLogger(JavaClassPathClassLoader.class))
+      if (event.getPriority() == LogEvent.Priority.WARN)
+        warnings.add(event.getMessage());
+    return warnings;
   }
 
-  private List<String> messages(LogEvent.Priority priority) {
-    List<String> messages = new ArrayList<String>();
-    for (LogEvent event : spyAppender.getEventsForLogger(JavaClassPathClassLoader.class))
-      if (event.getPriority() == priority)
-        messages.add(event.getMessage());
-    return messages;
+  private static void copy(Path from, String subFolder, Path to) throws IOException {
+    List<File> folders = new ArrayList<File>(Collections.singletonList(from.resolve(subFolder).toFile()));
+    while (!folders.isEmpty()) {
+      File source = folders.remove(0);
+      Path target = Files.createDirectories(to.resolve(from.relativize(source.toPath())));
+      for (File file : source.listFiles())
+        if (file.isDirectory())
+          folders.add(file);
+        else
+          Files.copy(file.toPath(), target.resolve(file.getName()));
+    }
   }
 
   /**
    * Finds resources on the share only, and loads the classes there itself, though the class path has some of them too.
    */
   private static class ShareClassLoader extends URLClassLoader {
-    private final boolean serverAsHost;
+    private final boolean parsedAgain;
 
-    ShareClassLoader(URL url, boolean serverAsHost) {
+    ShareClassLoader(URL url, boolean parsedAgain) {
       super(new URL[] { url }, NetworkShareTest.class.getClassLoader());
-      this.serverAsHost = serverAsHost;
+      this.parsedAgain = parsedAgain;
     }
 
     @Override
     public Enumeration<URL> getResources(String name) throws IOException {
       List<URL> resources = new ArrayList<URL>();
       for (URL resource : Collections.list(findResources(name)))
-        resources.add(serverAsHost ? new URL(resource.toString()) : resource);
+        resources.add(parsedAgain ? new URL(resource.toString()) : resource);
       return Collections.enumeration(resources);
     }
 

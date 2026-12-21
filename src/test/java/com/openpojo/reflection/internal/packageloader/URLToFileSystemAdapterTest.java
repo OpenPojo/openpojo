@@ -101,6 +101,14 @@ public class URLToFileSystemAdapterTest {
         new URLToFileSystemAdapter(url).getAsURI().toString());
   }
 
+  @Test
+  public void aFolderWithSpacesOnAMountedDriveKeepsItsDriveAndSpaces() throws MalformedURLException {
+    URLToFileSystemAdapter adapter = new URLToFileSystemAdapter(new URL("file:/X:/A%20Folder%20(100%25)/classes/"));
+
+    Assert.assertEquals("file:///X:/A%20Folder%20(100%25)/classes/", adapter.getAsURI().toString());
+    Assert.assertEquals(new File("/X:/A Folder (100%)/classes"), adapter.getAsFile());
+  }
+
   /**
    * The URL File.toURI() makes of a UNC path: no host, and the server in the path after four slashes.
    */

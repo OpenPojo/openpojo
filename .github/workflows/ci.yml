@@ -52,16 +52,20 @@ jobs:
             ${{ matrix.java }}
           cache: maven
 
-      # NetworkShareTest reads this workspace back through the share. The share is named by the computer's name because
-      # Java takes a file URL on localhost for a local path.
+      # NetworkShareTest reads this workspace back through the share, by its UNC path and mounted as a drive. The share
+      # is named by the computer's name because Java takes a file URL on localhost for a local path.
       - name: Share the workspace over SMB
         if: matrix.mode == 'windows'
         shell: pwsh
         run: |
           New-SmbShare -Name openpojo -Path $env:GITHUB_WORKSPACE -ReadAccess Everyone
           $share = "\\$env:COMPUTERNAME\openpojo"
-          if (-not (Test-Path "$share\pom.xml")) { throw "Cannot read the workspace through $share" }
+          New-SmbMapping -LocalPath X: -RemotePath $share
+          foreach ($root in $share, 'X:') {
+            if (-not [IO.File]::Exists("$root\pom.xml")) { throw "Cannot read the workspace through $root" }
+          }
           "OPENPOJO_UNC_SHARE=$share" >> $env:GITHUB_ENV
+          'OPENPOJO_MOUNTED_SHARE=X:\' >> $env:GITHUB_ENV
 
       - name: Build and test
         # The code report waits for every leg, so one that hangs, as on the network share, must not hold it for hours.
@@ -85,7 +89,7 @@ jobs:
         run: |
           $report = 'target/surefire-reports/TEST-com.openpojo.reflection.internal.packageloader.NetworkShareTest.xml'
           $suite = ([xml](Get-Content $report)).testsuite
-          "$($suite.tests) tests on $env:OPENPOJO_UNC_SHARE, $($suite.skipped) skipped:"
+          "$($suite.tests) tests on $env:OPENPOJO_UNC_SHARE and $env:OPENPOJO_MOUNTED_SHARE, $($suite.skipped) skipped:"
           $suite.testcase.name
           if ([int]$suite.tests -eq 0 -or [int]$suite.skipped -ne 0) { throw 'The network share tests did not all run' }
 
