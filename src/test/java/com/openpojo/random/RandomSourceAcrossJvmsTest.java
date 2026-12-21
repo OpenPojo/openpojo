@@ -117,7 +117,7 @@ public class RandomSourceAcrossJvmsTest {
 
   private static Run probeWith(String argument, String... properties) throws IOException, InterruptedException {
     List<String> command = new ArrayList<String>();
-    command.add(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java");
+    command.add(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath());
     for (String property : properties)
       command.add(property);
     command.add("-cp");
@@ -126,7 +126,7 @@ public class RandomSourceAcrossJvmsTest {
     if (argument != null)
       command.add(argument);
 
-    File log = File.createTempFile("random-values-probe", ".log");
+    File log = Files.createTempFile("random-values-probe", ".log").toFile();
     log.deleteOnExit();
     Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
     if (!process.waitFor(PROBE_TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
