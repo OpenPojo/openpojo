@@ -300,8 +300,8 @@ on JDK 8, 11, 17, 21, 25 and 27.
 - A jar that fails to read is named with the reason (#246): the warning `Failed to load entries from: [x.jar]` now ends
   with the exception that stopped it, such as `java.util.zip.ZipException: zip END header not found`. A jar that opens
   but whose entries cannot be listed, as one with a malformed entry comment on JDK 11, gets that warning too; it was
-  taken as a jar with no classes, and nothing was logged. OpenPojo closes the jars it opens once it has read them; it
-  kept every jar on the class path open.
+  taken as a jar with no classes, and nothing was logged. The class path scan closes each jar once it has read it; it
+  kept every one open. A jar read through the JDK's cache of open jars, which class loaders share, is left open.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
