@@ -22,8 +22,9 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   public interface or abstract class: give it a default instead, as `Rule` and `Tester` do. A break made on purpose
   needs an `<exclude>` in the `api-check` profile of `pom.xml` and an entry under "Removed" in the CHANGELOG. Packages
   named `internal`, or inside one, are left out; see [Internal packages](README.md#internal-packages).
-- `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes and opens its report. Pull
-  requests don't run PIT; `master` runs it nightly.
+- `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes, opens its report and fails
+  when the lines you changed score under 98%, as the Mutation testing check on a pull request does (see below). It needs
+  `python3`, and JDK 21 for the same numbers as the check.
 - `./mvnw verify -Dsurefire.moduleArgs=` on JDK 17 or later runs the tests without the `--add-opens` flags, and
   `./mvnw verify -Dsurefire.extraArgs=--illegal-final-field-mutation=deny` on JDK 26 or later denies reflective
   final-field writes, as two kinds of CI leg do (see below).
@@ -37,6 +38,13 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   that needs newer language, such as records or sealed types, goes in `src/test/java17`.
 - Fix what PMD finds. Where a finding is wrong, suppress that one occurrence with `@SuppressWarnings("PMD.<Rule>")` and
   a comment saying why, rather than turning the rule off, so it keeps catching the rest.
+- Test the code you add or change so that PIT scores those lines at 98% or more in each of its three numbers: line
+  coverage (a test runs the line), mutation coverage (a test fails for each change PIT makes to the line) and test
+  strength (the same, counting only the changes a test reaches). There is no allowance for a small change: under 50
+  mutants, one that no test kills fails it. The Mutation testing check names each surviving mutant and each line no
+  test runs, and so does the code report comment. Only the lines you change count, not the rest of their class.
+- Where no test can check a class or method, say because it runs only on JDK 8 and the check runs on JDK 21, add it to
+  [.github/pit-exceptions.txt](.github/pit-exceptions.txt) with the reason, which is reviewed like the code.
 - Move code CPD finds duplicated into one place. Where a duplicate is meant to stay, put `// CPD-OFF` and a comment
   saying why before one copy, and `// CPD-ON` after it. Leave the other copy unmarked, so CPD still reports a third.
   CPD reports code repeated for 100 tokens or more, about 10 to 30 lines.
@@ -58,3 +66,7 @@ package is closed, asserts that the failure names the flag with `JdkEncapsulatio
 writes a final field through reflection also passes when the JDK denies the write, as `PojoFieldImplAccessibilityTest`
 does. A comment on the pull request then shows the coverage of the lines you changed. A PMD or CPD finding fails the
 build instead, and that leg's log names it.
+
+Each night `master` changed, PIT runs on every class. That run fails when one of the three numbers is under its floor
+in `.github/workflows/mutation.yml`. The floors only go up: when tests improve the numbers, the run's summary says what
+each floor can be raised to.

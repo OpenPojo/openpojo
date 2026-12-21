@@ -2,8 +2,9 @@ name: Mutation testing
 
 # PIT on every main class of master, each night master changed, and on demand. The full report goes to the Stryker
 # Dashboard, which shows each mutant on its line and serves the README's badge; the job summary has the scores, and
-# PIT's own HTML report is kept as an artifact. Pull requests run no PIT: scripts/pit.sh runs it locally, and
-# `scripts/pit.sh changed` mutates only the classes a branch changes.
+# PIT's own HTML report is kept as an artifact. The run fails when one of PIT's three numbers is under its floor
+# below. A pull request runs PIT only on the classes it changes, in CI's Mutation testing job; scripts/pit.sh runs
+# both locally.
 
 on:
   # 23:00 Pacific standard time, midnight in summer: GitHub's cron runs in UTC.
@@ -64,12 +65,19 @@ jobs:
         if: steps.due.outputs.skip != 'true'
         run: scripts/pit.sh -- -ntp
 
+      # The floors keep master from dropping under what it has reached. Raise them as it improves, never lower them: the
+      # job summary says when they can go up, and to what. #241 set them at master's numbers of December 2026.
       - name: Write the report
+        id: report
         if: steps.due.outputs.skip != 'true'
+        # The report is kept and uploaded before the last step fails the run.
+        continue-on-error: true
         run: |
-          python3 .github/scripts/mutation_report.py --mutations target/pit-reports/mutations.xml \
-            --sha "$GITHUB_SHA" --out target/mutation-report
+          result=0
+          python3 .github/scripts/mutation_report.py --sha "$GITHUB_SHA" --out target/mutation-report \
+            --line-floor 95.8 --mutation-floor 87.6 --strength-floor 90.1 || result=$?
           cat target/mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
 
       - name: Keep PIT's report
         if: steps.due.outputs.skip != 'true'
@@ -97,3 +105,9 @@ jobs:
           url="https://dashboard.stryker-mutator.io/api/reports/github.com/$GITHUB_REPOSITORY/master"
           curl --fail-with-body -sS -X PUT -H "Content-Type: application/json" -H "X-Api-Key: $API_KEY" \
             --data-binary @target/mutation-report/mutation.json "$url"
+
+      - name: Fail when master is under a floor
+        if: steps.report.outcome == 'failure'
+        run: |
+          echo "::error::The report step failed: PIT's numbers are under a floor, or could not be read. See its log."
+          exit 1
