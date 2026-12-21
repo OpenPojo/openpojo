@@ -110,12 +110,16 @@ public class PojoFieldAccessorsLocaleTest {
    */
   private void underTheLocale(Runnable check) {
     Locale before = Locale.getDefault();
+    Locale displayBefore = Locale.getDefault(Locale.Category.DISPLAY);
+    Locale formatBefore = Locale.getDefault(Locale.Category.FORMAT);
     Locale.setDefault(locale);
     PojoCache.clear();
     try {
       check.run();
     } finally {
       Locale.setDefault(before);
+      Locale.setDefault(Locale.Category.DISPLAY, displayBefore);
+      Locale.setDefault(Locale.Category.FORMAT, formatBefore);
       AttributeHelper.clearRegistry();
       PojoCache.clear();
     }
