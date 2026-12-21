@@ -27,34 +27,36 @@ import org.junit.Assert;
  */
 public class CommonCode {
   /**
-   * Utility method to assist with testing all non-Primitive classes.
+   * How many times to draw for a value different from the first. A generator over a small set of values repeats one by
+   * chance: Boolean, the smallest, has 2, and fifty draws all equal to the first come up about once in 10^15 (#245).
+   */
+  static final int DRAWS_FOR_A_DIFFERENT_VALUE = 50;
+
+  /**
+   * Utility method to assist with testing all non-Primitive classes. Fails when every one of
+   * {@link #DRAWS_FOR_A_DIFFERENT_VALUE} draws equals the first value.
    *
    * @param type
    *     The class type to test.
    */
-  @SuppressWarnings("ConstantConditions")
   public static void testDoGenerateForClass(final RandomGenerator randomGenerator, final Class<?> type) {
-    Affirm.affirmTrue(String.format("Failed to get the requested type=[%s] from [%s] received=[%s] instead", type,
-        randomGenerator, randomGenerator.doGenerate(type)), type.isInstance(randomGenerator.doGenerate(type)));
-    Object object = type.cast(randomGenerator.doGenerate(type));
+    Object object = randomGenerator.doGenerate(type);
 
     Affirm.affirmNotNull(String.format("Request to registered type [%s] must return non-null value!!", type), object);
+    affirmIsInstance(randomGenerator, type, object);
 
     Object anotherObject = randomGenerator.doGenerate(type);
-    if (object.equals(anotherObject)) { // Just incase they are the same
+    for (int draws = 1; object.equals(anotherObject) && draws < DRAWS_FOR_A_DIFFERENT_VALUE; draws++)
       anotherObject = randomGenerator.doGenerate(type);
-      // if Boolean, try for 20 times, since there is a 50% chance we land on the same value.
-      if (object.equals(anotherObject) && type == Boolean.class) {
-        for (int counter = 0; counter < 20; counter++) {
-          anotherObject = randomGenerator.doGenerate(type);
-          if (!object.equals(anotherObject)) {
-            break;
-          }
-        }
-      }
-    }
+
     Affirm.affirmFalse(String.format("[%s] generating the same values for type=[%s]", randomGenerator, type),
         object.equals(anotherObject));
+    affirmIsInstance(randomGenerator, type, anotherObject);
+  }
+
+  private static void affirmIsInstance(RandomGenerator randomGenerator, Class<?> type, Object value) {
+    Affirm.affirmTrue(String.format("Failed to get the requested type=[%s] from [%s] received=[%s] instead", type,
+        randomGenerator, value), type.isInstance(value));
   }
 
   public static void testGetType(final RandomGenerator randomGenerator, final Class<?> type, final int expectedCount) {
