@@ -19,6 +19,7 @@ package com.openpojo.reflection.internal.packageloader;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.JarURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -31,6 +32,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.stream.Stream;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
@@ -129,36 +131,46 @@ public class NetworkShareTest {
 
   @Test
   public void theClassesInAFolderOnTheClassPathAreFound() throws Exception {
-    assertDummyPackageIsFound(false);
+    assertDummyPackageIsFound(onTheClassPath("/classes/"), false);
   }
 
   /**
-   * The text of a UNC path's URL, parsed again, has the server as its host.
+   * The text of a UNC path's URL, parsed again, has the server as its host. On a mounted drive it is the same URL.
    */
   @Test
   public void theClassesInAFolderAreFoundWhenItsUrlIsParsedAgain() throws Exception {
-    assertDummyPackageIsFound(true);
+    assertDummyPackageIsFound(onTheClassPath("/classes/"), true);
+  }
+
+  /**
+   * File names a UNC path with four slashes, file:////server/share. On a mounted drive it is the URL of the class path.
+   */
+  @Test
+  public void theClassesInAFolderNamedByAFileAreFound() throws Exception {
+    assertDummyPackageIsFound(new File(share, folder + "/classes").toURI().toURL(), false);
   }
 
   @Test
   public void theClassesInAJarAreFound() throws Exception {
-    try (ShareClassLoader classLoader = new ShareClassLoader(onTheClassPath("/sample.jar"), false)) {
+    URL jar = onTheClassPath("/sample.jar");
+
+    try (ShareClassLoader classLoader = new ShareClassLoader(jar, false)) {
       Assert.assertThat(namesOf(scan("com.openpojotest", classLoader)),
           containsInAnyOrder("com.openpojotest.AClass", "com.openpojotest.AndAnotherClass"));
     }
+
+    // The scan leaves the jar open in the JDK's cache, and Windows cannot delete an open file.
+    ((JarURLConnection) new URL("jar:" + jar + "!/").openConnection()).getJarFile().close();
   }
 
   @Test
   public void aClassInAJarHasASourcePath() throws Exception {
-    URL jar = onTheClassPath("/sample.jar");
+    assertSourcePathNames(onTheClassPath("/sample.jar"));
+  }
 
-    try (ShareClassLoader classLoader = new ShareClassLoader(jar, false)) {
-      PojoClass pojoClass = PojoClassFactory.getPojoClass(ClassUtil.loadClass("com.openpojotest.AClass", false,
-          classLoader));
-
-      Assert.assertThat(pojoClass.getSourcePath(), startsWith("file://"));
-      Assert.assertThat(pojoClass.getSourcePath(), endsWith(jar.getPath() + "!/com/openpojotest/AClass.class"));
-    }
+  @Test
+  public void aClassInAJarNamedByAFileHasASourcePath() throws Exception {
+    assertSourcePathNames(new File(share, folder + "/sample.jar").toURI().toURL());
   }
 
   @Test
@@ -180,14 +192,24 @@ public class NetworkShareTest {
     return new URL("file", "", (root.startsWith("/") ? "" : "/") + root + "/" + encoded);
   }
 
-  private void assertDummyPackageIsFound(boolean parsedAgain) throws Exception {
-    try (ShareClassLoader classLoader = new ShareClassLoader(onTheClassPath("/classes/"), parsedAgain)) {
-      List<PojoClass> classes = scan(DUMMY_PACKAGE, classLoader);
+  private static void assertDummyPackageIsFound(URL classes, boolean parsedAgain) throws IOException {
+    try (ShareClassLoader classLoader = new ShareClassLoader(classes, parsedAgain)) {
+      List<PojoClass> found = scan(DUMMY_PACKAGE, classLoader);
 
-      Assert.assertThat(namesOf(classes), containsInAnyOrder(Persistable.class.getName(), Person.class.getName(),
+      Assert.assertThat(namesOf(found), containsInAnyOrder(Persistable.class.getName(), Person.class.getName(),
           AnotherPerson.class.getName(), YetAnotherPerson.class.getName()));
-      for (PojoClass pojoClass : classes)
+      for (PojoClass pojoClass : found)
         Assert.assertSame(pojoClass.getName(), classLoader, pojoClass.getClazz().getClassLoader());
+    }
+  }
+
+  private static void assertSourcePathNames(URL jar) throws IOException {
+    try (ShareClassLoader classLoader = new ShareClassLoader(jar, false)) {
+      PojoClass pojoClass = PojoClassFactory.getPojoClass(ClassUtil.loadClass("com.openpojotest.AClass", false,
+          classLoader));
+
+      Assert.assertThat(pojoClass.getSourcePath(), startsWith("file://"));
+      Assert.assertThat(pojoClass.getSourcePath(), endsWith(jar.getPath() + "!/com/openpojotest/AClass.class"));
     }
   }
 
@@ -217,15 +239,12 @@ public class NetworkShareTest {
   }
 
   private static void copy(Path from, String subFolder, Path to) throws IOException {
-    List<File> folders = new ArrayList<File>(Collections.singletonList(from.resolve(subFolder).toFile()));
-    while (!folders.isEmpty()) {
-      File source = folders.remove(0);
-      Path target = Files.createDirectories(to.resolve(from.relativize(source.toPath())));
-      for (File file : source.listFiles())
-        if (file.isDirectory())
-          folders.add(file);
-        else
-          Files.copy(file.toPath(), target.resolve(file.getName()));
+    try (Stream<Path> paths = Files.walk(from.resolve(subFolder))) {
+      for (Path path : (Iterable<Path>) paths::iterator) {
+        Path target = to.resolve(from.relativize(path));
+        Files.createDirectories(target.getParent());
+        Files.copy(path, target);
+      }
     }
   }
 
