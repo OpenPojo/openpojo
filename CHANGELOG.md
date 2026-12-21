@@ -247,6 +247,21 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `PojoClassFilter...` (#114). Code that passes one filter compiles unchanged, and so does a bare `null`, which javac
   now warns about. Code compiled against 0.9.1 must be recompiled (Upgrading step 10).
 
+### Performance
+
+- **Hashing a case-insensitive text key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode` looks
+  up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case copy of
+  the text. One call, for an object with one such key of 8 to 24 characters:
+
+  | Key | 0.9.1 | 1.0.0 | |
+  |---|---|---|---|
+  | Mixed-case English | 65-73 ns, 59 bytes | 47-50 ns, 0 bytes | about 1.4 times faster |
+  | Lower-case English | 46-48 ns, 0 bytes | 47-48 ns, 0 bytes | the same |
+  | Greek | 753-799 ns, 328 bytes | 56-63 ns, 0 bytes | about 13 times faster |
+
+  Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB. Text with
+  characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy.
+
 ### Fixed
 
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
@@ -273,6 +288,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   other held an array or, for `@BusinessKey(caseSensitive = false)`, text, and an `IllegalArgumentException` when it
   compared an array with a value that is not one. A case-insensitive text key also equalled any value that printed as
   the same text, as `"5"` and the integer 5 in a field of type `Object`, but not the other way round.
+- Two objects equal by a `@BusinessKey(caseSensitive = false)` text have the same hash code in every locale (#281), so a
+  `HashSet` holding one finds the other. The hash followed the JVM's default locale, so `TITLE` and `title` hashed
+  differently in a Turkish one, and `ΟΣ` and `οσ` in any. The hash code of such a text can differ from 0.9.1's when it
+  has letters such as `Σ`, `ς` or `İ`, or when the default locale has its own case rules, as Turkish does.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
   abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and

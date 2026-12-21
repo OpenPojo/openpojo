@@ -29,6 +29,8 @@ import com.openpojo.business.internal.cache.BusinessKeyField;
  * @author oshoukry
  */
 public class BusinessIdentityUtils {
+  /** Each char folded, at the index of the char: far faster than folding every char of every key hashed. */
+  private static final char[] FOLDED = foldEveryChar();
 
   private BusinessIdentityUtils() {
     throw new UnsupportedOperationException(BusinessIdentityUtils.class.getName() + " should not be constructed!");
@@ -161,10 +163,60 @@ public class BusinessIdentityUtils {
     }
 
     if (!caseSensitive && isCharacterBased(data)) {
-      return data.toString().toLowerCase().hashCode();
+      return hashIgnoringCase(data.toString());
     }
 
     return data.hashCode();
+  }
+
+  /**
+   * The hash code of the folded text, as {@link #foldCase(String)} folds it, calculated without building that text.
+   *
+   * @param text
+   *     The text to hash.
+   * @return The hash code of the folded text.
+   */
+  private static int hashIgnoringCase(final String text) {
+    int hash = 0;
+    for (int idx = 0; idx < text.length(); idx++) {
+      final char character = text.charAt(idx);
+      if (Character.isSurrogate(character)) {
+        return foldCase(text).hashCode(); // a supplementary letter folds as a pair of chars, not char by char
+      }
+      hash = 31 * hash + FOLDED[character];
+    }
+    return hash;
+  }
+
+  private static char[] foldEveryChar() {
+    final char[] folded = new char[Character.MAX_VALUE + 1];
+    for (int character = 0; character < folded.length; character++) {
+      folded[character] = (char) fold(character);
+    }
+    return folded;
+  }
+
+  private static int fold(final int codePoint) {
+    return Character.toLowerCase(Character.toUpperCase(codePoint));
+  }
+
+  /**
+   * Folds case as {@link String#equalsIgnoreCase(String)} does, whatever the default locale, so well-formed texts equal
+   * ignoring case fold to the same text. It folds code points, not chars: newer JDKs also ignore the case of
+   * supplementary characters, where JDK 8 and 11 find them different.
+   *
+   * @param text
+   *     The text to fold.
+   * @return The folded text.
+   */
+  private static String foldCase(final String text) {
+    final StringBuilder folded = new StringBuilder(text.length());
+    int codePoint;
+    for (int idx = 0; idx < text.length(); idx += Character.charCount(codePoint)) {
+      codePoint = text.codePointAt(idx);
+      folded.appendCodePoint(fold(codePoint));
+    }
+    return folded.toString();
   }
 
   /**
