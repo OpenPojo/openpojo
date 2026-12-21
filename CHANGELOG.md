@@ -234,10 +234,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `reflection.adapt.impl`, `reflection.coverage.service.impl` | the detectors in `reflection.coverage.impl`, and `PojoCoverageFilterServiceFactory` |
   | `random.service.impl.DefaultRandomGeneratorService`, `RandomGeneratorAdapter`; `random.dynamic`; `random.thread.GeneratedRandomValues` | `RandomFactory` |
   | `random.util`, `random.collection.util.CollectionHelper`, `random.map.util.MapHelper`, `random.generator.time.util.ReflectionHelper` | your own |
-  | `business.cache`, `business.utils`, `business.identity.BusinessValidator`, `HashCodeGenerator` and `IdentityEvaluator` | `BusinessIdentity`, or an `IdentityHandler` registered with `IdentityFactory` |
+  | `business.cache` (its `BusinessKeyFieldCache` is gone, #270), `business.utils`, `business.identity.BusinessValidator`, `HashCodeGenerator` and `IdentityEvaluator` | `BusinessIdentity`, or an `IdentityHandler` registered with `IdentityFactory` |
 
 - **`com.openpojo.cache`**, that is `CacheStorage`, `CacheStorageFactory` and their two implementations, is gone (#208).
-  `BusinessIdentity` was its only user in OpenPojo and no longer needs it (#270).
+  `BusinessIdentity` was its only user in OpenPojo and no longer needs it.
 - **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
   `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
   named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
