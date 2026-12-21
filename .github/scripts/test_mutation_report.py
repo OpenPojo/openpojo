@@ -105,7 +105,8 @@ class ScriptTest(Files):
         return subprocess.run([sys.executable, os.path.join(HERE, "mutation_report.py"), "--report", self.report(),
                                "--exceptions", self.write("exceptions.txt", "# none\n"), "--sha", "abc",
                                "--out", os.path.join(self.dir, "out")] + list(floors),
-                              cwd=self.dir, env=dict(os.environ, JAVA_HOME=self.java_home()), stdout=subprocess.PIPE, encoding="utf-8")
+                              cwd=self.dir, env=dict(os.environ, JAVA_HOME=self.java_home()),
+                              stdout=subprocess.PIPE, encoding="utf-8")
 
     def assert_reports_written(self):
         with open(os.path.join(self.dir, "out", "mutation.json"), encoding="utf-8") as stream:

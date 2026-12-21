@@ -55,67 +55,51 @@ def code_text(source):
     return LITERAL_OR_COMMENT.sub(replacement, source).split("\n")
 
 
-def opens_a_value(text, brace):
-    """Whether this { opens an array's elements, part of the statement around them, and not a block or a body."""
-    before = text[:brace].rstrip()
-    return before.endswith(("]", "=", ",", "(")) or before.endswith("{") and opens_a_value(text, len(before) - 1)
+TOKEN = re.compile(r"\n|[{}();]|[^\s{}();]+")
+# What a statement goes on with after a } that ends the body of a lambda or an anonymous class in it.
+GOES_ON = re.compile(r"\s*(?!\+\+|--)(?:[,).?:;+\-*/%&|^]|[=!]=)")
+HEADER = re.compile(r"\b(?:if|while|for|switch|catch|synchronized|try)\s*$")
 
 
-def block_start(text, closing):
-    """Where the block that ends with this } starts, when the statement goes on after it, as after a lambda's body."""
-    if text[closing + 1:].lstrip()[:1] not in tuple(",).?:+-*/%&|^=<>!["):
-        return None
-    depth = 0
-    for position in range(closing, -1, -1):
-        depth += {"}": 1, "{": -1}.get(text[position], 0)
-        if depth == 0:
-            return position
-    return None
-
-
-def line_above(text, number, code):
-    """The nearest line above this one, in the same statement, that has a number of its own; None when the statement
-    starts here. javac numbers a later line of a statement only from its first call on, or not at all, so what stands
-    there before the call, such as a comparison, has the number above."""
+def statements(text):
+    """The statements each line has a part in, as a set of numbers. The header of an if, a loop or a method is a
+    statement of its own, as is each in a body; the elements of an array belong to the statement around them."""
     joined = "\n".join(text)
-    position = len("\n".join(text[:number]).rstrip(" \t\n;{}")) - 1
-    line = joined.count("\n", 0, position + 1) + 1
-    while position >= 0:
-        char = joined[position]
+    lines, line = [set() for _ in text], 0
+    count = current = 0
+    enclosing = []  # For each bracket still open: which one, and the statement around it.
+    for token in TOKEN.finditer(joined):
+        char, ends = token.group(), False
+        before = joined[max(0, token.start() - 200):token.start()].rstrip()
         if char == "\n":
-            line -= 1
-        elif char == "}":
-            start = block_start(joined, position)
-            if start is None:
-                return None
-            line -= joined.count("\n", start, position)
-            position = start
-        elif char == ";" or char == "{" and not opens_a_value(joined, position):
-            return None
-        elif char == ")" and line < number and re.match(r"[ \t]*\n\s*(?!instanceof\b)[\w@]", joined[position + 1:]):
-            return None  # The end of an if or a loop without braces: the next line is a statement of its own.
-        elif not char.isspace() and line < number and line in code:
-            return line
-        position -= 1
-    return None
+            line += 1
+        elif char == "(":
+            enclosing.append(("header" if HEADER.search(before) else "(", current))
+        elif char == "{":
+            array = before.endswith(("]", "=", ",", "(")) \
+                or before.endswith("{") and enclosing[-1:] == [("array", current)]
+            enclosing.append(("array" if array else "body", current))
+            ends = not array
+        elif char in ")}":
+            kind, current = enclosing.pop() if enclosing else ("body", current)
+            ends = kind == "header" or kind == "body" and not GOES_ON.match(joined, token.end())
+        elif char == ";":
+            ends = not (enclosing and enclosing[-1][0] == "header")
+        else:
+            lines[line].add(current)
+        if ends:
+            count += 1
+            current = count
+    return lines
 
 
 def scored_lines(numbers, text, code):
-    """The lines to score for these changed ones: each that holds code, and the one its statement's code before it has.
-    """
-    scored = set()
-    for number in numbers:
-        if number in code:
-            scored.add(number)
-        if re.fullmatch(r"[\s{}()\[\];,]*", text[number - 1]):
-            continue
-        above = line_above(text, number, code)
-        if above:
-            scored.add(above)
-        # An operator at the end of a line has the number of what follows it.
-        if number + 1 in code and re.search(r"[-+*/%&|^<>=]\s*$", text[number - 1]):
-            scored.add(number + 1)
-    return scored
+    """The lines to score for these changed ones: those that hold code, and the others of their statements that do.
+    javac spreads a statement over its lines by its calls, not by where each part of it stands, so what a changed line
+    does can have the number of a line above or below it."""
+    parts = statements(text)
+    changed = set().union(*(parts[number - 1] for number in numbers)) if numbers else set()
+    return {number for number in code if number in numbers or number <= len(parts) and parts[number - 1] & changed}
 
 
 def changed_code(diff_path, build):

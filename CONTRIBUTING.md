@@ -42,8 +42,8 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   coverage (a test runs the line), mutation coverage (a test fails for each change PIT makes to the line) and test
   strength (the same, counting only the changes a test reaches). There is no allowance for a small change: under 50
   mutants, one that no test kills fails it. The Mutation testing check's log names each surviving mutant and each line
-  no test runs, and the code report comment lists them. Only the lines you change count, not the rest of their class;
-  a change further down a statement of several lines also counts the line above it that PIT reports for it.
+  no test runs, and the code report comment lists them. Only the lines you change count, not the rest of their class,
+  except that a statement of several lines counts whole: PIT cannot tell which of its lines a mutant is on.
 - Where no test can check a class or method, say because it runs only on JDK 8 and the check runs on JDK 21, add it to
   [.github/pit-exceptions.txt](.github/pit-exceptions.txt) with the reason, which is reviewed like the code.
 - Move code CPD finds duplicated into one place. Where a duplicate is meant to stay, put `// CPD-OFF` and a comment
@@ -68,6 +68,6 @@ writes a final field through reflection also passes when the JDK denies the writ
 does. A comment on the pull request then shows the coverage of the lines you changed. A PMD or CPD finding fails the
 build instead, and that leg's log names it.
 
-Each night `master` changed, or its last run failed, PIT runs on every class. That run fails when one of the three numbers is under its floor
-in `.github/workflows/mutation.yml`. The floors only go up: when tests improve the numbers, the run's summary says what
-each floor can be raised to.
+Each night `master` changed, or its last run failed, PIT runs on every class. That run fails when one of the three
+numbers is under its floor in `.github/workflows/mutation.yml`. The floors only go up: when tests improve the numbers,
+the run's summary says what each floor can be raised to.
