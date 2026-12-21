@@ -26,6 +26,6 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
-          # After a push, GitHub resolves Maven's dependencies and submits them, transitive ones included. Wait up to two
-          # minutes for that; without it, as on a fork, the review goes ahead with only the pom's own entries.
+          # After a push, GitHub resolves Maven's dependencies and submits them, transitive ones included. Wait up to
+          # two minutes for that; without it, as on a fork, the review goes ahead with only the pom's own entries.
           retry-on-snapshot-warnings: true
