@@ -18,21 +18,18 @@
 
 package com.openpojo.reflection.internal.packageloader;
 
-import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.URL;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
-import com.openpojo.log.LoggerFactory;
-import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.log.utils.MessageFormatter;
+import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.Java;
-import com.openpojo.utils.log.LogEvent;
-import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Before;
@@ -148,29 +145,61 @@ public class JARPackageLoaderTest {
   }
 
   @Test
-  public void aJarThatFailsToReadIsWarnedAboutAndHasNoClasses() throws IOException {
-    File broken = folder.newFile("broken.jar");
-    URL url = new URL("jar:" + broken.toURI() + "!/com/example");
-    LoggerFactory.setActiveLogger(Log4J2Logger.class);
-    SpyAppender spyAppender = new SpyAppender();
-    spyAppender.startCaptureForLogger(JARPackageLoader.class);
+  public void aJarThatFailsToReadFailsWhenAskedForItsClasses() throws IOException {
+    URL url = brokenJar();
+    JARPackageLoader jarPackage = new JARPackageLoader(url, "com.example");
+
     try {
-      JARPackageLoader jarPackage = new JARPackageLoader(url, "com.example");
-
-      Assert.assertTrue(jarPackage.getSubPackages().isEmpty());
-      Assert.assertEquals("Only asking for the classes warns", 0,
-          spyAppender.getEventsForLogger(JARPackageLoader.class).size());
-
-      Assert.assertTrue(jarPackage.getTypes().isEmpty());
-      List<LogEvent> events = spyAppender.getEventsForLogger(JARPackageLoader.class);
-      Assert.assertEquals(1, events.size());
-      Assert.assertEquals(LogEvent.Priority.WARN, events.get(0).getPriority());
-      String message = events.get(0).getMessage();
-      Assert.assertTrue(message, message.startsWith("Failed to load entries from: [" + url + "], java."));
-    } finally {
-      spyAppender.stopCaptureForLogger(JARPackageLoader.class);
-      LoggerFactory.autoDetect();
+      jarPackage.getTypes();
+      Assert.fail("Should have thrown, the jar cannot be read");
+    } catch (ReflectionException expected) {
+      assertNames(url, expected);
     }
+  }
+
+  @Test
+  public void aJarThatFailsToReadFailsWhenAskedForItsSubPackages() throws IOException {
+    URL url = brokenJar();
+    JARPackageLoader jarPackage = new JARPackageLoader(url, "com.example");
+
+    try {
+      jarPackage.getSubPackages();
+      Assert.fail("Should have thrown, the jar cannot be read");
+    } catch (ReflectionException expected) {
+      assertNames(url, expected);
+    }
+  }
+
+  /**
+   * As when a build rewrites a jar the class loader has already opened.
+   */
+  @Test
+  public void aScanOfAPackageInAJarThatFailsToReadFails() throws IOException {
+    final URL url = brokenJar();
+    ClassLoader original = Thread.currentThread().getContextClassLoader();
+    Thread.currentThread().setContextClassLoader(new ClassLoader(original) {
+      @Override
+      public Enumeration<URL> getResources(String name) {
+        return Collections.enumeration(Collections.singleton(url));
+      }
+    });
+    try {
+      PojoClassFactory.getPojoClasses("com.example");
+      Assert.fail("Should have thrown, the jar cannot be read");
+    } catch (ReflectionException expected) {
+      assertNames(url, expected);
+    } finally {
+      Thread.currentThread().setContextClassLoader(original);
+    }
+  }
+
+  private URL brokenJar() throws IOException {
+    return new URL("jar:" + folder.newFile("broken.jar").toURI() + "!/com/example");
+  }
+
+  private static void assertNames(URL url, ReflectionException failure) {
+    Assert.assertTrue(String.valueOf(failure.getCause()), failure.getCause() instanceof IOException);
+    Assert.assertEquals("Failed to load entries from: [" + url + "], " + failure.getCause(), failure.getMessage());
   }
 
   private JARPackageLoader getJarPackageLoader(final String packageName) {

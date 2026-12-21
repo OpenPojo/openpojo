@@ -302,6 +302,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
   but whose entries cannot be listed, as one with a malformed entry comment on JDK 11, gets that warning too; it was
   taken as a jar with no classes, and nothing was logged. The class path scan closes each jar once it has read it; it
   kept every one open. A jar read through the JDK's cache of open jars, which class loaders share, is left open.
+- Scanning a package whose jar fails to read now fails with a `ReflectionException` that names the jar and the reason
+  (#246), so a validation does not pass without checking the classes in it. 0.9.1 failed with a `NullPointerException`
+  when the jar could not be opened, and found no classes, without a message, when its entries could not be listed.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).

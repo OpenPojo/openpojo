@@ -22,6 +22,8 @@ import java.lang.reflect.Type;
 import java.net.URL;
 import java.util.Set;
 
+import com.openpojo.reflection.exception.ReflectionException;
+
 /**
  * @author oshoukry
  */
@@ -34,18 +36,27 @@ public final class JARPackageLoader extends PackageLoader {
   }
 
   /**
-   * The warning is here, not in the constructor: {@link Package} makes a loader each time it is asked something, so one
-   * scan of a package would repeat it.
+   * @throws ReflectionException
+   *     when the jar failed to read: a scan that found no classes would let a validation pass without checking any.
    */
   @Override
   public Set<Type> getTypes() {
-    if (!jarFileReader.isValid())
-      logger.warn("Failed to load entries from: [{0}], {1}", packageURL, jarFileReader.getFailure().toString());
-    return jarFileReader.getTypesInPackage(packageName);
+    return readJar().getTypesInPackage(packageName);
   }
 
+  /**
+   * @throws ReflectionException
+   *     when the jar failed to read.
+   */
   @Override
   public Set<String> getSubPackages() {
-    return jarFileReader.getSubPackagesOfPackage(packageName);
+    return readJar().getSubPackagesOfPackage(packageName);
+  }
+
+  private JarFileReader readJar() {
+    if (!jarFileReader.isValid())
+      throw ReflectionException.getInstance("Failed to load entries from: [" + packageURL + "], "
+          + jarFileReader.getFailure(), jarFileReader.getFailure());
+    return jarFileReader;
   }
 }
