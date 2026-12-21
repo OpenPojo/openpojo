@@ -38,8 +38,8 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 - Fix what PMD finds. Where a finding is wrong, suppress that one occurrence with `@SuppressWarnings("PMD.<Rule>")` and
   a comment saying why, rather than turning the rule off, so it keeps catching the rest.
 - Move code CPD finds duplicated into one place. Where a duplicate is meant to stay, put `// CPD-OFF` and a comment
-  saying why before it, and `// CPD-ON` after it. CPD reports code repeated for 100 tokens or more, about 10 to 30
-  lines.
+  saying why before one copy, and `// CPD-ON` after it. Leave the other copy unmarked, so CPD still reports a third.
+  CPD reports code repeated for 100 tokens or more, about 10 to 30 lines.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
 - In a workflow, reference an action by its full commit SHA with the version in a trailing comment, as in
   `actions/checkout@<sha> # v7.0.1`. Nothing bumps these for you: Dependabot opens security updates only, and it raises

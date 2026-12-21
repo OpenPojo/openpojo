@@ -405,8 +405,9 @@
       <!-- Any PMD finding in src/main/java fails verify (#243), with PMD's default rules. Where a finding is wrong,
            suppress that one occurrence with @SuppressWarnings("PMD.<Rule>") and a comment saying why, so the rule
            keeps catching the rest. The check also writes target/pmd.xml, which CI's code report reads.
-           Code CPD finds duplicated there fails verify too (#242). Where a duplicate is meant to stay, put it between
-           CPD-OFF and CPD-ON comments with the reason. That check writes target/cpd.xml for the same report. -->
+           Code CPD finds duplicated there fails verify too (#242). Where a duplicate is meant to stay, put one copy
+           between CPD-OFF and CPD-ON comments with the reason, and leave the other unmarked so a third is still
+           found. That check writes target/cpd.xml for the same report. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-pmd-plugin</artifactId>
