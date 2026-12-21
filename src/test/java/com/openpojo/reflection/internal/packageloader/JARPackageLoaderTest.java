@@ -18,13 +18,18 @@
 
 package com.openpojo.reflection.internal.packageloader;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.URL;
+import java.nio.charset.Charset;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import com.openpojo.log.utils.MessageFormatter;
 import com.openpojo.reflection.exception.ReflectionException;
@@ -174,8 +179,36 @@ public class JARPackageLoaderTest {
    * As when a build rewrites a jar the class loader has already opened.
    */
   @Test
-  public void aScanOfAPackageInAJarThatFailsToReadFails() throws IOException {
-    final URL url = brokenJar();
+  public void aScanOfAPackageInAJarThatFailsToOpenFails() throws IOException {
+    URL url = brokenJar();
+
+    assertNames(url, scanFailure(url, false));
+    assertNames(url, scanFailure(url, true));
+  }
+
+  /**
+   * The comment of the entry is not UTF-8: JDK 11 opens such a jar and fails when it lists the entry, JDK 21 refuses to
+   * open it.
+   */
+  @Test
+  public void aScanOfAPackageInAJarWhoseEntriesFailToListFails() throws IOException {
+    File jar = folder.newFile("half-read.jar");
+    ZipOutputStream out = new ZipOutputStream(new FileOutputStream(jar), Charset.forName("ISO-8859-1"));
+    try {
+      ZipEntry entry = new ZipEntry("com/example/Sample.class");
+      entry.setComment("Caf\u00e9");
+      out.putNextEntry(entry);
+      out.closeEntry();
+    } finally {
+      out.close();
+    }
+    URL url = new URL("jar:" + jar.toURI() + "!/");
+
+    assertNames(url, scanFailure(url, false));
+    assertNames(url, scanFailure(url, true));
+  }
+
+  private static ReflectionException scanFailure(final URL url, boolean recursively) {
     ClassLoader original = Thread.currentThread().getContextClassLoader();
     Thread.currentThread().setContextClassLoader(new ClassLoader(original) {
       @Override
@@ -184,13 +217,16 @@ public class JARPackageLoaderTest {
       }
     });
     try {
-      PojoClassFactory.getPojoClasses("com.example");
-      Assert.fail("Should have thrown, the jar cannot be read");
+      if (recursively)
+        PojoClassFactory.getPojoClassesRecursively("com.example");
+      else
+        PojoClassFactory.getPojoClasses("com.example");
     } catch (ReflectionException expected) {
-      assertNames(url, expected);
+      return expected;
     } finally {
       Thread.currentThread().setContextClassLoader(original);
     }
+    throw new AssertionError("Should have thrown, the jar cannot be read");
   }
 
   private URL brokenJar() throws IOException {
@@ -198,7 +234,7 @@ public class JARPackageLoaderTest {
   }
 
   private static void assertNames(URL url, ReflectionException failure) {
-    Assert.assertTrue(String.valueOf(failure.getCause()), failure.getCause() instanceof IOException);
+    Assert.assertNotNull(failure.getCause());
     Assert.assertEquals("Failed to load entries from: [" + url + "], " + failure.getCause(), failure.getMessage());
   }
 

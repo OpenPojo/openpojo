@@ -130,7 +130,7 @@ public class JavaClassPathClassLoaderLoggingTest {
 
     List<String> warnings = messages(LogEvent.Priority.WARN);
     Assert.assertThat(warnings.size(), is(1));
-    Assert.assertThat(warnings.get(0), containsString(missing));
+    Assert.assertThat(warnings.get(0), startsWith("Failed to load entries from: [" + missing + "], java."));
   }
 
   @Test
@@ -161,6 +161,21 @@ public class JavaClassPathClassLoaderLoggingTest {
 
     assertNoWarnings();
     Assert.assertThat(debugMessages(), hasItem(containsString(missing)));
+  }
+
+  @Test
+  public void aJarInsideTheJdkThatFailsToReadIsWarnedAbout() throws IOException {
+    File broken = folder.newFile("broken.jar");
+    write(broken, "not a zip");
+    String javaHome = System.getProperty("java.home");
+    System.setProperty("java.home", folder.getRoot().getAbsolutePath());
+    try {
+      scan(broken.getAbsolutePath());
+    } finally {
+      System.setProperty("java.home", javaHome);
+    }
+
+    Assert.assertThat(messages(LogEvent.Priority.WARN).size(), is(1));
   }
 
   @Test
