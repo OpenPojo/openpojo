@@ -94,14 +94,7 @@ public class BusinessIdentityUtils {
    */
   public static boolean areEqual(final BusinessKeyField pojoField, final Object first, final Object second, final boolean
       caseSensitive) {
-    Object firstField = pojoField.get(first);
-    Object secondField = pojoField.get(second);
-    if (firstField == null) {
-      return secondField == null;
-    }
-
-    return secondField != null && doEquals(firstField, secondField, caseSensitive);
-
+    return doEquals(pojoField.get(first), pojoField.get(second), caseSensitive);
   }
 
   private static boolean doEquals(Object first, Object second, boolean caseSensitive) {
