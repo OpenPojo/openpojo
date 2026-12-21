@@ -93,7 +93,7 @@
     <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
     <!-- verify fails on any PMD finding (#243) or unreviewed duplicate (#242) in src/main/java. -->
     <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
-    <!-- PIT mutation testing: scripts/pit.sh locally, and the nightly mutation workflow on JDK 21. -->
+    <!-- PIT mutation testing, on JDK 21: scripts/pit.sh locally, on pull requests and in the nightly workflow. -->
     <pitest-maven.version>1.31.0</pitest-maven.version>
     <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
@@ -254,7 +254,9 @@
           </configuration>
         </plugin>
         <!-- Run through scripts/pit.sh, which names the classes to mutate: only main classes, since PIT adds a field
-             to each class it measures and the tests' sample classes share their packages. -->
+             to each class it measures and the tests' sample classes share their packages. The classes and methods no
+             test can check are listed with their reasons in .github/pit-exceptions.txt, not here: excludedMethods
+             would leave out a name in every class. -->
         <plugin>
           <groupId>org.pitest</groupId>
           <artifactId>pitest-maven</artifactId>

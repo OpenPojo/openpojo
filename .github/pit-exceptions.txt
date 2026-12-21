@@ -1,0 +1,9 @@
+# Classes and methods PIT's numbers leave out, because no test can check them: on every pull request, and on master.
+# The pom's pitest-maven configuration points here; .github/scripts/pit_scores.py reads this file.
+#
+#   com.openpojo.Foo: the reason           the class and the classes nested in it
+#   com.openpojo.Foo#bar: the reason       every overload of the method, and the lambdas in them
+#   com.openpojo.Foo$Inner#<init>: ...     a nested class's constructors; <clinit> is a static initializer
+#
+# An entry needs a reason a reviewer can judge, such as "runs only on JDK 8, and PIT runs on JDK 21" or "the change PIT
+# makes here does not change what the method returns". One that names nothing in the build fails the run.

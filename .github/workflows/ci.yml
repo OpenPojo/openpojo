@@ -126,12 +126,71 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Fails a pull request when PIT scores the lines it changes under 98% in line coverage, mutation coverage or test
+  # strength. A pull request that changes no main code passes without running PIT. The checkout is GitHub's merge of the
+  # pull request into its base, so the first parent is the base commit, as in the code report.
+  mutation:
+    name: Mutation testing
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # A few minutes for most pull requests; every class of master takes 27 to 43 (December 2026).
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+
+      # A bug in the scripts could pass a pull request that should fail: their tests run first.
+      - name: Test the report scripts
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .github/scripts -v
+
+      - name: Run PIT on the changed classes and score the changed lines
+        env:
+          PIT_BASE: HEAD^1
+          PIT_LINK_BASE: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}
+        run: scripts/pit.sh changed -- -ntp
+
+      - name: Add the result to the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f target/mutation-gate/section.md ]; then
+            cat target/mutation-gate/section.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the result for the code report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-gate
+          path: target/mutation-gate/section.md
+          # A pull request that changes no main code has none.
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+      - name: Keep PIT's report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pit-report
+          path: target/pit-reports
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+
   # The code report: every leg's coverage merged against the quality leg's classes, the PMD and CPD reports, and the
   # change against master's last report. On master it is the baseline; on a pull request, what the comment jobs post.
   report:
     name: Code report
-    needs: build
-    # A failed leg leaves its coverage out; the report names the legs it merged.
+    needs: [build, mutation]
+    # A failed leg leaves its coverage out; the report names the legs it merged. A failed mutation check is in it too.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # actions: read fetches master's last code report.
@@ -184,6 +243,15 @@ jobs:
           # Coverage is informational for now; a Coveralls outage must not fail CI.
           fail-on-error: false
 
+      - name: Fetch the mutation testing result
+        if: steps.classes.outcome == 'success' && github.event_name == 'pull_request'
+        # A pull request that changes no main code has none.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mutation-gate
+          path: target/mutation-gate
+
       - name: Fetch master's code report
         if: steps.classes.outcome == 'success' && github.event_name == 'pull_request'
         # Without a baseline the report still shows this PR's numbers, so a missing one must not fail CI.
@@ -210,6 +278,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BUILD_RESULT: ${{ needs.build.result }}
+          MUTATION_RESULT: ${{ needs.mutation.result }}
           BASE_REF: ${{ github.base_ref }}
         run: |
           args=(--jacoco target/site/jacoco/jacoco.xml --pmd target/pmd.xml --cpd target/cpd.xml
@@ -221,7 +290,8 @@ jobs:
             # The checkout is GitHub's merge of the pull request into its base; the first parent is the base commit.
             args+=(--base-sha "$(git rev-parse HEAD^1)" --base-ref "$BASE_REF")
             git diff -U0 --no-color --src-prefix=a/ --dst-prefix=b/ HEAD^1 HEAD > target/pr.diff
-            args+=(--diff target/pr.diff)
+            args+=(--diff target/pr.diff --mutation target/mutation-gate/section.md
+              --mutation-result "$MUTATION_RESULT")
           fi
           python3 .github/scripts/pr_report.py "${args[@]}" --out target/code-report
           echo "$PR_NUMBER" > target/code-report/pr-number
@@ -242,7 +312,11 @@ jobs:
   code-scanning:
     name: PMD to code scanning
     needs: report
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # !cancelled() because GitHub otherwise skips this job for the Mutation testing job the report needs, which a push
+    # skips.
+    if: >-
+      !cancelled() && needs.report.result == 'success'
+      && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       actions: read
