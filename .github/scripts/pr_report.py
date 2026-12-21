@@ -174,12 +174,14 @@ def changed_lines(diff_path):
     changed = {}
     current = None
     in_header = False
-    with open(diff_path, encoding="utf-8", errors="replace") as diff:
+    # Only \n ends a line of a diff: a carriage return can stand in the middle of one.
+    with open(diff_path, encoding="utf-8", errors="replace", newline="\n") as diff:
         for line in diff:
             if line.startswith("diff --git "):
                 current, in_header = None, True
             elif in_header and line.startswith("+++ "):
-                path = line[4:].rstrip("\n")
+                # Git ends the line with a tab when the path has a space.
+                path = line[4:].rstrip("\r\n").removesuffix("\t")
                 if path.startswith('"') and path.endswith('"'):
                     path = path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape") \
                         .encode("latin-1").decode("utf-8", "replace")
@@ -194,6 +196,12 @@ def changed_lines(diff_path):
                     changed[current].update(range(start, start + count))
     return {path: numbers for path, numbers in changed.items()
             if path.startswith(SOURCE_ROOT) and path.endswith(".java")}
+
+
+def touched_files(diff_path):
+    """Every file the diff names, those it deletes, renames or leaves without a line too."""
+    with open(diff_path, encoding="utf-8", errors="replace", newline="\n") as diff:
+        return {line.rstrip("\r\n").rpartition(" b/")[2] for line in diff if line.startswith("diff --git ")}
 
 
 def percent(counter):
@@ -324,6 +332,17 @@ def pr_section(metrics, baseline, lines, changed, findings, duplications, link_b
     return out
 
 
+def mutation_section(path, result):
+    """mutation_gate.py's part of the report, or why there is none. PIT does not run when no main code changed."""
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as stream:
+            return stream.read().split("\n")
+    if result in ("failure", "cancelled"):
+        return ["## Mutation testing", "", "PIT has no result for this PR: its job stopped before it scored the "
+                "changed lines. The Mutation testing check's log says why.", ""]
+    return []
+
+
 def project_section(metrics, baseline, findings=None, link_base=""):
     """The whole project with this PR in it, against master's last report."""
     before = baseline or {}
@@ -409,6 +428,8 @@ def main():
     parser.add_argument("--pmd", help="target/pmd.xml; leave out to skip the PMD rows")
     parser.add_argument("--cpd", help="target/cpd.xml; leave out to skip the duplication rows")
     parser.add_argument("--diff", help="`git diff -U0` of the pull request; leave out on master")
+    parser.add_argument("--mutation", help="section.md from mutation_gate.py; may be missing")
+    parser.add_argument("--mutation-result", default="", help="how the Mutation testing job ended")
     parser.add_argument("--baseline", help="metrics.json from the latest green master run")
     parser.add_argument("--leg", action="append", default=[],
                         help="a CI leg whose coverage the JaCoCo report merges, e.g. jacoco-jdk17-no-opens; repeatable")
@@ -451,6 +472,7 @@ def main():
                    "and reads lower than it is. The footer names the legs that were merged.", ""]
     if changed is not None:
         report += pr_section(metrics, baseline, lines, changed, findings, duplications, args.link_base)
+        report += mutation_section(args.mutation, args.mutation_result)
     report += project_section(metrics, baseline, findings, args.link_base)
     text = fit(report, footer(args, baseline))
     summary = "\n".join(report + footer(args, baseline)) + "\n"

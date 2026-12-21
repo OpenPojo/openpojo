@@ -19,80 +19,15 @@
 
 import json
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 
 import mutation_report
+import pit_scores
+from test_pit_scores import FOO, Files
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-
-MUTATIONS = """<?xml version="1.0" encoding="UTF-8"?>
-<mutations partial="true">
-<mutation detected='true' status='KILLED' numberOfTestsRun='2'><sourceFile>Foo.java</sourceFile>
-<mutatedClass>com.example.Foo</mutatedClass><mutatedMethod>bar</mutatedMethod><methodDescription>()I</methodDescription>
-<lineNumber>10</lineNumber><mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
-<indexes><index>3</index></indexes><blocks><block>0</block></blocks><killingTest>com.example.FooTest.bar</killingTest>
-<description>Replaced integer addition with subtraction</description></mutation>
-<mutation detected='false' status='SURVIVED' numberOfTestsRun='1'><sourceFile>Foo.java</sourceFile>
-<mutatedClass>com.example.Foo$Inner</mutatedClass><mutatedMethod>baz</mutatedMethod>
-<methodDescription>()Z</methodDescription><lineNumber>11</lineNumber>
-<mutator>org.pitest.mutationtest.engine.gregor.mutators.returns.BooleanTrueReturnValsMutator</mutator>
-<indexes><index>1</index></indexes><blocks><block>0</block></blocks><killingTest/>
-<description>replaced boolean | return with true</description></mutation>
-<mutation detected='false' status='NO_COVERAGE' numberOfTestsRun='0'><sourceFile>Foo.java</sourceFile>
-<mutatedClass>com.example.Foo</mutatedClass><mutatedMethod>qux</mutatedMethod><methodDescription>()V</methodDescription>
-<lineNumber>12</lineNumber><mutator>org.pitest.mutationtest.engine.gregor.mutators.VoidMethodCallMutator</mutator>
-<indexes><index>1</index></indexes><blocks><block>0</block></blocks><killingTest/>
-<description>removed call to run</description></mutation>
-<mutation detected='true' status='TIMED_OUT' numberOfTestsRun='1'><sourceFile>Foo.java</sourceFile>
-<mutatedClass>com.example.Foo</mutatedClass><mutatedMethod>loop</mutatedMethod>
-<methodDescription>()V</methodDescription>
-<lineNumber>40</lineNumber><mutator>org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator</mutator>
-<indexes><index>1</index></indexes><blocks><block>0</block></blocks><killingTest/>
-<description>changed conditional boundary</description></mutation>
-</mutations>
-"""
-
-FOO = "src/main/java/com/example/Foo.java"
-
-
-class Files(unittest.TestCase):
-    def setUp(self):
-        self.dir = tempfile.mkdtemp()
-
-    def tearDown(self):
-        shutil.rmtree(self.dir)
-
-    def write(self, name, text):
-        path = os.path.join(self.dir, name)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as stream:
-            stream.write(text)
-        return path
-
-    def mutants(self):
-        return mutation_report.read_mutations(self.write("mutations.xml", MUTATIONS))
-
-
-class ReadTest(Files):
-    def test_mutants_with_their_file_status_and_killing_test(self):
-        mutants = self.mutants()
-        self.assertEqual([(FOO, 10, "KILLED", True), (FOO, 11, "SURVIVED", False), (FOO, 12, "NO_COVERAGE", False),
-                          (FOO, 40, "TIMED_OUT", True)], [mutant[:4] for mutant in mutants])
-        self.assertEqual(("MathMutator", "Replaced integer addition with subtraction", "bar",
-                          "com.example.FooTest.bar"), mutants[0][4:])
-        self.assertEqual("", mutants[1].test)
-
-    def test_counts(self):
-        self.assertEqual({"mutants": 4, "covered": 3, "killed": 2}, mutation_report.counts(self.mutants()))
-
-    def test_an_empty_run(self):
-        mutants = mutation_report.read_mutations(self.write("empty.xml", "<mutations/>"))
-        self.assertEqual([], mutants)
-        self.assertIn("| Mutation score | – |", mutation_report.summary(mutants))
 
 
 class MutationElementsTest(Files):
@@ -120,35 +55,75 @@ class MutationElementsTest(Files):
             "location"]
         self.assertEqual({"start": {"line": 10, "column": 1}, "end": {"line": 10, "column": 2}}, location)
 
+    def test_a_mutant_an_exception_leaves_out_is_ignored_with_the_reason(self):
+        report = mutation_report.mutation_elements(self.mutants(), {FOO: "x"}.get,
+                                                   self.exceptions("com.example.Foo#bar: the reason"))
+        first, second = report["files"][FOO]["mutants"][:2]
+        self.assertEqual(("Ignored", "the reason"), (first["status"], first["statusReason"]))
+        self.assertNotIn("killedBy", first)
+        self.assertEqual("Survived", second["status"])
+
     def test_statuses_pit_reports_rarely(self):
-        mutant = mutation_report.Mutant(FOO, 1, "NON_VIABLE", True, "M", "d", "m", "")
+        mutant = pit_scores.Mutant(FOO, 1, "NON_VIABLE", True, "M", "d", "m", "")
         statuses = [mutation_report.mutation_elements([mutant._replace(status=status)], {FOO: "x"}.get)
                     ["files"][FOO]["mutants"][0]["status"] for status in ("NON_VIABLE", "RUN_ERROR", "STARTED")]
         self.assertEqual(["CompileError", "RuntimeError", "RuntimeError"], statuses)
 
 
 class SummaryTest(Files):
-    def test_scores_statuses_and_files_with_mutants_no_test_killed(self):
-        text = mutation_report.summary(self.mutants(), "abcdef1234567")
-        self.assertIn("| Mutation score | 50.00% (2 / 4) |", text)
-        self.assertIn("| Test strength | 66.67% (2 / 3) |", text)
+    def summary(self, floors, left_out=0):
+        scores = pit_scores.scores(self.mutants(), pit_scores.read_pages(self.report()))
+        return mutation_report.summary(self.mutants(), scores, floors, left_out, "abcdef1234567")
+
+    def test_scores_floors_statuses_and_files_with_mutants_no_test_killed(self):
+        text = self.summary({"line": 80, "mutation": 49.9, "strength": 66.5}, left_out=3)
+        self.assertIn("| Line coverage | 75.00% (3 / 4) ❌ | 80% |", text)
+        self.assertIn("| Mutation coverage | 50.00% (2 / 4) | 49.9% |", text)
+        self.assertIn("| Test strength | 66.67% (2 / 3) | 66.5% |", text)
         self.assertIn("| no coverage | 1 |", text)
         self.assertIn("| timed out | 1 |", text)
+        self.assertIn("| left out by `.github/pit-exceptions.txt` | 3 |", text)
         self.assertIn("| `com/example/Foo.java` | 2 |", text)
         self.assertIn("<sub>Commit abcdef1234.</sub>", text)
+        self.assertNotIn("can go up", text)
+
+    def test_floors_that_can_go_up(self):
+        self.assertIn("can go up: line coverage to 74.9%, test strength to 66.5%.",
+                      self.summary({"line": 70, "mutation": 49.9, "strength": 60}))
+        self.assertNotIn("can go up", self.summary({"line": 74.9, "mutation": 49.9, "strength": 66.5}))
+
+    def test_an_empty_run(self):
+        text = mutation_report.summary([], pit_scores.scores([], {}), {"line": 90})
+        self.assertIn("| Mutation coverage | – | – |", text)
+        self.assertIn("| Line coverage | – | 90% |", text)
 
 
 class ScriptTest(Files):
-    def test_writes_the_dashboard_report_and_the_summary(self):
-        out = os.path.join(self.dir, "out")
+    def run_script(self, *floors):
+        """Runs the script on a report of 75% line coverage, 50% mutation coverage and 66.67% test strength."""
         self.write(FOO, "\n" * 9 + "    return a + b;\n")
-        subprocess.run([sys.executable, os.path.join(HERE, "mutation_report.py"),
-                        "--mutations", self.write("mutations.xml", MUTATIONS), "--sha", "abc", "--out", out],
-                       check=True, cwd=self.dir)
-        with open(os.path.join(out, "mutation.json"), encoding="utf-8") as stream:
+        return subprocess.run([sys.executable, os.path.join(HERE, "mutation_report.py"), "--report", self.report(),
+                               "--exceptions", self.write("exceptions.txt", "# none\n"), "--sha", "abc",
+                               "--out", os.path.join(self.dir, "out")] + list(floors),
+                              cwd=self.dir, env=dict(os.environ, JAVA_HOME=self.java_home()),
+                              stdout=subprocess.PIPE, encoding="utf-8")
+
+    def assert_reports_written(self):
+        with open(os.path.join(self.dir, "out", "mutation.json"), encoding="utf-8") as stream:
             self.assertEqual(4, len(json.load(stream)["files"][FOO]["mutants"]))
-        with open(os.path.join(out, "summary.md"), encoding="utf-8") as stream:
+        with open(os.path.join(self.dir, "out", "summary.md"), encoding="utf-8") as stream:
             self.assertIn("# Mutation testing (PIT)", stream.read())
+
+    def test_passes_at_its_floors_and_writes_both_reports(self):
+        done = self.run_script("--line-floor", "75", "--mutation-floor", "50", "--strength-floor", "66.6")
+        self.assertEqual((0, ""), (done.returncode, done.stdout))
+        self.assert_reports_written()
+
+    def test_fails_under_a_floor_and_still_writes_both_reports(self):
+        done = self.run_script("--line-floor", "75", "--mutation-floor", "50.1", "--strength-floor", "66.6")
+        self.assertEqual(1, done.returncode)
+        self.assertEqual("::error::Mutation coverage is 50.00%25 (2 / 4), under its floor of 50.1%25\n", done.stdout)
+        self.assert_reports_written()
 
 
 if __name__ == "__main__":

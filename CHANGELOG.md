@@ -354,7 +354,12 @@ runs on Java 8 (#171).
   `CPD-OFF` and `CPD-ON` comments.
 - PIT mutation testing (#228): a nightly workflow runs PIT on every class of `master` when it changed that day and
   uploads the report to the Stryker Dashboard, whose score the README badge shows. `scripts/pit.sh` runs PIT locally and
-  opens its report; `scripts/pit.sh changed` mutates only the classes a branch changes. Pull request CI runs no PIT.
+  opens its report; `scripts/pit.sh changed` mutates only the classes a branch changes.
+- A pull request fails when PIT scores the lines it adds or changes under 98% in line coverage, mutation coverage or
+  test strength (#241). The new Mutation testing check, on JDK 21, names each mutant no test killed and each line no
+  test runs, with a link to it, and the code report comment lists them too. A class or method no test can check is
+  listed with its reason in `.github/pit-exceptions.txt`. The nightly run on `master` now fails when one of the three
+  numbers drops under its floor.
 - The build fails if any dependency, test ones included, needs a JDK newer than 8, and Dependabot proposes security
   updates within that limit (#171, #255).
 - A pull request that adds or updates a dependency to a version with a known vulnerability of moderate severity or

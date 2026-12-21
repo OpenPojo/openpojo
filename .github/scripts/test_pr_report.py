@@ -232,6 +232,20 @@ class SectionsTest(Files):
         self.assertIn("| `com/example/Foo.java:40` | UselessParentheses | 4 | parens |", text)
 
 
+class MutationSectionTest(Files):
+    def test_the_gates_section_as_it_is(self):
+        path = self.write("section.md", "## Mutation testing\n\n| a |\n")
+        self.assertEqual(["## Mutation testing", "", "| a |", ""], pr_report.mutation_section(path, "failure"))
+
+    def test_a_job_that_stopped_before_it_scored(self):
+        for result in ("failure", "cancelled"):
+            self.assertIn("PIT has no result", "\n".join(pr_report.mutation_section("missing.md", result)))
+
+    def test_no_section_when_no_main_code_changed(self):
+        self.assertEqual([], pr_report.mutation_section("missing.md", "success"))
+        self.assertEqual([], pr_report.mutation_section(None, ""))
+
+
 class SarifTest(Files):
     def test_findings_rules_levels_and_regions(self):
         findings = pr_report.read_pmd(self.write("pmd.xml", PMD))
