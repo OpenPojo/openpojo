@@ -112,7 +112,8 @@ public class BusinessIdentityClassLoaderTest {
     });
     lookUp.setContextClassLoader(loader);
     lookUp.start();
-    lookUp.join();
+    lookUp.join(30000);
+    Assert.assertFalse("The other OpenPojo was still looking up JDK classes after 30 seconds", lookUp.isAlive());
     if (failure[0] != null)
       throw new AssertionError(failure[0]);
     return new WeakReference<ClassLoader>(loader);
