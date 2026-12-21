@@ -310,7 +310,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - Classes in a folder on a Windows network share are found when the class loader's URL names the server, as
   `file://server/share/classes/` does (#43, #247). The folder was looked up as `\\server@server\share\classes`, so the
   scan failed. `PojoClass.getSourcePath()` also works for a class in a jar on a share, where it threw "Relative path in
-  absolute URI".
+  absolute URI". Both still fail for a server name that is not valid in a URI, such as one with an underscore or WSL's
+  `wsl$`.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
