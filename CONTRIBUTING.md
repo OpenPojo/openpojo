@@ -50,9 +50,11 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 - Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
 
 Every pull request runs on JDK 8, 11, 17, 21, 25 and 27, plus JDK 27 with reflective final-field writes denied, and JDK
-17 and 27 without the `--add-opens` flags the build gives its own tests on JDK 9 and later. So a test passing locally
-can still fail there. A test that needs a JDK package opened checks the test helper `JdkEncapsulation.isOpen(..)`
-(in `src/test/java/com/openpojo/utils/jdk`) and, where the package is closed, asserts that the failure names the flag
-with `JdkEncapsulation.assertRefusedNaming(..)`. A test that writes a final field through reflection also passes when
-the JDK denies the write, as `PojoFieldImplAccessibilityTest` does. A comment on the pull request then shows the
-coverage of the lines you changed. A PMD or CPD finding fails the build instead, and that leg's log names it.
+17 and 27 without the `--add-opens` flags the build gives its own tests on JDK 9 and later, and JDK 21 on Windows, where
+`NetworkShareTest` reads classes and jars from a network share. So a test passing locally can still fail there: a test
+that compares paths, for one, has to allow for Windows' drive letters and backslashes. A test that needs a JDK package
+opened checks the test helper `JdkEncapsulation.isOpen(..)` (in `src/test/java/com/openpojo/utils/jdk`) and, where the
+package is closed, asserts that the failure names the flag with `JdkEncapsulation.assertRefusedNaming(..)`. A test that
+writes a final field through reflection also passes when the JDK denies the write, as `PojoFieldImplAccessibilityTest`
+does. A comment on the pull request then shows the coverage of the lines you changed. A PMD or CPD finding fails the
+build instead, and that leg's log names it.

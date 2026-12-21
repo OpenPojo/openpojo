@@ -364,7 +364,8 @@ def project_section(metrics, baseline, findings=None, link_base=""):
 
 
 LEG = re.compile(r"(?:jacoco-)?jdk(\d+)-(.+)$")
-LEG_MODES = {"standard": "", "deny": " (final fields denied)", "no-opens": " (no --add-opens)"}
+LEG_MODES = {"standard": "", "deny": " (final fields denied)", "no-opens": " (no --add-opens)",
+             "windows": " (Windows)"}
 
 
 def leg_name(artifact):

@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   build:
-    name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}
-    runs-on: ubuntu-latest
+    name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}${{ matrix.mode == 'windows' && ' (Windows)' || '' }}
+    runs-on: ${{ matrix.mode == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,6 +35,9 @@ jobs:
             mode: no-opens
           - java: 27
             mode: no-opens
+          # Windows paths, and classes and jars on a network share.
+          - java: 21
+            mode: windows
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +52,17 @@ jobs:
             ${{ matrix.java }}
           cache: maven
 
+      # NetworkShareTest reads this workspace back through the share. The share is named by the computer's name because
+      # Java takes a file URL on localhost for a local path.
+      - name: Share the workspace over SMB
+        if: matrix.mode == 'windows'
+        shell: pwsh
+        run: |
+          New-SmbShare -Name openpojo -Path $env:GITHUB_WORKSPACE -ReadAccess Everyone
+          $share = "\\$env:COMPUTERNAME\openpojo"
+          if (-not (Test-Path "$share\pom.xml")) { throw "Cannot read the workspace through $share" }
+          "OPENPOJO_UNC_SHARE=$share" >> $env:GITHUB_ENV
+
       - name: Build and test
         shell: bash
         env:
@@ -60,6 +74,17 @@ jobs:
           # api-check profile).
           API_CHECK: ${{ matrix.quality && '-Papi-check' || '' }}
         run: ./mvnw -B -ntp verify $API_CHECK $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
+
+      # Without the share its tests are skipped, which would leave this leg green.
+      - name: Check that the network share tests ran
+        if: matrix.mode == 'windows'
+        shell: pwsh
+        run: |
+          $report = 'target/surefire-reports/TEST-com.openpojo.reflection.internal.packageloader.NetworkShareTest.xml'
+          $suite = ([xml](Get-Content $report)).testsuite
+          "$($suite.tests) tests on $env:OPENPOJO_UNC_SHARE, $($suite.skipped) skipped:"
+          $suite.testcase.name
+          if ([int]$suite.tests -eq 0 -or [int]$suite.skipped -ne 0) { throw 'The network share tests did not all run' }
 
       # Tests skipped or quarantined on some JDKs run on others, so the code report merges every leg's coverage.
       - name: Keep the coverage data

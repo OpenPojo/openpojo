@@ -7,7 +7,7 @@ All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
 ([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is still compiled for Java 8, and every pull request is tested
-on JDK 8, 11, 17, 21, 25 and 27.
+on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 ### Behaviour changes
 
