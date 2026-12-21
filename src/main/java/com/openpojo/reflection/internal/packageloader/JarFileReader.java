@@ -61,10 +61,10 @@ public class JarFileReader {
     failure = null;
 
     Map<String, String> entries = Collections.emptyMap();
-    Exception entriesFailure = null;
+    Throwable entriesFailure = null;
     try {
       entries = readManifestEntries(jarFile);
-    } catch (Exception e) {
+    } catch (Throwable e) {
       entriesFailure = e;
     }
     manifestEntries = entries;
@@ -80,8 +80,8 @@ public class JarFileReader {
   }
 
   public static JarFileReader getInstance(String jarFilePath) {
-    try (JarFile jarFile = new JarFile(jarFilePath, true)) {
-      return new JarFileReader(jarFile);
+    try {
+      return readAndClose(new JarFile(jarFilePath, true));
     } catch (Throwable failure) {
       return new JarFileReader(jarFilePath, failure);
     }
@@ -95,14 +95,23 @@ public class JarFileReader {
     try {
       JarURLConnection connection = (JarURLConnection) jarURL.openConnection();
       JarFile jarFile = connection.getJarFile();
-      try {
-        return new JarFileReader(jarFile);
-      } finally {
-        if (!connection.getUseCaches())
-          jarFile.close();
-      }
+      return connection.getUseCaches() ? new JarFileReader(jarFile) : readAndClose(jarFile);
     } catch (Throwable failure) {
       return new JarFileReader(String.valueOf(jarURL), failure);
+    }
+  }
+
+  /**
+   * A jar that fails to close was still read, and closing it must not hide why it failed to read.
+   */
+  private static JarFileReader readAndClose(JarFile jarFile) {
+    try {
+      return new JarFileReader(jarFile);
+    } finally {
+      try {
+        jarFile.close();
+      } catch (IOException ignored) {
+      }
     }
   }
 

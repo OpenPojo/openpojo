@@ -207,6 +207,46 @@ public class JarFileReaderTest {
   }
 
   @Test
+  public void aJarThatFailsToCloseIsStillRead() throws IOException {
+    ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), null);
+    jar.closingFailure = new IOException("cannot close");
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(jar.getURL(false));
+
+    Assert.assertTrue(String.valueOf(jarFileReader.getFailure()), jarFileReader.isValid());
+    Assert.assertEquals(Collections.singleton(CLASS_NAME), jarFileReader.getClassNames());
+  }
+
+  @Test
+  public void aJarThatFailsToListAndToCloseKeepsWhyItFailedToList() throws IOException {
+    RuntimeException listingFailure = new IllegalStateException("cannot list");
+    ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), listingFailure);
+    jar.closingFailure = new IOException("cannot close");
+
+    Assert.assertSame(listingFailure, JarFileReader.getInstance(jar.getURL(false)).getFailure());
+  }
+
+  /**
+   * As an OutOfMemoryError from a manifest too large for the heap, on JDK 11.
+   */
+  @Test
+  public void anErrorReadingTheManifestDoesNotCostTheClasses() throws IOException {
+    ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), null);
+    jar.manifestError = new InternalError("cannot read the manifest");
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(jar.getURL(false));
+
+    Assert.assertTrue(String.valueOf(jarFileReader.getFailure()), jarFileReader.isValid());
+    Assert.assertEquals(Collections.singleton(CLASS_NAME), jarFileReader.getClassNames());
+    try {
+      jarFileReader.getManifestEntries();
+      Assert.fail("Should have thrown, the manifest cannot be read");
+    } catch (ReflectionException expected) {
+      Assert.assertSame(jar.manifestError, expected.getCause());
+    }
+  }
+
+  @Test
   public void aJarFromAConnectionThatUsesCachesIsNotClosed() throws IOException {
     ListedJar jar = new ListedJar(newJar("shared.jar", new Manifest()), null);
     try {
@@ -322,10 +362,12 @@ public class JarFileReaderTest {
   }
 
   /**
-   * A jar that records its closing and can fail to list its entries, reached through a URL.
+   * A jar that records its closing and can fail to be read or closed, reached through a URL.
    */
   private static class ListedJar extends JarFile {
     private final RuntimeException listingFailure;
+    private IOException closingFailure;
+    private Error manifestError;
     private boolean closed;
 
     ListedJar(File file, RuntimeException listingFailure) throws IOException {
@@ -361,9 +403,18 @@ public class JarFileReaderTest {
     }
 
     @Override
+    public Manifest getManifest() throws IOException {
+      if (manifestError != null)
+        throw manifestError;
+      return super.getManifest();
+    }
+
+    @Override
     public void close() throws IOException {
       closed = true;
       super.close();
+      if (closingFailure != null)
+        throw closingFailure;
     }
   }
 }
