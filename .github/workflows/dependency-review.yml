@@ -1,0 +1,28 @@
+name: Dependency review
+
+# Fails a pull request that adds or updates a dependency (Maven or GitHub Actions) to a version with a known
+# vulnerability of moderate severity or higher, per GitHub's advisory database. Dependencies the pull request does not
+# touch are left to the Dependabot alerts.
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    # The master ruleset requires this check by its name: rename both together.
+    name: Dependency review
+    runs-on: ubuntu-latest
+    steps:
+      # It compares the two commits' dependency graphs through GitHub's API, so it needs no checkout.
+      - name: Check the dependencies this pull request changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
