@@ -108,11 +108,11 @@ public class BusinessIdentityUtils {
     if (first == second)
       return true;
 
-    if (first == null) {
+    if (first == null || second == null) {
       return false;
     }
 
-    if (first.getClass().isArray()) {
+    if (first.getClass().isArray() && second.getClass().isArray()) {
       if (Array.getLength(first) != Array.getLength(second)) {
         return false;
       }
@@ -124,7 +124,7 @@ public class BusinessIdentityUtils {
       return runningEquality;
     }
 
-    if (!caseSensitive && isCharacterBased(first)) {
+    if (!caseSensitive && isCharacterBased(first) && isCharacterBased(second)) {
       return first.toString().equalsIgnoreCase(second.toString());
     }
 
