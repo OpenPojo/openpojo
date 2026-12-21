@@ -18,22 +18,49 @@
 
 package com.openpojo.reflection.internal.packageloader;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.lang.management.OperatingSystemMXBean;
+import java.net.JarURLConnection;
 import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.Java;
 import com.openpojo.utils.samplejar.SampleJar;
 import org.hamcrest.Matchers;
+import com.sun.management.UnixOperatingSystemMXBean;
 import org.junit.Assert;
+import org.junit.Assume;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 /**
  * @author oshoukry
  */
 public class JarFileReaderTest {
+  private static final String CLASS_NAME = "com.example.Sample";
+
+  @Rule
+  public TemporaryFolder folder = new TemporaryFolder();
 
   @Test
   public void onlyPrivateConstructors() {
@@ -111,6 +138,159 @@ public class JarFileReaderTest {
     Assert.assertTrue(classNames.contains(Test.class.getName()) || jarFile.endsWith("rt.jar"));
   }
 
+  @Test
+  public void aJarWhoseEntriesFailToListIsNotValid() throws IOException {
+    RuntimeException listingFailure = new IllegalStateException("cannot list");
+    ListedJar jar = new ListedJar(newJar("half-read.jar", new Manifest()), listingFailure);
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(jar.getURL(false));
+
+    Assert.assertFalse(jarFileReader.isValid());
+    Assert.assertSame(listingFailure, jarFileReader.getFailure());
+    Assert.assertEquals(Collections.<String>emptySet(), jarFileReader.getClassNames());
+  }
+
+  @Test
+  public void aJarThatFailsToOpenKeepsWhyAndHasNoClasses() {
+    String missing = new File(folder.getRoot(), "missing.jar").getPath();
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(missing);
+
+    Assert.assertFalse(jarFileReader.isValid());
+    Assert.assertTrue(String.valueOf(jarFileReader.getFailure()), jarFileReader.getFailure() instanceof IOException);
+    Assert.assertEquals(Collections.<String>emptySet(), jarFileReader.getClassNames());
+    try {
+      jarFileReader.getManifestEntries();
+      Assert.fail("Should have thrown, the jar cannot be read");
+    } catch (ReflectionException expected) {
+      Assert.assertEquals("Failed to load Manifest-File for: " + missing, expected.getMessage());
+      Assert.assertSame(jarFileReader.getFailure(), expected.getCause());
+    }
+  }
+
+  @Test
+  public void theJarsReadByPathAreClosed() throws IOException {
+    OperatingSystemMXBean system = ManagementFactory.getOperatingSystemMXBean();
+    Assume.assumeTrue("Counts open files", system instanceof UnixOperatingSystemMXBean);
+    int jars = 100;
+    List<String> paths = new ArrayList<String>();
+    for (int i = 0; i < jars; i++)
+      paths.add(newJar("jar" + i + ".jar", new Manifest()).getPath());
+    List<JarFileReader> readers = new ArrayList<JarFileReader>();
+
+    long before = ((UnixOperatingSystemMXBean) system).getOpenFileDescriptorCount();
+    for (String path : paths)
+      readers.add(JarFileReader.getInstance(path));
+    long opened = ((UnixOperatingSystemMXBean) system).getOpenFileDescriptorCount() - before;
+
+    for (JarFileReader reader : readers)
+      Assert.assertTrue(reader.getClassNames().contains(CLASS_NAME));
+    Assert.assertThat("Files left open by reading " + jars + " jars", opened, Matchers.lessThan(jars / 2L));
+  }
+
+  @Test
+  public void aJarOpenedForTheReaderOnlyIsClosed() throws IOException {
+    ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), null);
+
+    Assert.assertTrue(JarFileReader.getInstance(jar.getURL(false)).isValid());
+
+    Assert.assertTrue(jar.closed);
+  }
+
+  @Test
+  public void aJarOpenedForTheReaderOnlyIsClosedWhenItsEntriesFailToList() throws IOException {
+    ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), new IllegalStateException("cannot list"));
+
+    JarFileReader.getInstance(jar.getURL(false));
+
+    Assert.assertTrue(jar.closed);
+  }
+
+  @Test
+  public void aCachedJarIsLeftOpen() throws IOException {
+    URL url = new URL("jar:" + newJar("cached.jar", new Manifest()).toURI() + "!/");
+    JarFile cached = ((JarURLConnection) url.openConnection()).getJarFile();
+    try {
+      Assert.assertTrue(JarFileReader.getInstance(url).isValid());
+
+      Assert.assertSame(cached, ((JarURLConnection) url.openConnection()).getJarFile());
+      Assert.assertTrue("Still open", cached.entries().hasMoreElements());
+    } finally {
+      cached.close();
+    }
+  }
+
+  @Test
+  public void aJarWithoutAManifestHasNoManifestEntries() throws IOException {
+    JarFileReader jarFileReader = JarFileReader.getInstance(newJar("no-manifest.jar", null).getPath());
+
+    Assert.assertTrue(jarFileReader.isValid());
+    Assert.assertNull(jarFileReader.getFailure());
+    Assert.assertEquals(Collections.<String, String>emptyMap(), jarFileReader.getManifestEntries());
+    Assert.assertNull(jarFileReader.getManifestEntry("Bundle-Version"));
+  }
+
+  @Test
+  public void theMainManifestEntriesAreRead() throws IOException {
+    Manifest manifest = new Manifest();
+    manifest.getMainAttributes().put(new Attributes.Name("Bundle-Version"), "9.1.2");
+    manifest.getMainAttributes().put(new Attributes.Name("Empty"), "");
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(newJar("manifest.jar", manifest).getPath());
+
+    Map<String, String> entries = jarFileReader.getManifestEntries();
+    Assert.assertEquals(3, entries.size());
+    Assert.assertEquals("1.0", entries.get("Manifest-Version"));
+    Assert.assertEquals("9.1.2", jarFileReader.getManifestEntry("Bundle-Version"));
+    Assert.assertEquals("", jarFileReader.getManifestEntry("Empty"));
+    Assert.assertNull(jarFileReader.getManifestEntry("Absent"));
+  }
+
+  @Test
+  public void aManifestThatFailsToReadDoesNotCostTheClasses() throws IOException {
+    File jar = folder.newFile("bad-manifest.jar");
+    JarOutputStream out = new JarOutputStream(new FileOutputStream(jar));
+    try {
+      write(out, JarFile.MANIFEST_NAME, "not a manifest\n\n");
+      write(out, "com/example/Sample.class", "");
+    } finally {
+      out.close();
+    }
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(jar.getPath());
+
+    Assert.assertTrue(jarFileReader.isValid());
+    Assert.assertEquals(Collections.singleton(CLASS_NAME), jarFileReader.getClassNames());
+    try {
+      jarFileReader.getManifestEntries();
+      Assert.fail("Should have thrown, the manifest cannot be read");
+    } catch (ReflectionException expected) {
+      Assert.assertEquals("Failed to load Manifest-File for: " + jar.getPath(), expected.getMessage());
+      Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof IOException);
+    }
+  }
+
+  private File newJar(String name, Manifest manifest) throws IOException {
+    File jar = folder.newFile(name);
+    FileOutputStream file = new FileOutputStream(jar);
+    if (manifest != null)
+      manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+    JarOutputStream out = manifest == null ? new JarOutputStream(file) : new JarOutputStream(file, manifest);
+    try {
+      write(out, "com/example/Sample.class", "");
+      write(out, "com/example/readme.txt", "");
+    } finally {
+      out.close();
+    }
+    return jar;
+  }
+
+  private static void write(JarOutputStream out, String entry, String content) throws IOException {
+    out.putNextEntry(new JarEntry(entry));
+    out.write(content.getBytes("UTF-8"));
+    out.closeEntry();
+  }
+
   private String getJarFileContaining(Class<?> type) {
     String jarName = type.getProtectionDomain().getCodeSource().getLocation().getPath();
     return getJarFile(jarName.substring(jarName.lastIndexOf(Java.PATH_DELIMITER) + 1));
@@ -127,5 +307,51 @@ public class JarFileReaderTest {
         return entry;
     }
     return null;
+  }
+
+  /**
+   * A jar that records its closing and can fail to list its entries, reached through a URL.
+   */
+  private static class ListedJar extends JarFile {
+    private final RuntimeException listingFailure;
+    private boolean closed;
+
+    ListedJar(File file, RuntimeException listingFailure) throws IOException {
+      super(file);
+      this.listingFailure = listingFailure;
+    }
+
+    URL getURL(final boolean cached) throws IOException {
+      return new URL(null, "jar:" + new File(getName()).toURI() + "!/", new URLStreamHandler() {
+        @Override
+        protected URLConnection openConnection(URL url) throws IOException {
+          JarURLConnection connection = new JarURLConnection(url) {
+            @Override
+            public JarFile getJarFile() {
+              return ListedJar.this;
+            }
+
+            @Override
+            public void connect() {
+            }
+          };
+          connection.setUseCaches(cached);
+          return connection;
+        }
+      });
+    }
+
+    @Override
+    public Enumeration<JarEntry> entries() {
+      if (listingFailure != null)
+        throw listingFailure;
+      return super.entries();
+    }
+
+    @Override
+    public void close() throws IOException {
+      closed = true;
+      super.close();
+    }
   }
 }

@@ -18,23 +18,35 @@
 
 package com.openpojo.reflection.internal.packageloader;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.URL;
 import java.util.Enumeration;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.log.utils.MessageFormatter;
 import com.openpojo.reflection.java.Java;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 /**
  * @author oshoukry
  */
 public class JARPackageLoaderTest {
+  @Rule
+  public TemporaryFolder folder = new TemporaryFolder();
+
   private final String packageName = "org.apache.log4j";
     private final String[] expectedSubPackagesNames = new String[]{
         packageName + ".chainsaw",
@@ -132,6 +144,29 @@ public class JARPackageLoaderTest {
     for (String expectedClassName : expectedClassesNames) {
       Affirm.affirmTrue(MessageFormatter.format("Expected class[{0}] not found", expectedClassName),
           classesNames.contains(expectedClassName));
+    }
+  }
+
+  @Test
+  public void aJarThatFailsToReadIsWarnedAboutAndHasNoClasses() throws IOException {
+    File broken = folder.newFile("broken.jar");
+    URL url = new URL("jar:" + broken.toURI() + "!/com/example");
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(JARPackageLoader.class);
+    try {
+      JARPackageLoader jarPackage = new JARPackageLoader(url, "com.example");
+
+      Assert.assertTrue(jarPackage.getTypes().isEmpty());
+      Assert.assertTrue(jarPackage.getSubPackages().isEmpty());
+      List<LogEvent> events = spyAppender.getEventsForLogger(JARPackageLoader.class);
+      Assert.assertEquals(1, events.size());
+      Assert.assertEquals(LogEvent.Priority.WARN, events.get(0).getPriority());
+      String message = events.get(0).getMessage();
+      Assert.assertTrue(message, message.startsWith("Failed to load entries from: [" + url + "], java."));
+    } finally {
+      spyAppender.stopCaptureForLogger(JARPackageLoader.class);
+      LoggerFactory.autoDetect();
     }
   }
 

@@ -21,11 +21,14 @@ package com.openpojo.reflection.internal.packageloader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
@@ -42,6 +45,7 @@ import org.junit.rules.TemporaryFolder;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.startsWith;
 
 /**
  * A class path entry OpenPojo cannot read as a jar is only worth a warning when it is a jar or zip: the classes in a
@@ -189,6 +193,46 @@ public class JavaClassPathClassLoaderLoggingTest {
     List<String> warnings = messages(LogEvent.Priority.WARN);
     Assert.assertThat(warnings.size(), is(1));
     Assert.assertThat(warnings.get(0), containsString(broken.getAbsolutePath()));
+  }
+
+  /**
+   * The JDK says why, in words that differ between versions, so only the start and the end of the message are fixed.
+   */
+  @Test
+  public void theWarningSaysWhyAJarFailedToRead() throws IOException {
+    File broken = folder.newFile("broken.jar");
+    write(broken, "not a zip");
+
+    scan(broken.getAbsolutePath());
+
+    Assert.assertThat(messages(LogEvent.Priority.WARN).get(0),
+        startsWith("Failed to load entries from: [" + broken.getAbsolutePath() + "], java.util.zip.ZipException: "));
+  }
+
+  /**
+   * The comment of the entry is not UTF-8: JDK 11 opens such a jar and fails when it lists the entry, JDK 21 refuses to
+   * open it.
+   */
+  @Test
+  public void aJarWhoseEntriesFailToListIsWarnedAbout() throws IOException {
+    File halfRead = folder.newFile("half-read.jar");
+    ZipOutputStream out = new ZipOutputStream(new FileOutputStream(halfRead), Charset.forName("ISO-8859-1"));
+    try {
+      ZipEntry entry = new ZipEntry("com/example/Sample.class");
+      entry.setComment("Caf\u00e9");
+      out.putNextEntry(entry);
+      out.closeEntry();
+    } finally {
+      out.close();
+    }
+
+    JavaClassPathClassLoader loader = scan(halfRead.getAbsolutePath());
+
+    Assert.assertThat(loader.getClassNames().size(), is(0));
+    List<String> warnings = messages(LogEvent.Priority.WARN);
+    Assert.assertThat(warnings.size(), is(1));
+    Assert.assertThat(warnings.get(0),
+        startsWith("Failed to load entries from: [" + halfRead.getAbsolutePath() + "], java."));
   }
 
   @Test

@@ -31,6 +31,8 @@ public final class JARPackageLoader extends PackageLoader {
   public JARPackageLoader(final URL packageURL, final String packageName) {
     super(packageURL, packageName);
     jarFileReader = JarFileReader.getInstance(packageURL);
+    if (!jarFileReader.isValid())
+      logger.warn("Failed to load entries from: [{0}], {1}", packageURL, jarFileReader.getFailure().toString());
   }
 
   @Override
