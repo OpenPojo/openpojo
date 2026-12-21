@@ -268,6 +268,21 @@ public class OnePassIdentityTest {
     assertValidationError("name", invalid, () -> OnePassIdentity.areEqual(invalid, new SelfReferring("name")));
   }
 
+  /**
+   * The pass reads the composite group before the key whose code fills it in, so it hands over to the built-in handler,
+   * which finds the group filled in by then. The built-in handler alone validates first, and would refuse the object.
+   */
+  @Test
+  public void aKeyThatFillsInItsObjectWhileThePassRunsLeavesTheAnswerToTheBuiltInHandler() {
+    FillsItself hashed = new FillsItself(null, "filled");
+    int hashCode = OnePassIdentity.getHashCode(hashed);
+    Assert.assertEquals("filled", hashed.part);
+    Assert.assertEquals(BUILT_IN.generateHashCode(hashed), hashCode);
+
+    Assert.assertTrue(OnePassIdentity.areEqual(new FillsItself(null, "x"), new FillsItself(null, "x")));
+    Assert.assertFalse(OnePassIdentity.areEqual(new FillsItself(null, "x"), new FillsItself(null, "y")));
+  }
+
   private static List<Throwable> failures() {
     return Arrays.<Throwable>asList(new IllegalStateException("runtime"), new AssertionError("error"),
         new IOException("checked"), new StackOverflowError());
@@ -511,6 +526,44 @@ public class OnePassIdentityTest {
     public boolean equals(Object other) {
       calls++;
       throw OnePassIdentityTest.<RuntimeException>sneak(failure);
+    }
+  }
+
+  private static class FillsItself {
+    @BusinessKey(composite = true)
+    private Object part;
+    @BusinessKey
+    private final Filler filler;
+
+    FillsItself(Object part, Object fill) {
+      this.part = part;
+      filler = new Filler(this, fill);
+    }
+  }
+
+  /**
+   * Fills in its owner's composite group when its hashCode runs, and both owners' when its equals runs.
+   */
+  private static class Filler {
+    private final FillsItself owner;
+    private final Object fill;
+
+    Filler(FillsItself owner, Object fill) {
+      this.owner = owner;
+      this.fill = fill;
+    }
+
+    @Override
+    public int hashCode() {
+      owner.part = fill;
+      return 7;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      owner.part = fill;
+      ((Filler) other).owner.part = ((Filler) other).fill;
+      return true;
     }
   }
 
