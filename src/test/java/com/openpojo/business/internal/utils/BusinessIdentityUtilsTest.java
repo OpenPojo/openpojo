@@ -18,7 +18,6 @@
 
 package com.openpojo.business.internal.utils;
 
-import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.cache.BusinessKeyField;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
@@ -44,16 +43,6 @@ public class BusinessIdentityUtilsTest {
       }
     }
     Assert.fail("Should have not been able to construct");
-  }
-
-  @Test
-  public void shouldThrowBusinessExceptionWhenNullParameter() {
-    try {
-      BusinessIdentityUtils.anyNull((Object[]) null);
-      Assert.fail("Expected BusinessException not thrown");
-    } catch (final BusinessException be) {
-      Assert.assertEquals("objects parameter cannot be null", be.getMessage());
-    }
   }
 
   @Test

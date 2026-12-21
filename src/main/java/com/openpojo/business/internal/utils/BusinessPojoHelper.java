@@ -49,6 +49,18 @@ public class BusinessPojoHelper {
       };
 
   /**
+   * The same fields in an array, which {@link OnePassIdentity} goes over without an iterator. The array is an
+   * {@code Object[]}, a JDK type, for the reason above.
+   */
+  private static final ClassValue<Object[]> BUSINESS_KEY_FIELD_ARRAYS =
+      new ClassValue<Object[]>() {
+        @Override
+        protected Object[] computeValue(Class<?> clazz) {
+          return BUSINESS_KEY_FIELDS.get(clazz).toArray();
+        }
+      };
+
+  /**
    * Get all business keys declared on a class and the parent super classes.
    *
    * @param clazz
@@ -57,6 +69,17 @@ public class BusinessPojoHelper {
    */
   public static List<BusinessKeyField> getBusinessKeyFields(final Class<?> clazz) {
     return BUSINESS_KEY_FIELDS.get(clazz);
+  }
+
+  /**
+   * The fields {@link #getBusinessKeyFields(Class)} returns, in the same order, each a {@link BusinessKeyField}.
+   *
+   * @param clazz
+   *     The class to introspect.
+   * @return An array every caller shares, so it must not be changed.
+   */
+  static Object[] getBusinessKeyFieldArray(final Class<?> clazz) {
+    return BUSINESS_KEY_FIELD_ARRAYS.get(clazz);
   }
 
   private static List<BusinessKeyField> findBusinessKeyFields(final Class<?> clazz) {

@@ -91,6 +91,7 @@ public class StructuralTest {
       ,com.openpojo.business.identity.IdentityFactory.class
       ,com.openpojo.business.internal.utils.BusinessIdentityUtils.class
       ,com.openpojo.business.internal.utils.BusinessPojoHelper.class
+      ,com.openpojo.business.internal.utils.OnePassIdentity.class
       ,com.openpojo.validation.internal.utils.CloseableHelper.class
       ,com.openpojo.validation.internal.utils.ToStringHelper.class
       ,com.openpojo.validation.utils.ValidationHelper.class

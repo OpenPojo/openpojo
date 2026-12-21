@@ -19,12 +19,14 @@
 package com.openpojo.business;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.List;
 
 import com.openpojo.business.annotation.BusinessKey;
+import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.utils.BusinessPojoHelper;
 import org.junit.Assert;
 import org.junit.Test;
@@ -99,12 +101,18 @@ public class BusinessIdentityClassLoaderTest {
         ClassLoader.getSystemClassLoader().getParent());
     final Method getBusinessKeyFields =
         loader.loadClass(BusinessPojoHelper.class.getName()).getMethod("getBusinessKeyFields", Class.class);
+    final Class<?> businessIdentity = loader.loadClass(BusinessIdentity.class.getName());
+    final Method getHashCode = businessIdentity.getMethod("getHashCode", Object.class);
+    final Method areEqual = businessIdentity.getMethod("areEqual", Object.class, Object.class);
     final Throwable[] failure = new Throwable[1];
     Thread lookUp = new Thread(new Runnable() {
       public void run() {
         try {
-          for (Class<?> jdkClass : new Class<?>[] { Object.class, String.class, java.util.ArrayList.class })
-            Assert.assertTrue(((List<?>) getBusinessKeyFields.invoke(null, jdkClass)).isEmpty());
+          for (Object jdkObject : new Object[] { new Object(), "text", new java.util.ArrayList<Object>() }) {
+            Assert.assertTrue(((List<?>) getBusinessKeyFields.invoke(null, jdkObject.getClass())).isEmpty());
+            assertRefusedForHavingNoKeys(getHashCode, jdkObject);
+            assertRefusedForHavingNoKeys(areEqual, jdkObject, jdkObject);
+          }
         } catch (Throwable thrown) {
           failure[0] = thrown;
         }
@@ -117,6 +125,15 @@ public class BusinessIdentityClassLoaderTest {
     if (failure[0] != null)
       throw new AssertionError(failure[0]);
     return new WeakReference<ClassLoader>(loader);
+  }
+
+  private static void assertRefusedForHavingNoKeys(Method method, Object... arguments) throws Exception {
+    try {
+      method.invoke(null, arguments);
+      Assert.fail(method.getName() + " took an object with no business keys");
+    } catch (InvocationTargetException expected) {
+      Assert.assertEquals(BusinessException.class.getName(), expected.getCause().getClass().getName());
+    }
   }
 
   private static void assertCollected(String what, WeakReference<ClassLoader> loader) throws InterruptedException {

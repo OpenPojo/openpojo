@@ -19,7 +19,10 @@
 package com.openpojo.business;
 
 import com.openpojo.business.identity.IdentityFactory;
+import com.openpojo.business.identity.IdentityHandler;
+import com.openpojo.business.identity.impl.DefaultIdentityHandler;
 import com.openpojo.business.internal.utils.BusinessIdentityUtils;
+import com.openpojo.business.internal.utils.OnePassIdentity;
 
 /**
  * This is the entry point and the main class to use for all your business evaluation, hashCode generation,
@@ -35,13 +38,15 @@ import com.openpojo.business.internal.utils.BusinessIdentityUtils;
  * <br>
  *
  * <strong>Note:</strong><br>
- * All calls to areEqual &amp; getHashCode will result in a call to
+ * All calls to areEqual &amp; getHashCode validate the objects, a registered handler's by a call to its
  * {@link com.openpojo.business.identity.IdentityHandler#validate(Object)}.<br>
  * A {@link com.openpojo.business.exception.BusinessException} will be thrown if the objects don't pass business validation.
  *
  * @author oshoukry
  */
 public final class BusinessIdentity {
+  /** Takes what no registered handler takes; {@link OnePassIdentity} does its two steps in one (#288). */
+  private static final IdentityHandler BUILT_IN = DefaultIdentityHandler.getInstance();
 
   /**
    * This method is responsibly for handling equality between two objects.
@@ -53,13 +58,18 @@ public final class BusinessIdentity {
    * @return True if both objects are equal, false otherwise.  if either of those objects is null, equality is false.
    */
   public static boolean areEqual(final Object first, final Object second) {
-    if (BusinessIdentityUtils.anyNull(first, second) || !BusinessIdentityUtils.sameClass(first, second)) {
+    if (first == null || second == null || !BusinessIdentityUtils.sameClass(first, second)) {
       return false;
     }
 
-    IdentityFactory.getIdentityHandler(first).validate(first);
-    IdentityFactory.getIdentityHandler(second).validate(second);
-    return IdentityFactory.getIdentityHandler(first).areEqual(first, second);
+    final IdentityHandler firstHandler = IdentityFactory.getIdentityHandler(first);
+    final IdentityHandler secondHandler = IdentityFactory.getIdentityHandler(second);
+    if (firstHandler == BUILT_IN && secondHandler == BUILT_IN)
+      return OnePassIdentity.areEqual(first, second);
+
+    firstHandler.validate(first);
+    secondHandler.validate(second);
+    return firstHandler.areEqual(first, second);
   }
 
   /**
@@ -70,8 +80,12 @@ public final class BusinessIdentity {
    * @return Generated hash code.
    */
   public static int getHashCode(final Object object) {
-    IdentityFactory.getIdentityHandler(object).validate(object);
-    return IdentityFactory.getIdentityHandler(object).generateHashCode(object);
+    final IdentityHandler handler = IdentityFactory.getIdentityHandler(object);
+    if (handler == BUILT_IN)
+      return OnePassIdentity.getHashCode(object);
+
+    handler.validate(object);
+    return handler.generateHashCode(object);
   }
 
   public static String toString(final Object instance) {
