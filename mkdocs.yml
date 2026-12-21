@@ -75,12 +75,12 @@ theme:
         icon: lucide/moon
         name: Switch to system preference
 
-extra_css:
-  - assets/stylesheets/openpojo.css
-
 extra:
   # Shows the "unreleased" banner. The build for a release sets DOCS_RELEASED=true.
   released: !ENV [DOCS_RELEASED, false]
+  # Added to the site stylesheet's address, so a browser fetches it again after each publish instead of pairing new
+  # pages with a cached old copy. The publishing build sets DOCS_BUILD to the commit.
+  build: !ENV [DOCS_BUILD, local]
   version:
     provider: mike
     default: stable

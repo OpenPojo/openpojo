@@ -8,6 +8,15 @@
 {% endblock %}
 
 {#-
+  The site's stylesheet, after the theme's own, with the build in its address: a new publish means a new address, so
+  no browser keeps an old copy under new pages.
+-#}
+{% block styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ 'assets/stylesheets/openpojo.css' | url }}?v={{ config.extra.build }}">
+{% endblock %}
+
+{#-
   The theme renders Mermaid diagrams with its own settings. This wraps Mermaid as it loads to add the site's: its
   typeface (measured after the font has loaded, so labels fit their boxes), rounded nodes and heavier lines.
 -#}
