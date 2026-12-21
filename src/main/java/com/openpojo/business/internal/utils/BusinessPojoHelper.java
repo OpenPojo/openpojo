@@ -37,8 +37,8 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 public class BusinessPojoHelper {
   /**
    * Each class keeps its own list, so a class of the same name from another class loader has another, and the list goes
-   * when its class does. A JDK class outlives OpenPojo's class loader, but its list is empty, so it refers to nothing
-   * of OpenPojo's.
+   * when its class does. A class from a parent of OpenPojo's class loader, such as a JDK class, can outlive OpenPojo,
+   * but its list is empty and of a JDK type, so it refers to nothing of OpenPojo's.
    */
   private static final ClassValue<List<BusinessKeyField>> BUSINESS_KEY_FIELDS =
       new ClassValue<List<BusinessKeyField>>() {
