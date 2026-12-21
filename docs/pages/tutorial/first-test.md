@@ -1,27 +1,68 @@
-# 1. Your first test
+# 1. First test
 
-<div class="op-step" markdown><span class="op-time">3 min</span> You'll learn: rules and testers</div>
-
-Here is a customer:
-
-```java
---8<-- "tutorial/shop/Customer.java:class"
-```
-
-And here is its test:
+<div class="op-step" markdown><span class="op-time">3 min</span></div>
 
 ```java
 --8<-- "tutorial/FirstTest.java:test"
 ```
 
-Run it. It passes. It checked that:
+??? example "Customer.java"
 
-- every field has a getter and a setter: that's what the **rules** do; they look at how the class is built,
-- each setter stores what it's given, and each getter returns what's stored: that's what the **testers** do; they make
-  an instance, fill it with random values and call its methods.
+    ```java
+    --8<-- "tutorial/shop/Customer.java:class"
+    ```
 
-Add a field to `Customer` and forget its getter: the test fails. You never update the test.
+**Rules** read the class. **Testers** run it, with random values:
 
-!!! tip "Recap"
+```mermaid
+flowchart LR
+  subgraph S ["SetterTester"]
+    direction LR
+    V["random v"] --> SN["setName(v)"] --> F(["field == v ?"])
+  end
+  subgraph G ["GetterTester"]
+    direction LR
+    W["random w"] --> D["field = w"] --> GN(["getName() == w ?"])
+  end
+```
 
-    `ValidatorBuilder` takes rules and testers; `validate` runs them on a class.
+## When it fails
+
+A copy-and-paste slip:
+
+```java
+--8<-- "tutorial/mistakes/Address.java:bug"
+```
+
+```text
+Setter test failed, non equal value for field=[... Address.city ...]
+  (random values from -Dopenpojo.random.seed=-8960357551480358941) expected:<BAkkAO> but was:<null>
+```
+
+The seed repeats the run:
+
+```bash
+mvn test -Dopenpojo.random.seed=-8960357551480358941
+```
+
+??? info "Go deeper: every problem at once"
+
+    One failure lists everything, grouped by class:
+
+    ```text
+    2 violations in 2 classes:
+    com.example.tutorial.mistakes.Address
+      - Setter test failed, non equal value for field=[... Address.city ...]
+    com.example.tutorial.mistakes.Money
+      - Getter returned non equal value for field=[... Money.amount ...] built through argument [0] of constructor [...]
+
+    Random values from ValidatorBuilder.withSeed(42).
+    ```
+
+    Pin one validator's seed while you debug:
+
+    ```java
+    --8<-- "tutorial/ReadingFailuresTest.java:seed"
+    ```
+
+    Why a seed repeats a run: [Validation, inside](../how-it-works/validation.md).

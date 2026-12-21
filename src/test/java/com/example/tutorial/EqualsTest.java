@@ -28,7 +28,7 @@ public class EqualsTest {
   @Test
   public void moneyHasAWorkingEqualsAndHashCode() {
     ValidatorBuilder.create()
-        .with(new EqualsAndHashCodeTester().strict()) // strict: every field must take part in equals
+        .with(new EqualsAndHashCodeTester().strict()) // all fields in equals
         .build()
         .validate("com.example.tutorial.money", new FilterPackageInfo());
   }

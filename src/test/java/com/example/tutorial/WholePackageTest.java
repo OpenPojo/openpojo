@@ -17,7 +17,6 @@
  */
 package com.example.tutorial;
 
-// --8<-- [start:test]
 import com.openpojo.reflection.filters.FilterPackageInfo;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
@@ -29,6 +28,7 @@ import com.openpojo.validation.test.impl.SetterTester;
 import org.junit.Assert;
 import org.junit.Test;
 
+// --8<-- [start:test]
 public class WholePackageTest {
   private static final String SHOP = "com.example.tutorial.shop";
 

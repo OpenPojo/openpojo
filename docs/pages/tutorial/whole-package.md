@@ -1,30 +1,19 @@
-# 3. A whole package
+# 2. A whole package
 
-<div class="op-step" markdown><span class="op-time">3 min</span> You'll learn: validating a package, and filters</div>
-
-The shop has four classes: `Customer`, `Address`, `Order` and `OrderLine`. One test covers them all, and the classes you
-add later:
+<div class="op-step" markdown><span class="op-time">2 min</span></div>
 
 ```java
 --8<-- "tutorial/WholePackageTest.java:test"
 ```
 
-- `FilterPackageInfo` leaves out `package-info`, which isn't a class you want tested.
-- The second test counts the classes. A filter that drops too much leaves classes untested without a word; the count
-  tells you.
+New classes are tested the day they're added. The count catches a filter that drops too much.
 
-## Choose what's tested
+??? info "Go deeper: choose the classes"
 
-`validateRecursively` also covers the packages below. Pass any number of filters: a class is tested only if every filter
-lets it through. A filter is a lambda:
+    A class is tested only if every filter lets it through. A lambda is a filter:
 
-```java
---8<-- "tutorial/WholePackageTest.java:filters"
-```
+    ```java
+    --8<-- "tutorial/WholePackageTest.java:filters"
+    ```
 
-Other ready-made filters, such as `FilterNonConcrete` for abstract classes, are in the
-[reference](../reference/rules-and-testers.md#filters).
-
-!!! tip "Recap"
-
-    `validate(package, filters...)`, and a count to know what you tested.
+    `validateRecursively` covers sub-packages too. All filters: [reference](../reference/rules-and-testers.md#filters).

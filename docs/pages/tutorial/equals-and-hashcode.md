@@ -1,24 +1,20 @@
-# 5. equals and hashCode
+# 4. equals and hashCode
 
-<div class="op-step" markdown><span class="op-time">3 min</span> You'll learn: testing the equals and hashCode you have</div>
-
-`Money` has an `equals` and `hashCode`, as an IDE writes them:
-
-```java
---8<-- "tutorial/money/Money.java:equals"
-```
-
-Test them:
+<div class="op-step" markdown><span class="op-time">3 min</span></div>
 
 ```java
 --8<-- "tutorial/EqualsTest.java:test"
 ```
 
-`EqualsAndHashCodeTester` makes two equal instances, then one that differs in each field in turn, and checks every rule
-of the `equals` contract along the way. `strict()` also fails when a field doesn't take part in `equals`, so a field
-added later can't be forgotten.
+Works on any `equals`: hand-written, IDE, Lombok or a record's. The tester varies one field at a time:
 
-## A forgotten field
+```mermaid
+flowchart LR
+  B["baseline"] --> C["equal copy"] --> E(["equal, same hashCode"])
+  B --> V["change one field"]
+  V -- "not equal" --> Q(["field is in equals"])
+  V -- "still equal" --> H(["hashCode unchanged"])
+```
 
 ```java
 --8<-- "tutorial/mistakes/Money.java:equals"
@@ -28,8 +24,22 @@ added later can't be forgotten.
 [com.example.tutorial.mistakes.Money] hashCode() changed with field [currency], which equals() ignores
 ```
 
-Two amounts in different currencies are equal here, but hash differently: a `HashSet` would hold both.
+??? info "Go deeper: `strict()`, skipped fields, the matching rule"
 
-!!! tip "Recap"
+    `strict()` fails a field left out of `equals`, so a field added later can't be forgotten:
 
-    One tester, no setup per class. More in the [equals and hashCode guide](../guides/equals-and-hashcode.md).
+    ```java
+    --8<-- "EqualsAndHashCodeTest.java:strict"
+    ```
+
+    Name a field the tester should leave alone, such as a cached hash code:
+
+    ```java
+    --8<-- "EqualsAndHashCodeTest.java:skip"
+    ```
+
+    The tester skips classes without `equals`. This rule fails a class with one method and not the other:
+
+    ```java
+    --8<-- "EqualsAndHashCodeTest.java:rule"
+    ```

@@ -1,0 +1,36 @@
+# Random values, inside
+
+Every field and constructor argument needs a value. `RandomFactory` finds one:
+
+```mermaid
+flowchart LR
+  N["type T"] --> A["1 · the validator's<br/>own generators"] --> B["2 · registered generators<br/><small>built-in, addRandomGenerator</small>"] --> K["3 · built from<br/>its shape"]
+  classDef y fill:#ffe598,stroke:#111,color:#111
+  class A,B,K y
+```
+
+First match wins. By shape:
+
+| T is | Value |
+|---|---|
+| an interface | a proxy whose methods return random values |
+| an enum | one of its constants |
+| an array | random elements |
+| sealed | one of its permitted subclasses |
+| a class | its fewest-argument constructor, called with random arguments, made the same way |
+
+Built in: primitives, strings, numbers, dates and `java.time`, collections, maps, and more.
+
+??? info "Go deeper: repeatable randomness"
+
+    Every value comes from `RandomSource.getRandom()`, seeded once per run. The seed is logged, and printed with every
+    failure. Draw from it in your own generators and the seed repeats them too.
+
+??? info "Go deeper: abstract classes"
+
+    An abstract class has no constructor to call, so OpenPojo generates a subclass with ASM. Add `org.ow2.asm:asm` 9.x
+    to the test classpath.
+
+??? info "Go deeper: cycles"
+
+    A type that needs itself, such as a node holding a node, gets `null` the second time round.

@@ -25,7 +25,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -46,6 +48,8 @@ public class DocsPagesTest {
   private static final Path PAGES = Paths.get("docs", "pages");
   private static final Pattern HEADING = Pattern.compile("^##+ (.*)$", Pattern.MULTILINE);
   private static final Pattern CODE = Pattern.compile("`([^`]+)`");
+  private static final Pattern DIAGRAM = Pattern.compile("```mermaid\n(.*?)```", Pattern.DOTALL);
+  private static final Pattern CLASS_NAME = Pattern.compile("\\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\\b");
 
   /**
    * Each message a heading of the troubleshooting page quotes is in OpenPojo's source; "…" stands for any text, and
@@ -67,6 +71,36 @@ public class DocsPagesTest {
     }
     Assert.assertTrue("too few messages found: " + quoted, quoted > 15);
     Assert.assertTrue("not in src/main/java: " + missing, missing.isEmpty());
+  }
+
+  /**
+   * Every class a diagram of the site names, such as {@code PojoClassFactory}, is in OpenPojo's source, so a rename
+   * fails the build instead of leaving a diagram behind.
+   */
+  @Test
+  public void diagramsNameClassesThatExist() throws IOException {
+    Set<String> classes = new HashSet<String>();
+    try (Stream<Path> files = Files.walk(Paths.get("src", "main", "java"))) {
+      for (Path file : files.filter(path -> path.toString().endsWith(".java")).collect(Collectors.toList()))
+        classes.add(file.getFileName().toString().replace(".java", ""));
+    }
+    List<String> missing = new ArrayList<String>();
+    int named = 0;
+    try (Stream<Path> pages = Files.walk(PAGES)) {
+      for (Path page : pages.filter(path -> path.toString().endsWith(".md")).collect(Collectors.toList())) {
+        Matcher diagram = DIAGRAM.matcher(read(page));
+        while (diagram.find()) {
+          Matcher name = CLASS_NAME.matcher(diagram.group(1));
+          while (name.find()) {
+            named++;
+            if (!classes.contains(name.group()))
+              missing.add(PAGES.relativize(page) + ": " + name.group());
+          }
+        }
+      }
+    }
+    Assert.assertTrue("too few classes found in diagrams: " + named, named > 10);
+    Assert.assertTrue("diagrams name classes not in src/main/java: " + missing, missing.isEmpty());
   }
 
   /**

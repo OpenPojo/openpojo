@@ -17,7 +17,6 @@
  */
 package com.example.tutorial;
 
-// --8<-- [start:test]
 import com.example.tutorial.shop.Customer;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
@@ -28,12 +27,13 @@ import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import org.junit.Test;
 
+// --8<-- [start:test]
 public class FirstTest {
   @Test
   public void customerIsAWellFormedPojo() {
     Validator validator = ValidatorBuilder.create()
-        .with(new GetterMustExistRule(), new SetterMustExistRule()) // rules: is it built right?
-        .with(new GetterTester(), new SetterTester())               // testers: does it work?
+        .with(new GetterMustExistRule(), new SetterMustExistRule()) // read the class
+        .with(new GetterTester(), new SetterTester())               // run it
         .build();
 
     validator.validate(PojoClassFactory.getPojoClass(Customer.class));

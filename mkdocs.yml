@@ -11,19 +11,21 @@ site_dir: target/docs-site
 
 nav:
   - Home: index.md
-  - Tutorial:
+  - Learn:
       - tutorial/index.md
       - tutorial/first-test.md
-      - tutorial/reading-failures.md
       - tutorial/whole-package.md
       - tutorial/immutable-classes.md
       - tutorial/equals-and-hashcode.md
       - tutorial/identity.md
-      - tutorial/random-values.md
-      - tutorial/your-own-rule.md
+      - tutorial/extending.md
+  - How it works:
+      - how-it-works/index.md
+      - how-it-works/validation.md
+      - how-it-works/random-values.md
+      - how-it-works/reflection.md
+      - how-it-works/identity.md
   - Guides:
-      - guides/equals-and-hashcode.md
-      - guides/identity.md
       - guides/newer-jdks.md
       - guides/upgrading.md
   - Troubleshooting: troubleshooting.md

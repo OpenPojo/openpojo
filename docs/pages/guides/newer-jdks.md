@@ -1,6 +1,6 @@
 # Running on newer JDKs
 
-Testing your own classes needs no JVM flags, on any JDK from 8 to 27. You only need this page if you see one of these:
+Your own classes need no JVM flags, on JDK 8 to 27. This page is for three messages:
 
 | You see | Go to |
 |---|---|
@@ -10,26 +10,17 @@ Testing your own classes needs no JVM flags, on any JDK from 8 to 27. You only n
 
 ## A type OpenPojo can't make
 
-To test a class, OpenPojo makes a random value for each field and constructor argument. It knows the common JDK types,
-and makes your own types through their constructors.
-
-From JDK 16, it can't call the constructors of some JDK classes, such as `FileTime`, `Matcher` or
-`java.util.logging.Level`. A few others refuse random arguments on every JDK, such as `ZipFile`, which needs a real
-file.
-
-Tell it how, with a generator:
+From JDK 16, the JDK won't let OpenPojo call some constructors, such as `FileTime`'s. Add a generator:
 
 ```java
 --8<-- "newerjdks/FileTimeRandomGenerator.java:class"
 ```
 
-and give that to the validator:
-
 ```java
 --8<-- "NewerJdksTest.java:generator"
 ```
 
-To use it in every test in the JVM, call `RandomFactory.addRandomGenerator(new FileTimeRandomGenerator())` instead.
+For every test in the JVM: `RandomFactory.addRandomGenerator(new FileTimeRandomGenerator())`.
 
 ??? note "All the types this affects"
 
@@ -52,16 +43,14 @@ To use it in every test in the JVM, call `RandomFactory.addRandomGenerator(new F
 
 ## Testing JDK classes
 
-From JDK 16, the JDK keeps its private fields out of reach. When you validate a JDK class itself, OpenPojo skips those
-fields and logs a warning with the flag that would open them.
-
-To fail instead of skipping, add a rule:
+Validating a JDK class itself, from JDK 16: its private fields are skipped, with a warning naming the flag. To fail
+instead:
 
 ```java
 --8<-- "NewerJdksTest.java:rule"
 ```
 
-To open the package, give your tests the flag from the message:
+To open them, pass the flag:
 
 === "Maven"
 
@@ -84,13 +73,11 @@ To open the package, give your tests the flag from the message:
 
 ## Writing final fields
 
-OpenPojo sets final fields through the constructor, so its testers never need a flag.
-
-Only your own call to `PojoField.set` on a final field writes one. JDK 26 warns about that, and a later JDK will refuse
-it ([JEP 500](https://openjdk.org/jeps/500)). Allow it with:
+OpenPojo's testers never write final fields. Your own `PojoField.set` on one does: JDK 26 warns, later JDKs refuse
+([JEP 500](https://openjdk.org/jeps/500)). Allow it with:
 
 ```text
 --enable-final-field-mutation=ALL-UNNAMED
 ```
 
-No JDK allows it for a `static final` field.
+Never for `static final` fields.
