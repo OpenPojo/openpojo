@@ -28,6 +28,7 @@ import java.util.List;
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.utils.BusinessPojoHelper;
+import com.openpojo.business.sampleclasses.SelfReferring;
 import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.ClassWriter;
@@ -84,6 +85,68 @@ public class BusinessIdentityClassLoaderTest {
   @Test
   public void lookingUpJdkClassesDoesNotKeepOpenPojosOwnLoaderAlive() throws Exception {
     assertCollected("OpenPojo's class loader", loaderOfAnotherOpenPojoThatLookedUpJdkClasses());
+  }
+
+  /**
+   * The one pass validates only when it must, which can first happen at the bottom of an overflowed stack (#288). A
+   * class whose initialization fails there stays unusable, so this runs in OpenPojos that have validated nothing yet,
+   * each overflowing at another point of a call.
+   */
+  @Test
+  public void anOverflowInAFreshOpenPojoLeavesValidationWorking() throws Exception {
+    for (int pages = 8; pages < 40; pages++)
+      overflowInAFreshOpenPojo(pages * 16384L);
+  }
+
+  private static void overflowInAFreshOpenPojo(long stackSize) throws Exception {
+    ClassLoader loader = new URLClassLoader(new URL[] {
+        BusinessPojoHelper.class.getProtectionDomain().getCodeSource().getLocation(),
+        SelfReferring.class.getProtectionDomain().getCodeSource().getLocation() },
+        ClassLoader.getSystemClassLoader().getParent());
+    Class<?> selfReferring = loader.loadClass(SelfReferring.class.getName());
+    final Object valid = selfReferring.getConstructor(String.class).newInstance("name");
+    final Object invalid = selfReferring.getConstructor(String.class).newInstance((Object) null);
+    Class<?> businessIdentity = loader.loadClass(BusinessIdentity.class.getName());
+    final Method getHashCode = businessIdentity.getMethod("getHashCode", Object.class);
+    final Method areEqual = businessIdentity.getMethod("areEqual", Object.class, Object.class);
+
+    final Throwable[] thrown = new Throwable[4];
+    Thread calls = new Thread(null, new Runnable() {
+      public void run() {
+        thrown[0] = thrownBy(getHashCode, valid);
+        thrown[1] = thrownBy(areEqual, valid, selfReferring(valid));
+        thrown[2] = thrownBy(getHashCode, invalid);
+        thrown[3] = thrownBy(areEqual, valid, invalid);
+      }
+
+      private Object selfReferring(Object like) {
+        try {
+          return like.getClass().getConstructor(String.class).newInstance("name");
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    }, "overflow", stackSize);
+    calls.start();
+    calls.join(60000);
+    Assert.assertFalse("The calls were still running after 60 seconds", calls.isAlive());
+
+    String stack = "With a stack of " + stackSize + " bytes: ";
+    Assert.assertEquals(stack + thrown[0], StackOverflowError.class.getName(), thrown[0].getClass().getName());
+    Assert.assertEquals(stack + thrown[1], StackOverflowError.class.getName(), thrown[1].getClass().getName());
+    Assert.assertEquals(stack + thrown[2], BusinessException.class.getName(), thrown[2].getClass().getName());
+    Assert.assertEquals(stack + thrown[3], BusinessException.class.getName(), thrown[3].getClass().getName());
+  }
+
+  private static Throwable thrownBy(Method method, Object... arguments) {
+    try {
+      method.invoke(null, arguments);
+    } catch (InvocationTargetException expected) {
+      return expected.getCause();
+    } catch (IllegalAccessException e) {
+      return e;
+    }
+    return null;
   }
 
   private static WeakReference<ClassLoader> loaderOfAClassWhoseHashCodeWasGenerated() throws Exception {

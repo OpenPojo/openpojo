@@ -78,17 +78,13 @@ public class BusinessIdentityUtils {
    */
   public static boolean areEqual(final BusinessKeyField pojoField, final Object first, final Object second, final boolean
       caseSensitive) {
-    return doEquals(pojoField.get(first), pojoField.get(second), caseSensitive);
+    return areValuesEqual(pojoField.get(first), pojoField.get(second), caseSensitive);
   }
 
   /**
    * The same comparison as {@link #areEqual(BusinessKeyField, Object, Object, boolean)}, of values already read.
    */
   static boolean areValuesEqual(final Object first, final Object second, final boolean caseSensitive) {
-    return doEquals(first, second, caseSensitive);
-  }
-
-  private static boolean doEquals(Object first, Object second, boolean caseSensitive) {
     if (first == second)
       return true;
 
@@ -103,7 +99,8 @@ public class BusinessIdentityUtils {
 
       boolean runningEquality = true;
       for (int idx = 0; idx < Array.getLength(first); idx++) {
-        runningEquality = runningEquality && doEquals(Array.get(first, idx), Array.get(second, idx), caseSensitive);
+        runningEquality = runningEquality
+            && areValuesEqual(Array.get(first, idx), Array.get(second, idx), caseSensitive);
       }
       return runningEquality;
     }
