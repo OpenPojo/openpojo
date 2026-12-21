@@ -31,12 +31,16 @@ public final class JARPackageLoader extends PackageLoader {
   public JARPackageLoader(final URL packageURL, final String packageName) {
     super(packageURL, packageName);
     jarFileReader = JarFileReader.getInstance(packageURL);
-    if (!jarFileReader.isValid())
-      logger.warn("Failed to load entries from: [{0}], {1}", packageURL, jarFileReader.getFailure().toString());
   }
 
+  /**
+   * The warning is here, not in the constructor: {@link Package} makes a loader each time it is asked something, so one
+   * scan of a package would repeat it.
+   */
   @Override
   public Set<Type> getTypes() {
+    if (!jarFileReader.isValid())
+      logger.warn("Failed to load entries from: [{0}], {1}", packageURL, jarFileReader.getFailure().toString());
     return jarFileReader.getTypesInPackage(packageName);
   }
 

@@ -157,8 +157,11 @@ public class JARPackageLoaderTest {
     try {
       JARPackageLoader jarPackage = new JARPackageLoader(url, "com.example");
 
-      Assert.assertTrue(jarPackage.getTypes().isEmpty());
       Assert.assertTrue(jarPackage.getSubPackages().isEmpty());
+      Assert.assertEquals("Only asking for the classes warns", 0,
+          spyAppender.getEventsForLogger(JARPackageLoader.class).size());
+
+      Assert.assertTrue(jarPackage.getTypes().isEmpty());
       List<LogEvent> events = spyAppender.getEventsForLogger(JARPackageLoader.class);
       Assert.assertEquals(1, events.size());
       Assert.assertEquals(LogEvent.Priority.WARN, events.get(0).getPriority());
