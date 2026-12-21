@@ -46,8 +46,8 @@ public class ReducedRuntimeTest {
 
   private static void assertProbeSucceedsWith(String modules) throws IOException, InterruptedException {
     Assume.assumeTrue("--limit-modules needs Java 9+", JavaRuntime.featureVersion() >= 9);
-    String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
-    File log = File.createTempFile("reduced-runtime", ".log");
+    String java = new File(new File(System.getProperty("java.home"), "bin"), "java").getPath();
+    File log = Files.createTempFile("reduced-runtime", ".log").toFile();
     log.deleteOnExit();
     Process probe = new ProcessBuilder(java, "--limit-modules", modules,
         "-cp", System.getProperty("java.class.path"), ReducedRuntimeProbe.class.getName())
