@@ -55,7 +55,7 @@ public class InternalPackagesTest {
   private static final Map<String, String> COMPONENT_BY_PACKAGE = new HashMap<String, String>();
 
   static {
-    for (String core : Arrays.asList("cache", "log", "random", "reflection", "registry"))
+    for (String core : Arrays.asList("log", "random", "reflection", "registry"))
       COMPONENT_BY_PACKAGE.put(core, "core");
     COMPONENT_BY_PACKAGE.put("validation", "testing");
     COMPONENT_BY_PACKAGE.put("business", "identity");

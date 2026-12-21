@@ -124,9 +124,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
 - **Packages named `internal` are not API** (#222, #208). Code outside OpenPojo must not use them, and any release may
-  change them. They hold the classes OpenPojo's packages share: `random.internal`, `reflection.internal`,
-  `registry.internal` and `validation.internal`, with the packages inside them. Those that were public in 0.9.1 are
-  listed under Removed.
+  change them. They hold the classes OpenPojo's packages share: `business.internal`, `random.internal`,
+  `reflection.internal`, `registry.internal` and `validation.internal`, with the packages inside them. Those that were
+  public in 0.9.1 are listed under Removed.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
   that class (#203).
@@ -234,7 +234,10 @@ on JDK 8, 11, 17, 21, 25 and 27.
   | `reflection.adapt.impl`, `reflection.coverage.service.impl` | the detectors in `reflection.coverage.impl`, and `PojoCoverageFilterServiceFactory` |
   | `random.service.impl.DefaultRandomGeneratorService`, `RandomGeneratorAdapter`; `random.dynamic`; `random.thread.GeneratedRandomValues` | `RandomFactory` |
   | `random.util`, `random.collection.util.CollectionHelper`, `random.map.util.MapHelper`, `random.generator.time.util.ReflectionHelper` | your own |
+  | `business.cache`, `business.utils`, `business.identity.BusinessValidator`, `HashCodeGenerator` and `IdentityEvaluator` | `BusinessIdentity`, or an `IdentityHandler` registered with `IdentityFactory` |
 
+- **`com.openpojo.cache`**, that is `CacheStorage`, `CacheStorageFactory` and their two implementations, is gone (#208).
+  `BusinessIdentity` was its only user in OpenPojo and keeps its own map now.
 - **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
   `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
   named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
@@ -259,8 +262,7 @@ on JDK 8, 11, 17, 21, 25 and 27.
   prefix with `AttributeHelper` clears the cache, so it takes effect at once instead of after the next collection.
   The cache of a validator built with `withFieldPrefix` follows the same rules.
 - The caches behind `PojoClassFactory` and `BusinessIdentity` are safe to use from several threads at once (#146;
-  thanks to Alisha-0321): `WeakHashMapCacheStorage` and `StrongRefHashMapCacheStorage` synchronize their maps, so
-  concurrent validation no longer risks a corrupted cache.
+  thanks to Alisha-0321), so concurrent validation no longer risks a corrupted cache.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
   abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and

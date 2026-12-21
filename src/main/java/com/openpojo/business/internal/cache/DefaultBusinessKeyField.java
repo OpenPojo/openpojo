@@ -16,10 +16,9 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.cache.impl;
+package com.openpojo.business.internal.cache;
 
 import com.openpojo.business.annotation.BusinessKey;
-import com.openpojo.business.cache.BusinessKeyField;
 import com.openpojo.reflection.PojoField;
 
 /**

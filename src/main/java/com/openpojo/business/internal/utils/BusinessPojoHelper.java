@@ -16,15 +16,15 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.utils;
+package com.openpojo.business.internal.utils;
 
 import java.util.LinkedList;
 import java.util.List;
 
 import com.openpojo.business.annotation.BusinessKey;
-import com.openpojo.business.cache.BusinessKeyField;
-import com.openpojo.business.cache.BusinessKeyFieldCache;
-import com.openpojo.business.cache.impl.DefaultBusinessKeyField;
+import com.openpojo.business.internal.cache.BusinessKeyField;
+import com.openpojo.business.internal.cache.BusinessKeyFieldCache;
+import com.openpojo.business.internal.cache.DefaultBusinessKeyField;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;

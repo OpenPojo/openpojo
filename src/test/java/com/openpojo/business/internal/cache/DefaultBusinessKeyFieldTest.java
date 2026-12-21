@@ -16,13 +16,12 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.cache.impl;
+package com.openpojo.business.internal.cache;
 
 import java.util.List;
 
 import com.openpojo.business.annotation.BusinessKey;
-import com.openpojo.business.cache.BusinessKeyField;
-import com.openpojo.business.utils.BusinessPojoHelper;
+import com.openpojo.business.internal.utils.BusinessPojoHelper;
 import org.junit.Test;
 import org.testng.Assert;
 
@@ -36,7 +35,7 @@ public class DefaultBusinessKeyFieldTest {
     List<BusinessKeyField> businessKeyFieldList = BusinessPojoHelper.getBusinessKeyFields(AClassWithBusinessKeys.class);
     Assert.assertEquals(1, businessKeyFieldList.size());
     String expectedToString = "DefaultBusinessKeyField [isRequired=true, isComposite=false, isCaseSensitive=true, " +
-        "pojoField=PojoFieldImpl [field=private java.lang.String com.openpojo.business.cache.impl" +
+        "pojoField=PojoFieldImpl [field=private java.lang.String com.openpojo.business.internal.cache" +
         ".DefaultBusinessKeyFieldTest$AClassWithBusinessKeys.name, fieldGetter=null, fieldSetter=null]]";
     Assert.assertEquals(expectedToString, businessKeyFieldList.get(0).toString());
   }

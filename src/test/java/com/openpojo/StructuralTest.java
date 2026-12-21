@@ -67,7 +67,6 @@ public class StructuralTest {
       ,com.openpojo.random.RandomSource.class
       ,com.openpojo.log.LoggerFactory.class
       ,com.openpojo.business.BusinessIdentity.class
-      ,com.openpojo.cache.CacheStorageFactory.class
       ,com.openpojo.reflection.internal.impl.PojoMethodFactory.class
       ,com.openpojo.reflection.internal.impl.PojoParameterFactory.class
       ,com.openpojo.reflection.internal.impl.ParameterizableFactory.class
@@ -90,8 +89,8 @@ public class StructuralTest {
       ,com.openpojo.random.internal.thread.GeneratedRandomValues.class
       ,com.openpojo.log.utils.MessageFormatter.class
       ,com.openpojo.business.identity.IdentityFactory.class
-      ,com.openpojo.business.utils.BusinessIdentityUtils.class
-      ,com.openpojo.business.utils.BusinessPojoHelper.class
+      ,com.openpojo.business.internal.utils.BusinessIdentityUtils.class
+      ,com.openpojo.business.internal.utils.BusinessPojoHelper.class
       ,com.openpojo.validation.internal.utils.CloseableHelper.class
       ,com.openpojo.validation.internal.utils.ToStringHelper.class
       ,com.openpojo.validation.utils.ValidationHelper.class

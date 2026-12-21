@@ -16,21 +16,21 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.identity;
+package com.openpojo.business.internal.identity;
 
 /**
- * This Interface defines the contract for business validation on an object.
- * Business validation ensures that objects is a valid business object for use.
+ * This interface defines the contract for hash code generation handlers.
  *
  * @author oshoukry
  */
-public interface BusinessValidator {
+public interface HashCodeGenerator {
+
   /**
-   * This method validates an object to comply with the BusinessKey annotation rules.
-   * If an object fails the validation, a BusinessException will be thrown.
+   * This method will calculate BusinessKey based hashcode.
    *
    * @param object
-   *     The Business Object to be validated.
+   *     Object to generate hashCode for.
+   * @return generated hash code.
    */
-  void validate(Object object);
+  int doGenerate(Object object);
 }

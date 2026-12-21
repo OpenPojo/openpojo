@@ -16,12 +16,12 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.utils;
+package com.openpojo.business.internal.utils;
 
 import java.lang.reflect.Array;
 
-import com.openpojo.business.cache.BusinessKeyField;
 import com.openpojo.business.exception.BusinessException;
+import com.openpojo.business.internal.cache.BusinessKeyField;
 
 /**
  * This class is just a utility class that holds a few utilities needed by various classes in the business package.

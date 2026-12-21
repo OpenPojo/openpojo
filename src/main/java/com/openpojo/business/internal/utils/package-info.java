@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,19 +16,9 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.cache;
-
 /**
- * @author oshoukry
+ * Finds a class's @BusinessKey fields, and compares and hashes their values.
+ * <br>
+ * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */
-public interface BusinessKeyField {
-  boolean isComposite();
-
-  boolean isCaseSensitive();
-
-  boolean isRequired();
-
-  Object get(Object instance);
-
-  boolean isArray();
-}
+package com.openpojo.business.internal.utils;

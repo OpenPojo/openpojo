@@ -16,36 +16,21 @@
  * limitations under the License.
  */
 
-package com.openpojo.cache;
+package com.openpojo.business.internal.identity;
 
 /**
- * This Interface defines the CacheStorage contract.
+ * This Interface defines the contract for business validation on an object.
+ * Business validation ensures that objects is a valid business object for use.
  *
  * @author oshoukry
  */
-public interface CacheStorage<T> {
-
+public interface BusinessValidator {
   /**
-   * Add an item to the cache.
+   * This method validates an object to comply with the BusinessKey annotation rules.
+   * If an object fails the validation, a BusinessException will be thrown.
    *
-   * @param name
-   *     The lookup key.
-   * @param value
-   *     The value to be cached.
+   * @param object
+   *     The Business Object to be validated.
    */
-  void add(String name, T value);
-
-  /**
-   * Get an item from the cache.
-   *
-   * @param name
-   *     The lookup key.
-   * @return returns the cached value, or null if not found.
-   */
-  T get(String name);
-
-  /**
-   * The method clears the cache.
-   */
-  void clear();
+  void validate(Object object);
 }

@@ -16,21 +16,19 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.identity;
+package com.openpojo.business.internal.cache;
 
 /**
- * This interface defines the contract for hash code generation handlers.
- *
  * @author oshoukry
  */
-public interface HashCodeGenerator {
+public interface BusinessKeyField {
+  boolean isComposite();
 
-  /**
-   * This method will calculate BusinessKey based hashcode.
-   *
-   * @param object
-   *     Object to generate hashCode for.
-   * @return generated hash code.
-   */
-  int doGenerate(Object object);
+  boolean isCaseSensitive();
+
+  boolean isRequired();
+
+  Object get(Object instance);
+
+  boolean isArray();
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,21 +16,9 @@
  * limitations under the License.
  */
 
-package com.openpojo.cache.impl;
-
-import java.util.Map;
-
-import com.openpojo.cache.CacheStorage;
-
 /**
- * @author oshoukry
+ * What OpenPojo's default IdentityHandler is made of.
+ * <br>
+ * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */
-public class StrongRefHashMapCacheStorageTest extends CacheStorageTest {
-  public CacheStorage<String> getCacheStorage() {
-    return new StrongRefHashMapCacheStorage<String>();
-  }
-
-  public CacheStorage<String> getCacheStorage(Map<String, String> map) {
-    return new StrongRefHashMapCacheStorage<String>(map);
-  }
-}
+package com.openpojo.business.internal.identity;

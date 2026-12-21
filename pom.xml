@@ -599,6 +599,14 @@
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#getPojoClassesRecursively(java.lang.String,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <exclude>com.openpojo.reflection.impl.PojoClassFactory#enumerateClassesByExtendingType(java.lang.String,java.lang.Class,com.openpojo.reflection.PojoClassFilter)</exclude>
                   <!-- Moved to their component's internal packages, so 1.x is not bound to them (#208). -->
+                  <exclude>com.openpojo.business.cache.BusinessKeyField</exclude>
+                  <exclude>com.openpojo.business.cache.BusinessKeyFieldCache</exclude>
+                  <exclude>com.openpojo.business.cache.impl.DefaultBusinessKeyField</exclude>
+                  <exclude>com.openpojo.business.identity.BusinessValidator</exclude>
+                  <exclude>com.openpojo.business.identity.HashCodeGenerator</exclude>
+                  <exclude>com.openpojo.business.identity.IdentityEvaluator</exclude>
+                  <exclude>com.openpojo.business.utils.BusinessIdentityUtils</exclude>
+                  <exclude>com.openpojo.business.utils.BusinessPojoHelper</exclude>
                   <exclude>com.openpojo.random.collection.util.CollectionHelper</exclude>
                   <exclude>com.openpojo.random.dynamic.ArrayRandomGenerator</exclude>
                   <exclude>com.openpojo.random.dynamic.EnumRandomGenerator</exclude>
@@ -643,8 +651,6 @@
                   <exclude>com.openpojo.reflection.java.bytecode.asm.SubClassDefinition</exclude>
                   <exclude>com.openpojo.reflection.java.bytecode.asm.method.MethodHandler</exclude>
                   <exclude>com.openpojo.reflection.java.bytecode.asm.method.MethodHandlerFactory</exclude>
-                  <!-- Not public, but japicmp fails on a class that implements an excluded interface. -->
-                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.AbstractReturnTypeMethodHandler</exclude>
                   <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.BooleanReturnTypeMethodHandler</exclude>
                   <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.ByteReturnTypeMethodHandler</exclude>
                   <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.CharReturnTypeMethodHandler</exclude>
@@ -685,6 +691,16 @@
                   <exclude>com.openpojo.validation.utils.CloseableHelper</exclude>
                   <exclude>com.openpojo.validation.utils.SameInstanceIdentityHandlerStub</exclude>
                   <exclude>com.openpojo.validation.utils.ToStringHelper</exclude>
+                  <!-- Not public, but japicmp fails on a class that implements an excluded interface (#208). -->
+                  <exclude>com.openpojo.business.identity.impl.DefaultBusinessValidator</exclude>
+                  <exclude>com.openpojo.business.identity.impl.DefaultHashCodeGenerator</exclude>
+                  <exclude>com.openpojo.business.identity.impl.DefaultIdentityEvaluator</exclude>
+                  <exclude>com.openpojo.reflection.java.bytecode.asm.method.impl.AbstractReturnTypeMethodHandler</exclude>
+                  <!-- Deleted: only the business keys used it, and they keep their own map now (#208). -->
+                  <exclude>com.openpojo.cache.CacheStorage</exclude>
+                  <exclude>com.openpojo.cache.CacheStorageFactory</exclude>
+                  <exclude>com.openpojo.cache.impl.StrongRefHashMapCacheStorage</exclude>
+                  <exclude>com.openpojo.cache.impl.WeakHashMapCacheStorage</exclude>
                   <!-- Packages named internal are not API; any release may change them (#222). -->
                   <exclude>*.internal.*</exclude>
                 </excludes>

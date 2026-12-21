@@ -16,7 +16,7 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.identity;
+package com.openpojo.business.internal.identity;
 
 import com.openpojo.business.annotation.BusinessKey;
 

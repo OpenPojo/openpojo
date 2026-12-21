@@ -16,12 +16,12 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.cache;
+package com.openpojo.business.internal.cache;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
-
-import com.openpojo.cache.CacheStorage;
-import com.openpojo.cache.CacheStorageFactory;
+import java.util.Map;
 
 /**
  * This is the Cache to hold references for BusinessPojoFields.
@@ -29,7 +29,15 @@ import com.openpojo.cache.CacheStorageFactory;
  * @author oshoukry
  */
 public class BusinessKeyFieldCache {
-  private CacheStorage<List<BusinessKeyField>> cache = CacheStorageFactory.getPersistentCacheStorage();
+  private final Map<String, List<BusinessKeyField>> cache;
+
+  public BusinessKeyFieldCache() {
+    this(new HashMap<String, List<BusinessKeyField>>());
+  }
+
+  BusinessKeyFieldCache(Map<String, List<BusinessKeyField>> cache) {
+    this.cache = Collections.synchronizedMap(cache);
+  }
 
   /**
    * Retrieve a BusinessFields list from Cache.
@@ -51,6 +59,6 @@ public class BusinessKeyFieldCache {
    *     The list of businessFields to cache
    */
   public void add(final String name, final List<BusinessKeyField> businessFields) {
-    cache.add(name, businessFields);
+    cache.put(name, businessFields);
   }
 }

@@ -19,7 +19,7 @@
 package com.openpojo.business;
 
 import com.openpojo.business.identity.IdentityFactory;
-import com.openpojo.business.utils.BusinessIdentityUtils;
+import com.openpojo.business.internal.utils.BusinessIdentityUtils;
 
 /**
  * This is the entry point and the main class to use for all your business evaluation, hashCode generation,
@@ -35,9 +35,8 @@ import com.openpojo.business.utils.BusinessIdentityUtils;
  * <br>
  *
  * <strong>Note:</strong><br>
- * All calls to areEqual &amp; getHashCode will result in a call to {@link com.openpojo.business.identity
- * .BusinessValidator}.validate
- * (Object).<br>
+ * All calls to areEqual &amp; getHashCode will result in a call to
+ * {@link com.openpojo.business.identity.IdentityHandler#validate(Object)}.<br>
  * A {@link com.openpojo.business.exception.BusinessException} will be thrown if the objects don't pass business validation.
  *
  * @author oshoukry

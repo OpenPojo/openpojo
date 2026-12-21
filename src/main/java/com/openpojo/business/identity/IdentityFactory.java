@@ -24,8 +24,7 @@ import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.identity.impl.DefaultIdentityHandler;
 
 /**
- * This is the Default factory that holds the default implementation of {@link IdentityEvaluator},
- * {@link HashCodeGenerator} and {@link BusinessValidator}. <br>
+ * This is the Default factory that holds the default {@link IdentityHandler}. <br>
  * This IdentityFactory can route calls to other IdentityHandlers based on registration.
  *
  * @author oshoukry
