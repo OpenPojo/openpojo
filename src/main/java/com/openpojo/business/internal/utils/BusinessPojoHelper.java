@@ -23,7 +23,6 @@ import java.util.List;
 
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.internal.cache.BusinessKeyField;
-import com.openpojo.business.internal.cache.BusinessKeyFieldCache;
 import com.openpojo.business.internal.cache.DefaultBusinessKeyField;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -35,7 +34,18 @@ import com.openpojo.reflection.impl.PojoClassFactory;
  * @author oshoukry
  */
 public class BusinessPojoHelper {
-  private static BusinessKeyFieldCache cache = new BusinessKeyFieldCache();
+  /**
+   * Each class keeps its own list, so a class of the same name from another class loader has another, and the list goes
+   * when its class does. A JDK class outlives OpenPojo's class loader, but its list is empty, so it refers to nothing
+   * of OpenPojo's.
+   */
+  private static final ClassValue<List<BusinessKeyField>> BUSINESS_KEY_FIELDS =
+      new ClassValue<List<BusinessKeyField>>() {
+        @Override
+        protected List<BusinessKeyField> computeValue(Class<?> clazz) {
+          return findBusinessKeyFields(clazz);
+        }
+      };
 
   /**
    * Get all business keys declared on a class and the parent super classes.
@@ -45,13 +55,11 @@ public class BusinessPojoHelper {
    * @return The list of fields that are annotated with @BusinessKey, will return an empty list if none are found.
    */
   public static List<BusinessKeyField> getBusinessKeyFields(final Class<?> clazz) {
+    return BUSINESS_KEY_FIELDS.get(clazz);
+  }
 
-    List<BusinessKeyField> businessKeyFields = cache.get(clazz.getName());
-    if (businessKeyFields != null) {
-      return businessKeyFields;
-    }
-
-    businessKeyFields = new LinkedList<BusinessKeyField>();
+  private static List<BusinessKeyField> findBusinessKeyFields(final Class<?> clazz) {
+    List<BusinessKeyField> businessKeyFields = new LinkedList<BusinessKeyField>();
 
     PojoClass pojoClass = PojoClassFactory.getPojoClass(clazz);
     while (pojoClass != null) {
@@ -61,7 +69,6 @@ public class BusinessPojoHelper {
       pojoClass = pojoClass.getSuperClass();
     }
 
-    cache.add(clazz.getName(), businessKeyFields);
     return businessKeyFields;
   }
 
