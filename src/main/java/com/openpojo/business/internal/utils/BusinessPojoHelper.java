@@ -18,6 +18,7 @@
 
 package com.openpojo.business.internal.utils;
 
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -69,7 +70,7 @@ public class BusinessPojoHelper {
       pojoClass = pojoClass.getSuperClass();
     }
 
-    return businessKeyFields;
+    return Collections.unmodifiableList(businessKeyFields);
   }
 
   private BusinessPojoHelper() {

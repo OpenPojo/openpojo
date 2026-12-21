@@ -66,6 +66,17 @@ public class BusinessPojoHelperTest {
   }
 
   @Test
+  public void theCachedFieldsCannotBeChanged() {
+    List<BusinessKeyField> businessFields = BusinessPojoHelper.getBusinessKeyFields(DummyBusinessPojo.class);
+    try {
+      businessFields.remove(0);
+    } catch (UnsupportedOperationException expected) {
+      return;
+    }
+    Assert.fail("A caller changed the business keys of the class for every other caller");
+  }
+
+  @Test
   public void threadsLookingUpAClassAtOnceGetTheSameFields() throws Exception {
     final int threads = 8;
     final CyclicBarrier start = new CyclicBarrier(threads);
