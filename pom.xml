@@ -282,6 +282,8 @@
             </excludedGroups>
             <timestampedReports>false</timestampedReports>
             <failWhenNoMutations>false</failWhenNoMutations>
+            <!-- Which methods the tests ran, those of a class without a mutant too; .github/scripts reads it. -->
+            <exportLineCoverage>true</exportLineCoverage>
             <outputFormats>
               <param>XML</param>
               <param>HTML</param>

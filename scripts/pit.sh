@@ -45,18 +45,25 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+gate() { PYTHONDONTWRITEBYTECODE=1 python3 .github/scripts/mutation_gate.py "$@" --diff target/pit-changed.diff; }
+
 if [ "$clean" = true ]; then ./mvnw -B "$@" clean; fi
 
 if [ "$changed" = true ]; then
   base=$(git merge-base "${PIT_BASE:-origin/master}" HEAD)
   mkdir -p target
-  against() { git diff -U0 -M --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$@" || [ $? -eq 1 ]; }
-  against "$base" -- src/main/java > target/pit-changed.diff
+  # Every line as text, whatever .gitattributes or the user's git settings say: a change the diff hides is not scored.
+  against() {
+    git diff -U0 --inter-hunk-context=0 -M --text --no-textconv --no-color --no-ext-diff --src-prefix=a/ \
+      --dst-prefix=b/ "$@" || [ $? -eq 1 ]
+  }
+  against "$base" -- src/main/java .github/pit-exceptions.txt > target/pit-changed.diff
   git ls-files -z --others --exclude-standard -- 'src/main/java/*.java' | while IFS= read -r -d '' file; do
     against --no-index -- /dev/null "$file" >> target/pit-changed.diff
   done
-  classes=$(python3 .github/scripts/mutation_gate.py classes --diff target/pit-changed.diff)
-  if [ -z "$classes" ]; then
+  # Assigned first: a failure inside the test itself would read as nothing to mutate.
+  why=$(gate needed)
+  if [ -z "$why" ]; then
     echo "No code changed under src/main/java against ${PIT_BASE:-origin/master}: nothing to mutate."
     exit 0
   fi
@@ -64,7 +71,13 @@ fi
 
 ./mvnw -B "$@" -Djacoco.skip=true test-compile
 
-if [ "$changed" = false ]; then
+if [ "$changed" = true ]; then
+  classes=$(gate classes)
+  if [ -z "$classes" ]; then
+    echo "No line of code changed under src/main/java against ${PIT_BASE:-origin/master}: nothing to mutate."
+    exit 0
+  fi
+else
   classes=$(cd target/classes && find . -name '*.class' | sed 's|^\./||; s|\.class$||' | tr / . | sort | paste -sd, -)
 fi
 
@@ -81,6 +94,5 @@ if [ -z "${CI:-}" ]; then
 fi
 
 if [ "$changed" = true ]; then
-  python3 .github/scripts/mutation_gate.py check --diff target/pit-changed.diff --link-base "${PIT_LINK_BASE:-}" \
-    --out target/mutation-gate
+  gate check --link-base "${PIT_LINK_BASE:-}"
 fi

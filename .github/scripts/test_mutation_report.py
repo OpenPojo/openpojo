@@ -72,7 +72,7 @@ class MutationElementsTest(Files):
 
 class SummaryTest(Files):
     def summary(self, floors, left_out=0):
-        scores = pit_scores.scores(self.mutants(), pit_scores.read_lines(self.report()))
+        scores = pit_scores.scores(self.mutants(), pit_scores.read_pages(self.report()))
         return mutation_report.summary(self.mutants(), scores, floors, left_out, "abcdef1234567")
 
     def test_scores_floors_statuses_and_files_with_mutants_no_test_killed(self):
@@ -105,7 +105,7 @@ class ScriptTest(Files):
         return subprocess.run([sys.executable, os.path.join(HERE, "mutation_report.py"), "--report", self.report(),
                                "--exceptions", self.write("exceptions.txt", "# none\n"), "--sha", "abc",
                                "--out", os.path.join(self.dir, "out")] + list(floors),
-                              cwd=self.dir, stdout=subprocess.PIPE, encoding="utf-8")
+                              cwd=self.dir, env=dict(os.environ, JAVA_HOME=self.java_home()), stdout=subprocess.PIPE, encoding="utf-8")
 
     def assert_reports_written(self):
         with open(os.path.join(self.dir, "out", "mutation.json"), encoding="utf-8") as stream:

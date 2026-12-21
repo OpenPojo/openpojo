@@ -78,15 +78,111 @@ def read_page(page):
             if state != "na" and not (state == "uncovered" and PRIVATE_CLASS.match(html.unescape(text)))}
 
 
-def read_lines(report):
-    """{path: {line: whether a test ran it}} from the pages of PIT's HTML report: its linecoverage.xml names blocks, not
-    lines. The report's front page counts them a little differently, by class, without the classes PIT did not mutate.
-    """
+def read_pages(report):
+    """{path: {line: whether a test ran it}} from PIT's HTML report, which has a page for each file with a mutant."""
     lines = {}
     for page in glob.glob(os.path.join(glob.escape(report), "*", "*.java.html")):
         package, name = os.path.split(page)
         lines[SOURCE_ROOT + os.path.basename(package).replace(".", "/") + "/" + name[:-len(".html")]] = read_page(page)
     return lines
+
+
+def javap(class_files):
+    """The methods of these classes with their descriptors and line numbers, one class after the other."""
+    home = os.environ.get("JAVA_HOME")
+    tool = os.path.join(home, "bin", "javap") if home else shutil.which("javap") or "javap"
+    # Newer JDKs print the line numbers only with -c, along with the bytecode.
+    return subprocess.run([tool, "-c", "-l", "-s", "-p"] + class_files, check=True, stdout=subprocess.PIPE,
+                          encoding="utf-8").stdout
+
+
+def class_methods(owner, listing):
+    """{(method, descriptor): its lines} from one class's part of javap's output, without what javac adds to an enum."""
+    methods, name = {}, None
+    of_enum = " extends java.lang.Enum<" in listing.split("{", 1)[0]
+    for line in listing.splitlines():
+        numbered = re.fullmatch(r"\s+line (\d+): \d+", line)
+        if numbered and name:
+            methods[name].add(int(numbered.group(1)))
+        elif line == "  static {};":
+            name = ("<clinit>", None)
+        elif re.match(r"  \S.*\(.*\).*;$", line):
+            called = line.split("(", 1)[0].split()[-1]
+            name = ("<init>" if called == owner else called, None)
+        elif name and name[1] is None and line.startswith("    descriptor: "):
+            name = (name[0], line.split(": ", 1)[1])
+            methods[name] = set()
+    if of_enum:
+        for added in ("values", "valueOf", "$values"):
+            for name in [name for name in methods if name[0] == added]:
+                del methods[name]
+    return methods
+
+
+def read_build(classes, read_classes=javap):
+    """{path: {class: {(method, descriptor): its lines}}}: which classes and lines each source file compiled to."""
+    files = sorted(os.path.join(folder, name) for folder, _, names in os.walk(classes) for name in names
+                   if name.endswith(".class"))
+    if not files:
+        raise SystemExit("No compiled class in %s." % classes)
+    parts = re.split(r'^Compiled from "([^"]+)"\n', read_classes(files), flags=re.MULTILINE)
+    sources, listings = parts[1::2], parts[2::2]
+    if len(sources) != len(files):
+        raise SystemExit("javap listed %d of the %d classes in %s." % (len(sources), len(files), classes))
+    build = {}
+    for class_file, source, listing in zip(files, sources, listings):
+        name = os.path.relpath(class_file, classes)[:-len(".class")].replace(os.sep, "/")
+        path = SOURCE_ROOT + (os.path.dirname(name) + "/" if "/" in name else "") + source
+        owner = name.replace("/", ".")
+        build.setdefault(path, {})[owner] = class_methods(owner, listing)
+    return build
+
+
+def code_lines(methods_of_classes):
+    """Every line of a file that holds code."""
+    return {number for methods in methods_of_classes.values() for lines in methods.values() for number in lines}
+
+
+def covered_methods(path):
+    """The (class, method, descriptor) of each method a test ran, from PIT's linecoverage.xml. Read line by line: it
+    names every test of every block, 200 MB for all of master."""
+    covered = set()
+    with open(path, encoding="utf-8") as stream:
+        for line in stream:
+            block = re.match(r"<block classname='([^']+)' method='([^'(]+)(\([^']*)'", line)
+            if block:
+                covered.add(tuple(html.unescape(part) for part in block.groups()))
+    return covered
+
+
+def lines_without_a_page(methods_of_classes, covered, text):
+    """{line: whether a test ran it} for a file without a mutant, whose methods run from start to end or not at all."""
+    states = {}
+    for owner, methods in methods_of_classes.items():
+        for (method, descriptor), numbers in methods.items():
+            for number in numbers:
+                states[number] = states.get(number, False) or (owner, method, descriptor) in covered
+    source = text.split("\n")
+    return {number: ran for number, ran in states.items()
+            if ran or not (number <= len(source) and PRIVATE_CLASS.match(source[number - 1]))}
+
+
+def read_report(report, build, read_text):
+    """The mutants PIT made, and {path: {line: whether a test ran it}} for every file it measured.
+
+    PIT writes a page only for a file with a mutant, and nothing at all when no class has one. A file without a page, an
+    exception's constructors for one, still has lines a test should run: linecoverage.xml says which methods it did."""
+    if not os.path.exists(os.path.join(report, "mutations.xml")):
+        raise SystemExit("PIT left no report in %s." % report)
+    mutants, lines = read_mutations(os.path.join(report, "mutations.xml")), read_pages(report)
+    missing = {mutant.path for mutant in mutants} - set(lines)
+    if missing:
+        raise SystemExit("PIT's HTML report has no page for %s." % ", ".join(sorted(missing)))
+    covered = covered_methods(os.path.join(report, "linecoverage.xml"))
+    for path, methods_of_classes in build.items():
+        if path not in lines and code_lines(methods_of_classes):
+            lines[path] = lines_without_a_page(methods_of_classes, covered, read_text(path))
+    return mutants, lines
 
 
 PitException = collections.namedtuple("PitException", "owner method reason")
@@ -129,61 +225,27 @@ def exception_for(exceptions, owner, method):
     return None
 
 
-def javap(class_file):
-    home = os.environ.get("JAVA_HOME")
-    tool = os.path.join(home, "bin", "javap") if home else shutil.which("javap")
-    # Newer JDKs print the line numbers only with -c, along with the bytecode.
-    return subprocess.run([tool or "javap", "-c", "-l", "-p", class_file], check=True, stdout=subprocess.PIPE,
-                          encoding="utf-8").stdout
+def check_exceptions(exceptions, build):
+    """Fails on an entry that names no class or method in the build, such as one a rename or a removal left behind."""
+    names = {(owner, method) for methods_of_classes in build.values() for owner, methods in methods_of_classes.items()
+             for method in [None] + [name for name, _ in methods]}
+    for entry in exceptions:
+        if (entry.owner, entry.method) not in names:
+            raise SystemExit("The PIT exceptions name %s, which is not in the build: remove or correct the entry."
+                             % (entry.owner + ("#" + entry.method if entry.method else "")))
 
 
-def class_methods(owner, listing):
-    """{method: its lines} from `javap -c -l -p`; overloads share one entry."""
-    methods, current = {}, None
-    for line in listing.splitlines():
-        numbered = re.fullmatch(r"\s+line (\d+): \d+", line)
-        if numbered and current is not None:
-            current.add(int(numbered.group(1)))
-        elif line == "  static {};":
-            current = methods.setdefault("<clinit>", set())
-        elif re.match(r"  \S.*\(.*\).*;$", line):
-            name = line.split("(", 1)[0].split()[-1]
-            current = methods.setdefault("<init>" if name == owner else name, set())
-    return methods
-
-
-def read_report(report):
-    """The mutants and lines of a PIT report. Each file with a mutant has to have a page."""
-    mutants, lines = read_mutations(os.path.join(report, "mutations.xml")), read_lines(report)
-    missing = {mutant.path for mutant in mutants} - set(lines)
-    if missing:
-        raise SystemExit("PIT's HTML report has no page for %s." % ", ".join(sorted(missing)))
-    return mutants, lines
-
-
-def without_exceptions(mutants, lines, exceptions, classes, read_class=javap):
-    """The mutants and lines that count: those no exception leaves out. An entry has to name a class or method that is
-    in the build, so one left behind by a rename or a removal fails here rather than sit in the file."""
-    lines = {path: dict(states) for path, states in lines.items()}
-    for top in sorted({entry.owner.split("$", 1)[0] for entry in exceptions}):
-        base = os.path.join(classes, *top.split("."))
-        methods = {}
-        for class_file in glob.glob(glob.escape(base) + ".class") + glob.glob(glob.escape(base) + "$*.class"):
-            owner = top + class_file[len(base):-len(".class")]
-            for method, numbers in class_methods(owner, read_class(class_file)).items():
-                methods[owner, method] = numbers
-            methods.setdefault((owner, ""), set())
-        for entry in exceptions:
-            if entry.owner.split("$", 1)[0] == top and (entry.owner, entry.method or "") not in methods:
-                raise SystemExit("The PIT exceptions name %s, which is not in the build: remove or correct the entry."
-                                 % (entry.owner + ("#" + entry.method if entry.method else "")))
+def without_exceptions(mutants, lines, exceptions, build):
+    """The mutants and lines that count: those no exception leaves out. A line another method has too still counts."""
+    check_exceptions(exceptions, build)
+    counted = {}
+    for path, states in lines.items():
         left_out, kept = set(), set()
-        for (owner, method), numbers in methods.items():
-            (left_out if exception_for(exceptions, owner, method) else kept).update(numbers)
-        states = lines.get(SOURCE_ROOT + top.replace(".", "/") + ".java", {})
-        for number in left_out - kept:
-            states.pop(number, None)
-    return [mutant for mutant in mutants if not exception_for(exceptions, mutant.owner, mutant.method)], lines
+        for owner, methods in build.get(path, {}).items():
+            for (method, _), numbers in methods.items():
+                (left_out if exception_for(exceptions, owner, method) else kept).update(numbers)
+        counted[path] = {number: ran for number, ran in states.items() if number not in left_out - kept}
+    return [mutant for mutant in mutants if not exception_for(exceptions, mutant.owner, mutant.method)], counted
 
 
 def scores(mutants, lines):
@@ -199,6 +261,16 @@ def below(score, minimum):
     """Whether a score is under a percentage; a score out of nothing never is."""
     good, total = score
     return total > 0 and 100.0 * good / total < minimum
+
+
+def read_source(path):
+    """A source file of the checkout, with \\n line ends. javac also ends a line at a lone carriage return and git does
+    not, so with one their line numbers would differ."""
+    with open(path, encoding="utf-8", newline="") as stream:
+        text = stream.read().replace("\r\n", "\n")
+    if "\r" in text:
+        raise SystemExit("%s has a carriage return without a line feed: remove it." % path)
+    return text
 
 
 def ratio(score):

@@ -127,13 +127,12 @@ jobs:
           retention-days: 14
 
   # Fails a pull request when PIT scores the lines it changes under 98% in line coverage, mutation coverage or test
-  # strength. A pull request that changes no main code passes without running PIT. The checkout is GitHub's merge of the
+  # strength. A pull request that changes no line of main code passes without running PIT. The checkout is GitHub's merge of the
   # pull request into its base, so the first parent is the base commit, as in the code report.
   mutation:
     name: Mutation testing
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    # A few minutes for most pull requests; every class of master takes 27 to 43 (December 2026).
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,7 +150,10 @@ jobs:
       - name: Test the report scripts
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .github/scripts -v
 
+      # A few minutes for most pull requests; every class of master takes 27 to 43 (December 2026). The limit is shorter
+      # than the job's: a job that runs out of time counts as cancelled, and a fork's cancelled run gets no comment.
       - name: Run PIT on the changed classes and score the changed lines
+        timeout-minutes: 25
         env:
           PIT_BASE: HEAD^1
           PIT_LINK_BASE: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}
@@ -180,7 +182,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pit-report
-          path: target/pit-reports
+          # Every test of every block: 200 MB for all of master.
+          path: |
+            target/pit-reports
+            !target/pit-reports/linecoverage.xml
           if-no-files-found: ignore
           overwrite: true
           retention-days: 14
@@ -311,11 +316,11 @@ jobs:
   # request never runs this job, so it never writes alerts: a finding fails its build, and the log names it.
   code-scanning:
     name: PMD to code scanning
-    needs: report
+    needs: [build, report]
     # !cancelled() because GitHub otherwise skips this job for the Mutation testing job the report needs, which a push
     # skips.
     if: >-
-      !cancelled() && needs.report.result == 'success'
+      !cancelled() && needs.build.result == 'success' && needs.report.result == 'success'
       && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:

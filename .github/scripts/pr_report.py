@@ -174,12 +174,14 @@ def changed_lines(diff_path):
     changed = {}
     current = None
     in_header = False
-    with open(diff_path, encoding="utf-8", errors="replace") as diff:
+    # Only \n ends a line of a diff: a carriage return can stand in the middle of one.
+    with open(diff_path, encoding="utf-8", errors="replace", newline="\n") as diff:
         for line in diff:
             if line.startswith("diff --git "):
                 current, in_header = None, True
             elif in_header and line.startswith("+++ "):
-                path = line[4:].rstrip("\n")
+                # Git ends the line with a tab when the path has a space.
+                path = line[4:].rstrip("\r\n").removesuffix("\t")
                 if path.startswith('"') and path.endswith('"'):
                     path = path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape") \
                         .encode("latin-1").decode("utf-8", "replace")
@@ -194,6 +196,12 @@ def changed_lines(diff_path):
                     changed[current].update(range(start, start + count))
     return {path: numbers for path, numbers in changed.items()
             if path.startswith(SOURCE_ROOT) and path.endswith(".java")}
+
+
+def touched_files(diff_path):
+    """Every file the diff names, those it deletes, renames or leaves without a line too."""
+    with open(diff_path, encoding="utf-8", errors="replace", newline="\n") as diff:
+        return {line.rstrip("\r\n").rpartition(" b/")[2] for line in diff if line.startswith("diff --git ")}
 
 
 def percent(counter):

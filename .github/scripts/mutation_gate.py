@@ -16,14 +16,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """Fails a change when PIT scores the lines it adds or changes under 98% in line coverage, mutation coverage or test
-strength. scripts/pit.sh changed runs both steps, on a branch and on a pull request:
+strength. scripts/pit.sh changed runs its three steps, on a branch and on a pull request:
 
-  classes  prints the classes PIT has to mutate, comma-separated: those of each file with a changed line of code;
-  check    scores the changed lines from PIT's report, prints what no test caught, and writes section.md to --out, the
-           part of the code report comment on mutation testing. Exits with 1 under 98%.
+  needed   before the build: prints why the change has to be built, or nothing when it has no code to score. Fails on a
+           malformed .github/pit-exceptions.txt;
+  classes  after it: prints the classes PIT has to mutate, comma-separated, or nothing when no changed line holds code.
+           Fails on an exception that names nothing in the build;
+  check    after PIT: scores the changed lines, prints what no test caught, and writes section.md to --out, the part of
+           the code report comment on mutation testing. Exits with 1 under 98%.
 
-PIT can only target whole classes, so its own thresholds would judge a touched class's old code too. A mutant counts on
-the line PIT gives it, which for a statement of several lines can be another one than the line that changed.
+PIT can only target whole classes, so its own thresholds would judge a touched class's old code too.
 
 Standard library only: CI runs it with the runner's python3, before anything is installed.
 """
@@ -36,39 +38,66 @@ import pit_scores
 import pr_report
 
 MINIMUM = 98
+EXCEPTIONS = ".github/pit-exceptions.txt"
+# PIT measures no line when none of its classes has a mutant, as for a change to an exception's constructors alone. This
+# small class, mutated along with the changed ones, has two. Its own lines count only when they changed.
+ALWAYS_MUTATED = "com.openpojo.validation.exception.ValidationException"
+
+LITERAL_OR_COMMENT = re.compile(r'"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/',
+                                re.DOTALL)
 
 
-def changed_code(diff_path, read_line):
-    """The changed lines per file, without the files where only blank, package and import lines changed: PIT has
-    nothing to mutate on those, and moving a class to another package changes just them in every class that uses it."""
+def code_text(source):
+    """The lines of a Java file without comments, and with an x for each line of a string or character."""
+    def replacement(found):
+        blank = "" if found.group().startswith("/") else "x"
+        return "\n".join(blank for _ in found.group().split("\n"))
+    return LITERAL_OR_COMMENT.sub(replacement, source).split("\n")
+
+
+def scored_lines(numbers, text, code):
+    """The lines to score for these changed ones. A statement of several lines may have its code on fewer, as javac
+    numbers it: a changed line without a number of its own counts on the line of its statement above it that has one."""
+    scored = set()
+    for number in numbers:
+        if number not in code and re.fullmatch(r"[\s{}()\[\];,]*", text[number - 1]):
+            continue
+        while number > 0 and number not in code:
+            number -= 1
+            if text[number - 1].rstrip().endswith((";", "{", "}")):
+                number = 0
+        if number > 0:
+            scored.add(number)
+    return scored
+
+
+def changed_code(diff_path, build):
+    """{path: the lines to score} for the files where a changed line holds code."""
     changed = {}
     for path, numbers in pr_report.changed_lines(diff_path).items():
-        if any(not re.match(r"\s*(?:$|package\s|import\s)", read_line(path, number)) for number in numbers):
-            changed[path] = numbers
+        code = pit_scores.code_lines(build.get(path, {}))
+        scored = scored_lines(numbers, code_text(pit_scores.read_source(path)), code)
+        if scored:
+            changed[path] = scored
     return changed
 
 
-def line_reader():
-    """read_line(path, number) for the files of the checkout."""
-    files = {}
-
-    def read_line(path, number):
-        if path not in files:
-            with open(path, encoding="utf-8") as stream:
-                files[path] = stream.read().split("\n")
-        return files[path][number - 1]
-    return read_line
-
-
-def class_patterns(changed):
-    """PIT's patterns for each file's class and the classes nested in it."""
-    names = [path[len(pit_scores.SOURCE_ROOT):-len(".java")].replace("/", ".") for path in sorted(changed)]
-    return ",".join("%s,%s$*" % (name, name) for name in names)
+def needed(diff_path, exceptions):
+    """Why the change has to be built, or nothing."""
+    for path, numbers in pr_report.changed_lines(diff_path).items():
+        text = code_text(pit_scores.read_source(path))
+        # A class moved to another package changes just these two in every class that uses it.
+        if any(re.match(r"\s*(?!package\s|import\s)\S", text[number - 1]) for number in numbers):
+            return "code changed in " + path
+    touched = pr_report.touched_files(diff_path)
+    if EXCEPTIONS in touched or exceptions and touched:
+        return "the exceptions have to name classes and methods in the build"
+    return ""
 
 
 def on_changed_lines(mutants, lines, changed):
     return ([mutant for mutant in mutants if mutant.line in changed.get(mutant.path, ())],
-            {path: {number: covered for number, covered in states.items() if number in changed[path]}
+            {path: {number: ran for number, ran in states.items() if number in changed[path]}
              for path, states in lines.items() if path in changed})
 
 
@@ -131,26 +160,32 @@ def log(result, mutants, lines, annotate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    commands = parser.add_subparsers(dest="command", required=True)
-    classes = commands.add_parser("classes", help="print the classes PIT has to mutate")
-    check = commands.add_parser("check", help="score the changed lines")
-    for command in (classes, check):
-        command.add_argument("--diff", required=True, help="`git diff -U0` of the change")
-    check.add_argument("--report", default="target/pit-reports", help="the directory of PIT's XML and HTML reports")
-    check.add_argument("--classes", default="target/classes", help="the compiled main classes")
-    check.add_argument("--exceptions", default=".github/pit-exceptions.txt", help="the classes and methods left out")
-    check.add_argument("--link-base", default="", help="the measured commit's tree on GitHub")
-    check.add_argument("--out", required=True, help="directory for section.md")
+    parser.add_argument("step", choices=("needed", "classes", "check"))
+    parser.add_argument("--diff", required=True, help="`git diff -U0` of the change")
+    parser.add_argument("--exceptions", default=EXCEPTIONS, help="the classes and methods left out")
+    parser.add_argument("--classes", default="target/classes", help="the compiled main classes")
+    parser.add_argument("--report", default="target/pit-reports", help="the directory of PIT's XML and HTML reports")
+    parser.add_argument("--link-base", default="", help="the measured commit's tree on GitHub")
+    parser.add_argument("--out", default="target/mutation-gate", help="directory for section.md")
     args = parser.parse_args()
 
-    changed = changed_code(args.diff, line_reader())
-    if args.command == "classes":
-        print(class_patterns(changed))
+    exceptions = pit_scores.read_exceptions(args.exceptions)
+    if args.step == "needed":
+        print(needed(args.diff, exceptions))
+        return 0
+    build = pit_scores.read_build(args.classes)
+    changed = changed_code(args.diff, build)
+    if args.step == "classes":
+        pit_scores.check_exceptions(exceptions, build)
+        owners = {owner for path in changed for owner in build[path]}
+        if owners and not any(ALWAYS_MUTATED in of_file for of_file in build.values()):
+            raise SystemExit("%s is gone: name another small class with a mutant in mutation_gate.py." % ALWAYS_MUTATED)
+        print(",".join(sorted(owners | {ALWAYS_MUTATED})) if owners else "")
         return 0
 
-    everything, lines = pit_scores.read_report(args.report)
-    counted, lines = pit_scores.without_exceptions(everything, lines, pit_scores.read_exceptions(args.exceptions),
-                                                   args.classes)
+    measured = {path: build[path] for path in changed}
+    everything, lines = pit_scores.read_report(args.report, measured, pit_scores.read_source)
+    counted, lines = pit_scores.without_exceptions(everything, lines, exceptions, build)
     all_changed, _ = on_changed_lines(everything, {}, changed)
     mutants, lines = on_changed_lines(counted, lines, changed)
     result = pit_scores.scores(mutants, lines)

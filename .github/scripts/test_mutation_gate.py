@@ -24,11 +24,27 @@ import unittest
 
 import mutation_gate
 import pit_scores
-from test_pit_scores import FOO, PAGE, Files, page
+from test_pit_scores import FOO, LISTINGS, MUTATIONS, PAGE, Files, page
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = "package com.example;\n\nimport java.util.List;\n" + "    code();\n" * 40
 LINK = "https://gh/blob/sha"
+SOURCE = """package com.example;
+
+import java.util.List;
+
+/* A comment; code(); */
+public final class Foo {
+
+  static {
+  }
+  int bar(int a, int b) {
+    return a + b;
+    call(a,
+        // why
+        "}" + b); // done
+  }
+}
+""" + "  code();\n" * 30
 
 
 def diff(*hunks, path=FOO):
@@ -37,32 +53,70 @@ def diff(*hunks, path=FOO):
             + "".join("@@ -1 +%d,%d @@\n" % hunk + "+x\n" * hunk[1] for hunk in hunks))
 
 
-class ChangedCodeTest(Files):
-    def classes(self, *diffs, source=SOURCE):
-        return mutation_gate.class_patterns(mutation_gate.changed_code(
-            self.write("pr.diff", "".join(diffs)), lambda path, number: source.split("\n")[number - 1]))
+class ScoredLinesTest(unittest.TestCase):
+    TEXT = mutation_gate.code_text(SOURCE)
 
-    def test_the_class_and_its_nested_classes(self):
-        self.assertEqual("com.example.Foo,com.example.Foo$*", self.classes(diff((10, 1))))
+    def scored(self, *numbers):
+        return mutation_gate.scored_lines(numbers, self.TEXT, {8, 11, 12, 15})
 
-    def test_several_classes_in_order(self):
-        self.assertEqual("com.example.Bar,com.example.Bar$*,com.example.Foo,com.example.Foo$*",
-                         self.classes(diff((10, 1)), diff((4, 2), path=FOO.replace("Foo", "Bar"))))
+    def test_the_text_without_comments_and_literals(self):
+        self.assertEqual(["", "public final class Foo {"], self.TEXT[4:6])
+        self.assertEqual("        x + b); ", self.TEXT[13])
+        self.assertEqual(["int c = x; ", " int d;"], mutation_gate.code_text("int c = '\"'; /* \" \n// */ int d;"))
+        self.assertEqual(["s = x", "x;"], mutation_gate.code_text('s = """a; // "\nb""";'))
 
-    def test_a_file_where_no_code_changed_is_left_out(self):
-        self.assertEqual("", self.classes(diff((1, 3))))
-        self.assertEqual("", self.classes(diff((10, 0))))
-        self.assertEqual("", self.classes(diff((10, 1), path="src/test/java/com/example/FooTest.java")))
-        self.assertEqual("", self.classes("diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n"
-                                          "@@ -1 +1 @@\n+x\n"))
+    def test_lines_that_hold_code_count_as_they_are(self):
+        self.assertEqual({8, 11, 15}, self.scored(8, 11, 15))
 
-    def test_names_that_only_start_like_a_keyword_are_code(self):
-        self.assertNotEqual("", self.classes(diff((1, 1)), source="importAll();"))
+    def test_a_later_line_of_a_statement_counts_on_the_line_that_has_its_code(self):
+        self.assertEqual({12}, self.scored(14))
+
+    def test_comments_brackets_and_declarations_count_on_no_line(self):
+        self.assertEqual(set(), self.scored(1, 3, 4, 5, 6, 9, 10, 13, 16))
+
+
+class NeededTest(Files):
+    def needed(self, changes, exceptions=()):
+        self.write(FOO, SOURCE)
+        self.write("src/main/java/com/example/A b.java", SOURCE)
+        path = self.write("pr.diff", changes)
+        here = os.getcwd()
+        os.chdir(self.dir)
+        try:
+            return mutation_gate.needed(path, exceptions)
+        finally:
+            os.chdir(here)
+
+    def test_code(self):
+        self.assertIn("code changed in " + FOO, self.needed(diff((11, 1))))
+        self.assertIn("code changed", self.needed(diff((3, 9))))
+
+    def test_only_comments_package_imports_or_blank_lines(self):
+        for hunk in ((1, 5), (13, 1), (11, 0)):
+            self.assertEqual("", self.needed(diff(hunk)), hunk)
+
+    def test_files_outside_the_sources(self):
+        self.assertEqual("", self.needed("diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n"
+                                         "@@ -1 +1 @@\n+x\n"))
+
+    def test_a_path_with_a_space_which_git_ends_with_a_tab(self):
+        path = "src/main/java/com/example/A b.java"
+        self.assertIn(path, self.needed(diff((11, 1), path=path).replace("+++ b/" + path, "+++ b/%s\t" % path)))
+
+    def test_a_carriage_return_in_a_changed_line_hides_no_later_hunk(self):
+        self.assertIn(FOO, self.needed(diff((13, 1)).replace("+x", "+// a\rdiff --git ") + "@@ -1 +11 @@\n+x\n"))
+
+    def test_the_exceptions_are_checked_when_they_or_a_file_they_may_name_changed(self):
+        entry = pit_scores.PitException("com.example.Foo", None, "why")
+        deleted = "diff --git a/%s b/%s\ndeleted file mode 100644\n--- a/%s\n+++ /dev/null\n" % ((FOO,) * 3)
+        self.assertEqual("", self.needed(deleted))
+        self.assertIn("exceptions", self.needed(deleted, [entry]))
+        self.assertIn("exceptions", self.needed(diff((1, 1), path=mutation_gate.EXCEPTIONS)))
 
 
 class SectionTest(Files):
     def section(self, changed, left_out=0):
-        mutants, lines = mutation_gate.on_changed_lines(self.mutants(), pit_scores.read_lines(self.report()),
+        mutants, lines = mutation_gate.on_changed_lines(self.mutants(), pit_scores.read_pages(self.report()),
                                                         {FOO: changed})
         return "\n".join(mutation_gate.section(pit_scores.scores(mutants, lines), mutants, lines, left_out, LINK))
 
@@ -98,33 +152,71 @@ class SectionTest(Files):
 
 
 class ScriptTest(Files):
-    def run_script(self, changes, command="check", exceptions="# none\n", html=PAGE, **env):
-        self.write(FOO, SOURCE)
-        args = ["--diff", self.write("pr.diff", changes)]
-        if command == "check":
-            args += ["--report", self.report(html), "--exceptions", self.write("exceptions.txt", exceptions),
-                     "--link-base", LINK, "--out", os.path.join(self.dir, "out")]
+    """Runs scripts/pit.sh changed in a small repository, with a Maven that leaves the given report and a javap that
+    prints the given classes."""
+
+    SAFE = mutation_gate.ALWAYS_MUTATED.rpartition(".")[2]
+
+    def git(self, *args):
+        subprocess.run(("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false")
+                       + args, cwd=self.dir, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def setUp(self):
+        super().setUp()
+        root = os.path.dirname(os.path.dirname(HERE))
+        for name in ("scripts/pit.sh", ".github/scripts/mutation_gate.py", ".github/scripts/pit_scores.py",
+                     ".github/scripts/pr_report.py"):
+            with open(os.path.join(root, name), encoding="utf-8") as stream:
+                os.chmod(self.write(name, stream.read()), 0o755)
+        self.write(mutation_gate.EXCEPTIONS, "# none\n")
+        self.write(".gitignore", "target/\n*.log\n/mvnw\n/jdk/\n/report/\n")
+        self.write(FOO, "// before\n" * 45)
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "base")
+
+    def run_script(self, html=PAGE, mutations=MUTATIONS, listings=None, **env):
+        self.report(html, mutations)
+        os.chmod(self.write("mvnw", """#!/bin/sh
+echo "$@" >> mvnw.log
+case "$*" in *mutationCoverage*) cp -r report target/pit-reports ;; esac
+"""), 0o755)
+        jdk = self.java_home(listings)
+        self.write("target/classes/%s.class" % mutation_gate.ALWAYS_MUTATED.replace(".", "/"),
+                   'Compiled from "%s.java"\nclass %s {\n}\n' % (self.SAFE, mutation_gate.ALWAYS_MUTATED))
         inherited = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}
-        return subprocess.run([sys.executable, os.path.join(HERE, "mutation_gate.py"), command] + args, cwd=self.dir,
-                              env=dict(inherited, **env), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              encoding="utf-8")
+        return subprocess.run([os.path.join(self.dir, "scripts", "pit.sh"), "changed"], cwd=self.dir,
+                              env=dict(inherited, CI="true", PIT_BASE="HEAD", PIT_LINK_BASE=LINK, JAVA_HOME=jdk, **env),
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8")
+
+    def change(self, *numbers, name=FOO):
+        """Changes these lines of the file to code, the rest stay as they are."""
+        self.write(name, "".join("code();\n" if number in numbers else "// before\n" for number in range(1, 46)))
+
+    def maven_runs(self):
+        """How often Maven ran: once to compile, once more for PIT."""
+        path = os.path.join(self.dir, "mvnw.log")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as stream:
+            return stream.read().splitlines()
 
     def section(self):
-        with open(os.path.join(self.dir, "out", "section.md"), encoding="utf-8") as stream:
+        with open(os.path.join(self.dir, "target", "mutation-gate", "section.md"), encoding="utf-8") as stream:
             return stream.read()
 
-    def test_prints_the_classes(self):
-        self.assertEqual("com.example.Foo,com.example.Foo$*\n", self.run_script(diff((10, 1)), "classes").stdout)
-        self.assertEqual("\n", self.run_script(diff((1, 1)), "classes").stdout)
-
     def test_passes_when_every_mutant_on_the_changed_lines_is_killed(self):
-        done = self.run_script(diff((10, 1), (40, 1)), GITHUB_ACTIONS="true")
-        self.assertEqual(0, done.returncode)
+        self.change(10, 40)
+        done = self.run_script(GITHUB_ACTIONS="true")
+        self.assertEqual(0, done.returncode, done.stderr)
         self.assertNotIn("::error", done.stdout)
         self.assertIn("100.00% (2 / 2)", self.section())
+        self.assertIn("-DtargetClasses=com.example.Foo,com.example.Foo$Inner," + mutation_gate.ALWAYS_MUTATED,
+                      self.maven_runs()[1])
 
     def test_fails_under_the_minimum_and_annotates_each_mutant_on_its_line(self):
-        done = self.run_script(diff((10, 3)), GITHUB_ACTIONS="true")
+        self.change(10, 11, 12)
+        done = self.run_script(GITHUB_ACTIONS="true")
         self.assertEqual(1, done.returncode)
         self.assertIn("::error file=%s,line=11::No test killed this mutant: replaced boolean | return with true" % FOO,
                       done.stdout)
@@ -133,16 +225,62 @@ class ScriptTest(Files):
         self.assertIn("fails the Mutation testing check", self.section())
 
     def test_a_line_no_test_runs_fails_without_any_mutant_on_it(self):
-        done = self.run_script(diff((14, 1)), html=page({14: "uncovered"}))
+        self.change(13)
+        done = self.run_script(html=page({13: "uncovered"}), mutations="<mutations/>")
         self.assertEqual(1, done.returncode)
         self.assertIn("Line coverage      0.00% (0 / 1)  TOO LOW", done.stdout)
         self.assertIn("Mutation coverage  –", done.stdout)
-        self.assertIn("  %s:14: No test runs this line" % FOO, done.stdout)
+        self.assertIn("  %s:13: No test runs this line" % FOO, done.stdout)
 
-    def test_an_exception_without_a_reason_fails(self):
-        done = self.run_script(diff((10, 1)), exceptions="com.example.Foo\n")
+    def test_a_new_class_without_a_mutant_fails_when_no_test_runs_it(self):
+        name = FOO.replace("Foo", "Bad")
+        self.change(4, name=name)
+        listing = LISTINGS["Foo$Inner"].replace("Foo$Inner", "Bad").replace("Foo.java", "Bad.java").replace("11", "4")
+        done = self.run_script(listings=dict(LISTINGS, Bad=listing))
         self.assertEqual(1, done.returncode)
-        self.assertIn("exceptions.txt:1", done.stderr)
+        self.assertIn("  %s:4: No test runs this line" % name, done.stdout)
+
+    def test_a_second_class_in_the_file_is_mutated_too(self):
+        self.change(10)
+        self.run_script(listings=dict(LISTINGS, Helper=LISTINGS["Foo$Inner"].replace("Foo$Inner", "Helper")))
+        self.assertIn(",com.example.Helper,", self.maven_runs()[1])
+
+    def test_a_change_to_comments_runs_nothing(self):
+        self.write(FOO, "// after\n" * 45)
+        done = self.run_script()
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertIn("nothing to mutate", done.stdout)
+        self.assertEqual([], self.maven_runs())
+
+    def test_a_change_without_a_line_of_code_runs_no_pit(self):
+        self.change(5)
+        done = self.run_script()
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual(1, len(self.maven_runs()))
+
+    def test_a_change_git_would_show_as_binary_still_counts(self):
+        self.write(".gitattributes", "*.java -diff\n")
+        self.change(12)
+        self.assertEqual(1, self.run_script().returncode)
+
+    def test_malformed_exceptions_fail_without_any_code_changed(self):
+        self.write(mutation_gate.EXCEPTIONS, "com.example.Foo\n")
+        done = self.run_script()
+        self.assertEqual(1, done.returncode)
+        self.assertIn("pit-exceptions.txt:1", done.stderr)
+
+    def test_an_exception_that_names_nothing_in_the_build_fails_without_any_code_changed(self):
+        self.write(mutation_gate.EXCEPTIONS, "com.example.Gone: why\n")
+        done = self.run_script()
+        self.assertEqual(1, done.returncode)
+        self.assertIn("com.example.Gone", done.stderr)
+
+    def test_an_exception_leaves_its_method_out(self):
+        self.write(mutation_gate.EXCEPTIONS, "com.example.Foo#qux: why\n")
+        self.change(10, 12)
+        done = self.run_script()
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("1 mutant on a changed line is left out", self.section())
 
 
 if __name__ == "__main__":

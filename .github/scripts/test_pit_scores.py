@@ -55,6 +55,20 @@ FOO = "src/main/java/com/example/Foo.java"
 
 
 
+# What linecoverage.xml has for them: one block a method, with the tests that ran it.
+COVERAGE = """<?xml version="1.0" encoding="UTF-8"?>
+<coverage>
+<block classname='com.example.Foo' method='bar(Ljava/util/Map;I)I' number='0'><tests>
+<test name='com.example.FooTest.bar'/>
+</tests>
+</block>
+<block classname='com.example.Foo' method='&lt;init&gt;()V' number='0'><tests>
+</tests>
+</block>
+</coverage>
+"""
+
+
 def page(states, texts=()):
     """PIT's page for a file of 41 lines: the state of each line that holds code, and the text of some."""
     return "<table>\n" + "".join("""<tr>
@@ -72,16 +86,18 @@ def page(states, texts=()):
 
 PAGE = page({10: "covered", 11: "covered", 12: "uncovered", 40: "covered"})
 
-# What `javap -c -l -p` prints for each class of Foo.java.
+# What `javap -c -l -s -p` prints for each class of Foo.java.
 LISTINGS = {"Foo": """Compiled from "Foo.java"
 public final class com.example.Foo<T extends java.lang.Object> {
   private final int size;
 
   public com.example.Foo();
+    descriptor: ()V
     LineNumberTable:
       line 9: 0
 
   int bar(java.util.Map<java.lang.String, java.lang.Integer>, int) throws java.io.IOException;
+    descriptor: (Ljava/util/Map;I)I
     Code:
          0: aload_0
          1: invokevirtual #7                  // Method size:()I
@@ -94,15 +110,18 @@ public final class com.example.Foo<T extends java.lang.Object> {
           0      35     0  this   Lcom/example/Foo;
 
   void qux();
+    descriptor: ()V
     LineNumberTable:
       line 12: 0
       line 40: 4
 
   private static void lambda$qux$0();
+    descriptor: ()V
     LineNumberTable:
       line 13: 0
 
   static {};
+    descriptor: ()V
     LineNumberTable:
       line 8: 0
       line 40: 2
@@ -110,10 +129,12 @@ public final class com.example.Foo<T extends java.lang.Object> {
 """, "Foo$Inner": """Compiled from "Foo.java"
 class com.example.Foo$Inner {
   com.example.Foo$Inner(com.example.Foo);
+    descriptor: (Lcom/example/Foo;)V
     LineNumberTable:
       line 11: 0
 
   boolean baz();
+    descriptor: ()Z
     LineNumberTable:
       line 11: 0
 }
@@ -137,26 +158,35 @@ class Files(unittest.TestCase):
     def mutants(self):
         return pit_scores.read_mutations(self.write("mutations.xml", MUTATIONS))
 
-    def report(self, html=PAGE):
+    def report(self, html=PAGE, mutations=MUTATIONS):
         """A PIT report directory for Foo.java."""
-        self.write("report/mutations.xml", MUTATIONS)
+        self.write("report/mutations.xml", mutations)
+        self.write("report/linecoverage.xml", COVERAGE)
         return os.path.dirname(os.path.dirname(self.write("report/com.example/Foo.java.html", html)))
 
-    def classes(self):
-        """target/classes as javap is asked for it: the files only have to be there."""
-        for name in LISTINGS:
+    def build(self, listings=None):
+        """What read_build makes of these classes; the class files only have to be there."""
+        listings = listings or LISTINGS
+        for name in listings:
             self.write("classes/com/example/%s.class" % name, "")
-        return os.path.join(self.dir, "classes")
+        return pit_scores.read_build(os.path.join(self.dir, "classes"), lambda files: "".join(
+            listings[os.path.basename(name)[:-len(".class")]] for name in files))
+
+    def java_home(self, listings=None):
+        """A JAVA_HOME whose javap prints these classes, and target/classes with a file for each."""
+        for name, listing in (listings or LISTINGS).items():
+            self.write("target/classes/com/example/%s.class" % name, listing)
+        javap = self.write("jdk/bin/javap", '#!/bin/sh\nwhile [ "$1" != "${1#-}" ]; do shift; done\ncat "$@"\n')
+        os.chmod(javap, 0o755)
+        return os.path.join(self.dir, "jdk")
 
     def exceptions(self, text):
         return pit_scores.read_exceptions(self.write("exceptions.txt", text))
 
     def without(self, text):
         """The mutants and lines left once the exceptions in the text are out."""
-        def read_class(class_file):
-            return LISTINGS[os.path.basename(class_file)[:-len(".class")]]
-        mutants, lines = pit_scores.without_exceptions(
-            self.mutants(), pit_scores.read_lines(self.report()), self.exceptions(text), self.classes(), read_class)
+        mutants, lines = pit_scores.without_exceptions(self.mutants(), pit_scores.read_pages(self.report()),
+                                                       self.exceptions(text), self.build())
         return [mutant.line for mutant in mutants], sorted(lines[FOO])
 
 
@@ -171,34 +201,71 @@ class ReadTest(Files):
         self.assertEqual("com.example.Foo$Inner", mutants[1].owner)
 
     def test_lines_with_code_and_whether_a_test_ran_them(self):
-        self.assertEqual({FOO: {10: True, 11: True, 12: False, 40: True}}, pit_scores.read_lines(self.report()))
+        self.assertEqual({FOO: {10: True, 11: True, 12: False, 40: True}}, pit_scores.read_pages(self.report()))
 
     def test_a_private_class_that_is_never_constructed_does_not_count(self):
         texts = {10: "  private static final class Instance {", 11: "  private enum State {",
                  12: "  private Foo() {", 13: "  static class Open {"}
-        read = pit_scores.read_lines(self.report(page({line: "uncovered" for line in texts}, texts)))
+        read = pit_scores.read_pages(self.report(page({line: "uncovered" for line in texts}, texts)))
         self.assertEqual({FOO: {12: False, 13: False}}, read)
-        read = pit_scores.read_lines(self.report(page({line: "covered" for line in texts}, texts)))
+        read = pit_scores.read_pages(self.report(page({line: "covered" for line in texts}, texts)))
         self.assertEqual({FOO: {10: True, 11: True, 12: True, 13: True}}, read)
 
     def test_a_page_in_another_format_is_refused(self):
         for other in ("<table>other HTML</table>", PAGE.replace("'uncovered'", "'partial'"),
                       PAGE.replace("_12'", "_13'")):
             with self.assertRaises(SystemExit) as refused:
-                pit_scores.read_lines(self.report(other))
+                pit_scores.read_pages(self.report(other))
             self.assertIn("could not be read", str(refused.exception))
 
     def test_a_mutant_in_a_file_without_a_page_is_refused(self):
         report = self.report()
         os.remove(os.path.join(report, "com.example", "Foo.java.html"))
         with self.assertRaises(SystemExit) as refused:
-            pit_scores.read_report(report)
+            pit_scores.read_report(report, {}, lambda path: "")
         self.assertIn("no page for " + FOO, str(refused.exception))
+
+    def test_a_missing_report_is_refused(self):
+        with self.assertRaises(SystemExit) as refused:
+            pit_scores.read_report(self.dir, {}, lambda path: "")
+        self.assertIn("left no report", str(refused.exception))
+
+    def test_a_file_without_a_mutant_has_its_lines_from_the_methods_the_tests_ran(self):
+        report = self.report(mutations="<mutations/>")
+        os.remove(os.path.join(report, "com.example", "Foo.java.html"))
+        _, lines = pit_scores.read_report(report, self.build(), lambda path: "x\n" * 40)
+        self.assertEqual({FOO: {8: False, 9: True, 10: True, 11: False, 12: False, 13: False, 40: False}}, lines)
+
+    def test_without_a_mutant_a_private_class_that_is_never_constructed_does_not_count(self):
+        source = "x\n" * 10 + "  private static class Inner {\n"
+        self.assertEqual({}, pit_scores.lines_without_a_page(
+            {"com.example.Foo$Inner": {("<init>", "()V"): {11}}}, set(), source))
+
+    def test_one_overload_that_ran_does_not_cover_another(self):
+        lines = pit_scores.lines_without_a_page({"a.B": {("<init>", "()V"): {1}, ("<init>", "(I)V"): {2}}},
+                                                {("a.B", "<init>", "()V")}, "x\nx\n")
+        self.assertEqual({1: True, 2: False}, lines)
+
+    def test_the_build_by_source_file(self):
+        helper = LISTINGS["Foo$Inner"].replace("Foo$Inner", "Helper")
+        build = self.build(dict(LISTINGS, Helper=helper))
+        self.assertEqual([FOO], list(build))
+        self.assertEqual(["com.example.Foo", "com.example.Foo$Inner", "com.example.Helper"], sorted(build[FOO]))
+        self.assertEqual({8, 9, 10, 11, 12, 13, 40}, pit_scores.code_lines(build[FOO]))
+
+    def test_a_build_without_classes_is_refused(self):
+        with self.assertRaises(SystemExit):
+            pit_scores.read_build(self.dir)
+
+    def test_a_lone_carriage_return_is_refused(self):
+        self.assertEqual("a\nb\n", pit_scores.read_source(self.write("A.java", "a\r\nb\n")))
+        with self.assertRaises(SystemExit):
+            pit_scores.read_source(self.write("A.java", "// a\rcode();\n"))
 
 
 class ScoresTest(Files):
     def test_the_three_numbers(self):
-        scores = pit_scores.scores(self.mutants(), pit_scores.read_lines(self.report()))
+        scores = pit_scores.scores(self.mutants(), pit_scores.read_pages(self.report()))
         self.assertEqual({"line": (3, 4), "mutation": (2, 4), "strength": (2, 3)}, scores)
 
     def test_nothing_to_score(self):
@@ -251,8 +318,23 @@ class ExceptionsTest(Files):
 
     def test_methods_of_a_class_listing(self):
         methods = pit_scores.class_methods("com.example.Foo", LISTINGS["Foo"])
-        self.assertEqual({"<init>": {9}, "bar": {10}, "qux": {12, 40}, "lambda$qux$0": {13}, "<clinit>": {8, 40}},
-                         methods)
+        self.assertEqual({("<init>", "()V"): {9}, ("bar", "(Ljava/util/Map;I)I"): {10}, ("qux", "()V"): {12, 40},
+                          ("lambda$qux$0", "()V"): {13}, ("<clinit>", "()V"): {8, 40}}, methods)
+
+    def test_what_javac_adds_to_an_enum_is_left_out(self):
+        listing = """final class com.example.E extends java.lang.Enum<com.example.E> {
+  public static com.example.E[] values();
+    descriptor: ()[Lcom/example/E;
+    LineNumberTable:
+      line 3: 0
+
+  void own();
+    descriptor: ()V
+    LineNumberTable:
+      line 5: 0
+}
+"""
+        self.assertEqual({("own", "()V"): {5}}, pit_scores.class_methods("com.example.E", listing))
 
 
 class FormattingTest(unittest.TestCase):

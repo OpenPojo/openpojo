@@ -138,9 +138,10 @@ def main():
     parser.add_argument("--out", required=True, help="directory for mutation.json and summary.md")
     args = parser.parse_args()
 
-    everything, lines = pit_scores.read_report(args.report)
+    build = pit_scores.read_build(args.classes)
+    everything, lines = pit_scores.read_report(args.report, build, pit_scores.read_source)
     exceptions = pit_scores.read_exceptions(args.exceptions)
-    mutants, lines = pit_scores.without_exceptions(everything, lines, exceptions, args.classes)
+    mutants, lines = pit_scores.without_exceptions(everything, lines, exceptions, build)
     scores = pit_scores.scores(mutants, lines)
     floors = {name: getattr(args, name + "_floor") for name, _ in pit_scores.LABELS
               if getattr(args, name + "_floor") is not None}
