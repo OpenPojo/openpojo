@@ -24,8 +24,8 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
-import com.openpojo.random.util.Helper;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
 
 /**
  * @author oshoukry

@@ -67,56 +67,55 @@ public class StructuralTest {
       ,com.openpojo.random.RandomSource.class
       ,com.openpojo.log.LoggerFactory.class
       ,com.openpojo.business.BusinessIdentity.class
-      ,com.openpojo.cache.CacheStorageFactory.class
-      ,com.openpojo.reflection.impl.PojoMethodFactory.class
-      ,com.openpojo.reflection.impl.PojoParameterFactory.class
-      ,com.openpojo.reflection.impl.ParameterizableFactory.class
-      ,com.openpojo.reflection.impl.PojoFieldFactory.class
+      ,com.openpojo.reflection.internal.impl.PojoMethodFactory.class
+      ,com.openpojo.reflection.internal.impl.PojoParameterFactory.class
+      ,com.openpojo.reflection.internal.impl.ParameterizableFactory.class
+      ,com.openpojo.reflection.internal.impl.PojoFieldFactory.class
       ,com.openpojo.reflection.impl.PojoClassFactory.class
-      ,com.openpojo.reflection.impl.PojoPackageFactory.class
-      ,com.openpojo.reflection.cache.PojoCache.class
+      ,com.openpojo.reflection.internal.impl.PojoPackageFactory.class
+      ,com.openpojo.reflection.internal.cache.PojoCache.class
       ,com.openpojo.reflection.internal.construct.ConstructorBinder.class
       ,com.openpojo.reflection.construct.InstanceFactory.class
       ,com.openpojo.reflection.internal.construct.PermittedSubclasses.class
       ,com.openpojo.reflection.internal.construct.ConstructorArguments.class
-      ,com.openpojo.reflection.utils.ObjectToString.class
+      ,com.openpojo.reflection.internal.utils.ObjectToString.class
       ,com.openpojo.reflection.utils.AttributeHelper.class
-      ,com.openpojo.reflection.utils.ToStringHelper.class
+      ,com.openpojo.reflection.internal.utils.ToStringHelper.class
       ,com.openpojo.reflection.java.Java.class
-      ,com.openpojo.reflection.facade.FacadeFactory.class
-      ,com.openpojo.random.util.Helper.class
+      ,com.openpojo.reflection.internal.facade.FacadeFactory.class
+      ,com.openpojo.random.internal.util.Helper.class
       ,com.openpojo.random.internal.NamedTypes.class
-      ,com.openpojo.random.util.SomeEnum.class
-      ,com.openpojo.random.thread.GeneratedRandomValues.class
+      ,com.openpojo.random.internal.util.SomeEnum.class
+      ,com.openpojo.random.internal.thread.GeneratedRandomValues.class
       ,com.openpojo.log.utils.MessageFormatter.class
       ,com.openpojo.business.identity.IdentityFactory.class
-      ,com.openpojo.business.utils.BusinessIdentityUtils.class
-      ,com.openpojo.business.utils.BusinessPojoHelper.class
-      ,com.openpojo.validation.utils.CloseableHelper.class
-      ,com.openpojo.validation.utils.ToStringHelper.class
+      ,com.openpojo.business.internal.utils.BusinessIdentityUtils.class
+      ,com.openpojo.business.internal.utils.BusinessPojoHelper.class
+      ,com.openpojo.validation.internal.utils.CloseableHelper.class
+      ,com.openpojo.validation.internal.utils.ToStringHelper.class
       ,com.openpojo.validation.utils.ValidationHelper.class
       ,com.openpojo.reflection.coverage.service.PojoCoverageFilterServiceFactory.class
-      ,com.openpojo.reflection.java.type.Resolver.class
-      ,com.openpojo.reflection.java.bytecode.ByteCodeFactory.class
+      ,com.openpojo.reflection.internal.type.Resolver.class
+      ,com.openpojo.reflection.internal.bytecode.ByteCodeFactory.class
       ,com.openpojo.reflection.java.load.ClassUtil.class
-      ,com.openpojo.reflection.java.version.VersionParser.class
-      ,com.openpojo.reflection.java.version.VersionFactory.class
-      ,com.openpojo.random.map.util.MapHelper.class
-      ,com.openpojo.random.collection.util.CollectionHelper.class
-      ,com.openpojo.reflection.java.bytecode.asm.ClassReaderFactory.class
+      ,com.openpojo.reflection.internal.version.VersionParser.class
+      ,com.openpojo.reflection.internal.version.VersionFactory.class
+      ,com.openpojo.random.internal.util.MapHelper.class
+      ,com.openpojo.random.internal.util.CollectionHelper.class
+      ,com.openpojo.reflection.internal.bytecode.asm.ClassReaderFactory.class
       ,com.openpojo.reflection.internal.bytecode.asm.FieldAccessReader.class
       ,com.openpojo.reflection.internal.bytecode.asm.ASMRequirement.class
-      ,com.openpojo.reflection.java.packageloader.utils.Helper.class
-      ,com.openpojo.random.generator.time.util.ReflectionHelper.class
+      ,com.openpojo.reflection.internal.packageloader.Helper.class
+      ,com.openpojo.random.internal.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class
       ,com.openpojo.reflection.internal.runtime.Accessibility.class
       ,com.openpojo.reflection.internal.runtime.JavaRuntime.class
       ,com.openpojo.reflection.internal.runtime.JavaTypes.class
-      ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.AbstractMethods")
-      ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.ReturnTypes")
+      ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.AbstractMethods")
+      ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.ReturnTypes")
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.impl.FieldUses")
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.impl.JdkDeclaredMethods")
-      ,ClassUtil.loadClass("com.openpojo.reflection.java.bytecode.asm.RuntimePackage")
+      ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.RuntimePackage")
       ,ClassUtil.loadClass("com.openpojo.validation.test.impl.SeededMessage")
       ,ClassUtil.loadClass("com.openpojo.reflection.InheritedFields")
       ,com.openpojo.reflection.internal.impl.AccessorSearch.class
@@ -331,8 +330,8 @@ public class StructuralTest {
     private Set<String> excluded = new HashSet<String>();
 
     private NonStaticClassesFilter() {
-      excluded.add(com.openpojo.random.util.SomeRoleUnresolved.class.getName());
-      excluded.add(com.openpojo.random.util.SomeRole.class.getName());
+      excluded.add(com.openpojo.random.internal.util.SomeRoleUnresolved.class.getName());
+      excluded.add(com.openpojo.random.internal.util.SomeRole.class.getName());
     }
 
     public boolean include(PojoClass pojoClass) {

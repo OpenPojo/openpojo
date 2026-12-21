@@ -36,8 +36,8 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.utils.CloseableHelper;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.CloseableHelper;
 import com.openpojo.validation.utils.ValidationHelper;
 
 /**

@@ -26,7 +26,7 @@ import javax.management.relation.RoleUnresolvedList;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.collection.support.ALeafChildClass;
 import com.openpojo.random.exception.RandomGeneratorException;
-import com.openpojo.random.util.SomeRoleUnresolved;
+import com.openpojo.random.internal.util.SomeRoleUnresolved;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;

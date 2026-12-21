@@ -18,15 +18,14 @@
 
 package com.openpojo.validation.rule.impl;
 
-import com.openpojo.business.cache.BusinessKeyField;
+import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 
-import static com.openpojo.business.utils.BusinessPojoHelper.getBusinessKeyFields;
-
 /**
- * This rule ensures that PojoClass declares at least one required {@link com.openpojo.business.annotation.BusinessKey}.<br>
+ * This rule ensures that PojoClass declares at least one required {@link BusinessKey}.<br>
  * Required BusinessKey means either the required = true, or composite = true.
  *
  * @author oshoukry
@@ -38,11 +37,12 @@ public class BusinessKeyMustExistRule implements Rule {
   }
 
   public void evaluate(final PojoClass pojoClass, final Violations violations) {
-    for (BusinessKeyField businessField : getBusinessKeyFields(pojoClass.getClazz())) {
-      if (businessField.isRequired() || businessField.isComposite()) {
-        return;
+    for (PojoClass declaring = pojoClass; declaring != null; declaring = declaring.getSuperClass())
+      for (PojoField field : declaring.getPojoFieldsAnnotatedWith(BusinessKey.class)) {
+        BusinessKey businessKey = field.getAnnotation(BusinessKey.class);
+        if (businessKey.required() || businessKey.composite())
+          return;
       }
-    }
 
     violations.add(String.format("[%s] doesn't declare any 'required' BusinessKeys!!", pojoClass.getClazz()));
   }

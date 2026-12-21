@@ -29,7 +29,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.collection.support.ALeafChildClass;
 import com.openpojo.random.exception.RandomGeneratorException;
-import com.openpojo.random.util.SerializableComparableObject;
+import com.openpojo.random.internal.util.SerializableComparableObject;
 import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;

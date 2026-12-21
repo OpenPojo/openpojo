@@ -36,8 +36,8 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.type.Primitives;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.type.Primitives;
 
 /**
  * Finds which constructor argument each final instance field is assigned from, without writing to any final field.

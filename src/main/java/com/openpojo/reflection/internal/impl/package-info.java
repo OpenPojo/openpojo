@@ -17,7 +17,8 @@
  */
 
 /**
- * How OpenPojo finds a field's getter and setter.
+ * Builds a class's PojoClass, with its fields, methods, parameters and package, and finds a field's getter and
+ * setter.
  * <br>
  * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */

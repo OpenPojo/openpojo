@@ -22,7 +22,7 @@ import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
-import com.openpojo.reflection.facade.FacadeFactory;
+import com.openpojo.reflection.internal.facade.FacadeFactory;
 
 /**
  * This Affirmation factory is responsible to return affirmation implementation.<br>

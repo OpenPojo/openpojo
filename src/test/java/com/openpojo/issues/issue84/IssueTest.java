@@ -21,7 +21,7 @@ package com.openpojo.issues.issue84;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.bytecode.asm.SimpleClassLoader;
+import com.openpojo.reflection.internal.bytecode.asm.SimpleClassLoader;
 import com.openpojo.reflection.java.load.ClassUtil;
 import com.openpojo.utils.jdk.JdkEncapsulation;
 import com.openpojo.validation.Validator;

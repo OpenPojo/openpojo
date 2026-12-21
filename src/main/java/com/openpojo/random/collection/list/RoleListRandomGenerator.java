@@ -23,9 +23,9 @@ import java.util.Collection;
 import javax.management.relation.RoleList;
 
 import com.openpojo.random.RandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
-import com.openpojo.random.util.Helper;
-import com.openpojo.random.util.SomeRole;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
+import com.openpojo.random.internal.util.SomeRole;
 
 /**
  * @author oshoukry

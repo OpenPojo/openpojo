@@ -18,8 +18,8 @@
 
 package com.openpojo.reflection.coverage.impl;
 
-import com.openpojo.reflection.adapt.impl.CloverPojoClassAdapter;
 import com.openpojo.reflection.filters.FilterCloverClasses;
+import com.openpojo.reflection.internal.adapt.CloverPojoClassAdapter;
 import org.junit.Assert;
 import org.junit.Test;
 

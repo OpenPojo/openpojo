@@ -18,12 +18,12 @@
 
 package com.openpojo.business.identity.impl;
 
-import com.openpojo.business.identity.HashCodeGenerator;
-import com.openpojo.business.identity.IdentityEvaluator;
 import com.openpojo.business.identity.impl.sampleclasses.StringArrayCaseInsensitive;
 import com.openpojo.business.identity.impl.sampleclasses.StringArrayCaseSensitive;
 import com.openpojo.business.identity.impl.sampleclasses.StringArrayOfArrayCaseInsensitive;
 import com.openpojo.business.identity.impl.sampleclasses.StringArrayOfArrayCaseSensitive;
+import com.openpojo.business.internal.identity.HashCodeGenerator;
+import com.openpojo.business.internal.identity.IdentityEvaluator;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;

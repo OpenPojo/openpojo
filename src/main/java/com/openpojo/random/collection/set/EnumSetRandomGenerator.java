@@ -26,9 +26,9 @@ import java.util.List;
 
 import com.openpojo.random.RandomSource;
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
-import com.openpojo.random.util.Helper;
-import com.openpojo.random.util.SomeEnum;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
+import com.openpojo.random.internal.util.SomeEnum;
 import com.openpojo.reflection.Parameterizable;
 
 /**

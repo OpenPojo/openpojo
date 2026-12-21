@@ -23,7 +23,7 @@ import java.util.Collection;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
-import com.openpojo.random.util.SomeEnum;
+import com.openpojo.random.internal.util.SomeEnum;
 
 /**
  * This random generator generates for Enum type.

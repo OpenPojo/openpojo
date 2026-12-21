@@ -23,7 +23,7 @@ import java.util.Collection;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
-import com.openpojo.random.util.Helper;
+import com.openpojo.random.internal.util.Helper;
 
 /**
  * @author oshoukry

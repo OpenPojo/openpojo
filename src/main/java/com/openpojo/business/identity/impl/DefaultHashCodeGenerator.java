@@ -18,11 +18,11 @@
 
 package com.openpojo.business.identity.impl;
 
-import com.openpojo.business.cache.BusinessKeyField;
 import com.openpojo.business.exception.BusinessException;
-import com.openpojo.business.identity.HashCodeGenerator;
-import com.openpojo.business.utils.BusinessIdentityUtils;
-import com.openpojo.business.utils.BusinessPojoHelper;
+import com.openpojo.business.internal.cache.BusinessKeyField;
+import com.openpojo.business.internal.identity.HashCodeGenerator;
+import com.openpojo.business.internal.utils.BusinessIdentityUtils;
+import com.openpojo.business.internal.utils.BusinessPojoHelper;
 
 /**
  * This class is the default implementation for hash code generation.

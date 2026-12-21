@@ -26,9 +26,9 @@ import java.util.Set;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.filters.FilterNonConcrete;
-import com.openpojo.reflection.impl.sample.classes.AClassWithBadMethodDump;
+import com.openpojo.reflection.internal.bytecode.asm.SimpleClassLoader;
+import com.openpojo.reflection.internal.impl.sample.classes.AClassWithBadMethodDump;
 import com.openpojo.reflection.java.Java;
-import com.openpojo.reflection.java.bytecode.asm.SimpleClassLoader;
 import com.openpojo.utils.dummypackage.Persistable;
 import com.openpojo.utils.dummypackage.Person;
 import com.openpojo.utils.dummypackage.level2.AnotherPerson;
@@ -38,7 +38,7 @@ import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Test;
 
-import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
+import static com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
 
 /**
  * @author oshoukry

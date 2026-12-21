@@ -25,10 +25,10 @@ import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.internal.bytecode.asm.ASMRequirement;
-import com.openpojo.reflection.java.version.Version;
+import com.openpojo.reflection.internal.version.Version;
 import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.validation.exception.ValidationException;
-import com.openpojo.validation.impl.DefaultValidator;
+import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 

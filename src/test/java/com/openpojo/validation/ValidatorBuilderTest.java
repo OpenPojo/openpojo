@@ -23,7 +23,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.exception.ValidationException;
-import com.openpojo.validation.impl.DefaultValidator;
+import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import org.junit.Assert;

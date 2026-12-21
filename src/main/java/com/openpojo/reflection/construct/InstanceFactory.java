@@ -26,16 +26,16 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.construct.utils.ArrayLengthBasedComparator;
-import com.openpojo.reflection.construct.utils.GreaterThan;
-import com.openpojo.reflection.construct.utils.LessThan;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.internal.bytecode.ByteCodeFactory;
+import com.openpojo.reflection.internal.construct.ArrayLengthBasedComparator;
 import com.openpojo.reflection.internal.construct.ConstructorArguments;
+import com.openpojo.reflection.internal.construct.GreaterThan;
+import com.openpojo.reflection.internal.construct.LessThan;
 import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.internal.runtime.Accessibility;
-import com.openpojo.reflection.java.bytecode.ByteCodeFactory;
-import com.openpojo.reflection.java.type.Primitives;
+import com.openpojo.reflection.internal.type.Primitives;
 
 /**
  * This Factory has the ability to create an instance of any PojoClass.

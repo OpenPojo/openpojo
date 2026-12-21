@@ -17,7 +17,7 @@
  */
 
 /**
- * How a validation run collects and reports what its rules and testers find.
+ * The validator, and how a run collects and reports what its rules and testers find.
  * <br>
  * Not API: code outside OpenPojo must not use it. Anything in a package named internal may change in any release.
  */

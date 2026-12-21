@@ -40,6 +40,9 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 - Move code CPD finds duplicated into one place. Where a duplicate is meant to stay, put `// CPD-OFF` and a comment
   saying why before one copy, and `// CPD-ON` after it. Leave the other copy unmarked, so CPD still reports a third.
   CPD reports code repeated for 100 tokens or more, about 10 to 30 lines.
+- Put a class that is public only so that OpenPojo's own packages can share it in an `internal` package of its
+  component. Validation (`validation`), identity (`business`) and the core they share (the other packages) don't use
+  each other's `internal` packages: `InternalPackagesTest` fails on a use its friend list doesn't name.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
 - In a workflow, reference an action by its full commit SHA with the version in a trailing comment, as in
   `actions/checkout@<sha> # v7.0.1`. Nothing bumps these for you: Dependabot opens security updates only, and it raises

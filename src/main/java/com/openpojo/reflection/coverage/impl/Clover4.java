@@ -20,8 +20,8 @@ package com.openpojo.reflection.coverage.impl;
 
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.adapt.PojoClassAdapter;
-import com.openpojo.reflection.adapt.impl.CloverPojoClassAdapter;
 import com.openpojo.reflection.filters.FilterCloverClasses;
+import com.openpojo.reflection.internal.adapt.CloverPojoClassAdapter;
 
 /**
  * @author oshoukry

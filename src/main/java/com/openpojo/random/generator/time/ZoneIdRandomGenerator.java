@@ -29,8 +29,8 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.java.load.ClassUtil;
 
-import static com.openpojo.random.generator.time.util.ReflectionHelper.getMethod;
-import static com.openpojo.random.generator.time.util.ReflectionHelper.invokeMethod;
+import static com.openpojo.random.internal.util.ReflectionHelper.getMethod;
+import static com.openpojo.random.internal.util.ReflectionHelper.invokeMethod;
 
 /**
  * @author oshoukry

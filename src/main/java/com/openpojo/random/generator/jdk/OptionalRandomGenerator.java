@@ -29,7 +29,7 @@ import java.util.OptionalLong;
 import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.Parameterizable;
-import com.openpojo.reflection.impl.ParameterizableFactory;
+import com.openpojo.reflection.internal.impl.ParameterizableFactory;
 
 /**
  * Makes an {@link Optional}, {@link OptionalInt}, {@link OptionalLong} or {@link OptionalDouble} that holds a random

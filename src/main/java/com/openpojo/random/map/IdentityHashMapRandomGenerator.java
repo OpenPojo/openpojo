@@ -23,10 +23,10 @@ import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
+import com.openpojo.random.internal.util.Helper;
+import com.openpojo.random.internal.util.MapHelper;
+import com.openpojo.random.internal.util.SerializableComparableObject;
 import com.openpojo.random.map.util.BaseMapRandomGenerator;
-import com.openpojo.random.map.util.MapHelper;
-import com.openpojo.random.util.Helper;
-import com.openpojo.random.util.SerializableComparableObject;
 
 /**
  * @author oshoukry

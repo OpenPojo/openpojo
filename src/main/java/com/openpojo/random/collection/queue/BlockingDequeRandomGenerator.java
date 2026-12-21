@@ -21,9 +21,9 @@ package com.openpojo.random.collection.queue;
 import java.util.Collection;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
 import com.openpojo.random.internal.NamedTypes;
-import com.openpojo.random.util.Helper;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
 
 /**
  * @author oshoukry

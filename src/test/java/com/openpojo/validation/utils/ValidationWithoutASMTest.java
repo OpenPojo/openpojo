@@ -24,8 +24,8 @@ import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
 
-import com.openpojo.reflection.java.bytecode.asm.ASMDetector;
-import com.openpojo.reflection.java.bytecode.sample.ACompleteAbstractClass;
+import com.openpojo.reflection.internal.bytecode.asm.ASMDetector;
+import com.openpojo.reflection.internal.bytecode.sample.ACompleteAbstractClass;
 import com.openpojo.validation.utils.sample.ANamedValueWithASkippedAbstractField;
 import com.openpojo.validation.utils.sample.ANamedWithAConstantFinalField;
 import com.openpojo.validation.utils.sample.ANamedWithAFinalFieldWithoutGetter;

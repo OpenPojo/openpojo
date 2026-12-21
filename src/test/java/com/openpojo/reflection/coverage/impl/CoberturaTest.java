@@ -18,7 +18,7 @@
 
 package com.openpojo.reflection.coverage.impl;
 
-import com.openpojo.reflection.adapt.impl.CoberturaPojoClassAdapter;
+import com.openpojo.reflection.internal.adapt.CoberturaPojoClassAdapter;
 import org.junit.Assert;
 import org.junit.Test;
 

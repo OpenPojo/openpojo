@@ -21,8 +21,8 @@ package com.openpojo.random;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.exception.RandomGeneratorException;
+import com.openpojo.random.internal.thread.GeneratedRandomValues;
 import com.openpojo.random.service.RandomGeneratorService;
-import com.openpojo.random.thread.GeneratedRandomValues;
 import com.openpojo.reflection.Parameterizable;
 import com.openpojo.registry.ServiceRegistrar;
 import com.openpojo.registry.internal.ScopedConfiguration;
@@ -53,8 +53,8 @@ import com.openpojo.registry.internal.ScopedConfiguration;
  *
  * This would potentially cause a stack over-flow since there is a cyclic dependency of Employee on itself. So to
  * prevent stack over-flow (which would occur by trying to create a manager for every manager), this Factory has built
- * in protection (using {@link GeneratedRandomValues}) to prevent such a thing by recording for a current recursive call
- * if it's seen this type before, if so, it will return null the second time around.
+ * in protection to prevent such a thing by recording for a current recursive call if it's seen this type before, if so,
+ * it will return null the second time around.
  *
  * @author oshoukry
  */

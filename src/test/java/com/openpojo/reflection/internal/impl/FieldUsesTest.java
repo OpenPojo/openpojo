@@ -25,12 +25,11 @@ import java.net.URL;
 import java.net.URLClassLoader;
 
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.impl.PojoMethodFactory;
-import com.openpojo.reflection.impl.sample.barename.MutableWithAWither;
-import com.openpojo.reflection.impl.sample.barename.notaccessors.ItemsWithASizeField;
-import com.openpojo.reflection.impl.sample.bytecode.ItemsWithASetSize;
+import com.openpojo.reflection.internal.impl.sample.barename.MutableWithAWither;
+import com.openpojo.reflection.internal.impl.sample.barename.notaccessors.ItemsWithASizeField;
+import com.openpojo.reflection.internal.impl.sample.bytecode.ItemsWithASetSize;
+import com.openpojo.reflection.internal.version.VersionFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
-import com.openpojo.reflection.java.version.VersionFactory;
 import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.Opcodes;

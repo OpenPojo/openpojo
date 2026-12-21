@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.Map;
 
 import com.openpojo.random.ParameterizableRandomGenerator;
+import com.openpojo.random.internal.util.MapHelper;
 import com.openpojo.reflection.Parameterizable;
 
 /**

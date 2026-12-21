@@ -23,9 +23,9 @@ import java.util.Collection;
 import javax.management.relation.RoleUnresolvedList;
 
 import com.openpojo.random.RandomGenerator;
-import com.openpojo.random.collection.util.CollectionHelper;
-import com.openpojo.random.util.Helper;
-import com.openpojo.random.util.SomeRoleUnresolved;
+import com.openpojo.random.internal.util.CollectionHelper;
+import com.openpojo.random.internal.util.Helper;
+import com.openpojo.random.internal.util.SomeRoleUnresolved;
 
 /**
  * @author oshoukry

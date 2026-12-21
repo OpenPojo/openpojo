@@ -22,8 +22,8 @@ import java.util.UUID;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.bytecode.asm.ASMService;
-import com.openpojo.reflection.java.bytecode.asm.DefaultSubClassDefinition;
+import com.openpojo.reflection.internal.bytecode.asm.ASMService;
+import com.openpojo.reflection.internal.bytecode.asm.DefaultSubClassDefinition;
 import com.openpojo.validation.rule.impl.sampleclasses.AClassThatIsNotATestButEndsWithTest;
 import com.openpojo.validation.rule.impl.sampleclasses.ATestNGClassEndsWithTest;
 import org.junit.Assert;

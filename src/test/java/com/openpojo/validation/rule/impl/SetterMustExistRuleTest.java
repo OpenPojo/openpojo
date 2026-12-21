@@ -18,8 +18,8 @@
 
 package com.openpojo.validation.rule.impl;
 
+import com.openpojo.reflection.internal.bytecode.asm.SimpleClassLoader;
 import com.openpojo.reflection.java.Java;
-import com.openpojo.reflection.java.bytecode.asm.SimpleClassLoader;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.sampleclasses.SetterDoesExistClass;
@@ -27,7 +27,7 @@ import com.openpojo.validation.rule.impl.sampleclasses.SetterDoesntExistClass;
 import com.openpojo.validation.utils.AClassWithSyntheticFieldDumper;
 import org.junit.Test;
 
-import static com.openpojo.reflection.java.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
+import static com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition.GENERATED_CLASS_POSTFIX;
 
 /**
  * @author oshoukry

@@ -20,7 +20,7 @@ package com.openpojo.random.impl;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
-import com.openpojo.random.util.SomeEnum;
+import com.openpojo.random.internal.util.SomeEnum;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Test;
 
