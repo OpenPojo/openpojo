@@ -29,6 +29,8 @@ import com.openpojo.business.internal.cache.BusinessKeyField;
  * @author oshoukry
  */
 public class BusinessIdentityUtils {
+  /** Each char folded, at the index of the char: far faster than folding every char of every key hashed. */
+  private static final char[] FOLDED = foldEveryChar();
 
   private BusinessIdentityUtils() {
     throw new UnsupportedOperationException(BusinessIdentityUtils.class.getName() + " should not be constructed!");
@@ -161,10 +163,41 @@ public class BusinessIdentityUtils {
     }
 
     if (!caseSensitive && isCharacterBased(data)) {
-      return foldCase(data.toString()).hashCode();
+      return hashIgnoringCase(data.toString());
     }
 
     return data.hashCode();
+  }
+
+  /**
+   * The hash code of the folded text, as {@link #foldCase(String)} folds it, calculated without building that text.
+   *
+   * @param text
+   *     The text to hash.
+   * @return The hash code of the folded text.
+   */
+  private static int hashIgnoringCase(final String text) {
+    int hash = 0;
+    for (int idx = 0; idx < text.length(); idx++) {
+      final char character = text.charAt(idx);
+      if (Character.isSurrogate(character)) {
+        return foldCase(text).hashCode();
+      }
+      hash = 31 * hash + FOLDED[character];
+    }
+    return hash;
+  }
+
+  private static char[] foldEveryChar() {
+    final char[] folded = new char[Character.MAX_VALUE + 1];
+    for (int character = 0; character < folded.length; character++) {
+      folded[character] = (char) fold(character);
+    }
+    return folded;
+  }
+
+  private static int fold(final int codePoint) {
+    return Character.toLowerCase(Character.toUpperCase(codePoint));
   }
 
   /**
@@ -181,7 +214,7 @@ public class BusinessIdentityUtils {
     int codePoint;
     for (int idx = 0; idx < text.length(); idx += Character.charCount(codePoint)) {
       codePoint = text.codePointAt(idx);
-      folded.appendCodePoint(Character.toLowerCase(Character.toUpperCase(codePoint)));
+      folded.appendCodePoint(fold(codePoint));
     }
     return folded.toString();
   }

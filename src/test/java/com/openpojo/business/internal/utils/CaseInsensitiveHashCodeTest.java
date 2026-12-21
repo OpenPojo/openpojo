@@ -83,6 +83,11 @@ public class CaseInsensitiveHashCodeTest {
     Assert.assertEquals(string(0x10428).hashCode(), hashOf(string(0x10400)));
   }
 
+  @Test
+  public void hashOfATextWithASupplementaryLetterIsThatOfItsLowerCase() {
+    Assert.assertEquals(("ab" + string(0x10428) + "cd").hashCode(), hashOf("AB" + string(0x10400) + "CD"));
+  }
+
   private static void assertHashesAlikeWhenEqual(int first, int second) {
     if (first == second)
       return;
