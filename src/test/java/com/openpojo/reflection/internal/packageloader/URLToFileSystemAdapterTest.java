@@ -21,6 +21,8 @@ package com.openpojo.reflection.internal.packageloader;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
 
 import com.openpojo.reflection.exception.ReflectionException;
 import org.junit.Assert;
@@ -86,6 +88,33 @@ public class URLToFileSystemAdapterTest {
     URL url = new URL("file://ourserver.com/share/classes/");
 
     Assert.assertEquals("file://ourserver.com/share/classes/", new URLToFileSystemAdapter(url).getAsURI().toString());
+  }
+
+  /**
+   * The URL Java makes of a class in a class path jar: the server is in the text of the file URL inside it.
+   */
+  @Test
+  public void aClassInAJarOnANetworkShareKeepsItsServer() throws MalformedURLException {
+    URL url = new URL("jar:file://ourserver.com/A%20Share/my.jar!/com/Sample.class");
+
+    Assert.assertEquals("file://ourserver.com/A%20Share/my.jar!/com/Sample.class",
+        new URLToFileSystemAdapter(url).getAsURI().toString());
+  }
+
+  @Test
+  public void aJarUrlWhoseFileUrlIsMalformedShouldThrowException() throws MalformedURLException {
+    URL url = new URL(null, "jar:file://ourserver.com:port/my.jar!/", new URLStreamHandler() {
+      @Override
+      protected URLConnection openConnection(URL ignored) {
+        return null;
+      }
+    });
+    try {
+      new URLToFileSystemAdapter(url);
+      Assert.fail("Should have thrown, the port is not a number");
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof MalformedURLException);
+    }
   }
 
   private void validateURLtoExpectedFilePath(String expectedFilePath, String url) {
