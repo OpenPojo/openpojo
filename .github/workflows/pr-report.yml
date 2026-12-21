@@ -32,7 +32,7 @@ jobs:
       pull-requests: write
     steps:
       # The default branch's scripts, never the pull request's.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         id: report
         # A run whose quality leg failed keeps no report; that failure is already on the PR.
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: code-report
           path: ${{ runner.temp }}/code-report

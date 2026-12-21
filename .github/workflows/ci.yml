@@ -36,12 +36,12 @@ jobs:
           - java: 27
             mode: no-opens
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # JDK 21 compiles (the pom's compiler toolchain, release 8); the JDK listed last runs Maven and the tests.
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: corretto
           java-version: |
@@ -63,7 +63,7 @@ jobs:
 
       # Tests skipped or quarantined on some JDKs run on others, so the code report merges every leg's coverage.
       - name: Keep the coverage data
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jacoco-jdk${{ matrix.java }}-${{ matrix.mode }}
           path: target/jacoco.exec
@@ -73,7 +73,7 @@ jobs:
 
       - name: Keep the classes and PMD reports
         if: matrix.quality
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quality-build
           path: |
@@ -86,7 +86,7 @@ jobs:
 
       - name: Keep test reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: surefire-reports-jdk${{ matrix.java }}-${{ matrix.mode }}
           path: target/surefire-reports
@@ -106,13 +106,13 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A pull request's merge commit is diffed against its first parent, the base branch.
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: corretto
           java-version: 21
@@ -126,14 +126,14 @@ jobs:
         id: classes
         # A failed quality leg keeps none; its own check already says why, so this job only skips the report.
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: quality-build
           path: target
 
       - name: Fetch every leg's coverage data
         if: steps.classes.outcome == 'success'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: jacoco-jdk*
           path: target/jacoco-legs
@@ -145,7 +145,7 @@ jobs:
       # Only a run where every leg passed: a failed leg's missing coverage would show as a drop in Coveralls' history.
       - name: Upload coverage to Coveralls
         if: steps.classes.outcome == 'success' && needs.build.result == 'success'
-        uses: coverallsapp/github-action@v2
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           file: target/site/jacoco/jacoco.xml
           # Coverage is informational for now; a Coveralls outage must not fail CI.
@@ -196,7 +196,7 @@ jobs:
 
       - name: Keep the code report
         if: steps.classes.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: code-report
           path: target/code-report
@@ -217,7 +217,7 @@ jobs:
       security-events: write
     steps:
       # The upload reads the sources to fingerprint each finding, so an alert follows its code when lines move.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -225,14 +225,14 @@ jobs:
         id: report
         # No report is kept when the quality leg fails; that failure is already on the commit.
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: code-report
           path: ${{ runner.temp }}/code-report
 
       - name: Upload PMD's findings
         if: steps.report.outcome == 'success'
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ runner.temp }}/code-report/pmd.sarif
           # One category for PMD, kept the same from run to run, so each upload replaces the last one's alerts.
@@ -252,7 +252,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
@@ -261,7 +261,7 @@ jobs:
         id: report
         # No report is kept when the quality leg fails; that failure is already on the PR.
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: code-report
           path: ${{ runner.temp }}/code-report
