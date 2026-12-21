@@ -40,7 +40,7 @@ theme:
   custom_dir: docs/theme
   logo: assets/logo.svg
   favicon: assets/logo.svg
-  # System fonts: the site asks Google for nothing.
+  # docs/theme/main.html loads the site's own three typefaces instead of the theme's pair.
   font: false
   features:
     - content.code.copy

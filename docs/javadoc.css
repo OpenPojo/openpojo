@@ -1,18 +1,139 @@
-/* The site's API reference: Javadoc with a way back to the documentation. */
+/* The site's API reference: Javadoc in the documentation's typefaces and colours, with a way back to it. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400..600&display=swap");
+
+/* Javadoc's own variables, set to the site's palette */
+:root {
+  --body-font-family: "Instrument Sans", "DejaVu Sans", sans-serif;
+  --block-font-family: "Instrument Sans", "DejaVu Sans", sans-serif;
+  --code-font-family: "Spline Sans Mono", "DejaVu Sans Mono", monospace;
+  --body-font-size: 15px;
+  --code-font-size: 13.5px;
+  --body-text-color: #23232d;
+  --block-text-color: #2f2e3b;
+  --body-background-color: #fbfaf5;
+  --section-background-color: #f3f1e7;
+  --detail-background-color: #fbfaf5;
+  --navbar-background-color: #15151d;
+  --navbar-text-color: #fbfaf5;
+  --subnav-background-color: #f3f1e7;
+  --selected-background-color: #caccff;
+  --selected-text-color: #15151d;
+  --selected-link-color: #3a36c4;
+  --even-row-color: #fbfaf5;
+  --odd-row-color: #f3f1e7;
+  --title-color: #15151d;
+  --link-color: #3a36c4;
+  --link-color-active: #c02a8a;
+  --snippet-background-color: #14141c;
+  --snippet-text-color: #e9e7f4;
+  --snippet-highlight-color: #5a4a1c;
+  --border-color: #e2dfd3;
+  --table-border-color: #15151d;
+  --search-tag-highlight-color: #ffe598;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .title,
+body.class-declaration-page .summary h2,
+body.class-declaration-page .details h2 {
+  font-family: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  font-style: normal;
+  letter-spacing: -.02em;
+}
+
+.title {
+  font-weight: 800;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Section headings in a class page, and summary tables */
+.summary section > h2, .details section > h2,
+body.class-declaration-page .summary h2, body.class-declaration-page .details h2 {
+  border-radius: 8px;
+}
+
+.caption span, .caption a {
+  border-radius: 8px 8px 0 0;
+}
+
+.table-header, .summary-table > div.table-header {
+  font-family: "Spline Sans Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* Summary tabs as pills: the selected one lavender, the others outlined */
+div.table-tabs > button {
+  margin-right: 6px;
+  border: 1.5px solid #15151d;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+div.table-tabs > button.table-tab {
+  background: #fbfaf5;
+  color: #15151d;
+}
+
+div.table-tabs > button.table-tab:hover {
+  background: #f3f1e7;
+}
+
+div.table-tabs > .active-table-tab {
+  background: #caccff;
+  color: #15151d;
+}
+
+.top-nav, .top-nav a:link, .top-nav a:visited {
+  font-weight: 500;
+}
+
+.nav-bar-cell1-rev {
+  border-radius: 999px;
+}
+
+/* The bar back to the documentation: ink, the logo, and the four layers along its foot */
 .op-back {
-  padding: 8px 16px;
+  padding: 10px 18px 13px;
   background:
     linear-gradient(90deg, #caccff 0 25%, #fca8e6 25% 50%, #ffe598 50% 75%, #73ffa5 75% 100%) bottom / 100% 4px
     no-repeat,
-    #16162a;
-  font: 600 14px/1.4 system-ui, sans-serif;
+    #15151d;
+  font: 700 15px/1.4 "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  letter-spacing: -.01em;
 }
 
 .op-back a:link, .op-back a:visited {
-  color: #fdfff7;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fbfaf5;
   text-decoration: none;
+}
+
+.op-back a::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  background: url("../assets/logo.svg") center / contain no-repeat;
 }
 
 .op-back a:hover {
   color: #caccff;
+}
+
+.op-back a:focus-visible {
+  outline: 2px solid #fca8e6;
+  outline-offset: 3px;
+  border-radius: 4px;
 }

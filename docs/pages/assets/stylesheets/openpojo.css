@@ -1,137 +1,817 @@
-/* OpenPojo's colours, taken from the four layers of its logo. */
+/* OpenPojo's look, "ink and stack": the logo's near-black outlines on warm paper, its four layers as flat fills,
+   and hard offset shadows in place of soft ones. Dark mode inverts the paper and keeps the layers. */
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Tokens
+   --------------------------------------------------------------------------------------------------------------- */
 :root {
   --op-mint: #73ffa5;
   --op-yellow: #ffe598;
   --op-pink: #fca8e6;
   --op-lavender: #caccff;
-  --op-ink: #16162a;
+
+  --op-font-display: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  --md-text-font: "Instrument Sans";
+  --md-code-font: "Spline Sans Mono";
+
+  --op-radius: 14px;
+  --op-radius-sm: 8px;
+  --op-ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 [data-md-color-scheme="default"] {
-  --md-primary-fg-color: #4448c9;
-  --md-primary-fg-color--light: #6d70e0;
-  --md-primary-fg-color--dark: #2f3299;
-  --md-accent-fg-color: #c0398f;
-  --md-typeset-a-color: #4448c9;
+  --op-paper: #fbfaf5;
+  --op-paper-2: #f3f1e7;
+  --op-ink: #15151d;
+  --op-ink-2: #4b4a5a;
+  --op-line: #e2dfd3;
+  --op-edge: #15151d;
+  --op-link: #3a36c4;
+  --op-shadow: #15151d;
+  --op-dots: rgba(21, 21, 29, .13);
+
+  --md-default-bg-color: var(--op-paper);
+  --md-default-fg-color: var(--op-ink);
+  --md-default-fg-color--light: var(--op-ink-2);
+  --md-default-fg-color--lighter: #8c8a99;
+  --md-default-fg-color--lightest: #e6e3d8;
+  --md-typeset-color: #23232d;
+  --md-primary-fg-color: var(--op-ink);
+  --md-primary-fg-color--light: #3a3a48;
+  --md-primary-fg-color--dark: #000;
+  --md-primary-bg-color: var(--op-paper);
+  --md-accent-fg-color: #c02a8a;
+  --md-accent-fg-color--transparent: rgba(252, 168, 230, .25);
+  --md-typeset-a-color: var(--op-link);
+  --md-code-bg-color: #efede3;
+  --md-code-fg-color: #2b2a3a;
+  --md-footer-bg-color: var(--op-ink);
+  --md-footer-bg-color--dark: #0d0d13;
 }
 
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #a9abff;
-  --md-primary-fg-color--light: #caccff;
-  --md-primary-fg-color--dark: #8285f0;
-  --md-accent-fg-color: #fca8e6;
-  --md-typeset-a-color: #b4b6ff;
+  --op-paper: #0f0f16;
+  --op-paper-2: #171720;
+  --op-ink: #edecf5;
+  --op-ink-2: #a9a8bb;
+  --op-line: #272734;
+  --op-edge: #3a3a4c;
+  --op-link: #b9bbff;
+  --op-shadow: var(--op-lavender);
+  --op-dots: rgba(237, 236, 245, .09);
+
+  --md-hue: 245;
+  --md-default-bg-color: var(--op-paper);
+  --md-default-fg-color: var(--op-ink);
+  --md-default-fg-color--light: var(--op-ink-2);
+  --md-default-fg-color--lighter: #6f6e82;
+  --md-default-fg-color--lightest: #23232f;
+  --md-typeset-color: #dddce8;
+  --md-primary-fg-color: var(--op-lavender);
+  --md-primary-fg-color--light: #e0e1ff;
+  --md-primary-fg-color--dark: #a9abf5;
+  --md-primary-bg-color: #0f0f16;
+  --md-accent-fg-color: var(--op-pink);
+  --md-accent-fg-color--transparent: rgba(252, 168, 230, .14);
+  --md-typeset-a-color: var(--op-link);
+  --md-code-bg-color: #1d1d28;
+  --md-code-fg-color: #dcdaf0;
+  --md-footer-bg-color: #0b0b11;
+  --md-footer-bg-color--dark: #08080c;
 }
 
-/* The four layers as a band under the header. */
-.md-header::after {
+/* ---------------------------------------------------------------------------------------------------------------
+   Base typography
+   --------------------------------------------------------------------------------------------------------------- */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01", "cv11";
+}
+
+.md-typeset {
+  font-size: .8rem;
+  line-height: 1.7;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  font-family: var(--op-font-display);
+  color: var(--op-ink);
+  font-optical-sizing: auto;
+}
+
+.md-typeset h1 {
+  margin: 0 0 1.1em;
+  font-size: 2.3em;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+
+.md-typeset h2 {
+  margin: 2.2em 0 .7em;
+  font-size: 1.5em;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+.md-typeset h3 {
+  margin: 1.8em 0 .5em;
+  font-size: 1.12em;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.md-typeset h3 code,
+.md-typeset h2 code {
+  font-size: .82em;
+  font-weight: 500;
+  padding: .1em .4em;
+  border: 1px solid var(--op-line);
+}
+
+/* A message in a heading, as on Troubleshooting, is tinted like the failure it quotes */
+.md-typeset h3 code {
+  border-color: color-mix(in srgb, var(--op-pink) 70%, var(--op-line));
+  background: color-mix(in srgb, var(--op-pink) 18%, var(--op-paper));
+}
+
+.md-typeset strong {
+  font-weight: 650;
+  color: var(--op-ink);
+}
+
+/* Links: ink-coloured text over a thin underline that thickens into a highlighter on hover */
+.md-typeset a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  text-decoration-color: color-mix(in srgb, var(--op-link) 45%, transparent);
+  transition: text-decoration-color .15s, background-color .15s;
+}
+
+.md-typeset a:hover {
+  color: var(--op-link);
+  text-decoration-color: var(--op-link);
+  text-decoration-thickness: 2px;
+}
+
+.md-typeset .headerlink {
+  text-decoration: none;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible,
+.md-typeset a:focus-visible,
+.md-typeset .op-card:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--op-lavender);
+  color: #15151d;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Header, tabs and footer
+   --------------------------------------------------------------------------------------------------------------- */
+.md-header {
+  background-color: color-mix(in srgb, var(--op-paper) 82%, transparent);
+  color: var(--op-ink);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  box-shadow: 0 1px 0 var(--op-line);
+}
+
+.md-header--shadow {
+  box-shadow: 0 1px 0 var(--op-line);
+}
+
+.md-header__topic:first-child {
+  font-family: var(--op-font-display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.md-header__button.md-logo img {
+  height: 1.6rem;
+  transition: transform .4s var(--op-ease);
+}
+
+.md-header__button.md-logo:hover img {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.md-tabs {
+  background: transparent;
+  color: var(--op-ink-2);
+}
+
+.md-tabs__link {
+  font-weight: 500;
+  font-size: .72rem;
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__link:hover {
+  color: var(--op-ink);
+}
+
+.md-banner {
+  background: var(--op-ink);
+  color: var(--op-paper);
+  font-size: .68rem;
+}
+
+.md-banner strong,
+.md-banner a {
+  color: inherit;
+}
+
+.md-banner code {
+  background: rgba(255, 255, 255, .14);
+  color: inherit;
+}
+
+[data-md-color-scheme="slate"] .md-banner {
+  background: var(--op-lavender);
+}
+
+[data-md-color-scheme="slate"] .md-banner code {
+  background: rgba(0, 0, 0, .1);
+}
+
+.md-footer {
+  border-top: 1px solid var(--op-line);
+  background: var(--op-paper);
+  color: var(--op-ink);
+}
+
+/* Previous and next pages as outlined tiles */
+.md-footer__inner {
+  gap: 1rem;
+  padding: 1.2rem .8rem;
+}
+
+.md-footer__link {
+  flex: 1 1 0;
+  margin: 0;
+  padding: .3rem .4rem;
+  border: 1.5px solid var(--op-line);
+  border-radius: var(--op-radius);
+  transition: border-color .2s, transform .2s var(--op-ease), box-shadow .2s var(--op-ease);
+}
+
+.md-footer__link:hover,
+.md-footer__link:focus-visible {
+  opacity: 1;
+  border-color: var(--op-edge);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--op-shadow);
+}
+
+.md-footer__link--next {
+  justify-content: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+
+.md-footer__title {
+  margin-bottom: .5rem;
+  font-family: var(--op-font-display);
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.md-footer__direction {
+  font-family: var(--md-text-font-family);
+  font-weight: 500;
+}
+
+.md-footer-meta {
+  background: transparent;
+  color: var(--op-ink-2);
+  font-size: .62rem;
+}
+
+/* The four layers as a band along the very bottom of each page */
+.md-footer-meta::after {
   content: "";
   display: block;
-  height: 4px;
+  height: 5px;
   background: linear-gradient(90deg, var(--op-lavender) 0 25%, var(--op-pink) 25% 50%, var(--op-yellow) 50% 75%,
     var(--op-mint) 75% 100%);
 }
 
-/* Home page */
-.op-hero {
-  display: flex;
-  align-items: center;
-  gap: 2.5rem;
-  margin: 1rem 0 2rem;
+/* ---------------------------------------------------------------------------------------------------------------
+   Navigation sidebars
+   --------------------------------------------------------------------------------------------------------------- */
+.md-nav {
+  font-size: .72rem;
 }
 
-.op-hero__logo {
-  flex: 0 0 11rem;
-  width: 11rem;
-  filter: drop-shadow(0 .4rem .6rem rgba(22, 22, 42, .18));
+.md-nav__link {
+  border-radius: var(--op-radius-sm);
+  transition: background-color .15s, color .15s;
 }
 
-.md-typeset .op-hero h1 {
-  margin: 0 0 .3rem;
-  font-size: 2.6rem;
-  font-weight: 800;
-  letter-spacing: -.02em;
-  color: var(--md-default-fg-color);
+.md-nav__item .md-nav__link--active,
+.md-nav__item .md-nav__link--active code {
+  color: var(--op-ink);
+  font-weight: 600;
 }
 
-.op-hero__tagline {
-  margin: 0 0 1.2rem;
-  font-size: 1.15rem;
-  color: var(--md-default-fg-color--light);
+.md-sidebar--primary .md-nav__item .md-nav__link--active {
+  background: color-mix(in srgb, var(--op-lavender) 55%, transparent);
+  color: var(--op-ink);
 }
 
-.md-typeset .op-hero .md-button {
-  margin: 0 .5rem .5rem 0;
+[data-md-color-scheme="slate"] .md-sidebar--primary .md-nav__item .md-nav__link--active {
+  background: rgba(202, 204, 255, .13);
+  color: var(--op-lavender);
 }
 
-.md-typeset ul.op-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem 1.4rem;
-  margin: 1.5rem 0 0;
+.md-nav__title {
+  font-family: var(--op-font-display);
+  color: var(--op-ink);
+}
+
+/* Code in the navigation reads as plain mono, not as chips */
+.md-nav code {
   padding: 0;
-  list-style: none;
-  font-size: .75rem;
-  color: var(--md-default-fg-color--light);
+  background: none;
+  box-shadow: none;
+  font-size: .92em;
 }
 
-.md-typeset ul.op-facts li {
+/* The page's own table of contents: a thin rail with the current section marked in ink */
+.md-sidebar--secondary .md-nav__link--active {
+  background: none;
+  box-shadow: inset 2px 0 0 var(--md-accent-fg-color);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Buttons
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset .md-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding: .62em 1.3em;
+  border: 1.5px solid var(--op-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--op-ink);
+  font-weight: 600;
+  font-size: .8rem;
+  text-decoration: none;
+  transition: transform .18s var(--op-ease), box-shadow .18s var(--op-ease), background-color .18s;
+}
+
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus-visible {
+  background: var(--op-paper);
+  border-color: var(--op-ink);
+  color: var(--op-ink);
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--op-ink);
+}
+
+.md-typeset .md-button--primary,
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus-visible {
+  background: var(--op-ink);
+  color: var(--op-paper);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus-visible {
+  box-shadow: 4px 4px 0 var(--op-pink);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  border-color: var(--op-lavender);
+  background: var(--op-lavender);
+  color: #15151d;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Code: blocks are ink panels in both schemes, highlighted in the logo's colours; inline code stays light
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset code,
+.md-typeset kbd,
+.md-typeset pre {
+  font-variant-ligatures: none;
+}
+
+.md-typeset code {
+  border-radius: 6px;
+  font-size: .84em;
+}
+
+.md-typeset :not(pre) > code {
+  padding: .12em .38em;
+  box-shadow: none;
+}
+
+.md-typeset .highlight,
+.md-typeset .highlighttable {
+  --md-code-bg-color: #14141c;
+  --md-code-bg-color--light: rgba(255, 255, 255, .06);
+  --md-code-bg-color--lighter: rgba(255, 255, 255, .03);
+  --md-code-fg-color: #e9e7f4;
+  --md-code-hl-color: rgba(202, 204, 255, .16);
+  --md-code-hl-color--light: rgba(202, 204, 255, .08);
+  --md-code-hl-keyword-color: var(--op-pink);
+  --md-code-hl-string-color: var(--op-mint);
+  --md-code-hl-number-color: var(--op-yellow);
+  --md-code-hl-constant-color: var(--op-yellow);
+  --md-code-hl-special-color: #ffc98a;
+  --md-code-hl-function-color: var(--op-lavender);
+  --md-code-hl-name-color: #e9e7f4;
+  --md-code-hl-variable-color: #e9e7f4;
+  --md-code-hl-generic-color: var(--op-lavender);
+  --md-code-hl-operator-color: #a7a5bd;
+  --md-code-hl-punctuation-color: #a7a5bd;
+  --md-code-hl-comment-color: #8a88a3;
+  --md-default-fg-color--light: #a7a5bd;
+  --md-default-fg-color--lighter: #6d6b85;
+  --md-default-fg-color--lightest: #2b2a3a;
+  --md-accent-fg-color: var(--op-pink);
+}
+
+.md-typeset pre {
+  position: relative;
+  margin: 1.2em 0;
+}
+
+.md-typeset pre > code {
+  padding: 1.15em 1.35em;
+  border: 1px solid #14141c;
+  border-radius: var(--op-radius);
+  font-size: .78em;
+  line-height: 1.75;
+  scrollbar-color: #3a394c transparent;
+}
+
+[data-md-color-scheme="slate"] .md-typeset pre > code {
+  border-color: var(--op-line);
+  background: #14141d;
+}
+
+.md-typeset .highlight .nd {
+  color: #ffc98a;
+}
+
+.md-typeset .highlight .kt {
+  color: var(--op-pink);
+}
+
+.md-typeset .highlight .c1,
+.md-typeset .highlight .cm {
+  font-style: italic;
+}
+
+.md-typeset .md-code__nav {
+  top: .55em;
+  right: .55em;
+  border-radius: 8px;
+  opacity: .55;
+  transition: opacity .2s;
+}
+
+.md-typeset pre:hover .md-code__nav,
+.md-typeset .md-code__nav:focus-within {
+  opacity: 1;
+}
+
+/* Output, such as a failure message, reads as a console: a pink rule down its left edge */
+.md-typeset .language-text pre > code {
+  border-left: 4px solid var(--op-pink);
+  color: #d9d7e8;
+}
+
+.md-clipboard {
+  color: #6d6b85;
+}
+
+.md-clipboard:hover,
+.md-clipboard:focus {
+  color: var(--op-mint);
+}
+
+/* Code tabs (Maven, Gradle) */
+.md-typeset .tabbed-labels > label {
+  font-weight: 600;
+  font-size: .72rem;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Diagrams: Mermaid takes its colours from these variables; the frame around each is a dotted drafting sheet
+   --------------------------------------------------------------------------------------------------------------- */
+[data-md-color-scheme="default"] {
+  --md-mermaid-font-family: "Instrument Sans", sans-serif;
+  --md-mermaid-node-bg-color: #fffefa;
+  --md-mermaid-node-fg-color: #15151d;
+  --md-mermaid-edge-color: #4b4a5a;
+  --md-mermaid-label-bg-color: #fbfaf5;
+  --md-mermaid-label-fg-color: #15151d;
+  --md-mermaid-sequence-actor-bg-color: #fffefa;
+  --md-mermaid-sequence-actor-fg-color: #15151d;
+  --md-mermaid-sequence-actor-border-color: #15151d;
+  --md-mermaid-sequence-actor-line-color: #c9c6b8;
+  --md-mermaid-sequence-actorman-bg-color: #fffefa;
+  --md-mermaid-sequence-actorman-line-color: #15151d;
+  --md-mermaid-sequence-box-bg-color: #fbfaf5;
+  --md-mermaid-sequence-box-fg-color: #15151d;
+  --md-mermaid-sequence-label-bg-color: #ffe598;
+  --md-mermaid-sequence-label-fg-color: #15151d;
+  --md-mermaid-sequence-loop-bg-color: rgba(255, 229, 152, .22);
+  --md-mermaid-sequence-loop-border-color: #d8b54c;
+  --md-mermaid-sequence-loop-fg-color: #15151d;
+  --md-mermaid-sequence-message-fg-color: #15151d;
+  --md-mermaid-sequence-message-line-color: #4b4a5a;
+  --md-mermaid-sequence-note-bg-color: #fca8e6;
+  --md-mermaid-sequence-note-border-color: #15151d;
+  --md-mermaid-sequence-note-fg-color: #15151d;
+  --md-mermaid-sequence-number-bg-color: #15151d;
+  --md-mermaid-sequence-number-fg-color: #fbfaf5;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-mermaid-font-family: "Instrument Sans", sans-serif;
+  --md-mermaid-node-bg-color: #1b1b26;
+  --md-mermaid-node-fg-color: #8d8fe0;
+  --md-mermaid-edge-color: #a9a8bb;
+  --md-mermaid-label-bg-color: #13131b;
+  --md-mermaid-label-fg-color: #edecf5;
+  --md-mermaid-sequence-actor-bg-color: #1b1b26;
+  --md-mermaid-sequence-actor-fg-color: #edecf5;
+  --md-mermaid-sequence-actor-border-color: #8d8fe0;
+  --md-mermaid-sequence-actor-line-color: #34344a;
+  --md-mermaid-sequence-actorman-bg-color: #1b1b26;
+  --md-mermaid-sequence-actorman-line-color: #8d8fe0;
+  --md-mermaid-sequence-box-bg-color: #13131b;
+  --md-mermaid-sequence-box-fg-color: #edecf5;
+  --md-mermaid-sequence-label-bg-color: #ffe598;
+  --md-mermaid-sequence-label-fg-color: #15151d;
+  --md-mermaid-sequence-loop-bg-color: rgba(255, 229, 152, .06);
+  --md-mermaid-sequence-loop-border-color: #8f7c45;
+  --md-mermaid-sequence-loop-fg-color: #edecf5;
+  --md-mermaid-sequence-message-fg-color: #edecf5;
+  --md-mermaid-sequence-message-line-color: #a9a8bb;
+  --md-mermaid-sequence-note-bg-color: #fca8e6;
+  --md-mermaid-sequence-note-border-color: #fca8e6;
+  --md-mermaid-sequence-note-fg-color: #15151d;
+  --md-mermaid-sequence-number-bg-color: #caccff;
+  --md-mermaid-sequence-number-fg-color: #15151d;
+}
+
+/* Subgraphs draw with these two; set here, they tint only the diagrams */
+[data-md-color-scheme="default"] .md-typeset .mermaid {
+  --md-default-fg-color--lightest: rgba(202, 204, 255, .28);
+  --md-default-fg-color--lighter: #7d80d9;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .mermaid {
+  --md-default-fg-color--lightest: rgba(202, 204, 255, .06);
+  --md-default-fg-color--lighter: #55578f;
+}
+
+.md-typeset .mermaid {
+  margin: 1.4em 0;
+  padding: 1.6em 1.2em;
+  border: 1px solid var(--op-line);
+  border-radius: var(--op-radius);
+  background:
+    radial-gradient(circle, var(--op-dots) 1px, transparent 1.3px) 0 0 / 16px 16px,
+    var(--op-paper-2);
+  text-align: center;
+  overflow-x: auto;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Tables
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--op-line);
+  border-radius: var(--op-radius);
+  box-shadow: none;
+  font-size: .74rem;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--op-paper-2);
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--op-line);
+}
+
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  padding: .75em 1.1em;
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--op-line);
+  vertical-align: top;
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background: color-mix(in srgb, var(--op-lavender) 14%, transparent);
+  box-shadow: none;
+}
+
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Admonitions and folded "Go deeper" sections: outlined sheets marked with a swatch of one layer
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset .admonition,
+.md-typeset details {
+  --op-fold: var(--op-lavender);
+}
+
+.md-typeset .admonition[class],
+.md-typeset details[class] {
+  margin: 1.3em 0;
+  padding: 0 1rem;
+  border: 1px solid var(--op-line);
+  border-radius: var(--op-radius);
+  background: var(--op-paper);
+  box-shadow: none;
+  color: var(--md-typeset-color);
+  font-size: .76rem;
+  transition: border-color .15s, box-shadow .2s var(--op-ease);
+}
+
+.md-typeset details[class]:hover {
+  border-color: var(--op-edge);
+}
+
+.md-typeset details[open][class] {
+  border-color: var(--op-edge);
+  box-shadow: 4px 4px 0 var(--op-fold);
+}
+
+.md-typeset [class] > .admonition-title,
+.md-typeset [class] > summary {
   margin: 0;
-  list-style: none;
+  padding: .75em 1.6rem .75em 1.55rem;
+  border: 0;
+  background: transparent;
+  color: var(--op-ink);
+  font-weight: 650;
+  cursor: pointer;
 }
 
-@media screen and (max-width: 44.9375em) {
-  .op-hero {
-    flex-direction: column;
-    text-align: center;
-    gap: 1rem;
-  }
-
-  .op-hero__logo {
-    flex-basis: 7rem;
-    width: 7rem;
-  }
-
-  .op-facts {
-    justify-content: center;
-  }
+.md-typeset details[open] > summary {
+  margin-bottom: .2em;
 }
 
-/* Cards, each topped with one of the logo's layers */
+/* The swatch: the fold's layer colour, outlined, in place of the theme's icon */
+.md-typeset [class] > .admonition-title::before,
+.md-typeset [class] > summary::before {
+  top: 50%;
+  width: .78rem;
+  height: .78rem;
+  margin-top: -.39rem;
+  border: 1.5px solid #15151d;
+  border-radius: 3px;
+  background-color: var(--op-fold);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.md-typeset [class] > summary::after {
+  top: 50%;
+  margin-top: -.5rem;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .info,
+.md-typeset .note {
+  --op-fold: var(--op-lavender);
+}
+
+.md-typeset .example,
+.md-typeset .question {
+  --op-fold: var(--op-yellow);
+}
+
+.md-typeset .success,
+.md-typeset .tip {
+  --op-fold: var(--op-mint);
+}
+
+.md-typeset .warning,
+.md-typeset .danger,
+.md-typeset .failure {
+  --op-fold: var(--op-pink);
+}
+
+.md-typeset .admonition.success {
+  border-color: var(--op-edge);
+  box-shadow: 4px 4px 0 var(--op-fold);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Cards: outlined tiles, each tagged with one layer of the logo, that lift onto a hard shadow
+   --------------------------------------------------------------------------------------------------------------- */
 .op-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: .8rem;
-  margin: 1em 0 2em;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 1.4em 0 2.4em;
 }
 
 .md-typeset .op-card {
-  display: block;
+  --op-layer: var(--op-lavender);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-height: 6.6rem;
+  padding: 2.4rem 1.1rem 1rem;
+  border: 1.5px solid var(--op-edge);
+  border-radius: var(--op-radius);
+  background: var(--op-paper);
+  color: var(--op-ink);
   text-decoration: none;
-  padding: .9rem 1rem 1rem;
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-top: 5px solid var(--op-layer, var(--op-lavender));
-  border-radius: .5rem;
-  color: var(--md-default-fg-color);
-  transition: box-shadow .15s, transform .15s;
+  transition: transform .2s var(--op-ease), box-shadow .2s var(--op-ease), background-color .2s;
 }
 
-.md-typeset .op-card:hover {
-  color: var(--md-default-fg-color);
-  box-shadow: 0 .3rem 1rem rgba(22, 22, 42, .12);
-  transform: translateY(-2px);
+/* The layer: a small outlined trapezoid, like one slice of the logo */
+.md-typeset .op-card::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  left: 1.1rem;
+  width: 1.7rem;
+  height: .7rem;
+  background: var(--op-layer);
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
+  box-shadow: inset 0 0 0 1.5px #15151d;
+}
+
+.md-typeset .op-card::after {
+  content: "\2192";
+  position: absolute;
+  top: .8rem;
+  right: 1rem;
+  font-size: .9rem;
+  color: var(--op-ink-2);
+  transition: transform .2s var(--op-ease), color .2s;
+}
+
+.md-typeset .op-card:hover,
+.md-typeset .op-card:focus-visible {
+  color: var(--op-ink);
+  transform: translate(-3px, -3px);
+  box-shadow: 5px 5px 0 var(--op-shadow);
+}
+
+[data-md-color-scheme="default"] .md-typeset .op-card:hover,
+[data-md-color-scheme="default"] .md-typeset .op-card:focus-visible {
+  background: color-mix(in srgb, var(--op-layer) 38%, var(--op-paper));
+}
+
+[data-md-color-scheme="slate"] .md-typeset .op-card:hover,
+[data-md-color-scheme="slate"] .md-typeset .op-card:focus-visible {
+  border-color: var(--op-layer);
+  box-shadow: 5px 5px 0 var(--op-layer);
+}
+
+.md-typeset .op-card:hover::after {
+  transform: translateX(3px);
+  color: var(--op-ink);
 }
 
 .md-typeset .op-card strong {
-  display: block;
-  margin-bottom: .3rem;
-  font-size: .9rem;
+  font-family: var(--op-font-display);
+  font-size: 1.02rem;
+  font-weight: 750;
+  letter-spacing: -.02em;
+  line-height: 1.2;
 }
 
 .md-typeset .op-card span {
-  display: block;
-  font-size: .75rem;
-  color: var(--md-default-fg-color--light);
+  font-size: .72rem;
+  line-height: 1.45;
+  color: var(--op-ink-2);
 }
 
 .op-card--mint { --op-layer: var(--op-mint); }
@@ -139,39 +819,609 @@
 .op-card--pink { --op-layer: var(--op-pink); }
 .op-card--lavender { --op-layer: var(--op-lavender); }
 
-/* "3 minutes" and "you'll learn" at the top of a tutorial step */
+.md-typeset .op-card.op-card--mint { --op-layer: var(--op-mint); }
+.md-typeset .op-card.op-card--yellow { --op-layer: var(--op-yellow); }
+.md-typeset .op-card.op-card--pink { --op-layer: var(--op-pink); }
+.md-typeset .op-card.op-card--lavender { --op-layer: var(--op-lavender); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Tutorial step chip ("3 min")
+   --------------------------------------------------------------------------------------------------------------- */
 .md-typeset .op-step {
   display: flex;
   flex-wrap: wrap;
   gap: .4rem .8rem;
   align-items: center;
-  margin: -.4rem 0 1.4rem;
-  font-size: .75rem;
-  color: var(--md-default-fg-color--light);
+  margin: -.9rem 0 1.6rem;
+  font-size: .72rem;
+  color: var(--op-ink-2);
 }
 
 .md-typeset .op-step .op-time {
-  padding: .1rem .55rem;
-  border-radius: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  padding: .18rem .7rem .18rem .55rem;
+  border: 1.5px solid #15151d;
+  border-radius: 999px;
   background: var(--op-yellow);
-  color: var(--op-ink);
-  font-weight: 700;
+  color: #15151d;
+  font-family: var(--md-code-font-family);
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .02em;
 }
 
-/* What it does, on the home page */
-.op-features {
+.md-typeset .op-step .op-time::before {
+  content: "";
+  width: .55rem;
+  height: .55rem;
+  border: 1.5px solid #15151d;
+  border-radius: 50%;
+  background: conic-gradient(#15151d 0 25%, transparent 0);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Home page
+   --------------------------------------------------------------------------------------------------------------- */
+.md-content:has(.op-hero) .md-content__inner {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.md-content:has(.op-hero) .md-content__inner::before {
+  display: none;
+}
+
+/* Hero: the promise on the left, the logo's stack on the right, both over a dotted sheet that fades out */
+.op-hero {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1.2rem 2rem;
-  margin: 1em 0;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+  padding: 2.4rem 0 2.8rem;
+  isolation: isolate;
 }
 
-.md-typeset .op-features strong {
-  display: block;
-  margin-bottom: .2rem;
+.op-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  z-index: -1;
+  background: radial-gradient(circle, var(--op-dots) 1.1px, transparent 1.4px) 0 0 / 18px 18px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 80% at 70% 45%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 80% at 70% 45%, #000 20%, transparent 75%);
 }
 
-.md-typeset .op-features span {
-  font-size: .75rem;
-  color: var(--md-default-fg-color--light);
+.md-typeset .op-hero__title {
+  margin: 0;
+  font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+  font-weight: 800;
+  line-height: .98;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.op-hero__name {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  margin-bottom: 1.1rem;
+  padding: .3rem .8rem .3rem .35rem;
+  border: 1.5px solid var(--op-edge);
+  border-radius: 999px;
+  background: var(--op-paper);
+  font-size: .8rem;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  line-height: 1;
+  vertical-align: top;
+}
+
+.op-hero__name::before {
+  content: "";
+  width: 1.3rem;
+  height: 1.3rem;
+  background: url("../logo.svg") center / contain no-repeat;
+}
+
+.op-hero__title .op-hero__name {
+  display: flex;
+  width: max-content;
+}
+
+/* A highlighter stroke behind a word */
+.op-mark {
+  padding: 0 .08em;
+  background: linear-gradient(transparent 58%, var(--op-mint) 58% 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.op-mark--pink {
+  background: linear-gradient(transparent 50%, var(--op-pink) 50% 94%, transparent 94%);
+}
+
+/* On dark paper the word takes the colour itself */
+[data-md-color-scheme="slate"] .op-mark {
+  background: none;
+  color: var(--op-mint);
+}
+
+[data-md-color-scheme="slate"] .op-mark--pink {
+  color: var(--op-pink);
+}
+
+.md-typeset .op-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem;
+  margin: 1.8rem 0 0;
+}
+
+.md-typeset .op-hero__actions .md-button {
+  margin: 0;
+}
+
+.md-typeset ul.op-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: 1.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset ul.op-facts li {
+  margin: 0;
+  padding: .28rem .65rem;
+  border: 1px solid var(--op-line);
+  border-radius: 999px;
+  background: var(--op-paper);
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  letter-spacing: .01em;
+  list-style: none;
+}
+
+.md-typeset ul.op-facts li::before {
+  content: "";
+  display: inline-block;
+  width: .45rem;
+  height: .45rem;
+  margin-right: .45rem;
+  border-radius: 50%;
+  background: var(--op-mint);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35);
+  vertical-align: .05em;
+}
+
+.md-typeset ul.op-facts li:nth-child(4n + 2)::before { background: var(--op-yellow); }
+.md-typeset ul.op-facts li:nth-child(4n + 3)::before { background: var(--op-pink); }
+.md-typeset ul.op-facts li:nth-child(4n + 4)::before { background: var(--op-lavender); }
+
+/* The logo's stack, drawn large; its layers drop into place on first paint */
+.op-hero__art {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* What the one test checks, stuck around the logo like labels */
+.op-tag {
+  position: absolute;
+  padding: .3rem .65rem;
+  border: 1.5px solid #15151d;
+  border-radius: 8px;
+  color: #15151d;
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  font-weight: 600;
+  box-shadow: 3px 3px 0 #15151d;
+}
+
+.op-motion .op-tag {
+  animation-name: op-pop;
+  animation-duration: .5s;
+  animation-timing-function: var(--op-ease);
+  animation-fill-mode: both;
+}
+
+[data-md-color-scheme="slate"] .op-tag {
+  box-shadow: 3px 3px 0 #2a2a3a;
+}
+
+.op-tag--mint {
+  top: 10%;
+  left: 4%;
+  background: var(--op-mint);
+  transform: rotate(-6deg);
+  animation-delay: .7s;
+}
+.op-tag--yellow {
+  top: 20%;
+  right: 0;
+  background: var(--op-yellow);
+  transform: rotate(5deg);
+  animation-delay: .8s;
+}
+.op-tag--pink {
+  bottom: 14%;
+  left: 0;
+  background: var(--op-pink);
+  transform: rotate(4deg);
+  animation-delay: .9s;
+}
+.op-tag--lavender {
+  bottom: 6%;
+  right: 6%;
+  background: var(--op-lavender);
+  transform: rotate(-4deg);
+  animation-delay: 1s;
+}
+
+@keyframes op-pop {
+  from {
+    opacity: 0;
+    scale: .6;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.op-stack {
+  width: min(100%, 19rem);
+  overflow: visible;
+  filter: drop-shadow(10px 10px 0 var(--op-shadow));
+}
+
+[data-md-color-scheme="slate"] .op-stack {
+  filter: drop-shadow(10px 10px 0 #2a2a3a);
+}
+
+.op-stack__disc {
+  fill: #fdfff7;
+  stroke: #111;
+  stroke-width: 8;
+}
+
+.op-stack__layer {
+  stroke: #111;
+  stroke-width: 8;
+  stroke-linejoin: round;
+}
+
+/* Motion starts only once the page has painted a frame (main.html adds .op-motion), so the logo is never left
+   invisible where animations don't run */
+.op-motion .op-stack__layer {
+  /* Longhands, so the per-layer animation-delay below still applies */
+  animation-name: op-drop;
+  animation-duration: .7s;
+  animation-timing-function: var(--op-ease);
+  animation-fill-mode: both;
+}
+
+.op-stack__layer--1 { fill: var(--op-lavender); animation-delay: .1s; }
+.op-stack__layer--2 { fill: var(--op-pink); animation-delay: .22s; }
+.op-stack__layer--3 { fill: var(--op-yellow); animation-delay: .34s; }
+.op-stack__layer--4 { fill: var(--op-mint); animation-delay: .46s; }
+
+@keyframes op-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(4px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Demo: the test in an editor window, next to what it does */
+.op-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: center;
+  margin: .6rem 0 0;
+}
+
+.op-window {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid #15151d;
+  border-radius: var(--op-radius);
+  background: #14141c;
+  box-shadow: 8px 8px 0 var(--op-lavender);
+  overflow: hidden;
+}
+
+[data-md-color-scheme="slate"] .op-window {
+  border-color: var(--op-edge);
+  box-shadow: 8px 8px 0 #24243a;
+}
+
+.op-window__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .55rem 1rem;
+  border-bottom: 1px solid #2b2a3a;
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  color: #a7a5bd;
+}
+
+.op-window__file::before {
+  content: "";
+  display: inline-block;
+  width: .7rem;
+  height: .45rem;
+  margin-right: .55rem;
+  background: var(--op-yellow);
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
+}
+
+.op-window__pass {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--op-mint);
+}
+
+.op-window__pass::before {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: var(--op-mint);
+  box-shadow: 0 0 0 3px rgba(115, 255, 165, .18);
+}
+
+.md-typeset .op-window .highlight {
+  flex: 1;
+  display: flex;
+}
+
+.md-typeset .op-window pre {
+  flex: 1;
+  margin: 0;
+}
+
+.md-typeset .op-window pre > code {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  font-size: .74em;
+}
+
+/* The flow beside the code: package, rules and testers, one report */
+.md-typeset .op-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  text-align: center;
+  padding: 1.2rem;
+  border: 1px solid var(--op-line);
+  border-radius: var(--op-radius);
+  background:
+    radial-gradient(circle, var(--op-dots) 1px, transparent 1.3px) 0 0 / 16px 16px,
+    var(--op-paper-2);
+}
+
+.op-flow__node {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  padding: .6rem .85rem;
+  border: 1.5px solid #15151d;
+  border-radius: 10px;
+  background: var(--op-paper);
+  color: #15151d;
+  font-size: .7rem;
+  line-height: 1.35;
+}
+
+.md-typeset .op-flow__node strong {
+  color: inherit;
+  font-family: var(--op-font-display);
+  font-size: .86rem;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+
+.op-flow__node span {
+  color: #4b4a5a;
+}
+
+.op-flow__node--pkg {
+  border-color: var(--op-edge);
+  color: var(--op-ink);
+}
+
+.op-flow__node--pkg span {
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-flow__node--pkg code {
+  padding: 0;
+  background: none;
+  color: var(--op-ink);
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+.op-flow__node--mint { background: var(--op-mint); }
+.op-flow__node--yellow { background: var(--op-yellow); }
+.op-flow__node--pink { background: var(--op-pink); }
+
+.op-flow__node--report {
+  align-items: center;
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 #15151d;
+}
+
+[data-md-color-scheme="slate"] .op-flow__node--report {
+  box-shadow: 4px 4px 0 var(--op-lavender);
+}
+
+.op-flow__fork {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .6rem;
+}
+
+/* A wire with an arrowhead, and a pulse that runs down it */
+.op-flow__wire {
+  position: relative;
+  align-self: center;
+  width: 2px;
+  height: 1.7rem;
+  margin: .25rem 0 .45rem;
+  background: var(--op-ink-2);
+}
+
+.op-flow__wire::before {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top: 6px solid var(--op-ink-2);
+  border-bottom: 0;
+}
+
+.op-flow__wire::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--op-mint);
+  box-shadow: 0 0 0 1.5px #15151d;
+  animation: op-pulse 2.4s var(--op-ease) infinite;
+}
+
+.op-flow__fork + .op-flow__wire::after {
+  background: var(--op-pink);
+  animation-delay: 1.2s;
+}
+
+@keyframes op-pulse {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(calc(1.7rem - 6px));
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(calc(1.7rem - 6px));
+  }
+}
+
+.md-typeset .op-punchline {
+  margin: 2.8rem auto 0;
+  max-width: 34rem;
+  font-family: var(--op-font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -.02em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--op-ink);
+}
+
+.md-typeset .op-cards--home {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 2.4rem 0 3rem;
+}
+
+@media screen and (max-width: 76.1875em) {
+  .md-typeset .op-cards--home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 59.9375em) {
+  .op-hero {
+    grid-template-columns: 1fr;
+    padding-top: 2rem;
+  }
+
+  .op-hero__art {
+    display: none;
+  }
+
+  .op-demo {
+    grid-template-columns: 1fr;
+  }
+
+  .op-window {
+    box-shadow: 5px 5px 0 var(--op-lavender);
+  }
+}
+
+@media screen and (max-width: 29.9375em) {
+  .md-typeset .op-cards--home {
+    grid-template-columns: 1fr;
+  }
+
+  .md-typeset .op-punchline {
+    font-size: 1.05rem;
+    text-align: left;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Motion: none for readers who ask for less
+   --------------------------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .op-motion .op-stack__layer,
+  .op-motion .op-tag,
+  .op-flow__wire::after {
+    animation: none;
+  }
+
+  .op-flow__wire::after {
+    display: none;
+  }
+
+  .md-typeset .op-card,
+  .md-typeset .md-button,
+  .md-header__button.md-logo img {
+    transition: none;
+  }
+
+  .md-typeset .op-card:hover,
+  .md-typeset .md-button:hover {
+    transform: none;
+  }
 }
