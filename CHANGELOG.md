@@ -247,6 +247,21 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `PojoClassFilter...` (#114). Code that passes one filter compiles unchanged, and so does a bare `null`, which javac
   now warns about. Code compiled against 0.9.1 must be recompiled (Upgrading step 10).
 
+### Performance
+
+- **Hashing a case-insensitive text key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode` looks
+  up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case copy of
+  the text. One call, for an object with one such key of 8 to 24 characters:
+
+  | Key | 0.9.1 | 1.0.0 | |
+  |---|---|---|---|
+  | Mixed-case English | 65-73 ns, 59 bytes | 47-50 ns, 0 bytes | about 1.4 times faster |
+  | Lower-case English | 46-48 ns, 0 bytes | 47-48 ns, 0 bytes | the same |
+  | Greek | 753-799 ns, 328 bytes | 56-63 ns, 0 bytes | about 13 times faster |
+
+  Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB. Text with
+  characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy.
+
 ### Fixed
 
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
