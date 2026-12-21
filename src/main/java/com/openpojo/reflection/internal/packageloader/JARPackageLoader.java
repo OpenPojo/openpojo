@@ -37,7 +37,7 @@ public final class JARPackageLoader extends PackageLoader {
 
   /**
    * @throws ReflectionException
-   *     when the jar failed to read: a scan that found no classes would let a validation pass without checking any.
+   *     when the jar failed to read: finding no classes would let a validation pass without checking the ones in it.
    */
   @Override
   public Set<Type> getTypes() {
