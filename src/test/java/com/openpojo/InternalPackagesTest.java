@@ -47,7 +47,8 @@ import org.objectweb.asm.ClassReader;
  * use a type from another's {@code internal} packages. The packages of one component may share theirs.
  * <br>
  * The class files are read rather than the sources, so a use in a signature or in a name given as a string counts too.
- * The one use they do not show is a constant javac copies into the class that reads it.
+ * They do not show an import only Javadoc uses, or a name put together at run time. A constant is copied into the class
+ * that reads it, and shows only because javac also leaves an entry for the class it came from.
  */
 public class InternalPackagesTest {
   private static final int CONSTANT_UTF8 = 1;
