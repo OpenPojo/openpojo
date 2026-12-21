@@ -24,12 +24,12 @@ import java.util.List;
 
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
+import com.openpojo.random.internal.NamedTypes;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
-import static com.openpojo.reflection.java.load.ClassUtil.isClassLoaded;
 import static com.openpojo.reflection.java.load.ClassUtil.loadClass;
 
 /**
@@ -44,11 +44,7 @@ public class BufferedImageRandomGenerator implements RandomGenerator {
   }
 
   public Collection<Class<?>> getTypes() {
-    List<Class<?>> types = new ArrayList<Class<?>>();
-    if (isClassLoaded(TYPE)) {
-      types.add(loadClass(TYPE));
-    }
-    return types;
+    return NamedTypes.ifLoaded(TYPE);
   }
 
   public Object doGenerate(Class<?> type) {

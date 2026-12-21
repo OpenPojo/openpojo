@@ -18,14 +18,12 @@
 
 package com.openpojo.random.collection.queue;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
-import java.util.List;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
+import com.openpojo.random.internal.NamedTypes;
 import com.openpojo.random.util.Helper;
-import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * @author oshoukry
@@ -39,10 +37,7 @@ public class DequeRandomGenerator extends BaseCollectionRandomGenerator {
   }
 
   public Collection<Class<?>> getTypes() {
-    List<Class<?>> types = new ArrayList<Class<?>>();
-    if (ClassUtil.isClassLoaded(TYPE))
-      types.add(ClassUtil.loadClass(TYPE));
-    return types;
+    return NamedTypes.ifLoaded(TYPE);
   }
 
   @Override

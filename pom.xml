@@ -91,7 +91,7 @@
     <!-- The release the api-check profile compares against; move it forward after each release. -->
     <api.baseline.version>0.9.1</api.baseline.version>
     <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
-    <!-- verify fails on any PMD finding in src/main/java (#243); CI's code report also runs pmd:cpd, report-only. -->
+    <!-- verify fails on any PMD finding (#243) or unreviewed duplicate (#242) in src/main/java. -->
     <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
     <!-- PIT mutation testing: scripts/pit.sh locally, and the nightly mutation workflow on JDK 21. -->
     <pitest-maven.version>1.31.0</pitest-maven.version>
@@ -231,8 +231,7 @@
           <artifactId>maven-deploy-plugin</artifactId>
           <version>${maven-deploy-plugin.version}</version>
         </plugin>
-        <!-- Main sources, the default rule set: the pmd-gate check below on every verify, and pmd:cpd on CI's quality
-             leg for the code report. -->
+        <!-- Main sources, the default rule set: the pmd-gate and cpd-gate checks below, on every verify. -->
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-pmd-plugin</artifactId>
@@ -250,6 +249,8 @@
             <targetJdk>1.8</targetJdk>
             <linkXRef>false</linkXRef>
             <printFailingErrors>true</printFailingErrors>
+            <!-- CPD reports code repeated for this many tokens: names, operators, brackets and the like. -->
+            <minimumTokens>100</minimumTokens>
           </configuration>
         </plugin>
         <!-- Run through scripts/pit.sh, which names the classes to mutate: only main classes, since PIT adds a field
@@ -403,7 +404,10 @@
       </plugin>
       <!-- Any PMD finding in src/main/java fails verify (#243), with PMD's default rules. Where a finding is wrong,
            suppress that one occurrence with @SuppressWarnings("PMD.<Rule>") and a comment saying why, so the rule
-           keeps catching the rest. The check also writes target/pmd.xml, which CI's code report reads. -->
+           keeps catching the rest. The check also writes target/pmd.xml, which CI's code report reads.
+           Code CPD finds duplicated there fails verify too (#242). Where a duplicate is meant to stay, put one copy
+           between CPD-OFF and CPD-ON comments with the reason, and leave the other unmarked so a third is still
+           found. That check writes target/cpd.xml for the same report. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-pmd-plugin</artifactId>
@@ -412,6 +416,12 @@
             <id>pmd-gate</id>
             <goals>
               <goal>check</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>cpd-gate</id>
+            <goals>
+              <goal>cpd-check</goal>
             </goals>
           </execution>
         </executions>

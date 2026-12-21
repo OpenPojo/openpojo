@@ -18,17 +18,15 @@
 
 package com.openpojo.random.map;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import com.openpojo.random.internal.NamedTypes;
 import com.openpojo.random.map.util.BaseMapRandomGenerator;
 import com.openpojo.random.map.util.MapHelper;
 import com.openpojo.random.util.Helper;
 import com.openpojo.random.util.SerializableComparableObject;
-import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * @author oshoukry
@@ -42,10 +40,7 @@ public class NavigableMapRandomGenerator extends BaseMapRandomGenerator {
   }
 
   public Collection<Class<?>> getTypes() {
-    List<Class<?>> types = new ArrayList<Class<?>>();
-    if (ClassUtil.isClassLoaded(TYPE))
-      types.add(ClassUtil.loadClass(TYPE));
-    return types;
+    return NamedTypes.ifLoaded(TYPE);
   }
 
   @Override

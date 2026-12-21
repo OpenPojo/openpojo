@@ -129,8 +129,9 @@ on JDK 8, 11, 17, 21, 25 and 27.
 
 - A Log4j 2 logger, `Log4J2Logger` (#154).
 - **Packages named `internal` are not API** (#222). Code outside OpenPojo must not use them, and any release may change
-  them. They hold the classes OpenPojo's packages share: `registry.internal`, `validation.internal` and
-  `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor search).
+  them. They hold the classes OpenPojo's packages share: `random.internal`, `registry.internal`, `validation.internal`
+  and `reflection.internal.*` (constructor binding, the running JVM, reading bytecode with ASM, and the accessor
+  search).
   None of them was public in 0.9.1.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
@@ -326,6 +327,10 @@ runs on Java 8 (#171).
   (#243). The 17 findings `master` had are fixed without changing behaviour. A finding that is wrong is suppressed
   where it occurs with `@SuppressWarnings("PMD.<Rule>")` and a comment saying why. A pull request that adds a finding
   now fails, and the build log names it; the code report comment is not posted for a failed quality leg.
+- Code repeated for 100 tokens or more in `src/main/java` fails `./mvnw verify` too, found by PMD's copy-paste detector,
+  CPD (#242). Of the 4 duplicates `master` had, the 3 among the queue generators now share one internal class, without
+  changing behaviour. The one between `Log4J2Logger` and `SLF4JLogger` stays, with `SLF4JLogger`'s copy between
+  `CPD-OFF` and `CPD-ON` comments.
 - PIT mutation testing (#228): a nightly workflow runs PIT on every class of `master` when it changed that day and
   uploads the report to the Stryker Dashboard, whose score the README badge shows. `scripts/pit.sh` runs PIT locally and
   opens its report; `scripts/pit.sh changed` mutates only the classes a branch changes. Pull request CI runs no PIT.
