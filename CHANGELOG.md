@@ -326,6 +326,9 @@ runs on Java 8 (#171).
   (#243). The 17 findings `master` had are fixed without changing behaviour. A finding that is wrong is suppressed
   where it occurs with `@SuppressWarnings("PMD.<Rule>")` and a comment saying why. A pull request that adds a finding
   now fails, and the build log names it; the code report comment is not posted for a failed quality leg.
+- Code repeated for 100 tokens or more in `src/main/java` fails `./mvnw verify` too, found by PMD's copy-paste detector,
+  CPD (#242). Of the 4 duplicates `master` had, the 3 among the queue generators now share one internal class, without
+  changing behaviour. The one between `Log4J2Logger` and `SLF4JLogger` stays, between `CPD-OFF` and `CPD-ON` comments.
 - PIT mutation testing (#228): a nightly workflow runs PIT on every class of `master` when it changed that day and
   uploads the report to the Stryker Dashboard, whose score the README badge shows. `scripts/pit.sh` runs PIT locally and
   opens its report; `scripts/pit.sh changed` mutates only the classes a branch changes. Pull request CI runs no PIT.

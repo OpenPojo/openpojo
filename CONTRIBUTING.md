@@ -11,8 +11,8 @@ Any JDK from 8 on builds OpenPojo, and the Maven wrapper fetches Maven itself:
 ./mvnw verify
 ```
 
-That compiles, runs the test suite, builds the jar and runs PMD, which fails the build on any finding in
-`src/main/java` and names each one in the log. The tests for records and sealed types, in
+That compiles, runs the test suite, builds the jar and runs PMD and its copy-paste detector, CPD, which fail the build
+on any finding in `src/main/java` and name each one in the log. The tests for records and sealed types, in
 `src/test/java17`, compile and run only on JDK 17 or later. The build compiles for Java 8: with the JDK that runs
 Maven, or with JDK 21 when your `~/.m2/toolchains.xml` lists one, as CI's does. On a JDK newer than 21, list one, so
 the build doesn't depend on that JDK still compiling for Java 8. More checks you can run locally:
@@ -37,6 +37,9 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   that needs newer language, such as records or sealed types, goes in `src/test/java17`.
 - Fix what PMD finds. Where a finding is wrong, suppress that one occurrence with `@SuppressWarnings("PMD.<Rule>")` and
   a comment saying why, rather than turning the rule off, so it keeps catching the rest.
+- Move code CPD finds duplicated into one place. Where a duplicate is meant to stay, put `// CPD-OFF` and a comment
+  saying why before it, and `// CPD-ON` after it. CPD reports code repeated for 100 tokens or more, about 10 to 30
+  lines.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
 - In a workflow, reference an action by its full commit SHA with the version in a trailing comment, as in
   `actions/checkout@<sha> # v7.0.1`. Nothing bumps these for you: Dependabot opens security updates only, and it raises
@@ -49,4 +52,4 @@ can still fail there. A test that needs a JDK package opened checks the test hel
 (in `src/test/java/com/openpojo/utils/jdk`) and, where the package is closed, asserts that the failure names the flag
 with `JdkEncapsulation.assertRefusedNaming(..)`. A test that writes a final field through reflection also passes when
 the JDK denies the write, as `PojoFieldImplAccessibilityTest` does. A comment on the pull request then shows the
-coverage of the lines you changed. A PMD finding fails the build instead, and that leg's log names it.
+coverage of the lines you changed. A PMD or CPD finding fails the build instead, and that leg's log names it.

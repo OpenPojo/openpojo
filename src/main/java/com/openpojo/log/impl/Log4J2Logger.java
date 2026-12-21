@@ -70,6 +70,7 @@ public final class Log4J2Logger extends Logger {
     return logger.isEnabled(org.apache.logging.log4j.Level.WARN);
   }
 
+  // CPD-OFF: the same calls as in SLF4JLogger, but on another library's logger; the two share no type to call through.
   @Override
   public void trace(final Object message) {
     logger.trace(format(message));
@@ -94,6 +95,8 @@ public final class Log4J2Logger extends Logger {
   public void error(final Object message) {
     logger.error(format(message));
   }
+
+  // CPD-ON
 
   @Override
   public void fatal(final Object message) {

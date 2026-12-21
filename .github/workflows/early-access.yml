@@ -31,10 +31,10 @@ jobs:
           distribution: temurin
           java-version: 28-ea
 
-      # No PMD gate here: its findings don't depend on the JDK, and PMD's ASM may not read an early-access JDK's
-      # classes yet, which would hide whether the suite passes.
+      # No PMD or CPD gate here: their findings don't depend on the JDK, and PMD's ASM may not read an early-access
+      # JDK's classes yet, which would hide whether the suite passes.
       - name: Build and test
-        run: ./mvnw -B -ntp verify -Dpmd.skip=true
+        run: ./mvnw -B -ntp verify -Dpmd.skip=true -Dcpd.skip=true
 
       - name: Keep test reports
         if: failure()
