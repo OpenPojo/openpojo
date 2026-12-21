@@ -53,7 +53,7 @@ public class URLToFileSystemAdapter {
     this.query = url.getQuery();
     this.port = location.getPort();
     this.protocol = location.getProtocol();
-    this.path = withoutEmptyHost(decodeString(location.getPath()));
+    this.path = withoutEmptyHost(location.getHost(), decodeString(location.getPath()));
   }
 
   /*
@@ -73,8 +73,9 @@ public class URLToFileSystemAdapter {
   /*
    * URL keeps the empty host of file:////server/share as part of the path, and URI would write it a second time.
    */
-  private static String withoutEmptyHost(String path) {
-    return path.startsWith(EMPTY_HOST + "//") ? path.substring(EMPTY_HOST.length()) : path;
+  private static String withoutEmptyHost(String host, String path) {
+    boolean hasHost = host != null && !host.isEmpty();
+    return !hasHost && path.startsWith(EMPTY_HOST + "//") ? path.substring(EMPTY_HOST.length()) : path;
   }
 
   public URI getAsURI() {

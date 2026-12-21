@@ -122,6 +122,14 @@ public class URLToFileSystemAdapterTest {
   }
 
   @Test
+  public void theSlashesAfterAServerStayAsTheyAre() throws MalformedURLException {
+    URL url = new URL("file://ourserver.com////share/classes/");
+
+    Assert.assertEquals("file://ourserver.com////share/classes/",
+        new URLToFileSystemAdapter(url).getAsURI().toString());
+  }
+
+  @Test
   public void aJarUrlWhoseFileUrlIsMalformedShouldThrowException() throws MalformedURLException {
     URL url = new URL(null, "jar:file://ourserver.com:port/my.jar!/", new URLStreamHandler() {
       @Override
