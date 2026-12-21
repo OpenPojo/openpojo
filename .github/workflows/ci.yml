@@ -17,6 +17,9 @@ jobs:
   build:
     name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}${{ matrix.mode == 'windows' && ' (Windows)' || '' }}
     runs-on: ${{ matrix.mode == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    # The code report waits for every leg, so one that hangs, as on the network share, must not hold it for hours. The
+    # build step's own limit is shorter: when only that step runs out of time, the test reports are still kept.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -68,8 +71,6 @@ jobs:
           'OPENPOJO_MOUNTED_SHARE=X:\' >> $env:GITHUB_ENV
 
       - name: Build and test
-        # The code report waits for every leg, so one that hangs, as on the network share, must not hold it for hours.
-        # The limit is on the step, not the job, so the test reports are still kept.
         timeout-minutes: 20
         shell: bash
         env:
