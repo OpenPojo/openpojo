@@ -1,12 +1,17 @@
+# Security updates only. A limit of 0 stops version updates; security updates have their own fixed limit and are turned
+# on in the repository's settings. The ignore rules apply to both kinds, but a group covers security updates only with
+# applies-to: security-updates. The schedule is required, and only version updates use it.
+# https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 0
     groups:
       maven-plugins:
+        applies-to: security-updates
         patterns:
           - "org.apache.maven.plugins:*"
           - "org.codehaus.mojo:*"
@@ -29,11 +34,15 @@ updates:
       # The api-check baseline moves by hand after each release.
       - dependency-name: "com.openpojo:openpojo"
 
+  # The workflows pin every action to a commit SHA, and Dependabot raises no alert for an action pinned that way, so it
+  # opens no security update for one either: the pins move by hand, each with the version in its trailing comment.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       actions:
+        applies-to: security-updates
         patterns:
           - "*"

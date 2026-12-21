@@ -38,6 +38,9 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 - Fix what PMD finds. Where a finding is wrong, suppress that one occurrence with `@SuppressWarnings("PMD.<Rule>")` and
   a comment saying why, rather than turning the rule off, so it keeps catching the rest.
 - Keep lines to 120 characters. A new Java file starts with the license header the other files carry.
+- In a workflow, reference an action by its full commit SHA with the version in a trailing comment, as in
+  `actions/checkout@<sha> # v7.0.1`. Nothing bumps these for you: Dependabot opens security updates only, and it raises
+  no alert for an action pinned by SHA.
 - Note a change users will notice in [CHANGELOG.md](CHANGELOG.md), under "Unreleased".
 
 Every pull request runs on JDK 8, 11, 17, 21, 25 and 27, plus JDK 27 with reflective final-field writes denied, and JDK
