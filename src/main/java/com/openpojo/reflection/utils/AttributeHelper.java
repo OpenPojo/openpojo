@@ -21,6 +21,7 @@ package com.openpojo.reflection.utils;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
@@ -139,7 +140,7 @@ public class AttributeHelper {
   }
 
   private static String camelCase(String fieldName) {
-    return fieldName.substring(0, 1).toUpperCase() + fieldName.substring(1, fieldName.length());
+    return fieldName.substring(0, 1).toUpperCase(Locale.ROOT) + fieldName.substring(1, fieldName.length());
   }
 
   private AttributeHelper() {

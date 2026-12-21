@@ -320,6 +320,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
+- The accessors of a field whose name starts with `i`, such as `getId()` and `setId(..)`, are found under a Turkish or
+  Azerbaijani default locale (#282), where the upper case of `i` is a dotted `İ`. 0.9.1 looked for `getİd()`, so
+  `GetterMustExistRule` and `SetterMustExistRule` failed a correct class, and `GetterTester` and `SetterTester` passed a
+  broken one without testing the field. A getter or setter spelled with the dotted capital, as `getİd()`, is no longer
+  found under those locales; it never was under any other.
 
 ### Dependencies
 
