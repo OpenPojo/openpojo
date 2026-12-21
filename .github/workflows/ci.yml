@@ -17,6 +17,8 @@ jobs:
   build:
     name: JDK ${{ matrix.java }}${{ matrix.mode == 'deny' && ' (final fields denied)' || '' }}${{ matrix.mode == 'no-opens' && ' (no --add-opens)' || '' }}${{ matrix.mode == 'windows' && ' (Windows)' || '' }}
     runs-on: ${{ matrix.mode == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    # The code report waits for every leg, so one that hangs, as on the network share, must not hold it for hours.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
