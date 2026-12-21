@@ -85,6 +85,7 @@ public class StructuralTest {
       ,com.openpojo.reflection.java.Java.class
       ,com.openpojo.reflection.facade.FacadeFactory.class
       ,com.openpojo.random.util.Helper.class
+      ,com.openpojo.random.internal.NamedTypes.class
       ,com.openpojo.random.util.SomeEnum.class
       ,com.openpojo.random.thread.GeneratedRandomValues.class
       ,com.openpojo.log.utils.MessageFormatter.class

@@ -18,16 +18,12 @@
 
 package com.openpojo.random.collection.queue;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 import com.openpojo.random.collection.util.BaseCollectionRandomGenerator;
 import com.openpojo.random.collection.util.CollectionHelper;
+import com.openpojo.random.internal.NamedTypes;
 import com.openpojo.random.util.Helper;
-import com.openpojo.reflection.construct.InstanceFactory;
-import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * @author oshoukry
@@ -41,17 +37,13 @@ public class ArrayDequeRandomGenerator extends BaseCollectionRandomGenerator {
   }
 
   public Collection<Class<?>> getTypes() {
-    List<Class<?>> types = new ArrayList<Class<?>>();
-    if (ClassUtil.isClassLoaded(TYPE))
-      types.add(ClassUtil.loadClass(TYPE));
-    return types;
+    return NamedTypes.ifLoaded(TYPE);
   }
 
   @Override
   protected Collection getBasicInstance(Class<?> type) {
     Helper.assertIsAssignableTo(type, getTypes());
-    return (Collection) InstanceFactory.getInstance(PojoClassFactory.getPojoClass(ClassUtil.loadClass(TYPE)), CollectionHelper
-        .MAX_RANDOM_ELEMENTS);
+    return NamedTypes.newCollection(TYPE, CollectionHelper.MAX_RANDOM_ELEMENTS);
   }
 
   private ArrayDequeRandomGenerator() {
