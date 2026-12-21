@@ -18,6 +18,7 @@
 
 package com.openpojo.business.internal.utils;
 
+import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.identity.IdentityHandler;
 import com.openpojo.business.identity.impl.DefaultIdentityHandler;
 import com.openpojo.business.internal.cache.BusinessKeyField;
@@ -49,6 +50,10 @@ public final class OnePassIdentity {
   private static final int UNEQUAL = 0;
   private static final int EQUAL = 1;
   private static final int NOT_COMPARED = 2;
+
+  static {
+    loadWhatValidationNeeds();
+  }
 
   private OnePassIdentity() {
     throw new UnsupportedOperationException(OnePassIdentity.class.getName() + " should not be constructed!");
@@ -90,6 +95,18 @@ public final class OnePassIdentity {
     BUILT_IN.validate(first);
     BUILT_IN.validate(second);
     return BUILT_IN.areEqual(first, second);
+  }
+
+  /**
+   * The fallback may first validate at the bottom of an overflowed stack, where there may be no room to load a class:
+   * the JVM, or an agent that transforms classes, then fails for good. So validation runs once here, on an object with
+   * no business keys, which loads what it needs to report an error as well.
+   */
+  private static void loadWhatValidationNeeds() {
+    try {
+      BUILT_IN.validate(new Object());
+    } catch (BusinessException expected) {
+    }
   }
 
   private static long hashCodeOf(final Object object) {

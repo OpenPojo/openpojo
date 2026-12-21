@@ -23,12 +23,17 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.utils.BusinessPojoHelper;
+import com.openpojo.business.internal.utils.OnePassIdentity;
 import com.openpojo.business.sampleclasses.SelfReferring;
+import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.ClassWriter;
@@ -88,13 +93,42 @@ public class BusinessIdentityClassLoaderTest {
   }
 
   /**
+   * Its first validation can run at the bottom of an overflowed stack, so the one pass loads what validation needs
+   * before any call (#288).
+   */
+  @Test
+  public void aFreshOpenPojoLoadsWhatValidationNeedsBeforeTheFirstCall() throws Exception {
+    final RecordingLoader loader = new RecordingLoader();
+    final Throwable[] failure = new Throwable[1];
+    Thread setUp = new Thread(new Runnable() {
+      public void run() {
+        try {
+          Class.forName(OnePassIdentity.class.getName(), true, loader);
+        } catch (Throwable thrown) {
+          failure[0] = thrown;
+        }
+      }
+    });
+    setUp.setContextClassLoader(loader);
+    setUp.start();
+    setUp.join(30000);
+    Assert.assertFalse("The one pass was still being set up after 30 seconds", setUp.isAlive());
+    if (failure[0] != null)
+      throw new AssertionError(failure[0]);
+
+    for (String needed : new String[] { "com.openpojo.business.identity.impl.DefaultBusinessValidator",
+        PojoClassFactory.class.getName() })
+      Assert.assertTrue(needed + " was not loaded", loader.requested.contains(needed));
+  }
+
+  /**
    * The one pass validates only when it must, which can first happen at the bottom of an overflowed stack (#288). A
    * class whose initialization fails there stays unusable, so this runs in OpenPojos that have validated nothing yet,
    * each overflowing at another point of a call.
    */
   @Test
   public void anOverflowInAFreshOpenPojoLeavesValidationWorking() throws Exception {
-    for (int pages = 8; pages < 40; pages++)
+    for (int pages = 64; pages < 96; pages++)
       overflowInAFreshOpenPojo(pages * 16384L);
   }
 
@@ -120,6 +154,7 @@ public class BusinessIdentityClassLoaderTest {
         thrown[3] = thrownBy(areEqual, valid, invalid);
       }
     }, "overflow", stackSize);
+    calls.setContextClassLoader(loader);
     calls.start();
     calls.join(60000);
     Assert.assertFalse("The calls were still running after 60 seconds", calls.isAlive());
@@ -183,6 +218,24 @@ public class BusinessIdentityClassLoaderTest {
     if (failure[0] != null)
       throw new AssertionError(failure[0]);
     return new WeakReference<ClassLoader>(loader);
+  }
+
+  /**
+   * A fresh OpenPojo that keeps the name of every class asked of it.
+   */
+  private static class RecordingLoader extends URLClassLoader {
+    private final Set<String> requested = Collections.synchronizedSet(new HashSet<String>());
+
+    RecordingLoader() {
+      super(new URL[] { BusinessPojoHelper.class.getProtectionDomain().getCodeSource().getLocation() },
+          ClassLoader.getSystemClassLoader().getParent());
+    }
+
+    @Override
+    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+      requested.add(name);
+      return super.loadClass(name, resolve);
+    }
   }
 
   private static void assertRefusedForHavingNoKeys(Method method, Object... arguments) throws Exception {
