@@ -307,6 +307,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   jar could not be opened, and found no classes, without a message, when its entries could not be listed. A jar the
   class loader cannot open either is not found by the scan: the warning above is the only sign that its classes were
   not checked.
+- Classes in a folder on a Windows network share are found when the class loader's URL names the server, as
+  `file://server/share/classes/` does (#43, #247). The folder was looked up as `\\server@server\share\classes`, so the
+  scan failed.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).

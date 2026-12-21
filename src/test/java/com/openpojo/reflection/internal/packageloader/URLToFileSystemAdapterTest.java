@@ -75,10 +75,17 @@ public class URLToFileSystemAdapterTest {
 
   @Test
   public void whenOnWindowsMountedShouldPreserveServerAuthority() {
-    String expectedFilePath = pathSeperator + "ourserver.com@ourserver.com" + pathSeperator + "A Server Path";
+    String expectedFilePath = pathSeperator + "ourserver.com" + pathSeperator + "A Server Path";
     if (isWindows)
       expectedFilePath = pathSeperator + expectedFilePath;
     validateURLtoExpectedFilePath(expectedFilePath, "file://ourserver.com/A%20Server%20Path/");
+  }
+
+  @Test
+  public void theServerOfAFolderOnANetworkShareIsNamedOnce() throws MalformedURLException {
+    URL url = new URL("file://ourserver.com/share/classes/");
+
+    Assert.assertEquals("file://ourserver.com/share/classes/", new URLToFileSystemAdapter(url).getAsURI().toString());
   }
 
   private void validateURLtoExpectedFilePath(String expectedFilePath, String url) {

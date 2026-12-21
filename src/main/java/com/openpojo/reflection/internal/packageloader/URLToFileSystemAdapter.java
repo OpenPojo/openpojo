@@ -35,7 +35,7 @@ public class URLToFileSystemAdapter {
   private static final String PROTOCOL_SEPARATOR_SHORT = ":";
 
   private String protocol;
-  private final String authority;
+  private final String userInfo;
   private final String host;
   private final String ref;
   private final String query;
@@ -46,10 +46,7 @@ public class URLToFileSystemAdapter {
     if (url == null)
       throw ReflectionException.getInstance("Null URL not allowed");
 
-    if (url.getAuthority() != null && url.getAuthority().length() > 0)
-      this.authority = url.getAuthority();
-    else
-      this.authority = null;
+    this.userInfo = url.getUserInfo();
     this.host = url.getHost();
     this.ref = url.getRef();
     this.query = url.getQuery();
@@ -77,7 +74,7 @@ public class URLToFileSystemAdapter {
 
   public URI getAsURI() {
     try {
-      return new URI(protocol, authority, host, port, path, query, ref);
+      return new URI(protocol, userInfo, host, port, path, query, ref);
     } catch (final URISyntaxException uriSyntaxException) {
       throw ReflectionException.getInstance(uriSyntaxException.getMessage(), uriSyntaxException);
     }
