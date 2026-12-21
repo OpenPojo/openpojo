@@ -39,7 +39,7 @@ public class AttributeHelper {
 
   /**
    * If your fields are prefixed with some pre-defined string register them here. You can register more than one
-   * prefix. Registering or unregistering one clears {@link PojoCache}, so PojoClasses are built again with the change.
+   * prefix. Registering or unregistering one clears the cached PojoClasses, so they are built again with the change.
    *
    * @param prefix
    *     The prefix to register.

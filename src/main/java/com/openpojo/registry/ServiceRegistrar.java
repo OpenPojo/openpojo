@@ -248,8 +248,8 @@ public class ServiceRegistrar {
   }
 
   /**
-   * Replace the coverage filter service; the PojoClasses cached so far were adapted by the old one, so
-   * {@link PojoCache} is cleared.
+   * Replace the coverage filter service; the PojoClasses cached so far were adapted by the old one, so they are
+   * dropped from the cache.
    *
    * @param pojoCoverageFilterService
    *     The service that adapts every PojoClass built from now on.
