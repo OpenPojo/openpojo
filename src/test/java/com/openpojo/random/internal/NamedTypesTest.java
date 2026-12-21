@@ -41,7 +41,7 @@ public class NamedTypesTest {
   }
 
   @Test
-  public void aLoadedTypeIsListedWithoutTheTypeItNeeds() {
+  public void onlyTheNamedTypeIsListedWhenTheTypeItNeedsIsLoadedToo() {
     Assert.assertEquals(Collections.<Class<?>>singletonList(LinkedBlockingDeque.class),
         NamedTypes.ifLoaded(LOADED, "java.util.ArrayDeque"));
   }
