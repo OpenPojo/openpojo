@@ -26,7 +26,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * Business keys holding values of different kinds, null among them, are different, whichever object is asked.
+ * A key value that is null, an array or text differs from one that is not, whichever object is asked.
  */
 public class BusinessKeyEqualityTest {
 
@@ -61,15 +61,15 @@ public class BusinessKeyEqualityTest {
 
   @Test
   public void nullsInTheSamePlaceAreEqual() {
-    assertEqual(new String[] { "ID", null }, new String[] { "id", null });
-    assertEqual(new String[][] { null, { "ID" } }, new String[][] { null, { "id" } });
+    assertEqual(new String[] { "KEY", null }, new String[] { "key", null });
+    assertEqual(new String[][] { null, { "KEY" } }, new String[][] { null, { "key" } });
   }
 
   @Test
   public void textOfAnyTypeIsEqualIgnoringCase() {
-    assertEqual("ID", new StringBuilder("id"));
-    assertEqual("I", 'i');
-    assertEqual(new char[] { 'I' }, new String[] { "i" });
+    assertEqual("KEY", new StringBuilder("key"));
+    assertEqual("K", 'k');
+    assertEqual(new char[] { 'K' }, new String[] { "k" });
   }
 
   private static void assertDifferent(Object one, Object other) {

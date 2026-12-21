@@ -268,11 +268,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   a hot reload. Using `BusinessIdentity` on a class no longer keeps its class loader alive either.
 - The caches behind `PojoClassFactory` and `BusinessIdentity` are safe to use from several threads at once (#146;
   thanks to Alisha-0321), so concurrent validation no longer risks a corrupted cache.
-- `BusinessIdentity.areEqual` finds key values of different kinds different, whichever object is asked (#285). It threw
-  a `NullPointerException` when one key array held null where the other held an array or, for
-  `@BusinessKey(caseSensitive = false)`, text, and an `IllegalArgumentException` when it compared an array with a value
-  that is not one. A case-insensitive text key also equalled any value that printed as the same text, as `"5"` and the
-  integer 5 in a field of type `Object`, but not the other way round.
+- `BusinessIdentity.areEqual` finds two objects different when one's key value is null, an array or text and the other's
+  is not, whichever object is asked (#285). It threw a `NullPointerException` when one key array held null where the
+  other held an array or, for `@BusinessKey(caseSensitive = false)`, text, and an `IllegalArgumentException` when it
+  compared an array with a value that is not one. A case-insensitive text key also equalled any value that printed as
+  the same text, as `"5"` and the integer 5 in a field of type `Object`, but not the other way round.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
   abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and
