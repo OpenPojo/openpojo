@@ -37,6 +37,7 @@ import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -130,6 +131,25 @@ public class JavaClassPathClassLoaderLoggingTest {
     List<String> warnings = messages(LogEvent.Priority.WARN);
     Assert.assertThat(warnings.size(), is(1));
     Assert.assertThat(warnings.get(0), containsString(missing));
+  }
+
+  @Test
+  public void aJarInAFolderThatCannotBeSearchedIsNotReportedAsMissing() throws IOException {
+    File locked = folder.newFolder("locked");
+    File jar = new File(locked, "classes.jar");
+    writeJar(jar);
+    try {
+      Assume.assumeTrue("Needs folder permissions", locked.setExecutable(false, false) && !jar.exists());
+
+      scan(jar.getAbsolutePath());
+    } finally {
+      locked.setExecutable(true);
+    }
+
+    List<String> warnings = messages(LogEvent.Priority.WARN);
+    Assert.assertThat(warnings.size(), is(1));
+    Assert.assertThat(warnings.get(0),
+        startsWith("Failed to load entries from: [" + jar.getAbsolutePath() + "], java."));
   }
 
   @Test

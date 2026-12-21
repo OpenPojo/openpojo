@@ -131,14 +131,12 @@ public class JavaClassPathClassLoader {
       return;
     }
     File file = new File(entry);
-    if (file.isFile())
-      logger.warn("Failed to load entries from: [{0}], {1}", entry, failure.toString());
-    else if (file.isDirectory())
+    if (file.isDirectory())
       logger.debug("Skipping directory [{0}], only jars and zips are read here", entry);
-    else if (isInsideTheJdk(file))
+    else if (!file.isFile() && isInsideTheJdk(file))
       logger.debug("Skipping class path entry [{0}], it does not exist in the JDK", entry);
     else
-      logger.warn("Failed to load entries from: [{0}], it does not exist", entry);
+      logger.warn("Failed to load entries from: [{0}], {1}", entry, failure.toString());
   }
 
   private static boolean isInsideTheJdk(File file) {
