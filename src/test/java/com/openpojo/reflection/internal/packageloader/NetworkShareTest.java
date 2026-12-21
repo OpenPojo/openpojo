@@ -66,6 +66,8 @@ public class NetworkShareTest {
   public void setUp() {
     Assume.assumeTrue("OPENPOJO_UNC_SHARE is not set, there is no network share to read", SHARE != null);
     LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    // Reads the JVM's own class path the first time, which must not log into the capture.
+    JavaClassPathClassLoader.getInstance();
     spyAppender.startCaptureForLogger(JavaClassPathClassLoader.class);
   }
 
@@ -120,12 +122,8 @@ public class NetworkShareTest {
     Assert.assertEquals(Collections.<String>emptyList(), messages(LogEvent.Priority.WARN));
   }
 
-  /**
-   * The message is that of an entry skipped for its name, before the disk is asked what it is: on a share that does not
-   * answer, each further look could wait for a timeout.
-   */
   @Test
-  public void anEntryOnAnUnreachableShareIsSkippedAfterOneFailedRead() {
+  public void anEntryOnAnUnreachableShareIsSkippedWithoutAWarning() {
     String unreachable = "\\\\no-such-host.invalid\\share\\classes";
 
     JavaClassPathClassLoader loader = read(unreachable);
