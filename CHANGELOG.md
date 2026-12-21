@@ -329,7 +329,8 @@ runs on Java 8 (#171).
 
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
-  API break against the last release, except in packages named `internal` (#222).
+  API break against the last release, except in packages named `internal` (#222). A leg on Windows also reads classes
+  and jars from a network share (#247).
 - A test fails when one of OpenPojo's components, validation, identity or the core they share, uses another's
   `internal` packages, except for a short list of uses that names both types (#208).
 - Every pull request gets a code report comment at the bottom on each push, with the earlier ones hidden as outdated:
