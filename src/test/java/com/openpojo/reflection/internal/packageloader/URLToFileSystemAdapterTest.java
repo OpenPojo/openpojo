@@ -21,6 +21,8 @@ package com.openpojo.reflection.internal.packageloader;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
 
 import com.openpojo.reflection.exception.ReflectionException;
 import org.junit.Assert;
@@ -75,10 +77,64 @@ public class URLToFileSystemAdapterTest {
 
   @Test
   public void whenOnWindowsMountedShouldPreserveServerAuthority() {
-    String expectedFilePath = pathSeperator + "ourserver.com@ourserver.com" + pathSeperator + "A Server Path";
+    String expectedFilePath = pathSeperator + "ourserver.com" + pathSeperator + "A Server Path";
     if (isWindows)
       expectedFilePath = pathSeperator + expectedFilePath;
     validateURLtoExpectedFilePath(expectedFilePath, "file://ourserver.com/A%20Server%20Path/");
+  }
+
+  @Test
+  public void theServerOfAFolderOnANetworkShareIsNamedOnce() throws MalformedURLException {
+    URL url = new URL("file://ourserver.com/share/classes/");
+
+    Assert.assertEquals("file://ourserver.com/share/classes/", new URLToFileSystemAdapter(url).getAsURI().toString());
+  }
+
+  /**
+   * The URL Java makes of a class in a class path jar: the server is in the text of the file URL inside it.
+   */
+  @Test
+  public void aClassInAJarOnANetworkShareKeepsItsServer() throws MalformedURLException {
+    URL url = new URL("jar:file://ourserver.com/A%20Share/my.jar!/com/Sample.class");
+
+    Assert.assertEquals("file://ourserver.com/A%20Share/my.jar!/com/Sample.class",
+        new URLToFileSystemAdapter(url).getAsURI().toString());
+  }
+
+  @Test
+  public void aFolderWithSpacesOnAMountedDriveKeepsItsDriveAndSpaces() throws MalformedURLException {
+    URLToFileSystemAdapter adapter = new URLToFileSystemAdapter(new URL("file:/X:/A%20Folder%20(100%25)/classes/"));
+
+    Assert.assertEquals("file:///X:/A%20Folder%20(100%25)/classes/", adapter.getAsURI().toString());
+    Assert.assertEquals(new File("/X:/A Folder (100%)/classes"), adapter.getAsFile());
+  }
+
+  /**
+   * The URL File.toURI() makes of a UNC path: no host, and the server in the path after four slashes.
+   */
+  @Test
+  public void aUrlWithTheServerInItsPathStaysAsItIs() throws MalformedURLException {
+    for (String fileUrl : new String[] { "file:////ourserver.com/share/classes/", "file:////ourserver.com/my.jar!/" }) {
+      Assert.assertEquals(fileUrl, new URLToFileSystemAdapter(new URL(fileUrl)).getAsURI().toString());
+    }
+    Assert.assertEquals("file:////ourserver.com/my.jar!/",
+        new URLToFileSystemAdapter(new URL("jar:file:////ourserver.com/my.jar!/")).getAsURI().toString());
+  }
+
+  @Test
+  public void aJarUrlWhoseFileUrlIsMalformedShouldThrowException() throws MalformedURLException {
+    URL url = new URL(null, "jar:file://ourserver.com:port/my.jar!/", new URLStreamHandler() {
+      @Override
+      protected URLConnection openConnection(URL ignored) {
+        return null;
+      }
+    });
+    try {
+      new URLToFileSystemAdapter(url);
+      Assert.fail("Should have thrown, the port is not a number");
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof MalformedURLException);
+    }
   }
 
   private void validateURLtoExpectedFilePath(String expectedFilePath, String url) {

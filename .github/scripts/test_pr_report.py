@@ -172,8 +172,10 @@ class FormattingTest(unittest.TestCase):
         self.assertEqual("+1,200", pr_report.show_count_change(1300, 100))
 
     def test_leg_names_in_order(self):
-        legs = ["jacoco-jdk27-deny", "jacoco-jdk8-standard", "jacoco-jdk17-no-opens", "jacoco-jdk17-standard"]
-        self.assertEqual(["JDK 8", "JDK 17", "JDK 17 (no --add-opens)", "JDK 27 (final fields denied)"],
+        legs = ["jacoco-jdk27-deny", "jacoco-jdk8-standard", "jacoco-jdk17-no-opens", "jacoco-jdk17-standard",
+                "jacoco-jdk21-windows"]
+        self.assertEqual(["JDK 8", "JDK 17", "JDK 17 (no --add-opens)", "JDK 21 (Windows)",
+                          "JDK 27 (final fields denied)"],
                          [pr_report.leg_name(leg) for leg in sorted(legs, key=pr_report.leg_order)])
 
     def test_a_report_that_fits_is_whole(self):

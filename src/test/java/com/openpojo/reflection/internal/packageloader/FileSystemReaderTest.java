@@ -54,7 +54,7 @@ public class FileSystemReaderTest {
 
   @Test
   public void shouldNotFailForEmptyPaths() throws MalformedURLException {
-    URL url = new URL("file://" + file.getAbsolutePath());
+    URL url = file.toURI().toURL();
     FileSystemReader fileSystemReader = FileSystemReader.getInstance(url);
     assertThat(fileSystemReader, notNullValue());
     assertThat(fileSystemReader.getSubPackagesOfPackage("").size(), is(0));

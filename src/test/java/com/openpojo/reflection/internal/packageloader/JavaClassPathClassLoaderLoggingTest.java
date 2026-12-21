@@ -122,6 +122,21 @@ public class JavaClassPathClassLoaderLoggingTest {
     Assert.assertThat(debugMessages(), hasItem(containsString(missing)));
   }
 
+  /**
+   * On Windows this looks for the server; elsewhere it is one more file that does not exist.
+   */
+  @Test
+  public void anEntryOnAnUnreachableNetworkShareIsNotWarnedAbout() {
+    String unreachable = "\\\\no-such-host.invalid\\share\\classes";
+
+    JavaClassPathClassLoader loader = scan(unreachable);
+
+    Assert.assertThat(loader.getClassNames().size(), is(0));
+    assertNoWarnings();
+    Assert.assertThat(debugMessages(),
+        hasItem("Skipping class path entry [" + unreachable + "], it is not a jar or zip"));
+  }
+
   @Test
   public void aJarThatDoesNotExistIsWarnedAbout() {
     String missing = new File(folder.getRoot(), "missing.jar").getAbsolutePath();

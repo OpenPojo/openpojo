@@ -19,6 +19,7 @@
 package com.openpojo.reflection.internal.packageloader;
 
 import java.io.File;
+import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -29,55 +30,56 @@ import com.openpojo.reflection.exception.ReflectionException;
  * @author oshoukry
  */
 public class URLToFileSystemAdapter {
-  private static final String FILE_PROTOCOL = "file";
+  private static final String FILE_URL_IN_JAR_URL = "file:";
   private static final String JAR_PROTOCOL = "jar";
-  private static final String PROTOCOL_SEPARATOR = "://";
-  private static final String PROTOCOL_SEPARATOR_SHORT = ":";
+  private static final String EMPTY_HOST = "//";
 
-  private String protocol;
-  private final String authority;
+  private final String protocol;
+  private final String userInfo;
   private final String host;
   private final String ref;
   private final String query;
-  private String path;
+  private final String path;
   private final int port;
 
   public URLToFileSystemAdapter(final URL url) {
     if (url == null)
       throw ReflectionException.getInstance("Null URL not allowed");
 
-    if (url.getAuthority() != null && url.getAuthority().length() > 0)
-      this.authority = url.getAuthority();
-    else
-      this.authority = null;
-    this.host = url.getHost();
+    URL location = withoutJarProtocol(url);
+    this.userInfo = location.getUserInfo();
+    this.host = location.getHost();
     this.ref = url.getRef();
     this.query = url.getQuery();
-    this.port = url.getPort();
-    this.protocol = url.getProtocol();
-    this.path = decodeString(url.getPath());
-    fixProtocolAndPath();
+    this.port = location.getPort();
+    this.protocol = location.getProtocol();
+    this.path = withoutEmptyHost(decodeString(location.getPath()));
   }
 
   /*
-   * Nasty hack because URI doesn't understand jar:file:// scheme due to the following:
-   * 1. Scheme "jar" is not a protocol
-   * 2. Scheme-specific-part starts with file:// and therefore isn't treated as hierarchical
-   *
-   * The fix here is to switch the protocol to file://.
+   * A jar: URL has no host or folders of its own, so it is read as the file URL inside it. That one names the server
+   * when the jar is on a Windows network share, as jar:file://server/share/x.jar!/ does.
    */
-  private void fixProtocolAndPath() {
-    if (protocol.equals(JAR_PROTOCOL) && path.startsWith(FILE_PROTOCOL)) {
-      this.protocol = FILE_PROTOCOL;
-      int length = FILE_PROTOCOL.length() + (path.contains(PROTOCOL_SEPARATOR) ? PROTOCOL_SEPARATOR.length()
-          : PROTOCOL_SEPARATOR_SHORT.length());
-      this.path = path.substring(length);
+  private static URL withoutJarProtocol(URL url) {
+    if (!url.getProtocol().equals(JAR_PROTOCOL) || !url.getPath().startsWith(FILE_URL_IN_JAR_URL))
+      return url;
+    try {
+      return new URL(url.getPath());
+    } catch (final MalformedURLException malformedURLException) {
+      throw ReflectionException.getInstance(malformedURLException.getMessage(), malformedURLException);
     }
+  }
+
+  /*
+   * URL keeps the empty host of file:////server/share as part of the path, and URI would write it a second time.
+   */
+  private static String withoutEmptyHost(String path) {
+    return path.startsWith(EMPTY_HOST + "//") ? path.substring(EMPTY_HOST.length()) : path;
   }
 
   public URI getAsURI() {
     try {
-      return new URI(protocol, authority, host, port, path, query, ref);
+      return new URI(protocol, userInfo, host, port, path, query, ref);
     } catch (final URISyntaxException uriSyntaxException) {
       throw ReflectionException.getInstance(uriSyntaxException.getMessage(), uriSyntaxException);
     }

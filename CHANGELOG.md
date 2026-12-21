@@ -7,7 +7,7 @@ All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
 ([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is still compiled for Java 8, and every pull request is tested
-on JDK 8, 11, 17, 21, 25 and 27.
+on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 ### Behaviour changes
 
@@ -307,6 +307,11 @@ on JDK 8, 11, 17, 21, 25 and 27.
   jar could not be opened, and found no classes, without a message, when its entries could not be listed. A jar the
   class loader cannot open either is not found by the scan: the warning above is the only sign that its classes were
   not checked.
+- Classes in a folder on a Windows network share are found when the class loader's URL names the server, as
+  `file://server/share/classes/` does (#43, #247). The folder was looked up as `\\server@server\share\classes`, so the
+  scan failed. `PojoClass.getSourcePath()` also works for a class in a jar on a share, where it threw "Relative path in
+  absolute URI". Both still fail for a server name that is not valid in a URI, such as one with an underscore or WSL's
+  `wsl$`.
 - `GetterTester` and `SetterTester` on classes compiled for Java 17+ (#145): OpenPojo uses ASM 9.
 - A boolean field named with a registered prefix and then `is`, such as `mIsDefault`, finds its `isDefault()` getter
   and `setDefault(...)` setter (#104; thanks to Francisco Noriega, #106).
@@ -329,7 +334,8 @@ runs on Java 8 (#171).
 
 - Every pull request runs on GitHub Actions on JDK 8 to 27, with a leg that denies reflective final-field writes, legs
   on JDK 17 and 27 without the `--add-opens` flags the build gives its own tests (#194), and a check that fails on an
-  API break against the last release, except in packages named `internal` (#222).
+  API break against the last release, except in packages named `internal` (#222). A leg on Windows also reads classes
+  and jars from a network share, by its UNC path and mounted as a drive (#247).
 - A test fails when one of OpenPojo's components, validation, identity or the core they share, uses another's
   `internal` packages, except for a short list of uses that names both types (#208).
 - Every pull request gets a code report comment at the bottom on each push, with the earlier ones hidden as outdated:
