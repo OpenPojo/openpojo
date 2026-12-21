@@ -161,10 +161,29 @@ public class BusinessIdentityUtils {
     }
 
     if (!caseSensitive && isCharacterBased(data)) {
-      return data.toString().toLowerCase().hashCode();
+      return foldCase(data.toString()).hashCode();
     }
 
     return data.hashCode();
+  }
+
+  /**
+   * Folds case as {@link String#equalsIgnoreCase(String)} does, whatever the default locale, so texts equal ignoring
+   * case fold to the same text. It folds code points, not chars: newer JDKs also ignore the case of supplementary
+   * characters, where JDK 8 and 11 find them different.
+   *
+   * @param text
+   *     The text to fold.
+   * @return The folded text.
+   */
+  private static String foldCase(final String text) {
+    final StringBuilder folded = new StringBuilder(text.length());
+    int codePoint;
+    for (int idx = 0; idx < text.length(); idx += Character.charCount(codePoint)) {
+      codePoint = text.codePointAt(idx);
+      folded.appendCodePoint(Character.toLowerCase(Character.toUpperCase(codePoint)));
+    }
+    return folded.toString();
   }
 
   /**
