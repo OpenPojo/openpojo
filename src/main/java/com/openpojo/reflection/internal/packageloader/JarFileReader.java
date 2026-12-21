@@ -110,7 +110,7 @@ public class JarFileReader {
     } finally {
       try {
         jarFile.close();
-      } catch (IOException ignored) {
+      } catch (IOException | RuntimeException ignored) {
       }
     }
   }

@@ -218,6 +218,16 @@ public class JarFileReaderTest {
   }
 
   @Test
+  public void aJarThatFailsToCloseWithAnUncheckedExceptionIsStillRead() throws IOException {
+    ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), null);
+    jar.uncheckedClosingFailure = new IllegalStateException("cannot close");
+
+    JarFileReader jarFileReader = JarFileReader.getInstance(jar.getURL(false));
+
+    Assert.assertTrue(String.valueOf(jarFileReader.getFailure()), jarFileReader.isValid());
+  }
+
+  @Test
   public void aJarThatFailsToListAndToCloseKeepsWhyItFailedToList() throws IOException {
     RuntimeException listingFailure = new IllegalStateException("cannot list");
     ListedJar jar = new ListedJar(newJar("own.jar", new Manifest()), listingFailure);
@@ -367,6 +377,7 @@ public class JarFileReaderTest {
   private static class ListedJar extends JarFile {
     private final RuntimeException listingFailure;
     private IOException closingFailure;
+    private RuntimeException uncheckedClosingFailure;
     private Error manifestError;
     private boolean closed;
 
@@ -413,6 +424,8 @@ public class JarFileReaderTest {
     public void close() throws IOException {
       closed = true;
       super.close();
+      if (uncheckedClosingFailure != null)
+        throw uncheckedClosingFailure;
       if (closingFailure != null)
         throw closingFailure;
     }
