@@ -256,24 +256,25 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
   ```
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
-- **The site by hand**, as the job does it, with JDK 9 or later and `jq`, for a final release only: like the job, it
-  stops for a version with a suffix. It builds from a worktree of the tag and stops at the first error, so nothing is
-  published if the tag is missing. `stable` moves only to the newest minor, as in the job, and the settings stay in
-  the subshell:
+- **The site by hand**, as the job does it, with JDK 9 or later, Python 3.11 or later and `jq`, for a final release
+  only: like the job, it stops for a version with a suffix. It builds from a worktree of the tag and stops at the
+  first error, so nothing is published if the tag is missing or the site's versions can't be listed. `stable` moves
+  only to the newest minor, as in the job, and the settings stay in the subshell:
 
   ```bash
   M=$(echo "${V:?}" | sed -nE 's/^([0-9]+\.[0-9]+)\.[0-9]+$/\1/p')
   [ -n "$M" ] || echo "No site for $V: only a final release, X.Y.Z, gets one"
   [ -n "$M" ] && rm -rf /tmp/openpojo-site /tmp/openpojo-docs /tmp/openpojo-pages && git worktree prune \
     && git fetch origin && git worktree add /tmp/openpojo-site "openpojo-$V" && (
-    set -e
+    set -e -o pipefail
     cd /tmp/openpojo-site
     python3 -m venv /tmp/openpojo-docs
     /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
     ./mvnw -q -Pdocs javadoc:javadoc
     export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD)
     git fetch --no-tags origin +gh-pages:gh-pages
-    NEWEST=$( { mike list --json | jq -r '.[].version'; echo $M; } | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+    VERSIONS=$(mike list --json | jq -r '.[].version')
+    NEWEST=$( { echo "$VERSIONS"; echo $M; } | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
     if [ "$NEWEST" = "$M" ]; then
       mike deploy --push --update-aliases --alias-type redirect --title $M $M stable
       mike set-default --push stable
@@ -281,7 +282,7 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
       mike deploy --push --title $M $M
     fi
   )
-  git worktree remove --force /tmp/openpojo-site
+  [ -d /tmp/openpojo-site ] && git worktree remove --force /tmp/openpojo-site
   ```
 
 ## Once, at 1.0.0
@@ -300,7 +301,7 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
      git commit -m "#240 Remove the 2018 site, which the documentation site replaces"
      git push origin gh-pages
    )
-   git worktree remove /tmp/openpojo-pages
+   [ -d /tmp/openpojo-pages ] && git worktree remove /tmp/openpojo-pages
    ```
 
    openpojo.com still opens 1.0, and <https://openpojo.com/params.json> is a 404.
