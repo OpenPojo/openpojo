@@ -25,6 +25,7 @@ import java.util.List;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
+import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldOfATypeThatStopsVarying;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldThatStopsVarying;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldWhoseConstructorRefusesAnotherValue;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.Booleans;
@@ -189,6 +190,16 @@ public class AccessorsTestedWithTwoValuesTest {
     new GetterTester().run(getPojoClass(AFinalFieldThatStopsVarying.class));
 
     assertThat(AFinalFieldThatStopsVarying.countInstancesBuiltSinceTheGetterRan(), is(20));
+  }
+
+  @Test
+  public void aFinalFieldWhoseArgumentHasNoOtherValueIsTestedWithTheOneAndNoInstanceIsBuilt() {
+    AFinalFieldOfATypeThatStopsVarying.startVarying();
+
+    new GetterTester().run(getPojoClass(AFinalFieldOfATypeThatStopsVarying.class));
+
+    assertThat(AFinalFieldOfATypeThatStopsVarying.countTokensMadeSinceTheGetterRan(), is(20));
+    assertThat(AFinalFieldOfATypeThatStopsVarying.countInstancesBuiltSinceTheGetterRan(), is(0));
   }
 
   @Test

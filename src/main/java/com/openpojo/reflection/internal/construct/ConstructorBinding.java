@@ -68,16 +68,6 @@ public final class ConstructorBinding {
   }
 
   /**
-   * @return the arguments given with a fresh random value, never null, in place of the bound one, so an instance
-   * built from them differs from one built from the arguments given in what the bound argument sets only.
-   */
-  public Object[] withAnotherBoundArgument(final Object[] arguments) {
-    final Object[] changed = arguments.clone();
-    changed[parameterIndex] = newArguments()[parameterIndex];
-    return changed;
-  }
-
-  /**
    * @return fresh random arguments for this constructor; the bound argument is never null.
    */
   public Object[] newArguments() {

@@ -23,6 +23,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.internal.construct.ConstructorBinder;
 import com.openpojo.reflection.internal.construct.ConstructorBinding;
 import com.openpojo.reflection.internal.construct.ConstructorBindings;
@@ -110,10 +111,10 @@ public class GetterTester implements Tester {
    * A final field keeps the value it was constructed with, never a reflective write: the getter is tested on two
    * instances built through the constructor argument the field is assigned from. The second is built from the first's
    * arguments with another value for that one argument, again until the field differs, so a getter that returns
-   * another field fails on one of them. A field the constructor gives no other value, or refuses every other value
-   * for, is tested on the first only. The getter is judged against the field's own value, since a constructor may
-   * normalise the argument, as min, max or a clamp do, and still keep it unchanged for the random values the binding
-   * was found with.
+   * another field fails on one of them. The first alone is tested when the argument has no other value, or when the
+   * constructor refuses every other value tried or gives the field the same value for each. The getter is judged
+   * against the field's own value, since a constructor may normalise the argument, as min, max or a clamp do, and
+   * still keep it unchanged for the random values the binding was found with.
    */
   private void testOnTwoInstances(final ConstructorBinding binding, final PojoField fieldEntry) {
     final String builtThrough = " built through " + binding;
@@ -129,10 +130,17 @@ public class GetterTester implements Tester {
 
   private static Object instanceWithAnotherValue(final ConstructorBinding binding, final PojoField fieldEntry,
                                                  final Object[] arguments, final Object value) {
+    final int index = binding.getParameterIndex();
+    final PojoParameter parameter = binding.getConstructor().getPojoParameters().get(index);
     for (int attempt = 0; attempt < DifferentValues.ATTEMPTS; attempt++) {
+      final Object[] otherArguments = arguments.clone();
+      otherArguments[index] = DifferentValues.randomOtherThan(parameter, arguments[index]);
+      if (otherArguments[index] == null)
+        return null;
+
       final Object other;
       try {
-        other = binding.newInstance(binding.withAnotherBoundArgument(arguments));
+        other = binding.newInstance(otherArguments);
       } catch (RuntimeException refused) {
         continue;
       }
