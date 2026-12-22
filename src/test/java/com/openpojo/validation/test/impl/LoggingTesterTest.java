@@ -68,10 +68,11 @@ public abstract class LoggingTesterTest {
     validator.validate(PojoClassFactory.getPojoClass(sampleClass));
 
     final List<LogEvent> eventsForLogger = spyAppender.getEventsForLogger(tester.getClass());
-    assertThat(eventsForLogger.size(), is(1));
+    assertThat("one event for each of the two values the field is tested with", eventsForLogger.size(), is(2));
 
     String expectedLog = getExpectedLogMessage();
     assertThat(eventsForLogger.get(0).getMessage(), is(expectedLog));
+    assertThat(eventsForLogger.get(1).getMessage(), is(expectedLog + ", the second value tested on the same instance"));
   }
 
   private String getExpectedLogMessage() {

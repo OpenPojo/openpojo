@@ -57,10 +57,21 @@ public final class ConstructorBinding {
    * null.
    */
   public Object newInstance() {
-    return InstanceFactory.getInstance(pojoClass, newArguments());
+    return newInstance(newArguments());
   }
 
-  Object[] newArguments() {
+  /**
+   * @return a new instance built from the arguments given, through the constructor of the class they fit: this one
+   * for arguments made by {@link #newArguments()}, also with a value of the same type in place of one of them.
+   */
+  public Object newInstance(final Object[] arguments) {
+    return InstanceFactory.getInstance(pojoClass, arguments);
+  }
+
+  /**
+   * @return fresh random arguments for this constructor; the bound argument is never null.
+   */
+  public Object[] newArguments() {
     final Object[] arguments = ConstructorArguments.random(pojoClass, constructor);
     for (int attempt = 0; arguments[parameterIndex] == null && attempt < ATTEMPTS_FOR_A_NON_NULL_VALUE; attempt++)
       arguments[parameterIndex] = RandomFactory.getRandomValue(constructor.getPojoParameters().get(parameterIndex));

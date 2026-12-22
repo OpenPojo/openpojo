@@ -70,8 +70,9 @@ public class IssueTest {
     final PojoClass pojoClass = PojoClassFactory.getPojoClass(AClassWithXMLGregorianCalendar.class);
     validator.validate(pojoClass);
 
-    Assert.assertThat(appender.getEventsForLogger(GetterTester.class).size(), is(1));
-    Assert.assertThat(appender.getEventsForLogger(SetterTester.class).size(), is(1));
+    // One event for each of the two values the field is tested with.
+    Assert.assertThat(appender.getEventsForLogger(GetterTester.class).size(), is(2));
+    Assert.assertThat(appender.getEventsForLogger(SetterTester.class).size(), is(2));
 
     PojoField xmlGregorianCalendarPojoField = pojoClass.getPojoFields().get(0);
     final String message = "Testing Field [" + xmlGregorianCalendarPojoField + "] with value [";

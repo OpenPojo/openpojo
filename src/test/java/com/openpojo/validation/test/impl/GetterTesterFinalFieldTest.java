@@ -20,6 +20,7 @@ package com.openpojo.validation.test.impl;
 
 import com.openpojo.reflection.construct.sampleclasses.AChildHidingItsParentsName;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrites;
+import com.openpojo.validation.test.impl.sampleclasses.FinalFields_GetterOfAFieldNoArgumentReaches;
 import com.openpojo.validation.test.impl.sampleclasses.FinalFields_GetterReturnsWrongField;
 import com.openpojo.validation.test.impl.sampleclasses.FinalFields_GettersMatchConstructor;
 import org.junit.Assert;
@@ -50,6 +51,17 @@ public class GetterTesterFinalFieldTest {
       return;
     }
     Assert.fail("GetterTester did not catch getFirst() returning the second constructor argument");
+  }
+
+  @Test
+  public void shouldFailWhenTheGetterOfAFinalFieldNoArgumentReachesReturnsAnotherValue() {
+    try {
+      new GetterTester().run(getPojoClass(FinalFields_GetterOfAFieldNoArgumentReaches.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage().contains("created"), is(true));
+      return;
+    }
+    Assert.fail("GetterTester did not catch getCreated() returning another value than its field's");
   }
 
   @Test

@@ -154,6 +154,18 @@ public class ConstructorBinderTest {
   }
 
   @Test
+  public void shouldBuildAnInstanceFromTheArgumentsGiven() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    PojoField first = field(pojoClass, "first");
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
+
+    Object instance = binding.newInstance(new Object[] { "kept", "bound" });
+
+    assertThat(first.get(instance), is((Object) "bound"));
+    assertThat(field(pojoClass, "second").get(instance), is((Object) "kept"));
+  }
+
+  @Test
   public void shouldNeverWriteFinalFieldsWhileBinding() {
     FinalFieldsWatchedForWrites.reset();
     ConstructorBinder.bindFinalFields(getPojoClass(FinalFieldsWatchedForWrites.class));
