@@ -221,20 +221,30 @@ for nothing reaching Central.
   ```
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
-- **The site by hand**, as the job does it, with JDK 9 or later:
+- **The site by hand**, as the job does it, with JDK 9 or later and `jq`. It builds from a worktree of the tag and
+  stops at the first error, so nothing else is published if the tag is missing. `stable` moves only to the newest
+  minor, as in the job, and the settings stay in the subshell:
 
   ```bash
-  rm -rf /tmp/openpojo-site && git worktree prune
-  git fetch origin && git worktree add /tmp/openpojo-site openpojo-$V && cd /tmp/openpojo-site
-  python3 -m venv /tmp/openpojo-docs && /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
-  ./mvnw -q -Pdocs javadoc:javadoc
-  export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD) M=${V%.*}
-  git fetch --no-tags origin +gh-pages:gh-pages
-  mike deploy --push --update-aliases --alias-type redirect --title $M $M stable && mike set-default --push stable
-  cd - && git worktree remove --force /tmp/openpojo-site
+  rm -rf /tmp/openpojo-site && git worktree prune && git fetch origin \
+    && git worktree add /tmp/openpojo-site "openpojo-${V:?}" && (
+    set -e
+    cd /tmp/openpojo-site
+    python3 -m venv /tmp/openpojo-docs
+    /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
+    ./mvnw -q -Pdocs javadoc:javadoc
+    export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD) M=${V%.*}
+    git fetch --no-tags origin +gh-pages:gh-pages
+    NEWEST=$( { mike list --json | jq -r '.[].version'; echo $M; } | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+    if [ "$NEWEST" = "$M" ]; then
+      mike deploy --push --update-aliases --alias-type redirect --title $M $M stable
+      mike set-default --push stable
+    else
+      mike deploy --push --title $M $M
+    fi
+  )
+  git worktree remove --force /tmp/openpojo-site
   ```
-
-  For an older minor, deploy it alone: `mike deploy --push --title $M $M`.
 
 ## Once, at 1.0.0
 
