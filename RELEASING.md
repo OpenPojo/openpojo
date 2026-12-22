@@ -147,10 +147,13 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   ```
 
   The site replaces only openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that
-  back and copy the release's CHANGELOG section to master's; the baseline on master stays.
+  back. GitHub may start its notes at the newest tag, which the branch doesn't hold, so make them again from the patch
+  before it. Copy the release's CHANGELOG section to master's; the baseline on master stays.
 
   ```bash
   gh release edit openpojo-1.1.0 --latest
+  gh api repos/OpenPojo/openpojo/releases/generate-notes -f tag_name=openpojo-$V -f previous_tag_name=openpojo-1.0.0 \
+    -q .body | gh release edit openpojo-$V --notes-file -
   ```
 
 - **A release candidate**, 1.1.0-RC1: tag `openpojo-1.1.0-RC1`. Central keeps it for good, no site is published, and
