@@ -206,6 +206,18 @@ public class DefaultValidatorTest {
   }
 
   @Test
+  public void theMessageCountsTheFiltersThatWereApplied() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SUB_PACKAGES_ONLY + "].",
+        () -> validator.validate(SUB_PACKAGES_ONLY, (PojoClassFilter) null));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] with 1 filter.",
+        () -> validator.validate(SAMPLE, null, KEEPS_NOTHING, KEEPS_NOTHING));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] and its sub-packages with 1 filter.",
+        () -> validator.validateRecursively(SAMPLE, null, KEEPS_NOTHING, KEEPS_NOTHING));
+  }
+
+  @Test
   public void anEmptyListFails() {
     DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
 

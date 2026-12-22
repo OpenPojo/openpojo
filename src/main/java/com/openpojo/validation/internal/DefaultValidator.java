@@ -24,6 +24,7 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.affirm.Affirm;
@@ -95,8 +96,9 @@ public class DefaultValidator implements Validator {
   }
 
   private static String counted(PojoClassFilter[] filters) {
-    if (filters == null || filters.length == 0)
+    int applied = new FilterChain(filters).size();
+    if (applied == 0)
       return "";
-    return " with " + filters.length + (filters.length == 1 ? " filter" : " filters");
+    return " with " + applied + (applied == 1 ? " filter" : " filters");
   }
 }
