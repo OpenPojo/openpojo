@@ -1,0 +1,191 @@
+# Releasing OpenPojo
+
+The [Release workflow](.github/workflows/release.yml) builds, signs and uploads a release to Maven Central, creates
+its GitHub release and publishes its documentation site, [openpojo.com](https://openpojo.com). These are the steps
+around it, in order. Each run waits in the `release` environment for its reviewer, oshoukry, to approve it.
+
+Set the version in your shell first; the commands below use it:
+
+```bash
+V=1.0.0
+```
+
+## 1. Before the tag
+
+1. **Date the CHANGELOG** in a pull request: `## Unreleased (1.0.0)` becomes `## 1.0.0 (YYYY-MM-DD)`, the day you
+   tag. The install snippets show the new version:
+
+   ```bash
+   git grep -n -E '<version>[0-9]|openpojo:[0-9]' -- README.md docs/pages
+   ```
+
+   The pom stays at its `-SNAPSHOT`: the workflow sets the version. Merge the pull request.
+2. **Check master is green**: CI and Docs on the merge commit.
+
+   ```bash
+   gh run list --branch master --workflow ci.yml --limit 1
+   gh run list --branch master --workflow docs.yml --limit 1
+   ```
+
+3. **Dry run**, from the Actions tab (Release, Run workflow, "publish" left unticked) or:
+
+   ```bash
+   gh workflow run release.yml --ref master -f version=$V
+   ```
+
+   On the run's page, press Review deployments, tick `release`, then Approve and deploy. Check that the run is green
+   and that its artifact holds the jar, sources, Javadoc and pom, each with an `.asc` signature:
+
+   ```bash
+   R=$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')
+   gh run download $R -n openpojo-$V-bundle -D /tmp/openpojo-$V && unzip -l /tmp/openpojo-$V/central-bundle.zip
+   ```
+
+## 2. The tag
+
+Tag the commit the dry run built:
+
+```bash
+git fetch origin
+git tag -a openpojo-$V -m "OpenPojo $V" $(gh run view $R --json headSha -q .headSha)
+git push origin openpojo-$V
+```
+
+A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version number.
+Approve the run as for the dry run. Its two jobs:
+
+- **Release** sets the pom to the version, builds, signs and uploads to Central, which publishes it on its own
+  (`autoPublish`). It keeps the signed bundle as an artifact, attests the jars, and creates the GitHub release
+  `openpojo-$V` with the three jars and notes listing the pull requests merged since the last tag.
+- **Publish the site**, once Release succeeds, and only for a version without a suffix: builds the Javadoc and the site
+  from the tag, and mike commits it to the `gh-pages` branch as the minor, `1.0` for 1.0.0 and 1.0.1. The newest minor
+  also becomes `stable`, which openpojo.com opens. GitHub Pages then serves the branch.
+
+## 3. Checks afterwards
+
+1. **Central** has the jar. This can take a while after the run; the
+   [Central Portal](https://central.sonatype.com/publishing/deployments) shows how far the deployment got.
+
+   ```bash
+   curl -sfI https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar | head -1
+   ```
+
+2. **The attestation** says the jar on Central is the one the run built:
+
+   ```bash
+   curl -sfO https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar
+   gh attestation verify openpojo-$V.jar -R OpenPojo/openpojo
+   ```
+
+3. **The GitHub release** has the three jars and is marked Latest:
+
+   ```bash
+   gh release view openpojo-$V && gh release list --limit 3
+   ```
+
+4. **The site** lists the minor, with `stable` among its aliases when it is the newest:
+
+   ```bash
+   curl -s https://openpojo.com/versions.json
+   ```
+
+   [openpojo.com](https://openpojo.com) opens that version, its version menu lists it, and no "unreleased" banner shows.
+
+## 4. After the release
+
+In a pull request on master, once Central has the jar:
+
+```bash
+./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set-property -Dproperty=api.baseline.version \
+  -DnewVersion=$V -DgenerateBackupPoms=false
+# After a minor only
+./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=1.1.0-SNAPSHOT -DgenerateBackupPoms=false
+./mvnw verify -Papi-check
+```
+
+- `api.baseline.version` moves to the release, so japicmp compares the next changes with it. Remove the `<exclude>`s
+  in the `api-check` profile for breaks the release shipped; keep `*.internal.*`.
+- After a minor, the pom moves to the next minor's snapshot: 1.1.0-SNAPSHOT after 1.0.0. After a patch it already is.
+- The CHANGELOG gets an empty `## Unreleased (1.1.0)` above the dated section.
+- `verify -Papi-check` passes, which shows japicmp found the release on Central.
+
+## Patch, minor and release candidate
+
+- **A minor**, 1.1.0: every step above.
+- **A patch from master**, 1.0.1 while master builds 1.1.0, when the CHANGELOG has nothing under "Added": every step
+  above. The Unreleased section is dated as 1.0.1, a new `## Unreleased (1.1.0)` opens and the pom stays. The site
+  replaces openpojo.com/1.0/.
+- **A patch to an older minor**, 1.0.1 after 1.1.0: the first time, make its branch from the minor's last tag.
+
+  ```bash
+  git push origin 'openpojo-1.0.0^{commit}:refs/heads/release-1.0'
+  ```
+
+  Fix it through pull requests into `release-1.0`, which CI runs, date its CHANGELOG there and tag
+  `origin/release-1.0`. There is no dry run: the environment starts one only from master. The site replaces only
+  openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that back and copy the
+  release's CHANGELOG section to master's; the baseline on master stays.
+
+  ```bash
+  gh release edit openpojo-1.1.0 --latest
+  ```
+
+- **A release candidate**, 1.1.0-RC1: tag `openpojo-1.1.0-RC1`. Central keeps it for good, no site is published, and
+  the CHANGELOG, pom and baseline stay. Mark its GitHub release a pre-release and give Latest back:
+
+  ```bash
+  gh release edit openpojo-1.1.0-RC1 --prerelease && gh release edit openpojo-1.0.0 --latest
+  ```
+
+## When a run fails
+
+First look in the [Central Portal](https://central.sonatype.com/publishing/deployments) for the version.
+
+- **Nothing reached Central** (a failed build or test, signing, a 429 from Maven Central): press Re-run failed jobs on
+  the run's page and approve it again. When the fix needs a change, merge it and release the next patch: the tag stays
+  where it is.
+- **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Make the
+  GitHub release from the kept bundle, then publish the site by hand, as below: its job runs only after Release
+  succeeds. Only the run can attest the jars, so if that step failed, the release has no attestation; say so in its
+  notes.
+
+  ```bash
+  gh run download $R -n openpojo-$V-bundle -D /tmp/openpojo-$V && unzip -q -d /tmp/openpojo-$V \
+    /tmp/openpojo-$V/central-bundle.zip
+  J=/tmp/openpojo-$V/com/openpojo/openpojo/$V/openpojo-$V
+  gh release create openpojo-$V -R OpenPojo/openpojo --verify-tag --generate-notes --title "OpenPojo $V" \
+    $J.jar $J-sources.jar $J-javadoc.jar
+  ```
+
+- **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
+- **The site by hand**, as the job does it, with JDK 9 or later:
+
+  ```bash
+  git fetch origin && git worktree add /tmp/openpojo-site openpojo-$V && cd /tmp/openpojo-site
+  python3 -m venv /tmp/openpojo-docs && /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
+  ./mvnw -q -Pdocs javadoc:javadoc
+  export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD) M=${V%.*}
+  git fetch --no-tags origin gh-pages:gh-pages
+  mike deploy --push --update-aliases --alias-type redirect --title $M $M stable && mike set-default --push stable
+  ```
+
+  For an older minor, deploy it alone: `mike deploy --push --title $M $M`.
+
+## Once, at 1.0.0
+
+1. **Before the tag**, in the CHANGELOG's pull request: shrink the README to the site's summary, with 1.0.0 in its
+   install snippets and a link to openpojo.com.
+2. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
+   to `stable`:
+
+   ```bash
+   git fetch origin gh-pages:gh-pages && git worktree add /tmp/openpojo-pages gh-pages && cd /tmp/openpojo-pages
+   git rm -r -q index-future.html images javascripts stylesheets params.json
+   git commit -m "#240 Remove the 2018 site, which the documentation site replaces" && git push origin gh-pages
+   ```
+
+   openpojo.com still opens 1.0, and <https://openpojo.com/params.json> is a 404.
+3. **The wiki**: its Home points to openpojo.com, and each of the eight 2020 tutorials starts with "For OpenPojo 0.9.1
+   and earlier; for 1.0 and later, see [openpojo.com](https://openpojo.com)". Edit it on
+   [GitHub](https://github.com/OpenPojo/openpojo/wiki) or clone `https://github.com/OpenPojo/openpojo.wiki.git`.
+4. **Close #162** (M7), and add to this file whatever the release showed it missed.

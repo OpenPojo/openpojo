@@ -108,3 +108,7 @@ build instead, and that leg's log names it.
 Each night `master` changed, or its last run failed, PIT runs on every class. That run fails when one of the three
 numbers is under its floor in `.github/workflows/mutation.yml`. The floors only go up: when tests improve the numbers,
 the run's summary says what each floor can be raised to.
+
+## Releasing
+
+[RELEASING.md](RELEASING.md) lists, in order, the steps to cut a release and publish it and its documentation site.

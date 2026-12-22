@@ -4,6 +4,8 @@ name: Release
 # release. Run it from the Actions tab for a dry run: the same signed build, kept as an artifact, with nothing
 # uploaded unless "publish" is ticked. The pom on master stays at the next -SNAPSHOT; the version comes from here.
 #
+# The steps around it, from the dry run to the checks afterwards, are in RELEASING.md at the root of the repository.
+#
 # The job runs in the "release" environment, so every run, dry runs included, waits for a reviewer's approval and starts
 # only from master or an openpojo-* tag. The environment holds the secrets: CENTRAL_USERNAME and CENTRAL_PASSWORD (a
 # Central Portal user token), GPG_PRIVATE_KEY (armored) and GPG_PASSPHRASE.
