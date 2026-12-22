@@ -160,7 +160,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 
 ## When a run fails
 
-First look in the [Central Portal](https://central.sonatype.com/publishing/deployments) for the version.
+First look in the [Central Portal](https://central.sonatype.com/publishing/deployments) for the version. Central has
+it when its deployment is publishing or published. A failed one never reached Central: drop it there, then go on as
+for nothing reaching Central.
 
 - **Nothing reached Central** (a failed build or test, signing, a 429 from Maven Central): press Re-run failed jobs on
   the run's page and approve it again. When the fix needs a change, merge it and release the next patch: the tag stays
