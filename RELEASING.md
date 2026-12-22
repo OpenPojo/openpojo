@@ -13,10 +13,10 @@ V=1.0.0
 ## 1. Before the tag
 
 1. **Date the CHANGELOG** in a pull request: `## Unreleased (1.0.0)` becomes `## 1.0.0 (YYYY-MM-DD)`, the day you
-   tag. The install snippets show the new version:
+   tag. The install snippets and the "latest release" links show the new version:
 
    ```bash
-   git grep -n -E '<version>[0-9]|openpojo:[0-9]' -- README.md docs/pages
+   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]' -- README.md docs/pages
    ```
 
    The pom stays at its `-SNAPSHOT`: the workflow sets the version. Merge the pull request.
@@ -192,9 +192,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
     -f previous_tag_name="openpojo-${Z:?}" -q .body | gh release edit "openpojo-$V" --notes-file -
   ```
 
-- **A release candidate**, `V=1.1.0-RC1`: tag `openpojo-$V`. Central keeps it for good, no site is published, and
-  the CHANGELOG, pom and baseline stay. Mark its GitHub release a pre-release and give Latest back to `L`, the newest
-  final release:
+- **A release candidate**, `V=1.1.0-RC1`: steps 1.2, 1.3 and 2, without dating the CHANGELOG. Central keeps it for
+  good, no site is published, and the CHANGELOG, pom and baseline stay. Mark its GitHub release a pre-release and give
+  Latest back to `L`, the newest final release:
 
   ```bash
   L=1.0.0
@@ -221,7 +221,8 @@ for nothing reaching Central.
   ```bash
   D=/tmp/openpojo-$V-release && rm -rf $D && mkdir -p $D && ALL=yes
   for f in openpojo-$V.jar openpojo-$V-sources.jar openpojo-$V-javadoc.jar; do
-    curl -sf -o $D/$f https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/$f || { ALL=; echo "Central has no $f yet"; }
+    curl -sf -o $D/$f https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/$f \
+      || { ALL=; echo "Central has no $f yet"; }
   done
   [ -n "$ALL" ] && gh release create "openpojo-${V:?}" -R OpenPojo/openpojo --verify-tag --generate-notes \
     --title "OpenPojo $V" $D/*.jar
