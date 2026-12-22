@@ -130,6 +130,7 @@ In a pull request on master, once Central has the jar:
 
   Its first pull request moves its `api.baseline.version` to 1.0.0 and drops the shipped `<exclude>`s, as section 4
   does on master, so CI holds each patch to 1.0's API, not 0.9.1's. After each patch, move it on as on master.
+  No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks.
   Fix it through pull requests into `release-1.0`, which CI runs, date its CHANGELOG there and tag
   `origin/release-1.0`. There is no dry run: the environment starts one only from master. The site replaces only
   openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that back and copy the
