@@ -110,12 +110,12 @@ Its two jobs:
 
 ## 4. After the release
 
-In a pull request on master, once Central has the jar:
+In a pull request on master, once Central has the jar. `N` is the next minor's snapshot, X.(Y+1).0-SNAPSHOT for
+X.Y.Z, so after a patch it is what master's pom already says:
 
 ```bash
 ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set-property -Dproperty=api.baseline.version \
   -DnewVersion=$V -DgenerateBackupPoms=false
-# On master after a minor only: X.Y.0 makes X.(Y+1).0-SNAPSHOT
 N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=$N -DgenerateBackupPoms=false
 ./mvnw verify -Papi-check
@@ -224,7 +224,7 @@ for nothing reaching Central.
 - **The site by hand**, as the job does it, with JDK 9 or later:
 
   ```bash
-  rm -rf /tmp/openpojo-site && git worktree prune   # what an earlier attempt left
+  rm -rf /tmp/openpojo-site && git worktree prune
   git fetch origin && git worktree add /tmp/openpojo-site openpojo-$V && cd /tmp/openpojo-site
   python3 -m venv /tmp/openpojo-docs && /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
   ./mvnw -q -Pdocs javadoc:javadoc
@@ -244,7 +244,7 @@ for nothing reaching Central.
    to `stable`:
 
    ```bash
-   rm -rf /tmp/openpojo-pages && git worktree prune   # what an earlier attempt left
+   rm -rf /tmp/openpojo-pages && git worktree prune
    git fetch origin +gh-pages:gh-pages && git worktree add /tmp/openpojo-pages gh-pages && cd /tmp/openpojo-pages
    git rm -r -q index-future.html images javascripts stylesheets params.json
    git commit -m "#240 Remove the 2018 site, which the documentation site replaces" && git push origin gh-pages
