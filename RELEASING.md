@@ -215,15 +215,20 @@ for nothing reaching Central.
 - **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Once step
   3's Central check finds the jar, make the GitHub release from the jars on Central, the published files, not the dry
   run's. Then publish the site by hand, as below: its job runs only after Release succeeds. Only the run can attest
-  the jars, so if that step failed, the release has no attestation; say so in its notes.
+  the jars, so if that step failed, the release has no attestation; say so in its notes. It creates the release only
+  once all three jars downloaded:
 
   ```bash
-  D=/tmp/openpojo-$V-release && rm -rf $D && mkdir -p $D
+  D=/tmp/openpojo-$V-release && rm -rf $D && mkdir -p $D && ALL=yes
   for f in openpojo-$V.jar openpojo-$V-sources.jar openpojo-$V-javadoc.jar; do
-    curl -sf -o $D/$f https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/$f || echo "Central has no $f yet"
+    curl -sf -o $D/$f https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/$f || { ALL=; echo "Central has no $f yet"; }
   done
-  gh release create "openpojo-${V:?}" -R OpenPojo/openpojo --verify-tag --generate-notes --title "OpenPojo $V" $D/*.jar
+  [ -n "$ALL" ] && gh release create "openpojo-${V:?}" -R OpenPojo/openpojo --verify-tag --generate-notes \
+    --title "OpenPojo $V" $D/*.jar
   ```
+
+  If the run had already created the release and only some uploads failed, `gh release create` finds it exists; add
+  the jars to it instead with `gh release upload "openpojo-$V" -R OpenPojo/openpojo --clobber $D/*.jar`.
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
 - **The site by hand**, as the job does it, with JDK 9 or later and `jq`. It builds from a worktree of the tag and
