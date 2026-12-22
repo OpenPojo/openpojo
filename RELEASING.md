@@ -214,7 +214,8 @@ for nothing reaching Central.
   waits for the version that reaches Central.
 - **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Once step
   3's Central check finds the jar, make the GitHub release from the jars on Central, the published files, not the dry
-  run's. Then publish the site by hand, as below: its job runs only after Release succeeds. Only the run can attest
+  run's. Then, for a final release, publish the site by hand, as below: its job runs only after Release succeeds; a
+  release candidate has no site. Only the run can attest
   the jars, so if that step failed, the release has no attestation; say so in its notes. It creates the release only
   once all three jars downloaded:
 
@@ -232,19 +233,22 @@ for nothing reaching Central.
   the jars to it instead with `gh release upload "openpojo-$V" -R OpenPojo/openpojo --clobber $D/*.jar`.
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
-- **The site by hand**, as the job does it, with JDK 9 or later and `jq`. It builds from a worktree of the tag and
-  stops at the first error, so nothing else is published if the tag is missing. `stable` moves only to the newest
-  minor, as in the job, and the settings stay in the subshell:
+- **The site by hand**, as the job does it, with JDK 9 or later and `jq`, for a final release only: like the job, it
+  stops for a version with a suffix. It builds from a worktree of the tag and stops at the first error, so nothing is
+  published if the tag is missing. `stable` moves only to the newest minor, as in the job, and the settings stay in
+  the subshell:
 
   ```bash
-  rm -rf /tmp/openpojo-site && git worktree prune && git fetch origin \
-    && git worktree add /tmp/openpojo-site "openpojo-${V:?}" && (
+  M=$(echo "${V:?}" | sed -nE 's/^([0-9]+\.[0-9]+)\.[0-9]+$/\1/p')
+  [ -n "$M" ] || echo "No site for $V: only a final release, X.Y.Z, gets one"
+  [ -n "$M" ] && rm -rf /tmp/openpojo-site /tmp/openpojo-docs /tmp/openpojo-pages && git worktree prune \
+    && git fetch origin && git worktree add /tmp/openpojo-site "openpojo-$V" && (
     set -e
     cd /tmp/openpojo-site
     python3 -m venv /tmp/openpojo-docs
     /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
     ./mvnw -q -Pdocs javadoc:javadoc
-    export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD) M=${V%.*}
+    export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD)
     git fetch --no-tags origin +gh-pages:gh-pages
     NEWEST=$( { mike list --json | jq -r '.[].version'; echo $M; } | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
     if [ "$NEWEST" = "$M" ]; then
