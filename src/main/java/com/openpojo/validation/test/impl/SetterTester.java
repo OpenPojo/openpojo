@@ -70,9 +70,9 @@ public class SetterTester implements Tester {
         final Object value = RandomFactory.getRandomValue(fieldEntry);
         final Object other = DifferentValues.randomOtherThan(fieldEntry, value);
         try {
-          testWithValue(pojoClass, classInstance, fieldEntry, value);
+          testWithValue(pojoClass, classInstance, fieldEntry, value, "");
           if (other != null)
-            testWithValue(pojoClass, classInstance, fieldEntry, other);
+            testWithValue(pojoClass, classInstance, fieldEntry, other, DifferentValues.SECOND_ON_THE_SAME_INSTANCE);
         } catch (AssertionError failure) {
           violations.add(failure);
         }
@@ -83,11 +83,11 @@ public class SetterTester implements Tester {
   }
 
   private void testWithValue(final PojoClass pojoClass, final Object classInstance, final PojoField fieldEntry,
-                             final Object value) {
+                             final Object value, final String which) {
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
     try {
-      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]",
-          fieldEntry, safeToString(value));
+      LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}",
+          fieldEntry, safeToString(value), which);
 
       final Object before = fieldEntry.get(classInstance);
       final Object returned = fieldEntry.getSetter().invoke(classInstance, value);
@@ -95,11 +95,11 @@ public class SetterTester implements Tester {
 
       if (!holds(after, value) && isAnotherInstance(pojoClass, classInstance, returned, before, value)) {
         Affirm.affirmEquals(SeededMessage.of("Wither test failed, non equal value on the instance it returned for"
-            + " field=[" + fieldEntry + "]"), value, fieldEntry.get(returned));
+            + " field=[" + fieldEntry + "]" + which), value, fieldEntry.get(returned));
         Affirm.affirmEquals(SeededMessage.of("Wither test failed, the instance it was called on changed for"
-            + " field=[" + fieldEntry + "]"), before, after);
+            + " field=[" + fieldEntry + "]" + which), before, after);
       } else {
-        AccessorHint.SETTER.affirmEquals("Setter test failed, non equal value for field=[" + fieldEntry + "]",
+        AccessorHint.SETTER.affirmEquals("Setter test failed, non equal value for field=[" + fieldEntry + "]" + which,
             fieldEntry, value, fieldEntry.get(classInstance));
       }
     } finally {

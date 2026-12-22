@@ -69,6 +69,25 @@ public final class CalledTwice {
     }
   }
 
+  public static final class WitherReturningItsFirstCopy {
+    private final String name;
+    private WitherReturningItsFirstCopy firstCopy;
+
+    public WitherReturningItsFirstCopy(String name) {
+      this.name = name;
+    }
+
+    public String getName() {
+      return name;
+    }
+
+    public WitherReturningItsFirstCopy withName(String name) {
+      if (firstCopy == null)
+        firstCopy = new WitherReturningItsFirstCopy(name);
+      return firstCopy;
+    }
+  }
+
   private CalledTwice() {
   }
 }

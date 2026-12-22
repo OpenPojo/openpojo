@@ -29,6 +29,11 @@ import com.openpojo.reflection.Parameterizable;
  */
 final class DifferentValues {
   static final int ATTEMPTS = 20;
+  /**
+   * Ends the log line and the failure of the second value tested on an instance, where an accessor that holds for
+   * one call only fails: a setter that may be called once, a getter that returns what it kept from the first call.
+   */
+  static final String SECOND_ON_THE_SAME_INSTANCE = ", the second value tested on the same instance";
 
   /**
    * @return a random value not equal to current, never null, or null when none was found.

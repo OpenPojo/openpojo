@@ -72,7 +72,7 @@ public abstract class LoggingTesterTest {
 
     String expectedLog = getExpectedLogMessage();
     assertThat(eventsForLogger.get(0).getMessage(), is(expectedLog));
-    assertThat(eventsForLogger.get(1).getMessage(), is(expectedLog));
+    assertThat(eventsForLogger.get(1).getMessage(), is(expectedLog + ", the second value tested on the same instance"));
   }
 
   private String getExpectedLogMessage() {

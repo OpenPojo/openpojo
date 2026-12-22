@@ -40,6 +40,7 @@ import org.junit.Test;
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertThat;
 
 /**
@@ -121,6 +122,7 @@ public class AccessorsTestedWithTwoValuesTest {
       new SetterTester().run(getPojoClass(CalledTwice.SetterIgnoringASecondCall.class));
     } catch (AssertionError expected) {
       assertThat(expected.getMessage(), containsString("Setter test failed, non equal value for field="));
+      assertThat(expected.getMessage(), containsString("]], the second value tested on the same instance"));
       return;
     }
     Assert.fail("SetterTester did not call setId(..) a second time on the same instance");
@@ -132,9 +134,36 @@ public class AccessorsTestedWithTwoValuesTest {
       new GetterTester().run(getPojoClass(CalledTwice.GetterCachingAView.class));
     } catch (AssertionError expected) {
       assertThat(expected.getMessage(), containsString("Getter returned non equal value for field="));
+      assertThat(expected.getMessage(), containsString("]], the second value tested on the same instance"));
       return;
     }
     Assert.fail("GetterTester did not read getItems() a second time on the same instance");
+  }
+
+  @Test
+  public void aFailureOnTheFirstValueDoesNotSayItWasTheSecond() {
+    try {
+      new SetterTester().run(getPojoClass(TwoConstantEnums.EmptySetter.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Setter test failed, non equal value for field="));
+      assertThat(expected.getMessage(), not(containsString("the second value")));
+      return;
+    }
+    Assert.fail("SetterTester passed a setter that stores nothing");
+  }
+
+  @Test
+  public void aWitherFailingOnItsSecondValueSaysSo() {
+    try {
+      ValidatorBuilder.create().with(new SetterTester()).withSetterPrefix("with").build()
+          .validate(getPojoClass(CalledTwice.WitherReturningItsFirstCopy.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Wither test failed, non equal value on the instance it"
+          + " returned for field="));
+      assertThat(expected.getMessage(), containsString("]], the second value tested on the same instance"));
+      return;
+    }
+    Assert.fail("SetterTester did not call withName(..) a second time on the same instance");
   }
 
   @Test

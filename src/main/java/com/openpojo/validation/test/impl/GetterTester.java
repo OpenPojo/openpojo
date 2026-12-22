@@ -102,7 +102,7 @@ public class GetterTester implements Tester {
     affirmGetterReturns(value, classInstance, fieldEntry, "");
     if (other != null) {
       fieldEntry.set(classInstance, other);
-      affirmGetterReturns(other, classInstance, fieldEntry, "");
+      affirmGetterReturns(other, classInstance, fieldEntry, DifferentValues.SECOND_ON_THE_SAME_INSTANCE);
     }
   }
 
@@ -143,13 +143,13 @@ public class GetterTester implements Tester {
   }
 
   private void affirmGetterReturns(final Object value, final Object instance, final PojoField fieldEntry,
-                                   final String builtThrough) {
+                                   final String how) {
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
     try {
       LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}", fieldEntry,
-          safeToString(value), builtThrough);
+          safeToString(value), how);
 
-      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough;
+      String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + how;
       AccessorHint.GETTER.affirmEquals(message, fieldEntry, value, fieldEntry.invokeGetter(instance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
