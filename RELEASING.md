@@ -207,17 +207,17 @@ for nothing reaching Central.
   where it is. In the fix's pull request, date the CHANGELOG section as the next patch, with a line saying the
   version before it was tagged but never published, and move the install snippets on (step 1's `git grep`). Section 4
   waits for the version that reaches Central.
-- **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Make the
-  GitHub release from the kept bundle, then publish the site by hand, as below: its job runs only after Release
-  succeeds. Only the run can attest the jars, so if that step failed, the release has no attestation; say so in its
-  notes.
+- **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Once step
+  3's Central check finds the jar, make the GitHub release from the jars on Central, the published files, not the dry
+  run's. Then publish the site by hand, as below: its job runs only after Release succeeds. Only the run can attest
+  the jars, so if that step failed, the release has no attestation; say so in its notes.
 
   ```bash
-  B=/tmp/openpojo-$V-release   # From the tag's run, R: its jars are the ones on Central, not the dry run's
-  gh run download $R -n openpojo-$V-bundle -D $B && unzip -q -d $B $B/central-bundle.zip
-  J=$B/com/openpojo/openpojo/$V/openpojo-$V
-  gh release create openpojo-$V -R OpenPojo/openpojo --verify-tag --generate-notes --title "OpenPojo $V" \
-    $J.jar $J-sources.jar $J-javadoc.jar
+  D=/tmp/openpojo-$V-release && rm -rf $D && mkdir -p $D
+  for f in openpojo-$V.jar openpojo-$V-sources.jar openpojo-$V-javadoc.jar; do
+    curl -sf -o $D/$f https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/$f || echo "Central has no $f yet"
+  done
+  gh release create "openpojo-${V:?}" -R OpenPojo/openpojo --verify-tag --generate-notes --title "OpenPojo $V" $D/*.jar
   ```
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
