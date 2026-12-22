@@ -171,11 +171,12 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch --no-tags origin gh-pages:gh-pages
-          # stable moves only forward: a patch to an older minor keeps it where it is
+          # stable moves only forward: a patch to an older minor keeps it where it is. It is a folder of pages that
+          # redirect to that minor's, not a symlink, which GitHub Pages' Jekyll build of the branch may refuse.
           newest=$( { mike list --json | jq -r '.[].version'; echo "$MINOR"; } \
                     | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
           if [ "$newest" = "$MINOR" ]; then
-            mike deploy --push --update-aliases --title "$MINOR" "$MINOR" stable
+            mike deploy --push --update-aliases --alias-type redirect --title "$MINOR" "$MINOR" stable
             mike set-default --push stable
           else
             mike deploy --push --title "$MINOR" "$MINOR"
