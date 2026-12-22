@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{#- The site's typefaces: Barlow Condensed for headings and labels, Barlow for text, IBM Plex Mono for code. -#}
+{% block fonts %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+{% endblock %}
+
+{#-
+  The site's stylesheet, after the theme's own, with the build in its address: a new publish means a new address, so
+  no browser keeps an old copy under new pages.
+-#}
+{% block styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ 'assets/stylesheets/openpojo.css' | url }}?v={{ config.extra.build }}">
+{% endblock %}
+
+{#-
+  The theme renders Mermaid diagrams with its own settings. This wraps Mermaid as it loads to draw them as line work
+  on the sheet: the mono typeface (measured after the font has loaded, so labels fit their boxes), square corners,
+  hairlines and dash-dot subgraph outlines.
+-#}
+{% block libs %}
+  {{ super() }}
+  <script>
+    requestAnimationFrame(function () { document.documentElement.classList.add("op-motion"); });
+  </script>
+  <script>
+    (function () {
+      var css = ".node rect,.node polygon,.node circle,.node ellipse,.node path{stroke-width:1.25px}"
+        + ".node rect{rx:0;ry:0}.cluster rect{rx:0;ry:0;stroke-width:1px;stroke-dasharray:6 3 1.5 3}"
+        + ".flowchart-link,.edgePath .path{stroke-width:1.25px}"
+        + ".cluster-label .nodeLabel{font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px}"
+        + ".marker{stroke-width:0}.nodeLabel,.nodeLabel p{white-space:nowrap}"
+        + "rect.actor{rx:0;ry:0;stroke-width:1.25px}.messageLine0,.messageLine1{stroke-width:1.25px}"
+        + ".loopLine{stroke-dasharray:6 3 1.5 3}.labelBox{rx:0;ry:0}.note{rx:0;ry:0}"
+        + ".actor-line{stroke-dasharray:2 4}";
+      var font = '"IBM Plex Mono", monospace';
+      var loaded;
+      Object.defineProperty(window, "mermaid", {
+        configurable: true,
+        get: function () { return loaded; },
+        set: function (m) {
+          loaded = m;
+          if (!m || typeof m.initialize !== "function" || m.__openpojo) return;
+          var initialize = m.initialize.bind(m), render = m.render.bind(m);
+          m.initialize = function (config) {
+            config = Object.assign({}, config);
+            config.themeCSS = (config.themeCSS || "") + css;
+            config.fontFamily = font;
+            config.themeVariables = Object.assign({}, config.themeVariables, { fontFamily: font, fontSize: "13px" });
+            config.flowchart = Object.assign({ padding: 14, nodeSpacing: 36, rankSpacing: 48, diagramPadding: 6,
+              curve: "linear" }, config.flowchart);
+            config.sequence = Object.assign({}, config.sequence,
+              { width: 120, actorMargin: 28, boxMargin: 8, messageMargin: 30, diagramMarginX: 6, diagramMarginY: 6 });
+            return initialize(config);
+          };
+          m.render = function () {
+            var args = arguments;
+            return Promise.all(["400 13px", "500 13px", "600 12px"].map(function (f) {
+              return document.fonts.load(f + ' "IBM Plex Mono"');
+            })).catch(function () {}).then(function () { return document.fonts.ready; })
+              .then(function () { return render.apply(null, args); });
+          };
+          m.__openpojo = true;
+        }
+      });
+    })();
+  </script>
+{% endblock %}
+
+{#- The theme hides a banner whose block is empty, so these leave no whitespace behind. -#}
+{% block announce -%}
+  {%- if not config.extra.released -%}
+    These are the docs of <strong>unreleased</strong> code on <code>master</code>. Pick your version in the header.
+  {%- endif -%}
+{%- endblock %}
+
+{% block outdated -%}
+  {%- if config.extra.released -%}
+    You're reading the docs of an older version.
+    <a href="{{ '../' ~ base_url }}"><strong>Go to the latest release.</strong></a>
+  {%- endif -%}
+{%- endblock %}
+
+{#- Every page ends with a way to fix or add to it: its Markdown in GitHub's editor, or a new issue -#}
+{% block content %}
+  {{ super() }}
+  {% if page.edit_url %}
+    <aside class="op-contribute">
+      <span class="op-contribute__label">Improve this page</span>
+      <span>Something wrong or missing?
+        <a href="{{ page.edit_url }}">Edit this page on GitHub</a> or
+        <a href="{{ config.repo_url }}/issues/new">open an issue</a>.</span>
+    </aside>
+  {% endif %}
+{% endblock %}

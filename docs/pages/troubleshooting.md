@@ -1,0 +1,100 @@
+# Troubleshooting
+
+Search your message with ++ctrl+k++ / ++cmd+k++. `…` stands for any text.
+
+## Validation
+
+### `is missing a getter` or `is missing a setter`
+
+Add it. Named differently, like `hasItems()`? [Configure the prefixes](reference/cheat-sheet.md#configure-one-validator).
+
+### `Getter returned non equal value for field`
+
+The getter changes or swaps the value. With `built through argument […] of constructor`, it doesn't return what the
+constructor stored. Not a real getter? `withAccessorsCheckedByBytecode()`, or `new GetterTester("field")`.
+
+### `Setter test failed, non equal value for field`
+
+The setter doesn't store its argument: look for a missing `this.` or a copy-paste slip.
+
+### `] threw `
+
+Your code rejected a random value. [Add a generator](tutorial/extending.md#your-types) for that type.
+
+### `OpenPojo cannot make a […]` and `the JDK does not let it call any of its`
+
+A JDK type OpenPojo can't construct, such as `FileTime`. [Add a generator](guides/newer-jdks.md#a-type-openpojo-cant-make).
+
+### `Testers could not run on […]` and `ASM is not on the classpath`
+
+Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcrete`.
+
+### `Package […] is not valid`
+
+No class of that package on the class path. Check the name.
+
+## equals and hashCode
+
+### `which equals() ignores`
+
+`hashCode` uses a field `equals` doesn't. Use the same fields in both.
+
+### `is not equal to another`
+
+Equal values, unequal objects: a field compared with `==`, an array in a record, or a random id from the constructor.
+
+### `is not symmetric`
+
+`a.equals(b) != b.equals(a)`, usually `instanceof` across a hierarchy. Compare `getClass()`.
+
+### `equal instances have different hashCode() values`
+
+`hashCode` uses something `equals` doesn't, such as an array's identity.
+
+### `does not take part in equals()`
+
+From `strict()`. Add the field to `equals`, or name it in the tester to skip it.
+
+### `could not vary field`
+
+A warning: that field wasn't checked. The message says why. `strict()` fails on it.
+
+### `equals implemented but hashcode isn't` or `hashCode implemented but equals isn't`
+
+Write both, or neither.
+
+## Identity
+
+### `Field required and can't be null`
+
+`equals` or `hashCode` on an object without its `@BusinessKey`. Set it first, or make it `required = false`.
+
+### `Non of the fields in the composite group were populated`
+
+Set at least one key of the composite group.
+
+### `No business Keys defined`
+
+Mark the identifying fields with `@BusinessKey`.
+
+### `doesn't declare any 'required' BusinessKeys`
+
+Make one key required, or a composite group.
+
+### `not dispatching 'equals()' calls to BusinessIdentity` or `not dispatching 'hashCode()' calls to BusinessIdentity`
+
+The method doesn't call `BusinessIdentity`. Use that tester only on `@BusinessKey` classes.
+
+## Logs
+
+### `Random values come from seed`
+
+Not an error. Pass the flag shown to repeat the run.
+
+### `OpenPojo cannot reach […]` and `the JDK refused to make it accessible`
+
+A JDK class's field was skipped. [Open it, or fail instead](guides/newer-jdks.md#testing-jdk-classes).
+
+### `--enable-final-field-mutation`
+
+Your code wrote a final field. [Writing final fields](guides/newer-jdks.md#writing-final-fields).

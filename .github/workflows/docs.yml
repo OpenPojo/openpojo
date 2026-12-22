@@ -1,0 +1,49 @@
+name: Docs
+
+# The documentation site, https://openpojo.com. See "Documentation" in CONTRIBUTING.md.
+#
+# Every pull request and push to master builds the site with --strict, so a broken link, include or page fails before
+# it merges. Nothing is published from here: the Release workflow publishes the site once a release succeeds.
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+
+      # Pinned by hash in docs/requirements.txt, into a virtual environment of the runner's own Python
+      - name: Install the site's tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/docs"
+          "$RUNNER_TEMP/docs/bin/pip" install --quiet --require-hashes -r docs/requirements.txt
+          echo "$RUNNER_TEMP/docs/bin" >> "$GITHUB_PATH"
+
+      - name: Build the API reference
+        run: ./mvnw -B -ntp -Pdocs javadoc:javadoc
+
+      - name: Build the site
+        env:
+          DOCS_BUILD: ${{ github.sha }}
+        run: zensical build --strict --clean

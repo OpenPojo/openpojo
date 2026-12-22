@@ -4,3 +4,5 @@ target/
 openpojo.iml
 .clover
 *.out
+# The site's Javadoc, made by ./mvnw -Pdocs javadoc:javadoc
+docs/pages/apidocs/

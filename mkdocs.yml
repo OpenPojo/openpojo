@@ -1,0 +1,120 @@
+# The documentation site, https://openpojo.com. Zensical builds it from docs/pages, and mike keeps one copy per minor
+# version on the gh-pages branch. Its API reference is Javadoc, which ./mvnw -Pdocs javadoc:javadoc writes to
+# docs/pages/apidocs. See "Documentation" in CONTRIBUTING.md.
+site_name: OpenPojo
+site_url: https://openpojo.com/
+site_description: Test your POJOs, and manage their identity, in a few lines
+repo_url: https://github.com/OpenPojo/openpojo
+repo_name: OpenPojo/openpojo
+# Each page's pencil opens its Markdown on master in GitHub's editor, a released version's pages included
+edit_uri: edit/master/docs/pages/
+docs_dir: docs/pages
+site_dir: target/docs-site
+
+nav:
+  - Home: index.md
+  - Learn:
+      - tutorial/index.md
+      - tutorial/first-test.md
+      - tutorial/whole-package.md
+      - tutorial/immutable-classes.md
+      - tutorial/equals-and-hashcode.md
+      - tutorial/identity.md
+      - tutorial/extending.md
+  - How it works:
+      - how-it-works/index.md
+      - how-it-works/validation.md
+      - how-it-works/random-values.md
+      - how-it-works/reflection.md
+      - how-it-works/identity.md
+  - Guides:
+      - guides/newer-jdks.md
+      - guides/upgrading.md
+  - Troubleshooting: troubleshooting.md
+  - Reference:
+      - reference/cheat-sheet.md
+      - reference/rules-and-testers.md
+      - reference/api.md
+      - reference/changelog.md
+
+theme:
+  name: material
+  custom_dir: docs/theme
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  # docs/theme/main.html loads the site's own three typefaces instead of the theme's pair.
+  font: false
+  features:
+    - content.action.edit
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.path
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme)"
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/sun-moon
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/sun
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/moon
+        name: Switch to system preference
+
+extra:
+  # Shows the "unreleased" banner. The build for a release sets DOCS_RELEASED=true.
+  released: !ENV [DOCS_RELEASED, false]
+  # Added to the site stylesheet's address, so a browser fetches it again after each publish instead of pairing new
+  # pages with a cached old copy. The publishing build sets DOCS_BUILD to the commit.
+  build: !ENV [DOCS_BUILD, local]
+  version:
+    provider: mike
+    default: stable
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.keys
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  # The Java samples are sections of tests in src/test, so CI compiles and runs what the pages show. A section or file
+  # that is gone fails the build.
+  - pymdownx.snippets:
+      base_path: [src/test/java/com/example, src/test/java17/com/example, .]
+      check_paths: true
+      dedent_subsections: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn

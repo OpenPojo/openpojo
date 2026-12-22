@@ -29,6 +29,43 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   `./mvnw verify -Dsurefire.extraArgs=--illegal-final-field-mutation=deny` on JDK 26 or later denies reflective
   final-field writes, as two kinds of CI leg do (see below).
 
+## Documentation
+
+The site at [openpojo.com](https://openpojo.com) is built from `docs/pages` by [Zensical](https://zensical.org), with
+one copy per minor version, made by [mike](https://github.com/squidfunk/mike). A change that alters what a page says
+changes the page in the same pull request.
+
+To see it locally, with Python 3.11 or later, install the tools outside the repository and serve the site on
+<http://localhost:8000>:
+
+```
+python3 -m venv ~/.venvs/openpojo-docs
+~/.venvs/openpojo-docs/bin/pip install --require-hashes -r docs/requirements.txt
+~/.venvs/openpojo-docs/bin/zensical serve
+```
+
+`zensical build --strict` fails on a broken link or a missing sample. Its API reference is Javadoc, which
+`./mvnw -Pdocs javadoc:javadoc` writes to `docs/pages/apidocs`. Run it once before serving, on JDK 9 or later, or the
+links to the Javadoc lead nowhere: the build doesn't check them.
+
+The Docs workflow builds the site with `--strict` on every pull request. The Release workflow publishes it once a
+release succeeds: the tag `openpojo-1.0.1` updates openpojo.com/1.0/, and the newest minor is what openpojo.com
+opens. Every page links to its Markdown on GitHub, so a reader who spots a mistake can propose the fix.
+
+The site has a tutorial (`tutorial/`), how it works (`how-it-works/`), guides (`guides/`), a troubleshooting page and
+a reference (`reference/`). Readers come with a task or a failing test, not to read:
+
+- Code first, a diagram where it helps, few words. Put detail in a collapsed `??? info "Go deeper: …"` block.
+- Draw diagrams in Mermaid. `DocsPagesTest` fails when a diagram names a class that is not in `src/main/java`, when a
+  heading of `troubleshooting.md` quotes a message that is no longer there (`…` stands for any text), and when
+  `reference/rules-and-testers.md` leaves out a public rule, tester or filter.
+- Don't type Java into a page. Put it in a test in `src/test/java/com/example`, or `src/test/java17/com/example` for
+  records and sealed types, between `// --8<-- [start:name]` and `// --8<-- [end:name]`, and include it with
+  `--8<-- "File.java:name"`. That way CI compiles and runs every sample. `DocsPagesTest` also fails when an include
+  names a file or section that is gone, and when a section is shown on no page.
+- To move to newer tools, change the versions in `docs/requirements.in` and run the command at the top of
+  `docs/requirements.txt`.
+
 ## Pull requests
 
 - Branch from `master`, and start each commit message with the issue number, as in `#114 ...`.

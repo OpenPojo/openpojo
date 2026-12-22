@@ -1,0 +1,1827 @@
+/* OpenPojo's look, "blueprint": the site is an engineering drawing of the library. Drafting paper with a cyan grid
+   in light mode, blueprint blue in dark; hairline line work, dimension lines, item balloons and a title block. The
+   logo's four pastels are the only fills, kept for the parts worth pointing at. */
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Tokens
+   --------------------------------------------------------------------------------------------------------------- */
+:root {
+  --op-mint: #73ffa5;
+  --op-yellow: #ffe598;
+  --op-pink: #fca8e6;
+  --op-lavender: #caccff;
+  --op-navy: #0b2545;
+
+  --op-font-display: "Barlow Condensed", "Barlow", sans-serif;
+  --md-text-font: "Barlow";
+  --md-code-font: "IBM Plex Mono";
+
+  --op-ease: cubic-bezier(.2, .8, .2, 1);
+  --op-grid-fine: 16px;
+  --op-grid-major: 80px;
+}
+
+/* Drafting paper */
+[data-md-color-scheme="default"] {
+  --op-canvas: #f6f9fb;
+  --op-canvas-2: #edf3f8;
+  --op-ink: #0b2545;
+  --op-ink-2: #46617f;
+  --op-cyan: #0a6fa8;
+  --op-line: rgba(10, 111, 168, .24);
+  --op-line-soft: rgba(10, 111, 168, .14);
+  --op-grid: rgba(10, 111, 168, .055);
+  --op-grid-strong: rgba(10, 111, 168, .1);
+  --op-tint: rgba(10, 111, 168, .06);
+
+  --md-default-bg-color: var(--op-canvas);
+  --md-default-bg-color--light: rgba(246, 249, 251, .86);
+  --md-default-fg-color: var(--op-ink);
+  --md-default-fg-color--light: var(--op-ink-2);
+  --md-default-fg-color--lighter: #7d93ab;
+  --md-default-fg-color--lightest: rgba(10, 111, 168, .14);
+  --md-typeset-color: #1c3553;
+  --md-primary-fg-color: var(--op-ink);
+  --md-primary-fg-color--light: #1d3d66;
+  --md-primary-fg-color--dark: #061528;
+  --md-primary-bg-color: var(--op-canvas);
+  --md-accent-fg-color: var(--op-cyan);
+  --md-accent-fg-color--transparent: rgba(10, 111, 168, .1);
+  --md-typeset-a-color: var(--op-cyan);
+  --md-code-bg-color: rgba(10, 111, 168, .07);
+  --md-code-fg-color: #12365e;
+  --md-footer-bg-color: var(--op-navy);
+  --md-footer-bg-color--dark: #071a31;
+}
+
+/* Blueprint */
+[data-md-color-scheme="slate"] {
+  --op-canvas: #0b2545;
+  --op-canvas-2: #0e2c51;
+  --op-ink: #f1f7ff;
+  --op-ink-2: #9fbad8;
+  --op-cyan: #86dbff;
+  --op-line: rgba(134, 219, 255, .3);
+  --op-line-soft: rgba(134, 219, 255, .16);
+  --op-grid: rgba(134, 219, 255, .05);
+  --op-grid-strong: rgba(134, 219, 255, .1);
+  --op-tint: rgba(134, 219, 255, .07);
+
+  --md-hue: 212;
+  --md-default-bg-color: var(--op-canvas);
+  --md-default-bg-color--light: rgba(11, 37, 69, .86);
+  --md-default-fg-color: var(--op-ink);
+  --md-default-fg-color--light: var(--op-ink-2);
+  --md-default-fg-color--lighter: #6f8fb3;
+  --md-default-fg-color--lightest: rgba(134, 219, 255, .14);
+  --md-typeset-color: #d4e3f3;
+  --md-primary-fg-color: var(--op-ink);
+  --md-primary-fg-color--light: #ffffff;
+  --md-primary-fg-color--dark: #cfe6fb;
+  --md-primary-bg-color: var(--op-canvas);
+  --md-accent-fg-color: var(--op-cyan);
+  --md-accent-fg-color--transparent: rgba(134, 219, 255, .12);
+  --md-typeset-a-color: var(--op-cyan);
+  --md-code-bg-color: rgba(134, 219, 255, .1);
+  --md-code-fg-color: #d9efff;
+  --md-footer-bg-color: #071b33;
+  --md-footer-bg-color--dark: #05152a;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The sheet: a fine grid with a heavier one every fifth line, behind everything
+   --------------------------------------------------------------------------------------------------------------- */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.md-container {
+  background-color: var(--op-canvas);
+  background-image:
+    linear-gradient(var(--op-grid-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--op-grid-strong) 1px, transparent 1px),
+    linear-gradient(var(--op-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--op-grid) 1px, transparent 1px);
+  background-size:
+    var(--op-grid-major) var(--op-grid-major),
+    var(--op-grid-major) var(--op-grid-major),
+    var(--op-grid-fine) var(--op-grid-fine),
+    var(--op-grid-fine) var(--op-grid-fine);
+  background-position: center -1px;
+}
+
+::selection {
+  background: var(--op-cyan);
+  color: var(--op-canvas);
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible,
+.md-typeset a:focus-visible,
+.md-typeset .op-card:focus-visible {
+  outline: 2px solid var(--op-cyan);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Typography: condensed capitals for titles, Barlow for reading, Plex Mono for code and labels
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset {
+  font-size: .82rem;
+  line-height: 1.65;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  font-family: var(--op-font-display);
+  color: var(--op-ink);
+}
+
+/* The page title carries a dimension line across its width */
+.md-typeset h1 {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: .2em 0 .9em;
+  padding-bottom: .38em;
+  font-size: 2.6em;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+}
+
+.md-typeset h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9px;
+  border-inline: 1px solid var(--op-cyan);
+  background: linear-gradient(var(--op-cyan), var(--op-cyan)) center / 100% 1px no-repeat;
+}
+
+/* Each section is lettered like the sections of a drawing */
+.md-typeset h2 {
+  display: flex;
+  align-items: baseline;
+  gap: .55em;
+  margin: 2.3em 0 .75em;
+  padding-top: .9em;
+  border-top: 1px solid var(--op-line-soft);
+  font-size: 1.6em;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: .005em;
+  counter-increment: op-section;
+}
+
+.md-typeset h2::before {
+  content: counter(op-section, upper-alpha);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--op-cyan);
+  color: var(--op-cyan);
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  font-weight: 500;
+  line-height: 1;
+  transform: translateY(-.12em);
+}
+
+.md-typeset h3 {
+  margin: 1.9em 0 .5em;
+  font-size: 1.22em;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.md-typeset h4 {
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+.md-typeset h2 code,
+.md-typeset h3 code {
+  padding: .1em .4em;
+  font-size: .78em;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A message in a heading, as on Troubleshooting, is tinted like the failure it quotes */
+.md-typeset h3 code {
+  border: 1px solid color-mix(in srgb, var(--op-pink) 75%, var(--op-ink) 10%);
+  background: color-mix(in srgb, var(--op-pink) 20%, var(--op-canvas));
+}
+
+[data-md-color-scheme="slate"] .md-typeset h3 code {
+  border-color: color-mix(in srgb, var(--op-pink) 55%, transparent);
+  background: color-mix(in srgb, var(--op-pink) 12%, var(--op-canvas));
+  color: #ffe0f6;
+}
+
+.md-typeset strong {
+  font-weight: 600;
+  color: var(--op-ink);
+}
+
+.md-typeset a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  text-decoration-color: color-mix(in srgb, var(--op-cyan) 40%, transparent);
+  transition: text-decoration-color .15s, color .15s;
+}
+
+.md-typeset a:hover {
+  color: var(--op-cyan);
+  text-decoration-color: var(--op-cyan);
+}
+
+.md-typeset .headerlink {
+  text-decoration: none;
+  font-family: var(--md-code-font-family);
+  font-weight: 400;
+}
+
+.md-typeset hr {
+  border-bottom: 1px dashed var(--op-line);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Header, tabs, banner and the drawing-number path above each title
+   --------------------------------------------------------------------------------------------------------------- */
+.md-header {
+  background-color: var(--md-default-bg-color--light);
+  color: var(--op-ink);
+  box-shadow: 0 1px 0 var(--op-line);
+}
+
+.md-header--shadow {
+  box-shadow: 0 1px 0 var(--op-line);
+}
+
+.md-header__topic:first-child {
+  font-family: var(--op-font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.md-header__button.md-logo img {
+  height: 1.55rem;
+}
+
+.md-tabs {
+  background: transparent;
+  color: var(--op-ink-2);
+  box-shadow: 0 1px 0 var(--op-line-soft);
+}
+
+.md-tabs__link {
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__link:hover {
+  color: var(--op-cyan);
+}
+
+.md-banner {
+  background: var(--op-navy);
+  color: #e8f3ff;
+}
+
+.md-banner__inner {
+  margin-block: .45rem;
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  letter-spacing: .02em;
+}
+
+/* Marked like a revision note */
+.md-banner__inner::before {
+  content: "Rev";
+  display: inline-block;
+  margin-right: .8em;
+  padding: .05em .55em;
+  border: 1px solid currentColor;
+  font-size: .52rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.md-banner strong,
+.md-banner a {
+  color: inherit;
+}
+
+.md-banner code {
+  background: rgba(255, 255, 255, .14);
+  color: inherit;
+}
+
+[data-md-color-scheme="slate"] .md-banner {
+  background: var(--op-cyan);
+  color: var(--op-navy);
+}
+
+[data-md-color-scheme="slate"] .md-banner code {
+  background: rgba(11, 37, 69, .12);
+}
+
+.md-path {
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.md-path__list::before {
+  content: "Dwg";
+  margin-right: .4rem;
+  padding: .05rem .4rem;
+  border: 1px solid var(--op-line);
+  color: var(--op-ink-2);
+}
+
+.md-path__item:not(:first-child)::before {
+  content: "/";
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--op-ink-2);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.md-path__link {
+  color: var(--op-ink-2);
+}
+
+.md-path__link:hover {
+  color: var(--op-cyan);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Navigation sidebars
+   --------------------------------------------------------------------------------------------------------------- */
+.md-nav {
+  font-size: .74rem;
+}
+
+.md-nav__title {
+  background-color: var(--op-canvas);
+  box-shadow: none;
+  font-family: var(--md-code-font-family);
+  font-size: .58rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--op-ink-2);
+}
+
+.md-nav__link {
+  border-radius: 0;
+  transition: color .15s, box-shadow .15s;
+}
+
+.md-nav__item .md-nav__link--active,
+.md-nav__item .md-nav__link--active code {
+  color: var(--op-cyan);
+  font-weight: 600;
+}
+
+.md-sidebar--primary .md-nav__item .md-nav__link--active {
+  background: none;
+  box-shadow: inset 2px 0 0 var(--op-cyan);
+}
+
+/* Code in the navigation reads as plain mono, not as chips */
+.md-nav code {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: .9em;
+}
+
+.md-sidebar--secondary .md-nav__link--active {
+  background: none;
+  box-shadow: inset 2px 0 0 var(--op-cyan);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Buttons: square, hairline, lettered like a label
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset .md-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  padding: .55em 1.25em;
+  border: 1px solid var(--op-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--op-ink);
+  font-family: var(--op-font-display);
+  font-size: .9rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color .18s, color .18s, border-color .18s;
+}
+
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus-visible {
+  border-color: var(--op-cyan);
+  background: var(--op-tint);
+  color: var(--op-cyan);
+}
+
+.md-typeset .md-button--primary {
+  border-color: var(--op-ink);
+  background: var(--op-ink);
+  color: var(--op-canvas);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus-visible {
+  border-color: var(--op-cyan);
+  background: var(--op-cyan);
+  color: var(--op-canvas);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Code: blocks are blueprint panels in both schemes, highlighted in the logo's colours
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset code,
+.md-typeset kbd,
+.md-typeset pre {
+  font-variant-ligatures: none;
+}
+
+.md-typeset code {
+  border-radius: 2px;
+  font-size: .82em;
+}
+
+.md-typeset :not(pre) > code {
+  padding: .1em .36em;
+  box-shadow: inset 0 0 0 1px var(--op-line-soft);
+}
+
+.md-typeset .highlight,
+.md-typeset .highlighttable {
+  --md-code-bg-color: #0a2240;
+  --md-code-bg-color--light: rgba(134, 219, 255, .08);
+  --md-code-bg-color--lighter: rgba(134, 219, 255, .04);
+  --md-code-fg-color: #e3eefa;
+  --md-code-hl-color: rgba(134, 219, 255, .18);
+  --md-code-hl-color--light: rgba(134, 219, 255, .08);
+  --md-code-hl-keyword-color: #86dbff;
+  --md-code-hl-string-color: var(--op-mint);
+  --md-code-hl-number-color: var(--op-yellow);
+  --md-code-hl-constant-color: var(--op-yellow);
+  --md-code-hl-special-color: var(--op-pink);
+  --md-code-hl-function-color: var(--op-lavender);
+  --md-code-hl-name-color: #e3eefa;
+  --md-code-hl-variable-color: #e3eefa;
+  --md-code-hl-generic-color: var(--op-lavender);
+  --md-code-hl-operator-color: #9cb8d8;
+  --md-code-hl-punctuation-color: #9cb8d8;
+  --md-code-hl-comment-color: #7f9cc0;
+  --md-default-fg-color--light: #9cb8d8;
+  --md-default-fg-color--lighter: #6585aa;
+  --md-default-fg-color--lightest: #1b3a62;
+  --md-accent-fg-color: #86dbff;
+}
+
+.md-typeset pre {
+  position: relative;
+  margin: 1.2em 0;
+}
+
+.md-typeset pre > code {
+  padding: 1.1em 1.3em;
+  border: 1px solid var(--op-navy);
+  border-radius: 0;
+  font-size: .76em;
+  line-height: 1.75;
+  scrollbar-color: #2b4a73 transparent;
+}
+
+[data-md-color-scheme="slate"] .md-typeset pre > code {
+  border-color: var(--op-line);
+  background: #071c36;
+}
+
+.md-typeset .highlight .nd {
+  color: var(--op-pink);
+}
+
+.md-typeset .highlight .kt {
+  color: #86dbff;
+}
+
+.md-typeset .highlight .c1,
+.md-typeset .highlight .cm {
+  font-style: italic;
+}
+
+.md-typeset .md-code__nav {
+  top: .5em;
+  right: .5em;
+  border-radius: 0;
+  opacity: .55;
+  transition: opacity .2s;
+}
+
+.md-typeset pre:hover .md-code__nav,
+.md-typeset .md-code__nav:focus-within {
+  opacity: 1;
+}
+
+/* Output, such as a failure message, reads as a console: a pink rule down its left edge */
+.md-typeset .language-text pre > code {
+  border-left: 3px solid var(--op-pink);
+  color: #d6e2f0;
+}
+
+.md-clipboard {
+  color: #6585aa;
+}
+
+.md-clipboard:hover,
+.md-clipboard:focus {
+  color: var(--op-mint);
+}
+
+/* Code tabs (Maven, Gradle) */
+.md-typeset .tabbed-labels > label {
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.md-typeset .tabbed-labels::before {
+  background: var(--op-cyan);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Diagrams: Mermaid takes its colours from these variables. Nodes are line work on the sheet; only the parts a
+   diagram marks with a class take a pastel fill. Each sits in a framed, numbered figure.
+   --------------------------------------------------------------------------------------------------------------- */
+[data-md-color-scheme="default"] {
+  --md-mermaid-font-family: "IBM Plex Mono", monospace;
+  --md-mermaid-node-bg-color: #f9fbfd;
+  --md-mermaid-node-fg-color: #0b2545;
+  --md-mermaid-edge-color: #0a6fa8;
+  --md-mermaid-label-bg-color: #f6f9fb;
+  --md-mermaid-label-fg-color: #0b2545;
+  --md-mermaid-sequence-actor-bg-color: #f9fbfd;
+  --md-mermaid-sequence-actor-fg-color: #0b2545;
+  --md-mermaid-sequence-actor-border-color: #0b2545;
+  --md-mermaid-sequence-actor-line-color: #7fa7c8;
+  --md-mermaid-sequence-actorman-bg-color: #f9fbfd;
+  --md-mermaid-sequence-actorman-line-color: #0b2545;
+  --md-mermaid-sequence-box-bg-color: #f6f9fb;
+  --md-mermaid-sequence-box-fg-color: #0b2545;
+  --md-mermaid-sequence-label-bg-color: #ffe598;
+  --md-mermaid-sequence-label-fg-color: #0b2545;
+  --md-mermaid-sequence-loop-bg-color: rgba(255, 229, 152, .18);
+  --md-mermaid-sequence-loop-border-color: #b8962f;
+  --md-mermaid-sequence-loop-fg-color: #0b2545;
+  --md-mermaid-sequence-message-fg-color: #0b2545;
+  --md-mermaid-sequence-message-line-color: #0a6fa8;
+  --md-mermaid-sequence-note-bg-color: #fca8e6;
+  --md-mermaid-sequence-note-border-color: #0b2545;
+  --md-mermaid-sequence-note-fg-color: #0b2545;
+  --md-mermaid-sequence-number-bg-color: #0b2545;
+  --md-mermaid-sequence-number-fg-color: #f6f9fb;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-mermaid-font-family: "IBM Plex Mono", monospace;
+  --md-mermaid-node-bg-color: #0b2545;
+  --md-mermaid-node-fg-color: #eaf4ff;
+  --md-mermaid-edge-color: #86dbff;
+  --md-mermaid-label-bg-color: #0b2545;
+  --md-mermaid-label-fg-color: #eaf4ff;
+  --md-mermaid-sequence-actor-bg-color: #0b2545;
+  --md-mermaid-sequence-actor-fg-color: #eaf4ff;
+  --md-mermaid-sequence-actor-border-color: #eaf4ff;
+  --md-mermaid-sequence-actor-line-color: #4f7aa6;
+  --md-mermaid-sequence-actorman-bg-color: #0b2545;
+  --md-mermaid-sequence-actorman-line-color: #eaf4ff;
+  --md-mermaid-sequence-box-bg-color: #0b2545;
+  --md-mermaid-sequence-box-fg-color: #eaf4ff;
+  --md-mermaid-sequence-label-bg-color: #ffe598;
+  --md-mermaid-sequence-label-fg-color: #0b2545;
+  --md-mermaid-sequence-loop-bg-color: rgba(255, 229, 152, .05);
+  --md-mermaid-sequence-loop-border-color: #ffe598;
+  --md-mermaid-sequence-loop-fg-color: #eaf4ff;
+  --md-mermaid-sequence-message-fg-color: #eaf4ff;
+  --md-mermaid-sequence-message-line-color: #86dbff;
+  --md-mermaid-sequence-note-bg-color: #fca8e6;
+  --md-mermaid-sequence-note-border-color: #fca8e6;
+  --md-mermaid-sequence-note-fg-color: #0b2545;
+  --md-mermaid-sequence-number-bg-color: #86dbff;
+  --md-mermaid-sequence-number-fg-color: #0b2545;
+}
+
+/* Subgraphs draw with these two; set here, they tint only the diagrams */
+[data-md-color-scheme="default"] .md-typeset .mermaid {
+  --md-default-fg-color--lightest: rgba(10, 111, 168, .04);
+  --md-default-fg-color--lighter: #0a6fa8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .mermaid {
+  --md-default-fg-color--lightest: rgba(134, 219, 255, .04);
+  --md-default-fg-color--lighter: #86dbff;
+}
+
+/* Sections and figures are numbered per page */
+.md-typeset {
+  counter-reset: op-section op-figure;
+}
+
+.md-typeset .mermaid {
+  position: relative;
+  margin: 1.6em 0;
+  padding: 2.4em 1.2em 1.6em;
+  border: 1px solid var(--op-line);
+  background-color: var(--op-canvas);
+  background-image:
+    linear-gradient(var(--op-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--op-grid) 1px, transparent 1px);
+  background-size: var(--op-grid-fine) var(--op-grid-fine);
+  text-align: center;
+  overflow-x: auto;
+  counter-increment: op-figure;
+}
+
+/* The figure number, in a tab on the frame's top edge */
+.md-typeset .mermaid::before {
+  content: "Fig. " counter(op-figure);
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  padding: .2em .7em;
+  border: 1px solid var(--op-line);
+  background: var(--op-canvas);
+  color: var(--op-cyan);
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Tables: ruled like a title block
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--op-line);
+  border-radius: 0;
+  background: var(--op-canvas);
+  box-shadow: none;
+  font-size: .76rem;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--op-canvas-2);
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .58rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--op-line);
+}
+
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  padding: .7em 1.05em;
+}
+
+.md-typeset table:not([class]) th + th,
+.md-typeset table:not([class]) td + td {
+  border-left: 1px solid var(--op-line-soft);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--op-line-soft);
+  vertical-align: top;
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background: var(--op-tint);
+  box-shadow: none;
+}
+
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Admonitions and folded "Go deeper" sections: drafting notes, keyed by a swatch of one layer
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset .admonition,
+.md-typeset details {
+  --op-fold: var(--op-lavender);
+}
+
+.md-typeset .admonition[class],
+.md-typeset details[class] {
+  margin: 1.2em 0;
+  padding: 0 1rem;
+  border: 1px solid var(--op-line);
+  border-radius: 0;
+  background: var(--op-canvas);
+  box-shadow: none;
+  color: var(--md-typeset-color);
+  font-size: .78rem;
+  transition: border-color .15s, box-shadow .2s var(--op-ease);
+}
+
+.md-typeset details[class]:hover {
+  border-color: var(--op-cyan);
+}
+
+.md-typeset details[open][class],
+.md-typeset .admonition[class] {
+  box-shadow: inset 3px 0 0 var(--op-fold);
+}
+
+.md-typeset [class] > .admonition-title,
+.md-typeset [class] > summary {
+  margin: 0;
+  padding: .7em 1.6rem .7em 1.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--op-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.md-typeset details[class] > summary {
+  margin: 0;
+}
+
+.md-typeset details[open][class] > summary {
+  margin-bottom: .1em;
+}
+
+/* The swatch: the fold's layer colour, outlined, in place of the theme's icon */
+.md-typeset [class] > .admonition-title::before,
+.md-typeset [class] > summary::before {
+  top: 50%;
+  left: .1rem;
+  width: .62rem;
+  height: .62rem;
+  margin-top: -.31rem;
+  border: 1px solid var(--op-navy);
+  border-radius: 0;
+  background-color: var(--op-fold);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.md-typeset [class] > summary::after {
+  top: 50%;
+  margin-top: -.5rem;
+  color: var(--op-cyan);
+}
+
+.md-typeset .info,
+.md-typeset .note {
+  --op-fold: var(--op-lavender);
+}
+
+.md-typeset .example,
+.md-typeset .question {
+  --op-fold: var(--op-yellow);
+}
+
+.md-typeset .success,
+.md-typeset .tip {
+  --op-fold: var(--op-mint);
+}
+
+.md-typeset .warning,
+.md-typeset .danger,
+.md-typeset .failure {
+  --op-fold: var(--op-pink);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Cards: the sheet index, cells sharing their rules, each numbered and keyed by one layer
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset .op-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin: 1.4em 0 2.4em;
+  border-top: 1px solid var(--op-line);
+  border-left: 1px solid var(--op-line);
+  background: var(--op-canvas);
+  counter-reset: op-sheet;
+}
+
+.md-typeset .op-card {
+  --op-layer: var(--op-lavender);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-height: 7rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-right: 1px solid var(--op-line);
+  border-bottom: 1px solid var(--op-line);
+  color: var(--op-ink);
+  text-decoration: none;
+  counter-increment: op-sheet;
+  transition: background-color .2s;
+}
+
+/* Sheet number, keyed by the layer's colour */
+.md-typeset .op-card::before {
+  content: "Sht " counter(op-sheet, decimal-leading-zero);
+  margin-bottom: .9rem;
+  padding-left: 1rem;
+  background: linear-gradient(var(--op-layer), var(--op-layer)) left center / .62rem .62rem no-repeat;
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-card::after {
+  content: "\2192";
+  position: absolute;
+  top: .8rem;
+  right: 1rem;
+  font-size: .85rem;
+  line-height: 1;
+  color: var(--op-ink-2);
+  transition: transform .2s var(--op-ease), color .2s;
+}
+
+/* Hover tints the cell and nudges its arrow */
+.md-typeset .op-card:hover,
+.md-typeset .op-card:focus-visible {
+  background: var(--op-tint);
+  color: var(--op-ink);
+}
+
+.md-typeset .op-card:hover::after,
+.md-typeset .op-card:focus-visible::after {
+  transform: translateX(3px);
+  color: var(--op-cyan);
+}
+
+.md-typeset .op-card strong {
+  font-family: var(--op-font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.15;
+}
+
+.md-typeset .op-card span {
+  font-size: .74rem;
+  line-height: 1.45;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-card.op-card--mint { --op-layer: var(--op-mint); }
+.md-typeset .op-card.op-card--yellow { --op-layer: var(--op-yellow); }
+.md-typeset .op-card.op-card--pink { --op-layer: var(--op-pink); }
+.md-typeset .op-card.op-card--lavender { --op-layer: var(--op-lavender); }
+
+/* Light paper: the swatch takes a navy outline so pale yellow and mint still read */
+[data-md-color-scheme="default"] .md-typeset .op-card::before {
+  background:
+    linear-gradient(var(--op-layer), var(--op-layer)) 1px center / calc(.62rem - 2px) calc(.62rem - 2px) no-repeat,
+    linear-gradient(var(--op-navy), var(--op-navy)) left center / .62rem .62rem no-repeat;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Tutorial step chip ("3 min"): a small labelled cell
+   --------------------------------------------------------------------------------------------------------------- */
+.md-typeset .op-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  align-items: center;
+  margin: -.6rem 0 1.6rem;
+  font-size: .72rem;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-step .op-time {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--op-line);
+  font-family: var(--md-code-font-family);
+  font-size: .58rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--op-ink);
+}
+
+.md-typeset .op-step .op-time::before {
+  content: "Time";
+  padding: .2rem .5rem;
+  border-right: 1px solid var(--op-line);
+  background: var(--op-yellow);
+  color: var(--op-navy);
+}
+
+.md-typeset .op-step .op-time {
+  padding-right: .55rem;
+  gap: .55rem;
+  align-items: center;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Footer: previous and next as title-block cells, then a scale bar
+   --------------------------------------------------------------------------------------------------------------- */
+.md-footer {
+  border-top: 1px solid var(--op-line);
+  background: var(--op-canvas);
+  color: var(--op-ink);
+}
+
+.md-footer__inner {
+  gap: 0;
+  padding: 1.2rem .8rem;
+}
+
+.md-footer__link {
+  flex: 1 1 0;
+  margin: 0;
+  padding: .3rem .5rem;
+  border: 1px solid var(--op-line);
+  transition: border-color .2s, background-color .2s;
+}
+
+.md-footer__link + .md-footer__link {
+  border-left: 0;
+}
+
+.md-footer__link:hover,
+.md-footer__link:focus-visible {
+  opacity: 1;
+  border-color: var(--op-cyan);
+  background: var(--op-tint);
+}
+
+.md-footer__link--next {
+  justify-content: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+
+.md-footer__title {
+  margin-bottom: .5rem;
+  font-family: var(--op-font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.md-footer__direction {
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--op-ink-2);
+}
+
+.md-footer-meta {
+  background: var(--md-footer-bg-color);
+  color: #b8cde4;
+  font-size: .62rem;
+}
+
+.md-footer-meta .md-copyright,
+.md-footer-meta .md-copyright a {
+  color: #b8cde4;
+}
+
+.md-footer-meta .md-copyright a:hover {
+  color: #ffffff;
+}
+
+/* A scale bar: the four layers, then alternating ticks */
+.md-footer-meta::before {
+  content: "";
+  display: block;
+  height: 6px;
+  background:
+    linear-gradient(90deg, var(--op-lavender) 0 40px, var(--op-pink) 40px 80px, var(--op-yellow) 80px 120px,
+      var(--op-mint) 120px 160px, transparent 160px) left / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, #e8f3ff 0 40px, transparent 40px 80px);
+  border-bottom: 1px solid rgba(232, 243, 255, .5);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Home page
+   --------------------------------------------------------------------------------------------------------------- */
+.md-content:has(.op-hero) .md-content__inner {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.md-content:has(.op-hero) .md-content__inner::before {
+  display: none;
+}
+
+/* Hero: the promise and its title block on the left, the exploded drawing on the right */
+.op-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 2.4rem;
+  align-items: center;
+  padding: 1.6rem 0 2.4rem;
+}
+
+.md-typeset .op-hero__name {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0 0 1.2rem;
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-hero__name img {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.md-typeset .op-hero__name::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--op-line);
+}
+
+.md-typeset .op-hero__title {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(2.5rem, 4.8vw, 4rem);
+  font-weight: 600;
+  line-height: .96;
+  letter-spacing: .005em;
+  text-wrap: balance;
+}
+
+.md-typeset .op-hero__title::after {
+  display: none;
+}
+
+/* A highlighter stroke of one layer behind a word */
+.md-typeset .op-mark {
+  padding: 0 .08em;
+  background: linear-gradient(transparent 58%, var(--op-mint) 58% 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.md-typeset .op-mark--pink {
+  background: linear-gradient(transparent 60%, var(--op-pink) 60% 94%, transparent 94%);
+}
+
+/* On blueprint the word takes the colour itself */
+[data-md-color-scheme="slate"] .md-typeset .op-mark {
+  background: linear-gradient(transparent 90%, var(--op-mint) 90%);
+  color: var(--op-mint);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .op-mark--pink {
+  background: linear-gradient(transparent 90%, var(--op-pink) 90%);
+  color: var(--op-pink);
+}
+
+.md-typeset .op-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem;
+  margin: 1.8rem 0 2rem;
+}
+
+/* The title block: the facts, in the ruled cells of a drawing's corner block */
+.md-typeset .op-titleblock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--op-ink);
+  border-left: 1px solid var(--op-ink);
+  background: var(--op-canvas);
+}
+
+.md-typeset .op-titleblock > div {
+  padding: .4rem .6rem .45rem;
+  border-right: 1px solid var(--op-ink);
+  border-bottom: 1px solid var(--op-ink);
+}
+
+.md-typeset .op-titleblock dt {
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .5rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-titleblock dd {
+  margin: 0;
+  color: var(--op-ink);
+  font-family: var(--op-font-display);
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .02em;
+}
+
+.md-typeset .op-titleblock > div:last-child {
+  background: var(--op-tint);
+}
+
+/* The drawing: the logo's stack, exploded into the library's four parts, each a link */
+.md-typeset .op-drawing {
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+.op-drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.op-drawing__construction,
+.op-drawing__dimension {
+  fill: none;
+  stroke: var(--op-cyan);
+  stroke-width: 1;
+}
+
+.op-drawing__construction {
+  stroke-dasharray: 14 4 2 4;
+  opacity: .55;
+}
+
+.op-drawing__construction .op-drawing__hidden {
+  stroke-dasharray: 3 3;
+  opacity: .9;
+}
+
+.op-drawing__dimension rect {
+  fill: var(--op-canvas);
+  stroke: none;
+}
+
+.op-drawing__dimension .op-drawing__arrow {
+  fill: var(--op-cyan);
+  stroke: none;
+}
+
+.op-drawing__dimension text {
+  fill: var(--op-cyan);
+  stroke: none;
+  font-family: var(--md-code-font-family);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-anchor: middle;
+}
+
+.md-typeset a.op-part,
+.op-part text {
+  text-decoration: none;
+}
+
+.op-part {
+  --op-layer: var(--op-lavender);
+  outline: none;
+}
+
+.op-part--2 { --op-layer: var(--op-pink); }
+.op-part--3 { --op-layer: var(--op-yellow); }
+.op-part--4 { --op-layer: var(--op-mint); }
+
+.op-part__shape {
+  fill: var(--op-layer);
+  stroke: var(--op-navy);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition: transform .3s var(--op-ease), stroke .2s;
+}
+
+.op-part__leader {
+  fill: none;
+  stroke: var(--op-ink);
+  stroke-width: 1;
+}
+
+.op-part__balloon {
+  fill: var(--op-canvas);
+  stroke: var(--op-ink);
+  stroke-width: 1;
+  transition: fill .2s;
+}
+
+.op-part__no {
+  fill: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: 11px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.op-part__name {
+  fill: var(--op-ink);
+  font-family: var(--op-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  transition: fill .2s;
+}
+
+.op-part__class {
+  fill: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: 11px;
+}
+
+/* Pointing at a part lifts it off the stack and fills its balloon */
+.op-part:hover .op-part__shape,
+.op-part:focus-visible .op-part__shape {
+  transform: translateY(-5px);
+}
+
+.op-part:hover .op-part__balloon,
+.op-part:focus-visible .op-part__balloon {
+  fill: var(--op-layer);
+  stroke: var(--op-navy);
+}
+
+.op-part:hover .op-part__no,
+.op-part:focus-visible .op-part__no {
+  fill: var(--op-navy);
+}
+
+.op-part:hover .op-part__name,
+.op-part:focus-visible .op-part__name {
+  fill: var(--op-cyan);
+  text-decoration: underline;
+}
+
+.op-part:focus-visible .op-part__balloon {
+  stroke: var(--op-cyan);
+  stroke-width: 2.5;
+}
+
+.md-typeset .op-drawing figcaption,
+.md-typeset .op-flow figcaption {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  max-width: none;
+  margin: .6rem 0 0;
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  font-style: normal;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-drawing figcaption {
+  justify-content: center;
+}
+
+.md-typeset .op-drawing figcaption span,
+.md-typeset .op-flow figcaption span {
+  padding: .1rem .45rem;
+  border: 1px solid var(--op-cyan);
+  color: var(--op-cyan);
+}
+
+/* Motion starts only once the page has painted a frame (main.html adds .op-motion). Every animation starts and
+   ends on the drawing as it stands, so a paused or skipped animation leaves it complete: a scan line passes down
+   the sheet once, and each part hops as the line crosses it */
+.op-drawing__scan {
+  fill: var(--op-cyan);
+  opacity: 0;
+}
+
+.op-motion .op-drawing__scan {
+  animation: op-scan 1.6s cubic-bezier(.45, 0, .55, 1) .3s;
+}
+
+.op-motion .op-part__shape {
+  animation: op-hop .5s var(--op-ease);
+}
+
+.op-motion .op-part--4 .op-part__shape { animation-delay: .62s; }
+.op-motion .op-part--3 .op-part__shape { animation-delay: .86s; }
+.op-motion .op-part--2 .op-part__shape { animation-delay: 1.12s; }
+.op-motion .op-part--1 .op-part__shape { animation-delay: 1.46s; }
+
+@keyframes op-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  12%,
+  88% {
+    opacity: .7;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(350px);
+  }
+}
+
+@keyframes op-hop {
+  40% {
+    transform: translateY(-7px);
+  }
+}
+
+/* Demo: the test as a detail view, next to a schematic of what it does */
+.op-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: stretch;
+  margin: .8rem 0 0;
+}
+
+.op-window {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--op-navy);
+  background: #0a2240;
+}
+
+[data-md-color-scheme="slate"] .op-window {
+  border-color: var(--op-line);
+  background: #071c36;
+}
+
+.op-window__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .5rem .9rem;
+  border-bottom: 1px solid #23456f;
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  color: #9cb8d8;
+}
+
+.op-window__file b {
+  margin-right: .6rem;
+  padding: .1rem .45rem;
+  border: 1px solid #86dbff;
+  color: #86dbff;
+  font-weight: 500;
+  font-size: .54rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.op-window__pass {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--op-mint);
+  font-size: .54rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.op-window__pass::before {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  background: var(--op-mint);
+}
+
+.md-typeset .op-window .highlight {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+.md-typeset .op-window pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.md-typeset .op-window pre > code {
+  height: 100%;
+  border: 0;
+  padding-block: 1.4em;
+  font-size: .8em;
+  line-height: 1.9;
+}
+
+/* The schematic beside the code: package, rules and testers, one report */
+.md-typeset .op-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 1.3rem 1.3rem 1rem;
+  border: 1px solid var(--op-line);
+  background: var(--op-canvas);
+  text-align: center;
+}
+
+.op-flow__node {
+  display: flex;
+  flex-direction: column;
+  gap: .05rem;
+  padding: .55rem .8rem;
+  border: 1px solid var(--op-navy);
+  color: var(--op-navy);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
+.md-typeset .op-flow__node strong {
+  color: inherit;
+  font-family: var(--op-font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.op-flow__node span {
+  color: #34506f;
+}
+
+.op-flow__node--pkg {
+  border-color: var(--op-ink);
+  border-style: dashed;
+  color: var(--op-ink);
+}
+
+.op-flow__node--pkg span {
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-flow__node--pkg code {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--op-ink);
+  font-size: .7rem;
+  font-weight: 500;
+}
+
+.op-flow__node--mint { background: var(--op-mint); }
+.op-flow__node--yellow { background: var(--op-yellow); }
+.op-flow__node--pink { background: var(--op-pink); }
+
+.op-flow__node--report {
+  align-items: center;
+}
+
+/* The fork: a bus line splits into rules and testers, and joins again below them */
+.op-flow__fork {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .7rem;
+  padding: .75rem 0;
+}
+
+.op-flow__fork::before,
+.op-flow__fork::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  height: .75rem;
+  border: 1px solid var(--op-cyan);
+}
+
+.op-flow__fork::before {
+  top: 0;
+  border-bottom: 0;
+}
+
+.op-flow__fork::after {
+  bottom: 0;
+  border-top: 0;
+}
+
+.op-flow__wire {
+  position: relative;
+  align-self: center;
+  width: 1px;
+  height: 1.2rem;
+  background: var(--op-cyan);
+}
+
+/* Only the last wire, into the report, ends in an arrowhead */
+.op-flow__fork + .op-flow__wire {
+  height: 1.4rem;
+  margin-bottom: 6px;
+}
+
+.op-flow__fork + .op-flow__wire::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: -4px;
+  border: 4.5px solid transparent;
+  border-top: 7px solid var(--op-cyan);
+  border-bottom: 0;
+}
+
+/* A drafting note under the demo */
+.md-typeset .op-punchline {
+  max-width: 40rem;
+  text-align: center;
+  text-wrap: balance;
+  margin: 2.6rem auto 0;
+  font-family: var(--op-font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .01em;
+  color: var(--op-ink);
+}
+
+.op-punchline__label {
+  display: inline-block;
+  margin-right: .7rem;
+  padding: .15rem .5rem;
+  border: 1px solid var(--op-cyan);
+  color: var(--op-cyan);
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  transform: translateY(-.25rem);
+}
+
+.md-typeset .op-cards--home {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 2.6rem 0 3rem;
+}
+
+@media screen and (max-width: 76.1875em) {
+  .md-typeset .op-cards--home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 59.9375em) {
+  .op-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.6rem;
+    padding-top: 1.6rem;
+  }
+
+  .op-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media screen and (max-width: 37.5em) {
+  .md-typeset .op-titleblock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .md-typeset .op-drawing {
+    display: none;
+  }
+
+  .md-typeset .op-cards--home {
+    grid-template-columns: 1fr;
+  }
+
+  .md-typeset .op-punchline {
+    font-size: 1.15rem;
+    text-align: left;
+  }
+
+  .md-typeset h1 {
+    font-size: 2.1em;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Motion: none for readers who ask for less
+   --------------------------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .op-motion .op-part__shape,
+  .op-motion .op-drawing__scan {
+    animation: none;
+  }
+
+  .op-part__shape,
+  .md-typeset .op-card,
+  .md-typeset .op-card::after,
+  .md-typeset .md-button {
+    transition: none;
+  }
+
+  .op-part:hover .op-part__shape,
+  .op-part:focus-visible .op-part__shape {
+    transform: none;
+  }
+}
+
+/* Reference: a legend of the three kinds, keyed by colour */
+.md-typeset .op-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  border-top: 1px solid var(--op-line);
+  border-left: 1px solid var(--op-line);
+  margin: 1.2em 0;
+}
+
+.md-typeset .op-kind {
+  --op-layer: var(--op-mint);
+  margin: 0;
+  padding: .7rem .9rem;
+  border-right: 1px solid var(--op-line);
+  border-bottom: 1px solid var(--op-line);
+  font-size: .74rem;
+  line-height: 1.45;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-kind strong {
+  display: block;
+  padding-left: 1rem;
+  background: linear-gradient(var(--op-layer), var(--op-layer)) left center / .62rem .62rem no-repeat;
+  color: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-kind.op-kind--tester,
+.md-typeset .op-spec.op-spec--tester { --op-layer: var(--op-yellow); }
+.md-typeset .op-kind.op-kind--filter,
+.md-typeset .op-spec.op-spec--filter { --op-layer: var(--op-lavender); }
+
+/* Reference: each rule, tester and filter is a cell of a parts list */
+.md-typeset .op-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  border-top: 1px solid var(--op-line);
+  border-left: 1px solid var(--op-line);
+  margin: 1em 0 1.2em;
+  background: var(--op-canvas);
+}
+
+.md-typeset .op-spec {
+  --op-layer: var(--op-mint);
+  display: flex;
+  flex-direction: column;
+  padding: .85rem 1rem 1rem;
+  border-right: 1px solid var(--op-line);
+  border-bottom: 1px solid var(--op-line);
+  box-shadow: inset 0 3px 0 var(--op-layer);
+}
+
+.md-typeset .op-spec::before {
+  content: "Rule";
+  order: -1;
+  margin-bottom: .35rem;
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-spec--tester::before { content: "Tester"; }
+.md-typeset .op-spec--filter::before { content: "Filter"; }
+
+/* The name is the part's label: plain code, not the pink of a quoted failure */
+.md-typeset .op-spec h3 {
+  margin: 0 0 .35em;
+  font-size: 1em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .op-spec h3 code,
+[data-md-color-scheme="slate"] .md-typeset .op-spec h3 code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--op-ink);
+  font-size: .92em;
+  font-weight: 600;
+}
+
+.md-typeset .op-spec > p {
+  margin: 0 0 .5em;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.md-typeset .op-spec > p:last-child { margin-bottom: 0; }
+
+.md-typeset .op-spec ul {
+  margin: .1em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .74rem;
+  line-height: 1.5;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-spec ul li {
+  margin: 0 0 .3em;
+  padding: 0;
+}
+
+.md-typeset .op-spec ul li::before { content: none; }
+
+.md-typeset .op-spec ul strong {
+  margin-right: .3em;
+  color: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* The foot of every page: a ruled strip that sends the reader to GitHub to fix or add to it */
+.md-typeset .op-contribute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem 1rem;
+  margin: 3rem 0 0;
+  padding: .8rem 1rem;
+  border: 1px solid var(--op-line);
+  border-left: 3px solid var(--op-cyan);
+  background: var(--op-tint);
+  font-size: .76rem;
+  line-height: 1.5;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-contribute__label {
+  color: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-contribute a {
+  font-weight: 600;
+}
