@@ -89,9 +89,10 @@ public class GetterTester implements Tester {
   }
 
   /**
-   * A non-final field gets two random values that differ written to it, one after the other, so a getter that returns
-   * a value of its own, or another field's, fails for one of them. A type no second value can be made of, as an enum
-   * with one constant, is tested with the one.
+   * A non-final field gets two random values that differ written to it, one after the other on the same instance, so
+   * a getter that returns a value of its own, or another field's, fails for one of them; so does one that returns
+   * what it kept from an earlier call. A type no second value can be made of, as an enum with one constant, is tested
+   * with the one.
    */
   private void testWithTwoValues(final Object classInstance, final PojoField fieldEntry) {
     final Object value = RandomFactory.getRandomValue(fieldEntry);

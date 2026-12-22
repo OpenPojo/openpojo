@@ -22,17 +22,22 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldThatStopsVarying;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.Booleans;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.BoxedBooleans;
+import com.openpojo.validation.test.impl.sampleclasses.twovalues.BuiltThroughArguments;
+import com.openpojo.validation.test.impl.sampleclasses.twovalues.CalledTwice;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.NormalisingSetters;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.OneValue;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.TwoConstantEnums;
+import org.junit.Assert;
 import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
@@ -90,6 +95,45 @@ public class AccessorsTestedWithTwoValuesTest {
   public void aWitherThatIgnoresItsArgumentFailsOnEverySeed() {
     assertFailsOnEverySeed(new SetterTester(), Booleans.WitherIgnoringItsArgument.class,
         BoxedBooleans.WitherIgnoringItsArgument.class, TwoConstantEnums.WitherIgnoringItsArgument.class);
+  }
+
+  @Test
+  public void wrongAccessorsOfAClassBuiltThroughRandomArgumentsFailOnEverySeed() {
+    assertFailsOnEverySeed(new SetterTester(), BuiltThroughArguments.EmptySetter.class);
+    assertFailsOnEverySeed(new GetterTester(), BuiltThroughArguments.GetterOfAnotherField.class);
+  }
+
+  @Test
+  public void aSetterThatRefusesASecondCallFailsWithWhatItThrew() {
+    try {
+      new SetterTester().run(getPojoClass(CalledTwice.SetterRefusingASecondCall.class));
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("id is already set"));
+      return;
+    }
+    Assert.fail("SetterTester did not call setId(..) a second time on the same instance");
+  }
+
+  @Test
+  public void aSetterThatIgnoresASecondCallFails() {
+    try {
+      new SetterTester().run(getPojoClass(CalledTwice.SetterIgnoringASecondCall.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Setter test failed, non equal value for field="));
+      return;
+    }
+    Assert.fail("SetterTester did not call setId(..) a second time on the same instance");
+  }
+
+  @Test
+  public void aGetterThatCachesAViewOfItsFieldFails() {
+    try {
+      new GetterTester().run(getPojoClass(CalledTwice.GetterCachingAView.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Getter returned non equal value for field="));
+      return;
+    }
+    Assert.fail("GetterTester did not read getItems() a second time on the same instance");
   }
 
   @Test

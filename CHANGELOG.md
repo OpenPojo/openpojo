@@ -26,9 +26,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   through its constructor argument. **A class that passed by chance fails on every run**; fix the accessor, or leave the
   field out with `new GetterTester("field")` or `new SetterTester("field")`. The second value is drawn again, up to
   20 times, until it differs from the first; a type no second value can be made of, as an enum with one constant, is
-  tested with one value as before. A setter and a getter are called twice per field, and the testers log two
-  `Testing Field` lines for it. **The values drawn from a seed changed**: the second value moves every value after it,
-  so a seed noted from an earlier 1.0.0 build gives other values now.
+  tested with one value as before.
+  A setter and a getter are called twice per field, on the same instance, and the testers log two `Testing Field`
+  lines for it. So a setter that refuses or ignores a second call, and a getter that caches something made from its
+  field, fail as well: leave such a field out by name.
+  **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
+  earlier 1.0.0 build gives other values now.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
@@ -510,4 +513,6 @@ runs on Java 8 (#171).
 12. **Accessors that passed by chance**: `GetterTester` and `SetterTester` test each accessor with two values that
     differ (#293). A `boolean`, `Boolean` or two-constant enum accessor that does not store or return what it is given
     passed about half of 0.9.1's runs and fails on every run now, also where the build was green before. Fix it, or
-    leave the field out with `new GetterTester("field")` or `new SetterTester("field")`.
+    leave the field out with `new GetterTester("field")` or `new SetterTester("field")`. Leave out as well a field
+    whose setter may be called only once, or whose getter caches something made from the field: both values are
+    tested on the same instance.

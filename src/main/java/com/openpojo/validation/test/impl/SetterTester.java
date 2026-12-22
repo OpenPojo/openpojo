@@ -35,9 +35,9 @@ import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString
  * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined. A setter that
  * returns another instance of the class without setting the value on its own, a wither, must return one with the value
  * and leave its own instance alone.
- * Each setter is called with two random values that differ, so one that stores nothing, or stores a value of its own,
- * fails whatever the field held before; a type no second value can be made of, as an enum with one constant, is tested
- * with the one.
+ * Each setter is called with two random values that differ, on the same instance, so one that stores nothing, or
+ * stores a value of its own, fails whatever the field held before; so does one that refuses or ignores a second call.
+ * A type no second value can be made of, as an enum with one constant, is tested with the one.
  * An abstract class's setters are tested on the instance they were called on. A failing wither gets no hint about
  * ValidatorBuilder.withAccessorsCheckedByBytecode(): the copy it makes counts as writing the field, so it keeps it.
  *

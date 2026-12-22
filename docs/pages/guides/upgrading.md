@@ -60,6 +60,9 @@ The getter doesn't return what the constructor stored. Fix the getter.
 Each getter and setter is now tested with two values that differ. A `boolean` setter that stores nothing passed 0.9.1
 about half the time; now it fails every time. Fix the accessor, or skip the field: `new SetterTester("field")`.
 
+Both values go to the same instance. So a setter that may be called once, or a getter that caches, fails too: skip
+that field.
+
 ## Several violations at once
 
 One failure now lists every problem. To stop at the first:
