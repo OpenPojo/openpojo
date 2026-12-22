@@ -138,6 +138,13 @@ public class RandomInstanceFromInterfaceRandomGeneratorTest {
     Affirm.affirmNotNull("Generated proxy getName() returned null", proxyGeneratedUnder(seesOnlyTheJdk).getName());
   }
 
+  @Test
+  public void shouldReturnAProxyForAnInterfaceOfTheJdk() {
+    Runnable runnable = proxyGenerator.doGenerate(Runnable.class);
+    Affirm.affirmNotNull("Interface instance not generated", runnable);
+    runnable.run();
+  }
+
   private ASimpleInterface proxyGeneratedUnder(ClassLoader contextClassLoader) {
     Thread thread = Thread.currentThread();
     ClassLoader original = thread.getContextClassLoader();
