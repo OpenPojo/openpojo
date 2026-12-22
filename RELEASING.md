@@ -105,8 +105,9 @@ In a pull request on master, once Central has the jar:
 ```bash
 ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set-property -Dproperty=api.baseline.version \
   -DnewVersion=$V -DgenerateBackupPoms=false
-# After a minor only
-./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=1.1.0-SNAPSHOT -DgenerateBackupPoms=false
+# After a minor only: X.Y.0 makes X.(Y+1).0-SNAPSHOT
+N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
+./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=$N -DgenerateBackupPoms=false
 ./mvnw verify -Papi-check
 ```
 
