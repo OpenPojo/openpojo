@@ -121,9 +121,8 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 
 - **A minor**, 1.1.0: every step above.
 - **A patch from master**, 1.0.1 while master builds 1.1.0, when its Unreleased section has nothing under Behaviour
-  changes, Added, Deprecated or Removed: every step
-  above. The Unreleased section is dated as 1.0.1, a new `## Unreleased (1.1.0)` opens and the pom stays. The site
-  replaces openpojo.com/1.0/.
+  changes, Added, Deprecated or Removed: every step above. The Unreleased section is dated as 1.0.1, a new
+  `## Unreleased (1.1.0)` opens and the pom stays. The site replaces openpojo.com/1.0/.
 - **A patch to an older minor**, 1.0.1 after 1.1.0: the first time, make its branch from the minor's last tag.
 
   ```bash
