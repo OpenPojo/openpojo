@@ -110,9 +110,10 @@ public class GetterTester implements Tester {
    * A final field keeps the value it was constructed with, never a reflective write: the getter is tested on two
    * instances built through the constructor argument the field is assigned from. The second is built from the first's
    * arguments with another value for that one argument, again until the field differs, so a getter that returns
-   * another field fails on one of them. A field the constructor stops giving another value is tested on the first
-   * only. The getter is judged against the field's own value, since a constructor may normalise the argument, as min,
-   * max or a clamp do, and still keep it unchanged for the random values the binding was found with.
+   * another field fails on one of them. A field the constructor gives no other value, or refuses every other value
+   * for, is tested on the first only. The getter is judged against the field's own value, since a constructor may
+   * normalise the argument, as min, max or a clamp do, and still keep it unchanged for the random values the binding
+   * was found with.
    */
   private void testOnTwoInstances(final ConstructorBinding binding, final PojoField fieldEntry) {
     final String builtThrough = " built through " + binding;
@@ -129,7 +130,12 @@ public class GetterTester implements Tester {
   private static Object instanceWithAnotherValue(final ConstructorBinding binding, final PojoField fieldEntry,
                                                  final Object[] arguments, final Object value) {
     for (int attempt = 0; attempt < DifferentValues.ATTEMPTS; attempt++) {
-      final Object other = binding.newInstance(binding.withAnotherBoundArgument(arguments));
+      final Object other;
+      try {
+        other = binding.newInstance(binding.withAnotherBoundArgument(arguments));
+      } catch (RuntimeException refused) {
+        continue;
+      }
       if (!DifferentValues.areEqual(fieldEntry.get(other), value))
         return other;
     }
