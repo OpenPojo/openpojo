@@ -19,7 +19,6 @@ package com.example.tutorial.legacy;
 
 import java.util.Date;
 
-// --8<-- [start:class]
 public class Invoice {
   private String number;
   private Date issued;
@@ -40,4 +39,3 @@ public class Invoice {
     this.issued = issued;
   }
 }
-// --8<-- [end:class]

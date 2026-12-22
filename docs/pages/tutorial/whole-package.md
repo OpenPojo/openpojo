@@ -13,7 +13,7 @@ New classes are tested the day they're added. The count catches a filter that dr
     A class is tested only if every filter lets it through. A lambda is a filter:
 
     ```java
-    --8<-- "tutorial/WholePackageTest.java:filters"
+    --8<-- "tutorial/FiltersTest.java:filters"
     ```
 
     `validateRecursively` covers sub-packages too. All filters: [reference](../reference/rules-and-testers.md#filters).

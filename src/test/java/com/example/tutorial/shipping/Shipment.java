@@ -17,7 +17,6 @@
  */
 package com.example.tutorial.shipping;
 
-// --8<-- [start:class]
 public class Shipment {
   private TrackingNumber trackingNumber;
   private String carrier;
@@ -38,4 +37,3 @@ public class Shipment {
     this.carrier = carrier;
   }
 }
-// --8<-- [end:class]

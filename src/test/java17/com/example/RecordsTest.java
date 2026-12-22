@@ -28,7 +28,7 @@ import com.openpojo.validation.test.impl.SetterTester;
 import org.junit.Test;
 
 /**
- * The record sample of docs/pages/getting-started.md.
+ * The record sample of docs/pages/tutorial/immutable-classes.md.
  */
 public class RecordsTest {
   @Test

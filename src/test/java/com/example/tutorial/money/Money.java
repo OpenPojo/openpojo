@@ -40,7 +40,6 @@ public final class Money {
   }
   // --8<-- [end:class]
 
-  // --8<-- [start:equals]
   @Override
   public boolean equals(Object other) {
     if (this == other)
@@ -55,5 +54,4 @@ public final class Money {
   public int hashCode() {
     return Objects.hash(amount, currency);
   }
-  // --8<-- [end:equals]
 }

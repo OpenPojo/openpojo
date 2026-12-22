@@ -18,7 +18,6 @@
 
 package com.example.equality;
 
-// --8<-- [start:class]
 public final class Route {
   private final String from;
   private final String to;
@@ -43,4 +42,3 @@ public final class Route {
     return cachedHash;
   }
 }
-// --8<-- [end:class]

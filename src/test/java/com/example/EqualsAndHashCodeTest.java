@@ -31,10 +31,9 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * The samples of docs/pages/equals-and-hashcode.md.
+ * The samples of docs/pages/tutorial/equals-and-hashcode.md.
  */
 public class EqualsAndHashCodeTest {
-  // --8<-- [start:test]
   @Test
   public void equalsAndHashCodeAgree() {
     ValidatorBuilder.create()
@@ -42,7 +41,6 @@ public class EqualsAndHashCodeTest {
         .build()
         .validate("com.example.tutorial.shop", new FilterPackageInfo());
   }
-  // --8<-- [end:test]
 
   @Test
   public void strictPassesWhenEveryFieldTakesPart() {

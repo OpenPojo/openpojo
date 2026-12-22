@@ -38,7 +38,7 @@ For abstract classes, add `org.ow2.asm:asm` 9.x to the test classpath.
 ## Choose the classes
 
 ```java
---8<-- "tutorial/WholePackageTest.java:filters"
+--8<-- "tutorial/FiltersTest.java:filters"
 ```
 
 All filters: [reference](rules-and-testers.md#filters).

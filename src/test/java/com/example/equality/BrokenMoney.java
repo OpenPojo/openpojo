@@ -20,7 +20,6 @@ package com.example.equality;
 
 import java.math.BigDecimal;
 
-// --8<-- [start:class]
 public final class BrokenMoney {
   private final BigDecimal amount;
   private final String currency;
@@ -41,4 +40,3 @@ public final class BrokenMoney {
     return 31 * amount.hashCode() + currency.hashCode();
   }
 }
-// --8<-- [end:class]

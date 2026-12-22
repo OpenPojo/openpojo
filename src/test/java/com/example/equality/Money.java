@@ -29,7 +29,6 @@ public final class Money {
     this.currency = currency;
   }
 
-  // --8<-- [start:equals]
   @Override
   public boolean equals(Object other) {
     if (!(other instanceof Money))
@@ -42,5 +41,4 @@ public final class Money {
   public int hashCode() {
     return 31 * amount.hashCode() + currency.hashCode();
   }
-  // --8<-- [end:equals]
 }

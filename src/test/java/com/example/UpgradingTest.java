@@ -18,8 +18,17 @@
 
 package com.example;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import com.example.tutorial.shop.Customer;
+import com.example.upgrading.Shelf;
+import com.example.upgrading.shapes.Circle;
+import com.example.upgrading.shapes.Shape;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.filters.FilterNonConcrete;
 import com.openpojo.reflection.filters.FilterPackageInfo;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -28,10 +37,11 @@ import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * The samples of docs/pages/upgrading.md.
+ * The samples of docs/pages/guides/upgrading.md.
  */
 public class UpgradingTest {
   private final Validator validator = ValidatorBuilder.create().with(new GetterTester()).build();
@@ -39,8 +49,10 @@ public class UpgradingTest {
   @Test
   public void leaveAbstractClassesOut() {
     // --8<-- [start:concrete]
-    validator.validate("com.example.tutorial.shop", new FilterPackageInfo(), new FilterNonConcrete());
+    validator.validate("com.example.upgrading.shapes", new FilterPackageInfo(), new FilterNonConcrete());
     // --8<-- [end:concrete]
+    Assert.assertEquals(Arrays.asList(Circle.class), classesOf(new FilterPackageInfo(), new FilterNonConcrete()));
+    Assert.assertTrue(classesOf(new FilterPackageInfo()).contains(Shape.class));
   }
 
   @Test
@@ -56,8 +68,20 @@ public class UpgradingTest {
   }
 
   @Test
+  public void aMethodNamedAfterAFieldIsTakenAsItsGetter() {
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(Shelf.class));
+    } catch (AssertionError expected) {
+      Assert.assertTrue(expected.getMessage(),
+          expected.getMessage().contains("[size()] is named after the field, so it was taken as its getter"));
+      return;
+    }
+    Assert.fail("Shelf passed, but its size() does not return the field size");
+  }
+
+  @Test
   public void leaveAFieldOut() {
-    PojoClass pojoClass = PojoClassFactory.getPojoClass(Customer.class);
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(Shelf.class);
     // --8<-- [start:accessors]
     Validator byBytecode = ValidatorBuilder.create()
         .with(new GetterTester())
@@ -70,6 +94,14 @@ public class UpgradingTest {
     // --8<-- [end:accessors]
     byBytecode.validate(pojoClass);
     withoutSize.validate(pojoClass);
+  }
+
+  private static List<Class<?>> classesOf(PojoClassFilter... filters) {
+    List<Class<?>> classes = new ArrayList<Class<?>>();
+    String shapes = "com.example.upgrading.shapes";
+    for (PojoClass pojoClass : PojoClassFactory.getPojoClasses(shapes, new FilterChain(filters)))
+      classes.add(pojoClass.getClazz());
+    return classes;
   }
 
   @Test

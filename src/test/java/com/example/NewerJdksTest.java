@@ -29,7 +29,7 @@ import com.openpojo.validation.test.impl.SetterTester;
 import org.junit.Test;
 
 /**
- * The samples of docs/pages/newer-jdks.md.
+ * The samples of docs/pages/guides/newer-jdks.md.
  */
 public class NewerJdksTest {
   private final PojoClass pojoClass = PojoClassFactory.getPojoClass(Upload.class);

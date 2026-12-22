@@ -19,7 +19,6 @@ package com.example.tutorial.shop;
 
 import java.math.BigDecimal;
 
-// --8<-- [start:class]
 public class OrderLine {
   private String product;
   private int quantity;
@@ -49,4 +48,3 @@ public class OrderLine {
     this.price = price;
   }
 }
-// --8<-- [end:class]

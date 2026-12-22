@@ -26,7 +26,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,6 +52,11 @@ public class DocsPagesTest {
   private static final Pattern CODE = Pattern.compile("`([^`]+)`");
   private static final Pattern DIAGRAM = Pattern.compile("```mermaid\n(.*?)```", Pattern.DOTALL);
   private static final Pattern CLASS_NAME = Pattern.compile("\\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\\b");
+  private static final Pattern INCLUDE = Pattern.compile("--8<-- \"([^\":]+)(?::([\\w-]+))?\"");
+  private static final Pattern SECTION = Pattern.compile("--8<-- \\[start:([\\w-]+)\\]");
+  /** Where the pages' includes are looked up, in the order of snippets' base_path in mkdocs.yml. */
+  private static final Path[] SAMPLES = {Paths.get("src", "test", "java", "com", "example"),
+      Paths.get("src", "test", "java17", "com", "example"), Paths.get(".")};
 
   /**
    * Each message a heading of the troubleshooting page quotes is in OpenPojo's source; "…" stands for any text, and
@@ -104,6 +111,49 @@ public class DocsPagesTest {
   }
 
   /**
+   * Every include in a page names a file that exists and, when it names a section, a section the file opens and
+   * closes, so renaming a sample fails the build here, not when the site is published.
+   */
+  @Test
+  public void includesNameSamplesThatExist() throws IOException {
+    List<String> broken = new ArrayList<String>();
+    for (Map.Entry<String, Path> include : includes().entrySet()) {
+      String[] parts = include.getKey().split(":", 2);
+      Path sample = sample(parts[0]);
+      if (sample == null)
+        broken.add(include.getValue() + ": " + include.getKey() + " (no such file)");
+      else if (parts.length == 2 && !(read(sample).contains("--8<-- [start:" + parts[1] + "]")
+          && read(sample).contains("--8<-- [end:" + parts[1] + "]")))
+        broken.add(include.getValue() + ": " + include.getKey() + " (no such section)");
+    }
+    Assert.assertTrue("includes with nothing to include: " + broken, broken.isEmpty());
+  }
+
+  /**
+   * Every section a sample marks is shown on a page, so no sample is kept up to date for nobody.
+   */
+  @Test
+  public void everySampleSectionIsShown() throws IOException {
+    Set<String> shown = includes().keySet();
+    List<String> unshown = new ArrayList<String>();
+    int sections = 0;
+    for (Path base : new Path[] {SAMPLES[0], SAMPLES[1]})
+      try (Stream<Path> files = Files.walk(base)) {
+        for (Path file : files.filter(path -> path.toString().endsWith(".java")).collect(Collectors.toList())) {
+          Matcher section = SECTION.matcher(read(file));
+          while (section.find()) {
+            sections++;
+            String name = base.relativize(file).toString().replace('\\', '/') + ":" + section.group(1);
+            if (!shown.contains(name))
+              unshown.add(name);
+          }
+        }
+      }
+    Assert.assertTrue("too few sections found: " + sections, sections > 20);
+    Assert.assertTrue("sections no page includes: " + unshown, unshown.isEmpty());
+  }
+
+  /**
    * The reference lists every public rule, tester and filter.
    */
   @Test
@@ -116,6 +166,29 @@ public class DocsPagesTest {
         if (!page.contains("`" + pojoClass.getClazz().getSimpleName() + "`"))
           missing.add(pojoClass.getClazz().getSimpleName());
     Assert.assertTrue("not in reference/rules-and-testers.md: " + missing, missing.isEmpty());
+  }
+
+  /**
+   * @return each include of the pages, such as {@code tutorial/FirstTest.java:test}, with a page it is on.
+   */
+  private static Map<String, Path> includes() throws IOException {
+    Map<String, Path> includes = new LinkedHashMap<String, Path>();
+    try (Stream<Path> pages = Files.walk(PAGES)) {
+      for (Path page : pages.filter(path -> path.toString().endsWith(".md")).collect(Collectors.toList())) {
+        Matcher include = INCLUDE.matcher(read(page));
+        while (include.find())
+          includes.put(include.group(1) + (include.group(2) == null ? "" : ":" + include.group(2)),
+              PAGES.relativize(page));
+      }
+    }
+    return includes;
+  }
+
+  private static Path sample(String name) {
+    for (Path base : SAMPLES)
+      if (Files.isRegularFile(base.resolve(name)))
+        return base.resolve(name);
+    return null;
   }
 
   private static PojoClassFilter publicConcrete() {
@@ -145,6 +218,7 @@ public class DocsPagesTest {
   }
 
   private static String read(Path file) throws IOException {
-    return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+    // Git for Windows may check the pages out with CRLF; the patterns here expect LF
+    return new String(Files.readAllBytes(file), StandardCharsets.UTF_8).replace("\r\n", "\n");
   }
 }

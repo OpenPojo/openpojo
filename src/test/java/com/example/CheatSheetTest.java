@@ -19,7 +19,7 @@
 package com.example;
 
 import com.example.newerjdks.FileTimeRandomGenerator;
-import com.example.tutorial.shop.Customer;
+import com.example.cheatsheet.Account;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
@@ -27,6 +27,7 @@ import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
@@ -48,6 +49,29 @@ public class CheatSheetTest {
         .stopAtFirstViolation()                            // fail at the first problem instead of reporting all
         .build();
     // --8<-- [end:configure]
-    validator.validate(PojoClassFactory.getPojoClass(Customer.class));
+    validator.validate(PojoClassFactory.getPojoClass(Account.class));
+  }
+
+  @Test
+  public void accountNeedsEachPrefix() {
+    assertFails(builder().withGetterPrefix("has").withSetterPrefix("with"), "no field prefix m");
+    assertFails(builder().withFieldPrefix("m").withSetterPrefix("with"), "no getter prefix has");
+    assertFails(builder().withFieldPrefix("m").withGetterPrefix("has"), "no setter prefix with");
+  }
+
+  private static ValidatorBuilder builder() {
+    return ValidatorBuilder.create()
+        .with(new GetterMustExistRule(), new SetterMustExistRule())
+        .with(new GetterTester(), new SetterTester())
+        .withRandomGenerator(new FileTimeRandomGenerator());
+  }
+
+  private static void assertFails(ValidatorBuilder builder, String without) {
+    try {
+      builder.build().validate(PojoClassFactory.getPojoClass(Account.class));
+    } catch (AssertionError expected) {
+      return;
+    }
+    Assert.fail("Account passed with " + without);
   }
 }

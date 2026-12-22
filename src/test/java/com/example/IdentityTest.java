@@ -33,12 +33,11 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * The samples of docs/pages/identity.md.
+ * The samples of docs/pages/tutorial/identity.md.
  */
 public class IdentityTest {
   @Test
   public void equalByKeysOnly() {
-    // --8<-- [start:use]
     Person ada = new Person("123", "Lovelace", "555-0100");
     Person sameAda = new Person("123", "LOVELACE", null);
 
@@ -48,7 +47,6 @@ public class IdentityTest {
     Set<Person> people = new HashSet<>();
     people.add(ada);
     Assert.assertTrue(people.contains(sameAda));
-    // --8<-- [end:use]
     Assert.assertNotEquals(ada, new Person("124", "Lovelace", "555-0100"));
   }
 
@@ -93,7 +91,6 @@ public class IdentityTest {
     Assert.assertTrue(text, text.contains("phone=555-0100"));
   }
 
-  // --8<-- [start:test]
   @Test
   public void identityIsDefined() {
     ValidatorBuilder.create()
@@ -103,5 +100,4 @@ public class IdentityTest {
         .build()
         .validate("com.example.identity", new FilterPackageInfo());
   }
-  // --8<-- [end:test]
 }

@@ -18,7 +18,6 @@
 
 package com.example.identity;
 
-// --8<-- [start:class]
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.business.annotation.BusinessKey;
 
@@ -52,4 +51,3 @@ public class Person {
     return BusinessIdentity.toString(this);
   }
 }
-// --8<-- [end:class]

@@ -20,7 +20,6 @@ package com.example.tutorial.shop;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// --8<-- [start:class]
 public class Order {
   private Customer customer;
   private List<OrderLine> lines;
@@ -50,4 +49,3 @@ public class Order {
     this.placed = placed;
   }
 }
-// --8<-- [end:class]

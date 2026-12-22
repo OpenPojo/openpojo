@@ -57,7 +57,8 @@ a reference (`reference/`). Readers come with a task or a failing test, not to r
   `reference/rules-and-testers.md` leaves out a public rule, tester or filter.
 - Don't type Java into a page. Put it in a test in `src/test/java/com/example`, or `src/test/java17/com/example` for
   records and sealed types, between `// --8<-- [start:name]` and `// --8<-- [end:name]`, and include it with
-  `--8<-- "File.java:name"`. That way CI compiles and runs every sample.
+  `--8<-- "File.java:name"`. That way CI compiles and runs every sample. `DocsPagesTest` also fails when an include
+  names a file or section that is gone, and when a section is shown on no page.
 - To move to newer tools, change the versions in `docs/requirements.in` and run the command at the top of
   `docs/requirements.txt`.
 

@@ -32,7 +32,6 @@ import org.junit.Test;
 public class WholePackageTest {
   private static final String SHOP = "com.example.tutorial.shop";
 
-  // --8<-- [start:core]
   private final Validator validator = ValidatorBuilder.create()
       .with(new GetterMustExistRule(), new SetterMustExistRule())
       .with(new GetterTester(), new SetterTester())
@@ -42,7 +41,6 @@ public class WholePackageTest {
   public void everyClassInTheShopIsAWellFormedPojo() {
     validator.validate(SHOP, new FilterPackageInfo());
   }
-  // --8<-- [end:core]
 
   @Test
   public void theShopHasFourClasses() {
@@ -50,14 +48,3 @@ public class WholePackageTest {
   }
 }
 // --8<-- [end:test]
-
-class WholePackageFilters {
-  void filters(Validator validator) {
-    // --8<-- [start:filters]
-    validator.validateRecursively("com.example.tutorial",          // and every package below it
-        new FilterPackageInfo(),                                   // not package-info
-        pojoClass -> !pojoClass.getName().endsWith("Test"),        // not the tests
-        pojoClass -> !pojoClass.getPackage().getName().endsWith("mistakes"));
-    // --8<-- [end:filters]
-  }
-}
