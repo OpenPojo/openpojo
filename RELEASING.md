@@ -130,24 +130,39 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 - **A patch from master**, 1.0.1 while master builds 1.1.0, when its Unreleased section has nothing under Behaviour
   changes, Added, Deprecated or Removed: every step above. The Unreleased section is dated as 1.0.1, a new
   `## Unreleased (1.1.0)` opens and the pom stays. The site replaces openpojo.com/1.0/.
-- **A patch to an older minor**, 1.0.1 after 1.1.0: the first time, make its branch from the minor's last tag.
+- **A patch to an older minor**, 1.0.1 after 1.1.0. Name the branch, its newest release so far and the newest final
+  release overall; the commands below use them with `V`, the patch you are releasing:
 
   ```bash
-  git push origin 'openpojo-1.0.0^{commit}:refs/heads/release-1.0'
+  B=release-1.0 Z=1.0.0 L=1.1.0
   ```
 
-  Its first pull request sets it up as section 4 does master, for the next patch: the pom to 1.0.1-SNAPSHOT,
-  `api.baseline.version` to 1.0.0 without the shipped `<exclude>`s, so CI holds each patch to 1.0's API, not
-  0.9.1's, and `## Unreleased (1.0.1)` in the CHANGELOG. After each patch, the next one: 1.0.2-SNAPSHOT, baseline
-  1.0.1, `## Unreleased (1.0.2)`.
+  The first time, make the branch from its minor's last tag:
+
+  ```bash
+  git push origin "openpojo-${Z:?}^{commit}:refs/heads/${B:?}"
+  ```
+
+  In a pull request into the branch, once at the start and again after each patch, with `Z` set to that patch, move
+  its baseline to `Z`, its pom to the next patch's snapshot (1.0.1-SNAPSHOT after 1.0.0) and open
+  `## Unreleased (1.0.1)` in its CHANGELOG. Drop the `<exclude>`s for breaks `Z` shipped, so CI holds each patch to
+  1.0's API, not 0.9.1's. Section 4's commands are for master: its `N` is the next minor.
+
+  ```bash
+  ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set-property -Dproperty=api.baseline.version \
+    -DnewVersion=${Z:?} -DgenerateBackupPoms=false
+  ./mvnw -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DgenerateBackupPoms=false \
+    -DnewVersion=$(echo $Z | awk -F. '{print $1 "." $2 "." $3 + 1 "-SNAPSHOT"}')
+  ```
+
   No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks.
-  Fix it through pull requests into `release-1.0`, which CI runs, and date its CHANGELOG there. There is no dry run:
+  Fix it through pull requests into the branch, which CI runs, and date its CHANGELOG there. There is no dry run:
   the environment starts one only from master, and CI runs on pushes to master only, so run CI on the branch's tip
   and tag the commit that run checked once it is green. Note the tip first, so an older run can't stand in for it:
 
   ```bash
-  git fetch origin && T=$(git rev-parse origin/release-1.0)
-  gh workflow run ci.yml --ref release-1.0
+  git fetch origin && T=$(git rev-parse "origin/${B:?}")
+  gh workflow run ci.yml --ref "$B"
   ```
 
   Once the run shows on the Actions tab, wait for it; the tag stops unless that run passes:
@@ -160,13 +175,13 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   ```
 
   The site replaces only openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that
-  back. GitHub may start its notes at the newest tag, which the branch doesn't hold, so make them again from the patch
-  before it. Copy the release's CHANGELOG section to master's; the baseline on master stays.
+  back. GitHub may start its notes at the newest tag, which the branch doesn't hold, so make them again from `Z`,
+  before you move `Z` on. Copy the release's CHANGELOG section to master's; the baseline on master stays.
 
   ```bash
-  gh release edit openpojo-1.1.0 --latest
-  gh api repos/OpenPojo/openpojo/releases/generate-notes -f tag_name=openpojo-$V -f previous_tag_name=openpojo-1.0.0 \
-    -q .body | gh release edit openpojo-$V --notes-file -
+  gh release edit "openpojo-${L:?}" --latest
+  gh api repos/OpenPojo/openpojo/releases/generate-notes -f tag_name="openpojo-${V:?}" \
+    -f previous_tag_name="openpojo-${Z:?}" -q .body | gh release edit "openpojo-$V" --notes-file -
   ```
 
 - **A release candidate**, 1.1.0-RC1: tag `openpojo-1.1.0-RC1`. Central keeps it for good, no site is published, and
