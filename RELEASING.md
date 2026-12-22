@@ -70,9 +70,10 @@ fi
 
 A run that shows `cancelled` was stopped by a newer push to master: re-run it from its page, or dry-run the newer
 commit. Release runs take turns, and one waiting for approval holds the tag's run back, so before tagging, reject any
-that is waiting (`gh run list --workflow release.yml --status waiting`; on its page, Review deployments, Reject); a run queued behind another can be cancelled by the next one, so re-run
-a cancelled tag run from its page. A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so
-a wrong one costs its version number. Once the tag's run shows on the Actions tab, approve it as for the dry run:
+that waits (`gh run list --workflow release.yml --status waiting`; on its page, Review deployments, Reject). A run
+queued behind another is cancelled by the next one to queue, so re-run a cancelled tag run from its page. A pushed
+`openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version number. Once
+the tag's run shows on the Actions tab, approve it as for the dry run:
 
 ```bash
 gh run list --workflow release.yml --event push --branch "openpojo-$V"
@@ -96,14 +97,17 @@ Its two jobs:
    curl -sI https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar | head -1
    ```
 
-2. **The attestation** says the jar on Central is the one the run built:
+2. **The attestation** says the jar on Central is the one the tag's run built, not a dry run:
 
    ```bash
-   curl -sf -o /tmp/openpojo-$V.jar https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar
-   gh attestation verify /tmp/openpojo-$V.jar -R OpenPojo/openpojo
+   rm -f /tmp/openpojo-$V.jar \
+     && curl -sf -o /tmp/openpojo-$V.jar https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar \
+     && gh attestation verify /tmp/openpojo-$V.jar -R OpenPojo/openpojo \
+       --signer-workflow OpenPojo/openpojo/.github/workflows/release.yml --source-ref "refs/tags/openpojo-$V"
    ```
 
-3. **The GitHub release** has the three jars and is marked Latest:
+3. **The GitHub release** has the three jars and is marked Latest, until you give Latest back after a release
+   candidate or a patch to an older minor (below):
 
    ```bash
    gh release view openpojo-$V && gh release list --limit 3
@@ -203,9 +207,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
     -f previous_tag_name="openpojo-${Z:?}" -q .body | gh release edit "openpojo-$V" --notes-file -
   ```
 
-- **A release candidate**, `V=1.1.0-RC1`: steps 1.2, 1.3 and 2, without dating the CHANGELOG. Central keeps it for
-  good, no site is published, and the CHANGELOG, pom and baseline stay. Mark its GitHub release a pre-release and give
-  Latest back to `L`, the newest final release:
+- **A release candidate**, `V=1.1.0-RC1`: steps 1.2, 1.3, 2, 3.1 and 3.2, without dating the CHANGELOG. Central
+  keeps it for good, no site is published, and the CHANGELOG, pom and baseline stay. Mark its GitHub release a
+  pre-release and give Latest back to `L`, the newest final release:
 
   ```bash
   L=1.0.0
@@ -215,20 +219,20 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 ## When a run fails
 
 First look in the [Central Portal](https://central.sonatype.com/publishing/deployments) for the version. Central has
-it when its deployment is publishing or published. A failed one never reached Central: drop it there, then go on as
-for nothing reaching Central.
+it when its deployment is publishing or published. While it is pending, validating or validated, wait until it
+moves on. A failed one never reached Central: drop it there, then go on as for nothing reaching Central.
 
 - **Nothing reached Central** (a failed build or test, signing, a 429 from Maven Central): press Re-run failed jobs on
   the run's page and approve it again. When the fix needs a change, merge it and release the next patch: the tag stays
   where it is. In the fix's pull request, date the CHANGELOG section as the next patch, with a line saying the
   version before it was tagged but never published, and move the install snippets on (step 1's `git grep`). Section 4
-  waits for the version that reaches Central.
+  waits for the version that reaches Central. After that patch's run, check its release notes: if they start at the
+  unpublished tag, make them again from the last published version, as for a patch to an older minor, with `Z` set
+  to that version.
 - **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Once step
   3's Central check finds the jar, make the GitHub release from the jars on Central, the published files, not the dry
   run's. Then, for a final release, publish the site by hand, as below: its job runs only after Release succeeds; a
-  release candidate has no site. Only the run can attest
-  the jars, so if that step failed, the release has no attestation; say so in its notes. It creates the release only
-  once all three jars downloaded:
+  release candidate has no site. It creates the release only once all three jars downloaded:
 
   ```bash
   D=/tmp/openpojo-$V-release && rm -rf $D && mkdir -p $D && ALL=yes
@@ -242,6 +246,14 @@ for nothing reaching Central.
 
   If the run had already created the release and only some uploads failed, `gh release create` finds it exists; add
   the jars to it instead with `gh release upload "openpojo-$V" -R OpenPojo/openpojo --clobber $D/*.jar`.
+
+  Only the run can attest the jars. If its attestation step failed, step 3.2 fails too; say so in the notes:
+
+  ```bash
+  { gh release view "openpojo-${V:?}" -R OpenPojo/openpojo --json body -q .body
+    echo; echo "These jars have no build attestation: the release run's attestation step failed."
+  } | gh release edit "openpojo-$V" -R OpenPojo/openpojo --notes-file -
+  ```
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
 - **The site by hand**, as the job does it, with JDK 9 or later and `jq`, for a final release only: like the job, it
