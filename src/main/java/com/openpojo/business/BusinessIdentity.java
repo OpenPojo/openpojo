@@ -42,6 +42,10 @@ import com.openpojo.business.internal.utils.OnePassIdentity;
  * that handler's {@link com.openpojo.business.identity.IdentityHandler#validate(Object)}, any other by the built-in
  * rules.<br>
  * A {@link com.openpojo.business.exception.BusinessException} will be thrown if the objects don't pass business validation.
+ * <br>
+ * A key's own {@code equals} or {@code hashCode} may run before what is missing has been found, and what it throws
+ * then comes out as it is: an object that reaches itself through one of its keys gives a {@link StackOverflowError},
+ * also when a key after that one is missing.
  *
  * @author oshoukry
  */

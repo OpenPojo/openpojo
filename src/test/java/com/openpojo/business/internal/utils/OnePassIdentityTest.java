@@ -37,7 +37,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * The one pass gives what the built-in handler gives when it validates and then hashes or compares (#288): the same
- * hash codes and results, and the same errors in the same order. The built-in handler's own calls are the reference.
+ * hash codes and results, and the same errors, except that what a key's own code throws comes out ahead of a key
+ * missing further on (#374). The built-in handler's own calls are the reference.
  */
 public class OnePassIdentityTest {
   private static final IdentityHandler BUILT_IN = DefaultIdentityHandler.getInstance();
@@ -218,34 +219,79 @@ public class OnePassIdentityTest {
   }
 
   /**
-   * The behaviour difference the CHANGELOG notes: the key's own code runs before the missing key is found, and the
-   * missing key is still what is reported.
+   * The behaviour difference the CHANGELOG notes: the key's own code runs before the missing key is found, so what it
+   * throws is what comes out, and nothing is validated (#374).
    */
   @Test
-  public void aMissingKeyAfterAKeyWhoseHashCodeThrowsIsWhatIsReported() {
+  public void whatAKeysHashCodeThrowsComesOutAlsoWhenAKeyFurtherOnIsMissing() {
     for (Throwable failure : failures()) {
       Bomb bomb = new Bomb(failure);
       Throwing invalid = new Throwing(bomb, null);
-      assertValidationError("required", invalid, () -> OnePassIdentity.getHashCode(invalid));
+      Assert.assertSame(failure, thrownBy(() -> OnePassIdentity.getHashCode(invalid)));
       Assert.assertEquals(1, bomb.calls);
-      assertValidationError("required", invalid, () -> BusinessIdentity.getHashCode(invalid));
+      Assert.assertSame(failure, thrownBy(() -> BusinessIdentity.getHashCode(invalid)));
       Assert.assertEquals("BusinessIdentity takes the one pass", 2, bomb.calls);
     }
   }
 
   @Test
-  public void aMissingKeyAfterAKeyWhoseEqualsThrowsIsWhatIsReported() {
+  public void whatAKeysEqualsThrowsComesOutAlsoWhenAKeyFurtherOnIsMissing() {
     for (Throwable failure : failures()) {
       Throwing valid = new Throwing(new Bomb(failure), "required");
       Throwing invalid = new Throwing(new Bomb(failure), null);
-      assertValidationError("required", invalid, () -> OnePassIdentity.areEqual(valid, invalid));
-      assertValidationError("required", invalid, () -> OnePassIdentity.areEqual(invalid, valid));
+      Assert.assertSame(failure, thrownBy(() -> OnePassIdentity.areEqual(valid, invalid)));
+      Assert.assertSame(failure, thrownBy(() -> OnePassIdentity.areEqual(invalid, valid)));
+      Assert.assertSame(failure, thrownBy(() -> BusinessIdentity.areEqual(invalid, valid)));
     }
+  }
+
+  /**
+   * A missing key that the pass comes to before the key whose code throws is what is reported, and that code never
+   * runs.
+   */
+  @Test
+  public void aMissingKeyBeforeAKeyWhoseCodeThrowsIsWhatIsReported() {
     Bomb bomb = new Bomb(new IllegalStateException("runtime"));
-    Throwing invalid = new Throwing(bomb, null);
-    Throwing valid = new Throwing(new Counted(), "x");
-    assertValidationError("required", invalid, () -> BusinessIdentity.areEqual(invalid, valid));
-    Assert.assertEquals("BusinessIdentity takes the one pass", 1, bomb.calls);
+    Bomb other = new Bomb(new IllegalStateException("runtime"));
+    RequiredBeforeThrowing invalid = new RequiredBeforeThrowing(null, bomb);
+    RequiredBeforeThrowing valid = new RequiredBeforeThrowing("required", other);
+    assertValidationError("required", invalid, () -> OnePassIdentity.getHashCode(invalid));
+    assertValidationError("required", invalid, () -> OnePassIdentity.areEqual(invalid, valid));
+    assertValidationError("required", invalid, () -> OnePassIdentity.areEqual(valid, invalid));
+    Assert.assertEquals(0, bomb.calls + other.calls);
+  }
+
+  /**
+   * Once an earlier key differs the pass runs no later key's {@code equals}, so it comes to the missing key with
+   * nothing thrown, and reports it. Hashing the same object runs the key's {@code hashCode}, and reports what that
+   * throws.
+   */
+  @Test
+  public void aMissingKeyIsReportedWhenAnEarlierDifferenceKeepsAKeysEqualsFromRunning() {
+    IllegalStateException failure = new IllegalStateException("runtime");
+    Bomb bomb = new Bomb(failure);
+    Bomb other = new Bomb(failure);
+    Throwing invalid = new Throwing("a", bomb, null);
+    Throwing differing = new Throwing("b", other, "required");
+    assertValidationError("required", invalid, () -> OnePassIdentity.areEqual(invalid, differing));
+    assertValidationError("required", invalid, () -> OnePassIdentity.areEqual(differing, invalid));
+    Assert.assertEquals(0, bomb.calls + other.calls);
+    Assert.assertSame(failure, thrownBy(() -> OnePassIdentity.getHashCode(invalid)));
+  }
+
+  /**
+   * The pass knows that no key of a composite group is populated only once it has read every key. So what a key's
+   * code throws comes out ahead of that, also when the group is declared before the key.
+   */
+  @Test
+  public void whatAKeyThrowsComesOutAheadOfAnUnpopulatedCompositeGroupDeclaredBeforeIt() {
+    for (Throwable failure : failures()) {
+      CompositeBeforeThrowing none = new CompositeBeforeThrowing(null, new Bomb(failure));
+      CompositeBeforeThrowing noneEither = new CompositeBeforeThrowing(null, new Bomb(failure));
+      assertThat(thrownBy(() -> BUILT_IN.validate(none)).getMessage(), containsString("composite group"));
+      Assert.assertSame(failure, thrownBy(() -> OnePassIdentity.getHashCode(none)));
+      Assert.assertSame(failure, thrownBy(() -> OnePassIdentity.areEqual(none, noneEither)));
+    }
   }
 
   @Test
@@ -258,15 +304,17 @@ public class OnePassIdentityTest {
   }
 
   /**
-   * The built-in handler finds the missing key before it hashes or compares, so it never recurses. The one pass
-   * recurses until the stack overflows, and then each call on the way back checks its object and reports the key.
+   * The built-in handler alone finds the missing key before it hashes or compares, so it never recurses. The one pass
+   * reaches the object again before it reaches the missing key, recurses until the stack overflows, and validates
+   * nothing on the way back: there is no stack left to do it with (#374).
    */
   @Test
-  public void anObjectThatReachesItselfAndMissesAKeyIsRefused() {
+  public void anObjectThatReachesItselfAndMissesAKeyOverflowsTheStackToo() {
     SelfReferring invalid = new SelfReferring(null);
-    assertValidationError("name", invalid, () -> OnePassIdentity.getHashCode(invalid));
-    assertValidationError("name", invalid, () -> OnePassIdentity.areEqual(new SelfReferring("name"), invalid));
-    assertValidationError("name", invalid, () -> OnePassIdentity.areEqual(invalid, new SelfReferring("name")));
+    SelfReferring valid = new SelfReferring("name");
+    assertThat(thrownBy(() -> OnePassIdentity.getHashCode(invalid)), instanceOf(StackOverflowError.class));
+    assertThat(thrownBy(() -> OnePassIdentity.areEqual(valid, invalid)), instanceOf(StackOverflowError.class));
+    assertThat(thrownBy(() -> OnePassIdentity.areEqual(invalid, valid)), instanceOf(StackOverflowError.class));
   }
 
   /**
@@ -310,8 +358,8 @@ public class OnePassIdentityTest {
   }
 
   private static List<Throwable> failures() {
-    return Arrays.<Throwable>asList(new IllegalStateException("runtime"), new AssertionError("error"),
-        new IOException("checked"), new StackOverflowError());
+    return Arrays.<Throwable>asList(new IllegalStateException("runtime"), new IOException("checked"),
+        new AssertionError("error"), new StackOverflowError(), new OutOfMemoryError("test"));
   }
 
   private static List<Object> validObjects() {
@@ -514,6 +562,36 @@ public class OnePassIdentityTest {
       this.differing = differing;
       this.first = first;
       this.required = required;
+    }
+  }
+
+  /**
+   * A required key that may be missing, then a key whose own code throws.
+   */
+  private static class RequiredBeforeThrowing {
+    @BusinessKey
+    private final String required;
+    @BusinessKey(required = false)
+    private final Object later;
+
+    RequiredBeforeThrowing(String required, Object later) {
+      this.required = required;
+      this.later = later;
+    }
+  }
+
+  /**
+   * A composite group of one key that may be unpopulated, then a key whose own code throws.
+   */
+  private static class CompositeBeforeThrowing {
+    @BusinessKey(composite = true)
+    private final Object part;
+    @BusinessKey(required = false)
+    private final Object later;
+
+    CompositeBeforeThrowing(Object part, Object later) {
+      this.part = part;
+      this.later = later;
     }
   }
 

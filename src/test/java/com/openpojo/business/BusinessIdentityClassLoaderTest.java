@@ -18,24 +18,17 @@
 
 package com.openpojo.business;
 
-import java.lang.management.ManagementFactory;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.utils.BusinessPojoHelper;
-import com.openpojo.business.internal.utils.OnePassIdentity;
 import com.openpojo.business.sampleclasses.SelfReferring;
-import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.ClassWriter;
@@ -51,21 +44,14 @@ public class BusinessIdentityClassLoaderTest {
   private static final int GC_ATTEMPTS = 50;
   private static final long DEFAULT_STACK = 0;
 
+  /**
+   * Outside the characters the JVM keeps boxed, so that it is another object each time it is boxed, and comparing two
+   * of them runs {@code equals}.
+   */
+  private static final char BOXED_ANEW_EACH_TIME = '\u00e9';
+
   public static class RequiredKey {
     @BusinessKey
-    private Character key;
-
-    public Character getKey() {
-      return key;
-    }
-
-    public void setKey(Character key) {
-      this.key = key;
-    }
-  }
-
-  public static class CompositeKey {
-    @BusinessKey(composite = true)
     private Character key;
 
     public Character getKey() {
@@ -122,62 +108,10 @@ public class BusinessIdentityClassLoaderTest {
   }
 
   /**
-   * Its first validation can run at the bottom of an overflowed stack, so the one pass loads what validation needs
-   * before any call (#288).
-   */
-  @Test
-  public void aFreshOpenPojoLoadsWhatValidationNeedsBeforeTheFirstCall() throws Exception {
-    final FreshOpenPojo openPojo = new FreshOpenPojo();
-    runIn(openPojo, DEFAULT_STACK, new Task() {
-      public void run() throws Exception {
-        Class.forName(OnePassIdentity.class.getName(), true, openPojo);
-      }
-    });
-
-    for (String needed : new String[] { "com.openpojo.business.identity.impl.DefaultBusinessValidator",
-        PojoClassFactory.class.getName() })
-      Assert.assertTrue(needed + " was not loaded", openPojo.requested.contains(needed));
-  }
-
-  /**
-   * Once a class's keys are known, reporting what is missing from one of its objects loads no class, OpenPojo's or
-   * the JDK's, so it cannot fail for lack of stack either (#288).
-   */
-  @Test
-  public void aFreshOpenPojoReportsAMissingKeyWithoutLoadingAClass() throws Exception {
-    final FreshOpenPojo openPojo = new FreshOpenPojo();
-    final List<String> loadedWhileReporting = new ArrayList<String>();
-    runIn(openPojo, DEFAULT_STACK, new Task() {
-      public void run() throws Exception {
-        Method getHashCode =
-            openPojo.loadClass(BusinessIdentity.class.getName()).getMethod("getHashCode", Object.class);
-        String refused = BusinessException.class.getName();
-        Assert.assertEquals(refused, thrownBy(getHashCode, new Object()));
-        for (Class<?> sample : new Class<?>[] { RequiredKey.class, CompositeKey.class }) {
-          Class<?> type = openPojo.loadClass(sample.getName());
-          Object valid = type.newInstance();
-          type.getMethod("setKey", Character.class).invoke(valid, 'k');
-          getHashCode.invoke(null, valid);
-          Object invalid = type.newInstance();
-
-          openPojo.requested.clear();
-          long before = loadedClasses();
-          String thrown = thrownBy(getHashCode, invalid);
-          long loaded = loadedClasses() - before;
-          loadedWhileReporting.addAll(openPojo.requested);
-          if (loaded != 0)
-            loadedWhileReporting.add(loaded + " classes loaded for " + sample.getSimpleName());
-          Assert.assertEquals(refused, thrown);
-        }
-      }
-    });
-    Assert.assertEquals(Collections.emptyList(), loadedWhileReporting);
-  }
-
-  /**
-   * The one pass validates only when it must, which can first happen at the bottom of an overflowed stack (#288). A
-   * class whose initialization fails there stays unusable, so this runs in OpenPojos that have validated nothing yet,
-   * each overflowing at another point of a call where the platform honours a thread's stack size.
+   * The stack of an OpenPojo that has hashed or compared nothing yet overflows, at another point of a call for each
+   * stack size where the platform honours a thread's stack size. Every call comes back with the StackOverflowError,
+   * also for an object that misses a key: the one pass does nothing while the error unwinds (#374). Afterwards that
+   * OpenPojo still refuses an object that misses its key, and still finds two objects with equal keys equal.
    */
   @Test
   public void anOverflowInAFreshOpenPojoLeavesValidationWorking() throws Exception {
@@ -187,7 +121,7 @@ public class BusinessIdentityClassLoaderTest {
 
   private static void overflowInAFreshOpenPojo(long stackSize) throws Exception {
     final FreshOpenPojo openPojo = new FreshOpenPojo();
-    final String[] thrown = new String[4];
+    final String[] thrown = new String[6];
     runIn(openPojo, stackSize, new Task() {
       public void run() throws Exception {
         Class<?> selfReferring = openPojo.loadClass(SelfReferring.class.getName());
@@ -202,14 +136,28 @@ public class BusinessIdentityClassLoaderTest {
         thrown[1] = thrownBy(areEqual, valid, other);
         thrown[2] = thrownBy(getHashCode, invalid);
         thrown[3] = thrownBy(areEqual, valid, invalid);
+
+        Class<?> requiredKey = openPojo.loadClass(RequiredKey.class.getName());
+        Method setKey = requiredKey.getMethod("setKey", Character.class);
+        Object keyed = requiredKey.newInstance();
+        Object keyedAlike = requiredKey.newInstance();
+        setKey.invoke(keyed, BOXED_ANEW_EACH_TIME);
+        setKey.invoke(keyedAlike, BOXED_ANEW_EACH_TIME);
+        thrown[4] = thrownBy(getHashCode, requiredKey.newInstance());
+        thrown[5] = thrownBy(areEqual, keyed, keyedAlike);
       }
     });
 
     String stack = "With a stack of " + stackSize + " bytes, ";
-    Assert.assertEquals(stack + "getHashCode of a valid object", StackOverflowError.class.getName(), thrown[0]);
-    Assert.assertEquals(stack + "areEqual of valid objects", StackOverflowError.class.getName(), thrown[1]);
-    Assert.assertEquals(stack + "getHashCode of an invalid object", BusinessException.class.getName(), thrown[2]);
-    Assert.assertEquals(stack + "areEqual with an invalid object", BusinessException.class.getName(), thrown[3]);
+    String overflow = StackOverflowError.class.getName();
+    Assert.assertEquals(stack + "getHashCode of a valid object", overflow, thrown[0]);
+    Assert.assertEquals(stack + "areEqual of valid objects", overflow, thrown[1]);
+    Assert.assertEquals(stack + "getHashCode of an object that misses a key", overflow, thrown[2]);
+    Assert.assertEquals(stack + "areEqual with an object that misses a key", overflow, thrown[3]);
+    Assert.assertEquals(stack + "getHashCode afterwards, of an object that misses its key",
+        BusinessException.class.getName(), thrown[4]);
+    Assert.assertEquals(stack + "areEqual afterwards, of two objects with equal keys",
+        "nothing thrown, returned true", thrown[5]);
   }
 
   /**
@@ -223,10 +171,6 @@ public class BusinessIdentityClassLoaderTest {
     } catch (Throwable unexpected) {
       return "the call itself failed: " + unexpected;
     }
-  }
-
-  private static long loadedClasses() {
-    return ManagementFactory.getClassLoadingMXBean().getTotalLoadedClassCount();
   }
 
   private static WeakReference<ClassLoader> loaderOfAClassWhoseHashCodeWasGenerated() throws Exception {
@@ -291,21 +235,13 @@ public class BusinessIdentityClassLoaderTest {
   }
 
   /**
-   * An OpenPojo of its own, with the sample classes, that keeps the name of every class asked of it.
+   * An OpenPojo of its own, with the sample classes.
    */
   private static class FreshOpenPojo extends URLClassLoader {
-    private final Set<String> requested = Collections.synchronizedSet(new HashSet<String>());
-
     FreshOpenPojo() {
       super(new URL[] { BusinessPojoHelper.class.getProtectionDomain().getCodeSource().getLocation(),
           SelfReferring.class.getProtectionDomain().getCodeSource().getLocation() },
           ClassLoader.getSystemClassLoader().getParent());
-    }
-
-    @Override
-    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-      requested.add(name);
-      return super.loadClass(name, resolve);
     }
   }
 

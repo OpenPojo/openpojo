@@ -77,6 +77,12 @@ Set at least one key of the composite group.
 
 Mark the identifying fields with `@BusinessKey`.
 
+### `StackOverflowError` from `equals` or `hashCode`
+
+An object reaches itself through its `@BusinessKey` fields, such as a child whose key is its parent while the parent's
+key is its children. Take one side out of the keys. If the objects are only nested very deep, give the thread a larger
+stack (`-Xss`): the call then finishes, or shows what the overflow hid, such as a missing key.
+
 ### `doesn't declare any 'required' BusinessKeys`
 
 Make one key required, or a composite group.

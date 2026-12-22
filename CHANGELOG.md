@@ -276,8 +276,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `areEqual`, the first key differs, 1 key | 65-84 ns, 0 bytes | 28-34 ns, 0 bytes | about 2.4 times faster |
   | `areEqual`, the first key differs, 3 keys | 98-120 ns, 0 bytes | 52-67 ns, 0 bytes | about 1.8 times faster |
 
-  Measured as above. A key's own `equals` or `hashCode` can now run before a missing key further on is reported. The
-  error is the same, unless that code fills the missing key in. Each registered `IdentityHandler` is asked once per
+  Measured as above. A key's own `equals` or `hashCode` can now run before what is missing has been found. The error
+  is the same, unless that code fills the missing key in or throws: what it throws comes out as it is, where 0.9.1
+  reported what was missing (#374). So an object that reaches itself through one of its keys gives a
+  `StackOverflowError` also when a key after that one is missing. Each registered `IdentityHandler` is asked once per
   object whether it takes it, for both objects before either is validated; its `validate`, then `generateHashCode` or
   `areEqual`, are called as before.
 
