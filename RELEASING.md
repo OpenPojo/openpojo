@@ -74,7 +74,7 @@ Its two jobs:
    [Central Portal](https://central.sonatype.com/publishing/deployments) shows how far the deployment got.
 
    ```bash
-   curl -sfI https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar | head -1
+   curl -sI https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar | head -1
    ```
 
 2. **The attestation** says the jar on Central is the one the run built:
