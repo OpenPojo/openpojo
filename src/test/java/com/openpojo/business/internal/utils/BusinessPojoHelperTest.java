@@ -19,6 +19,7 @@
 package com.openpojo.business.internal.utils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -77,6 +78,23 @@ public class BusinessPojoHelperTest {
   }
 
   @Test
+  public void theFieldsAreAlsoKeptInAnArrayInTheSameOrder() {
+    Object[] businessFields = BusinessPojoHelper.getBusinessKeyFieldArray(TwoKeysPojo.class);
+
+    Assert.assertEquals(2, businessFields.length);
+    Assert.assertEquals(BusinessPojoHelper.getBusinessKeyFields(TwoKeysPojo.class), Arrays.asList(businessFields));
+    Assert.assertSame(businessFields, BusinessPojoHelper.getBusinessKeyFieldArray(TwoKeysPojo.class));
+  }
+
+  @Test
+  public void theArrayOfAJdkClassIsEmptyAndOfAJdkType() {
+    Object[] businessFields = BusinessPojoHelper.getBusinessKeyFieldArray(String.class);
+
+    Assert.assertEquals(0, businessFields.length);
+    Assert.assertSame(Object[].class, businessFields.getClass());
+  }
+
+  @Test
   public void threadsLookingUpAClassAtOnceGetTheSameFields() throws Exception {
     final int threads = 8;
     final CyclicBarrier start = new CyclicBarrier(threads);
@@ -103,6 +121,14 @@ public class BusinessPojoHelperTest {
   private static class ConcurrentBusinessPojo {
     @BusinessKey
     private String name;
+  }
+
+  private static class TwoKeysPojo {
+    @BusinessKey
+    private String first;
+
+    @BusinessKey(required = false)
+    private String second;
   }
 
   private static class DummyBusinessPojo {

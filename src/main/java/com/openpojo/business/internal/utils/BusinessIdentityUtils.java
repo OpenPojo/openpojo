@@ -20,7 +20,6 @@ package com.openpojo.business.internal.utils;
 
 import java.lang.reflect.Array;
 
-import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.cache.BusinessKeyField;
 
 /**
@@ -34,23 +33,6 @@ public class BusinessIdentityUtils {
 
   private BusinessIdentityUtils() {
     throw new UnsupportedOperationException(BusinessIdentityUtils.class.getName() + " should not be constructed!");
-  }
-
-  /**
-   * @param objects
-   *     List of objects to check if any are null.
-   * @return True if any of the objects passed is null, false otherwise.
-   */
-  public static boolean anyNull(final Object... objects) {
-    if (objects == null) {
-      throw BusinessException.getInstance("objects parameter cannot be null");
-    }
-    for (Object o : objects) {
-      if (o == null) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /**
@@ -96,10 +78,13 @@ public class BusinessIdentityUtils {
    */
   public static boolean areEqual(final BusinessKeyField pojoField, final Object first, final Object second, final boolean
       caseSensitive) {
-    return doEquals(pojoField.get(first), pojoField.get(second), caseSensitive);
+    return areValuesEqual(pojoField.get(first), pojoField.get(second), caseSensitive);
   }
 
-  private static boolean doEquals(Object first, Object second, boolean caseSensitive) {
+  /**
+   * The same comparison as {@link #areEqual(BusinessKeyField, Object, Object, boolean)}, of values already read.
+   */
+  static boolean areValuesEqual(final Object first, final Object second, final boolean caseSensitive) {
     if (first == second)
       return true;
 
@@ -114,7 +99,8 @@ public class BusinessIdentityUtils {
 
       boolean runningEquality = true;
       for (int idx = 0; idx < Array.getLength(first); idx++) {
-        runningEquality = runningEquality && doEquals(Array.get(first, idx), Array.get(second, idx), caseSensitive);
+        runningEquality = runningEquality
+            && areValuesEqual(Array.get(first, idx), Array.get(second, idx), caseSensitive);
       }
       return runningEquality;
     }
@@ -138,7 +124,13 @@ public class BusinessIdentityUtils {
    * @return The generated HashCode.
    */
   public static int getHashCode(final BusinessKeyField pojoField, final Object instance, final boolean caseSensitive) {
-    Object data = pojoField.get(instance);
+    return getValueHashCode(pojoField.get(instance), caseSensitive);
+  }
+
+  /**
+   * The same hash code as {@link #getHashCode(BusinessKeyField, Object, boolean)}, of a value already read.
+   */
+  static int getValueHashCode(final Object data, final boolean caseSensitive) {
     if (data == null) {
       return 0;
     }

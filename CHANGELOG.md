@@ -251,16 +251,35 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 - **Hashing a case-insensitive text key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode` looks
   up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case copy of
-  the text. One call, for an object with one such key of 8 to 24 characters:
+  the text. One call, for an object with one such key of 8 to 24 characters, with the one pass below (#288) as well:
 
   | Key | 0.9.1 | 1.0.0 | |
   |---|---|---|---|
-  | Mixed-case English | 65-73 ns, 59 bytes | 47-50 ns, 0 bytes | about 1.4 times faster |
-  | Lower-case English | 46-48 ns, 0 bytes | 47-48 ns, 0 bytes | the same |
-  | Greek | 753-799 ns, 328 bytes | 56-63 ns, 0 bytes | about 13 times faster |
+  | Mixed-case English | 64-74 ns, 59 bytes | 30-39 ns, 0 bytes | about 2 times faster |
+  | Lower-case English | 47-52 ns, 0 bytes | 30-35 ns, 0 bytes | about 1.5 times faster |
+  | Greek | 705-823 ns, 328 bytes | 37-41 ns, 0 bytes | about 19 times faster |
 
   Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB. Text with
   characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy.
+- **`BusinessIdentity.getHashCode` and `areEqual` read each business key once and create no garbage** (#288). For an
+  object no registered `IdentityHandler` takes, they check each key as they hash or compare it. 0.9.1 checked every key
+  first, then read them all again, and looked the handler up two or three times. One call, where a key is a mixed-case
+  `@BusinessKey(caseSensitive = false)` text of 8 to 24 characters and the three-key class adds a case-sensitive text
+  and an `Integer`:
+
+  | Call | 0.9.1 | 1.0.0 | |
+  |---|---|---|---|
+  | `getHashCode`, 1 key | 64-75 ns, 59 bytes | 29-33 ns, 0 bytes | about 2.2 times faster |
+  | `getHashCode`, 3 keys | 119-149 ns, 59 bytes | 52-57 ns, 0 bytes | about 2.4 times faster |
+  | `areEqual`, equal objects, 1 key | 79-88 ns, 0 bytes | 45-49 ns, 0 bytes | about 1.8 times faster |
+  | `areEqual`, equal objects, 3 keys | 162-184 ns, 0 bytes | 99-114 ns, 0 bytes | about 1.6 times faster |
+  | `areEqual`, the first key differs, 1 key | 65-84 ns, 0 bytes | 28-34 ns, 0 bytes | about 2.4 times faster |
+  | `areEqual`, the first key differs, 3 keys | 98-120 ns, 0 bytes | 52-67 ns, 0 bytes | about 1.8 times faster |
+
+  Measured as above. A key's own `equals` or `hashCode` can now run before a missing key further on is reported. The
+  error is the same, unless that code fills the missing key in. Each registered `IdentityHandler` is asked once per
+  object whether it takes it, for both objects before either is validated; its `validate`, then `generateHashCode` or
+  `areEqual`, are called as before.
 
 ### Fixed
 
