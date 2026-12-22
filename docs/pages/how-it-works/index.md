@@ -14,10 +14,10 @@ flowchart LR
   V --> P["PojoClassFactory<br/>reads classes"]
   RF --> P
   B --> P
-  classDef core fill:#caccff,stroke:#111,color:#111
-  classDef val fill:#73ffa5,stroke:#111,color:#111
-  classDef rnd fill:#ffe598,stroke:#111,color:#111
-  classDef id fill:#fca8e6,stroke:#111,color:#111
+  classDef core fill:#caccff,stroke:#0b2545,color:#0b2545
+  classDef val fill:#73ffa5,stroke:#0b2545,color:#0b2545
+  classDef rnd fill:#ffe598,stroke:#0b2545,color:#0b2545
+  classDef id fill:#fca8e6,stroke:#0b2545,color:#0b2545
   class P core
   class V val
   class RF rnd

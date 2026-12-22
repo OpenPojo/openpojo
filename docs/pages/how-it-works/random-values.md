@@ -5,7 +5,7 @@ Every field and constructor argument needs a value. `RandomFactory` finds one:
 ```mermaid
 flowchart LR
   N["type T"] --> A["1 · the validator's<br/>own generators"] --> B["2 · registered generators<br/><small>built-in, addRandomGenerator</small>"] --> K["3 · built from<br/>its shape"]
-  classDef y fill:#ffe598,stroke:#111,color:#111
+  classDef y fill:#ffe598,stroke:#0b2545,color:#0b2545
   class A,B,K y
 ```
 

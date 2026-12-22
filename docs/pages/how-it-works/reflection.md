@@ -8,7 +8,7 @@ flowchart LR
   C --> FL["PojoField<br/><small>each field, inherited too</small>"]
   C --> M["PojoMethod<br/><small>constructors, methods</small>"]
   FL -- "getter, setter" --> M
-  classDef l fill:#caccff,stroke:#111,color:#111
+  classDef l fill:#caccff,stroke:#0b2545,color:#0b2545
   class F,C,FL,M l
 ```
 
