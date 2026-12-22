@@ -119,6 +119,7 @@ public class StructuralTest {
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.impl.JdkDeclaredMethods")
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.RuntimePackage")
       ,ClassUtil.loadClass("com.openpojo.validation.test.impl.SeededMessage")
+      ,ClassUtil.loadClass("com.openpojo.validation.test.impl.DifferentValues")
       ,ClassUtil.loadClass("com.openpojo.reflection.InheritedFields")
       ,com.openpojo.reflection.internal.impl.AccessorSearch.class
   };

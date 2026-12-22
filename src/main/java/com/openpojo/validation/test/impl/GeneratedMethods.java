@@ -78,7 +78,7 @@ final class GeneratedMethods {
         final Object[] arguments = defaultArgumentsFor(method);
         final boolean calledOnFirst = first.wasCalled(method, arguments);
         final boolean calledOnSecond = second.wasCalled(method, arguments);
-        if ((calledOnFirst || calledOnSecond) && !EqualsAndHashCodeTester.areEqual(
+        if ((calledOnFirst || calledOnSecond) && !DifferentValues.areEqual(
             method.invoke(first.instance, arguments), method.invoke(second.instance, arguments)))
           called.add(signatureOf(method));
       } catch (Exception notCallable) {

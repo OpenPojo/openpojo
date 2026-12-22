@@ -95,7 +95,7 @@ public class GetterTester implements Tester {
    */
   private void testWithTwoValues(final Object classInstance, final PojoField fieldEntry) {
     final Object value = RandomFactory.getRandomValue(fieldEntry);
-    final Object other = EqualsAndHashCodeTester.differentRandomValue(fieldEntry, value);
+    final Object other = DifferentValues.randomOtherThan(fieldEntry, value);
 
     fieldEntry.set(classInstance, value);
     affirmGetterReturns(value, classInstance, fieldEntry, "");
@@ -127,9 +127,9 @@ public class GetterTester implements Tester {
 
   private static Object instanceWithAnotherValue(final ConstructorBinding binding, final PojoField fieldEntry,
                                                  final Object[] arguments, final Object value) {
-    for (int attempt = 0; attempt < EqualsAndHashCodeTester.ATTEMPTS_FOR_A_DIFFERENT_VALUE; attempt++) {
+    for (int attempt = 0; attempt < DifferentValues.ATTEMPTS; attempt++) {
       final Object other = binding.newInstance(binding.withAnotherBoundArgument(arguments));
-      if (!EqualsAndHashCodeTester.areEqual(fieldEntry.get(other), value))
+      if (!DifferentValues.areEqual(fieldEntry.get(other), value))
         return other;
     }
     return null;

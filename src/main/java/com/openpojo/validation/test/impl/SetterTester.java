@@ -68,7 +68,7 @@ public class SetterTester implements Tester {
     for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (fieldEntry.hasSetter()) {
         final Object value = RandomFactory.getRandomValue(fieldEntry);
-        final Object other = EqualsAndHashCodeTester.differentRandomValue(fieldEntry, value);
+        final Object other = DifferentValues.randomOtherThan(fieldEntry, value);
         try {
           testWithValue(pojoClass, classInstance, fieldEntry, value);
           if (other != null)
