@@ -33,6 +33,14 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   the same instance".
   **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
   earlier 1.0.0 build gives other values now.
+- **A run with no class to validate fails** (#295). `Validator.validate(packageName, filters)` and
+  `validateRecursively` passed when the package and the filters selected no class: a package that holds only
+  sub-packages, a name with a trailing dot, an empty name, a name in the wrong case on a file system that ignores case,
+  or a filter that keeps nothing. So did `validate(List)` with an empty list, in 0.9.1 too. Each now fails with an
+  `AssertionError` that names the package and the number of filters, such as
+  `No classes to validate in package [com.example] with 2 filters.` **A test that passed while validating nothing
+  fails**: correct the package name or the filters, or use `validateRecursively` to reach sub-packages. A class count
+  kept by hand is no longer needed to catch a run that validates nothing.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
@@ -517,3 +525,6 @@ runs on Java 8 (#171).
     leave the field out with `new GetterTester("field")` or `new SetterTester("field")`. Leave out as well a field
     whose setter may be called only once, or whose getter caches something made from the field: both values are
     tested on the same instance.
+13. **Runs that validated nothing**: a package run whose package and filters select no class, and `validate(List)`
+    with an empty list, fail with "No classes to validate" (#295); 0.9.1 passed them. Correct the package name or the
+    filters, or use `validateRecursively` when the classes are in sub-packages.

@@ -33,6 +33,11 @@ Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcr
 
 No class of that package on the class path. Check the name.
 
+### `No classes to validate`
+
+The package has no class of its own, or the filters keep none. Check the name and the filters; `validateRecursively`
+covers sub-packages.
+
 ## equals and hashCode
 
 ### `which equals() ignores`
