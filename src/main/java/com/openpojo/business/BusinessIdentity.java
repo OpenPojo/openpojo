@@ -38,8 +38,9 @@ import com.openpojo.business.internal.utils.OnePassIdentity;
  * <br>
  *
  * <strong>Note:</strong><br>
- * All calls to areEqual &amp; getHashCode validate the objects, a registered handler's by a call to its
- * {@link com.openpojo.business.identity.IdentityHandler#validate(Object)}.<br>
+ * All calls to areEqual &amp; getHashCode validate the objects: an object a registered handler takes by a call to
+ * that handler's {@link com.openpojo.business.identity.IdentityHandler#validate(Object)}, any other by the built-in
+ * rules.<br>
  * A {@link com.openpojo.business.exception.BusinessException} will be thrown if the objects don't pass business validation.
  *
  * @author oshoukry
