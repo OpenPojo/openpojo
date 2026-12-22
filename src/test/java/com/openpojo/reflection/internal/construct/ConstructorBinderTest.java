@@ -154,6 +154,32 @@ public class ConstructorBinderTest {
   }
 
   @Test
+  public void shouldBuildAnInstanceFromTheArgumentsGiven() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    PojoField first = field(pojoClass, "first");
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
+
+    Object instance = binding.newInstance(new Object[] { "kept", "bound" });
+
+    assertThat(first.get(instance), is((Object) "bound"));
+    assertThat(field(pojoClass, "second").get(instance), is((Object) "kept"));
+  }
+
+  @Test
+  public void shouldChangeOnlyTheBoundArgumentInACopyOfTheArguments() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
+    Object[] arguments = { "kept", "bound" };
+
+    Object[] changed = binding.withAnotherBoundArgument(arguments);
+
+    assertThat(arguments, is(new Object[] { "kept", "bound" }));
+    assertThat(changed[0], sameInstance((Object) "kept"));
+    assertThat(changed[1], notNullValue());
+    assertThat(changed[1], not((Object) "bound"));
+  }
+
+  @Test
   public void shouldNeverWriteFinalFieldsWhileBinding() {
     FinalFieldsWatchedForWrites.reset();
     ConstructorBinder.bindFinalFields(getPojoClass(FinalFieldsWatchedForWrites.class));
