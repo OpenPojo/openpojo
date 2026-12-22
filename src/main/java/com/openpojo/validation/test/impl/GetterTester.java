@@ -68,20 +68,20 @@ public class GetterTester implements Tester {
         continue;
       }
 
-      Object instance = classInstance;
-      String builtThrough = "";
+      ConstructorBinding binding = null;
       if (fieldEntry.isFinal() && !fieldEntry.isStatic()) {
         if (constructorBindings == null)
           constructorBindings = ConstructorBinder.bindFinalFields(pojoClass);
-
-        final ConstructorBinding binding = constructorBindings.get(fieldEntry);
-        if (binding != null) {
-          instance = binding.newInstance();
-          builtThrough = " built through " + binding;
-        }
+        binding = constructorBindings.get(fieldEntry);
       }
+
       try {
-        testOnInstance(instance, fieldEntry, builtThrough);
+        if (binding != null)
+          testOnTwoInstances(binding, fieldEntry);
+        else if (fieldEntry.isFinal())
+          affirmGetterReturns(fieldEntry.get(classInstance), classInstance, fieldEntry, "");
+        else
+          testWithTwoValues(classInstance, fieldEntry);
       } catch (AssertionError failure) {
         violations.add(failure);
       }
@@ -89,26 +89,59 @@ public class GetterTester implements Tester {
   }
 
   /**
-   * A non-final field gets a random value written to it. A final field keeps the value it was constructed with, never
-   * a reflective write: a fresh one when the instance was built through the constructor argument the field is assigned
-   * from. The getter is judged against the field's own value, since a constructor may normalise the argument, as min,
-   * max or a clamp do, and still keep it unchanged for the random values the binding was found with.
+   * A non-final field gets two random values that differ written to it, one after the other, so a getter that returns
+   * a value of its own, or another field's, fails for one of them. A type no second value can be made of, as an enum
+   * with one constant, is tested with the one.
    */
-  private void testOnInstance(final Object classInstance, final PojoField fieldEntry, final String builtThrough) {
-    Object value = fieldEntry.get(classInstance);
+  private void testWithTwoValues(final Object classInstance, final PojoField fieldEntry) {
+    final Object value = RandomFactory.getRandomValue(fieldEntry);
+    final Object other = EqualsAndHashCodeTester.differentRandomValue(fieldEntry, value);
 
-    if (!fieldEntry.isFinal()) {
-      value = RandomFactory.getRandomValue(fieldEntry);
-      fieldEntry.set(classInstance, value);
+    fieldEntry.set(classInstance, value);
+    affirmGetterReturns(value, classInstance, fieldEntry, "");
+    if (other != null) {
+      fieldEntry.set(classInstance, other);
+      affirmGetterReturns(other, classInstance, fieldEntry, "");
     }
+  }
 
+  /**
+   * A final field keeps the value it was constructed with, never a reflective write: the getter is tested on two
+   * instances built through the constructor argument the field is assigned from, the second one built again until the
+   * field differs. A field the constructor stops giving another value is tested on the first only. The getter is
+   * judged against the field's own value, since a constructor may normalise the argument, as min, max or a clamp do,
+   * and still keep it unchanged for the random values the binding was found with.
+   */
+  private void testOnTwoInstances(final ConstructorBinding binding, final PojoField fieldEntry) {
+    final String builtThrough = " built through " + binding;
+    final Object instance = binding.newInstance();
+    final Object value = fieldEntry.get(instance);
+    affirmGetterReturns(value, instance, fieldEntry, builtThrough);
+
+    final Object other = instanceWithAnotherValue(binding, fieldEntry, value);
+    if (other != null)
+      affirmGetterReturns(fieldEntry.get(other), other, fieldEntry, builtThrough);
+  }
+
+  private static Object instanceWithAnotherValue(final ConstructorBinding binding, final PojoField fieldEntry,
+                                                 final Object value) {
+    for (int attempt = 0; attempt < EqualsAndHashCodeTester.ATTEMPTS_FOR_A_DIFFERENT_VALUE; attempt++) {
+      final Object other = binding.newInstance();
+      if (!EqualsAndHashCodeTester.areEqual(fieldEntry.get(other), value))
+        return other;
+    }
+    return null;
+  }
+
+  private void affirmGetterReturns(final Object value, final Object instance, final PojoField fieldEntry,
+                                   final String builtThrough) {
     SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
     try {
       LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}", fieldEntry,
           safeToString(value), builtThrough);
 
       String message = "Getter returned non equal value for field=[" + fieldEntry + "]" + builtThrough;
-      AccessorHint.GETTER.affirmEquals(message, fieldEntry, value, fieldEntry.invokeGetter(classInstance));
+      AccessorHint.GETTER.affirmEquals(message, fieldEntry, value, fieldEntry.invokeGetter(instance));
     } finally {
       SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
     }

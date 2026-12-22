@@ -84,7 +84,7 @@ import com.openpojo.validation.test.Tester;
  * {@code AtomicLong}, is a field it could not vary.
  */
 public class EqualsAndHashCodeTester implements Tester {
-  private static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
+  static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
   private final String[] fieldNamesToSkip;
   private final FieldSelector fieldSelector;
   private final boolean strict;
@@ -751,7 +751,7 @@ public class EqualsAndHashCodeTester implements Tester {
   /**
    * @return a random value not equal to current, never null, or null when none was found.
    */
-  private static Object differentRandomValue(final Parameterizable type, final Object current) {
+  static Object differentRandomValue(final Parameterizable type, final Object current) {
     for (int attempt = 0; attempt < ATTEMPTS_FOR_A_DIFFERENT_VALUE; attempt++) {
       final Object candidate = RandomFactory.getRandomValue(type);
       if (candidate != null && !areEqual(candidate, current))
