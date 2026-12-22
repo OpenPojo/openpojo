@@ -31,7 +31,7 @@ import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.utils.MessageFormatter;
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.ContextClassLoader;
 import com.openpojo.reflection.java.Java;
 
 /**
@@ -61,7 +61,7 @@ public abstract class PackageLoader {
     String normalizedPath = fromJDKPackageToJDKPath(path);
     Enumeration<URL> urls;
     try {
-      urls = JavaRuntime.contextClassLoader().getResources(normalizedPath);
+      urls = ContextClassLoader.get().getResources(normalizedPath);
     } catch (IOException e) {
       throw ReflectionException.getInstance(MessageFormatter.format("Failed to getThreadResources for path[{0}]", path), e);
     }

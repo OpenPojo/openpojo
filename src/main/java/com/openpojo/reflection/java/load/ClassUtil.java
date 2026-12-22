@@ -18,7 +18,7 @@
 
 package com.openpojo.reflection.java.load;
 
-import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.internal.runtime.ContextClassLoader;
 
 /**
  * @author oshoukry
@@ -34,7 +34,7 @@ public class ClassUtil {
   }
 
   public static Class<?> loadClass(String className, boolean initialize) {
-    return loadClass(className, initialize, JavaRuntime.contextClassLoader());
+    return loadClass(className, initialize, ContextClassLoader.get());
   }
 
   public static Class<?> loadClass(String className, boolean initialize, ClassLoader classloader) {

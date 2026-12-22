@@ -23,7 +23,7 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
-public class JavaRuntimeContextClassLoaderTest {
+public class ContextClassLoaderTest {
   private ClassLoader original;
 
   @Before
@@ -41,12 +41,12 @@ public class JavaRuntimeContextClassLoaderTest {
     ClassLoader ofThisThread = new ClassLoader(original) {
     };
     Thread.currentThread().setContextClassLoader(ofThisThread);
-    Assert.assertSame(ofThisThread, JavaRuntime.contextClassLoader());
+    Assert.assertSame(ofThisThread, ContextClassLoader.get());
   }
 
   @Test
   public void isOpenPojosClassLoaderOnAThreadThatHasNone() {
     Thread.currentThread().setContextClassLoader(null);
-    Assert.assertSame(JavaRuntime.class.getClassLoader(), JavaRuntime.contextClassLoader());
+    Assert.assertSame(ContextClassLoader.class.getClassLoader(), ContextClassLoader.get());
   }
 }

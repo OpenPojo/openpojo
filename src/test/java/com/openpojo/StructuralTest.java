@@ -110,6 +110,7 @@ public class StructuralTest {
       ,com.openpojo.random.internal.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class
       ,com.openpojo.reflection.internal.runtime.Accessibility.class
+      ,com.openpojo.reflection.internal.runtime.ContextClassLoader.class
       ,com.openpojo.reflection.internal.runtime.JavaRuntime.class
       ,com.openpojo.reflection.internal.runtime.JavaTypes.class
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.AbstractMethods")
