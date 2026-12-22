@@ -31,7 +31,7 @@ public final class Log4J2Logger extends Logger {
 
   static {
     final String className = "org.apache.logging.log4j.Logger";
-    if (!ClassUtil.isClassLoaded(className)) {
+    if (ClassUtil.loadClass(className, true, Log4J2Logger.class.getClassLoader()) == null) {
       throw new RuntimeException(className + " - Not loaded");
     }
   }

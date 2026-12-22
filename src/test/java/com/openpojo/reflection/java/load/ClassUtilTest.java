@@ -56,4 +56,26 @@ public class ClassUtilTest {
   public void shouldDetectInvalidClassNotLoaded() {
     Assert.assertFalse(ClassUtil.isClassLoaded(this.getClass().getName() + "NonExistentClass"));
   }
+
+  @Test
+  public void shouldLoadThroughOpenPojosClassLoaderWhenTheThreadHasNoContextClassLoader() {
+    Assert.assertTrue(isThisTestLoadedUnder(null));
+  }
+
+  @Test
+  public void shouldLoadThroughTheContextClassLoaderWhenTheThreadHasOne() {
+    ClassLoader seesOnlyTheJdk = ClassLoader.getSystemClassLoader().getParent();
+    Assert.assertFalse(isThisTestLoadedUnder(seesOnlyTheJdk));
+  }
+
+  private boolean isThisTestLoadedUnder(ClassLoader contextClassLoader) {
+    Thread thread = Thread.currentThread();
+    ClassLoader original = thread.getContextClassLoader();
+    thread.setContextClassLoader(contextClassLoader);
+    try {
+      return ClassUtil.isClassLoaded(this.getClass().getName());
+    } finally {
+      thread.setContextClassLoader(original);
+    }
+  }
 }

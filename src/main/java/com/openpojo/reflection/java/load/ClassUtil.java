@@ -44,8 +44,12 @@ public class ClassUtil {
     return null;
   }
 
+  /**
+   * A thread need not have a context class loader; OpenPojo's own stands in for it.
+   */
   private static ClassLoader getThreadClassLoader() {
-    return Thread.currentThread().getContextClassLoader();
+    ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+    return contextClassLoader != null ? contextClassLoader : ClassUtil.class.getClassLoader();
   }
 
   private ClassUtil() {

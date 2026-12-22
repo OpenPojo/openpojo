@@ -313,6 +313,21 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `HashSet` holding one finds the other. The hash followed the JVM's default locale, so `TITLE` and `title` hashed
   differently in a Turkish one, and `ΟΣ` and `οσ` in any. The hash code of such a text can differ from 0.9.1's when it
   has letters such as `Σ`, `ς` or `İ`, or when the default locale has its own case rules, as Turkish does.
+- `BusinessIdentity` no longer depends on the context class loader of the thread that calls it first (#292). OpenPojo
+  starts its logging the first time it logs, and looked up its own logger classes through that thread's context class
+  loader. When that loader could not see OpenPojo, the start failed, and from then on every `equals` or `hashCode` of a
+  class whose first use logs something threw `NoClassDefFoundError: Could not initialize class
+  com.openpojo.log.LoggerFactory`, on every thread, until the JVM was restarted. A getter that does not return its
+  field's type is enough to log, as `Optional<String> getNick()` over a `String nick`. It took an application started
+  from an executable jar whose first such call ran on a `ForkJoinPool.commonPool()` thread, as in a parallel stream; a
+  thread with no context class loader; or SLF4J in a class loader below the one that holds OpenPojo. OpenPojo now loads
+  its own classes, and looks for SLF4J, Log4j 2 and `java.util.logging`, through the class loader that loaded OpenPojo.
+  A logging library that only a class loader below it holds is not used: OpenPojo logs through the next one it finds.
+- On a thread with no context class loader, scanning a package and looking a class up by name use the class loader
+  that loaded OpenPojo (#292). The scan threw a `NullPointerException`, ASM was reported missing, and no assertion
+  library was found. A random value for an interface is a proxy made in the interface's own class loader; it threw
+  `IllegalArgumentException: ... is not visible from class loader` when the context class loader was missing or could
+  not see the interface.
 - Testers on abstract classes the subclass generator could not extend (#177, #115). The generated subclass implements
   abstract methods inherited from interfaces and abstract superclasses, not only those the class declares; returns the
   class a generic return type is bound to, so the `get()` of an `implements Supplier<String>` returns a `String`; and

@@ -82,7 +82,8 @@ public abstract class PackageLoader {
   }
 
   private static ClassLoader getThreadClassLoader() {
-    return Thread.currentThread().getContextClassLoader();
+    ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+    return contextClassLoader != null ? contextClassLoader : PackageLoader.class.getClassLoader();
   }
 
   private static String fromJDKPackageToJDKPath(final String path) {
