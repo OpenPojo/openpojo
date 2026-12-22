@@ -18,6 +18,8 @@
 
 package com.openpojo.validation;
 
+import java.util.ArrayList;
+
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
@@ -104,6 +106,18 @@ public class ValidatorBuilderTest {
     Assert.assertNotEquals(DefaultValidator.class, validator.getClass());
   }
 
+  @Test
+  public void aConfiguredValidatorFailsWhenNoClassIsSelected() {
+    Validator validator = ValidatorBuilder.create().with(anyRule()).withFieldPrefix("m").build();
+    String noClassOfItsOwn = "com.openpojo.validation.internal.subpackagesonly";
+
+    assertNoClasses("No classes to validate in package [" + noClassOfItsOwn + "].",
+        () -> validator.validate(noClassOfItsOwn));
+    assertNoClasses("No classes to validate: the list is empty.",
+        () -> validator.validate(new ArrayList<PojoClass>()));
+    Assert.assertEquals(1, validator.validateRecursively(noClassOfItsOwn).size());
+  }
+
   @Test(expected = ValidationException.class)
   public void build_throwsExceptionIfNoRulesOrTestersAdded() {
     ValidatorBuilder validatorBuilder = ValidatorBuilder.create();
@@ -121,6 +135,15 @@ public class ValidatorBuilderTest {
     Assert.assertTrue(Validator.class.isAssignableFrom(validator.getClass()));
   }
 
+  private static void assertNoClasses(String message, Runnable run) {
+    try {
+      run.run();
+    } catch (AssertionError noClasses) {
+      Assert.assertEquals(message, noClasses.getMessage());
+      return;
+    }
+    Assert.fail("a run that validated no class passed");
+  }
 
   private static Rule anyRule() {
     return new Rule() {

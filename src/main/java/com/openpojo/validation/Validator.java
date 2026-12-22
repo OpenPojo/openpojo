@@ -39,7 +39,7 @@ public interface Validator {
   void validate(PojoClass pojoClass);
 
   /**
-   * Validate for a given list of pojo classes.
+   * Validate for a given list of pojo classes. An empty list fails, as nothing would be validated.
    *
    * @param pojoClasses
    *     the set of PojoClasses to validate.
@@ -47,7 +47,8 @@ public interface Validator {
   void validate(List<PojoClass> pojoClasses);
 
   /**
-   * Validate for a given package and a filter.
+   * Validate for a given package and a filter. The run fails when the package and the filters select no class, as
+   * with a package that holds only sub-packages or a filter that keeps nothing.
    *
    * @param packageName
    *     The package name to run the validation against.
@@ -59,7 +60,8 @@ public interface Validator {
   List<PojoClass> validate(String packageName, PojoClassFilter... filters);
 
   /**
-   * Validate for a given package and all its sub-packages with a given filter.
+   * Validate for a given package and all its sub-packages with a given filter. The run fails when the packages and
+   * the filters select no class.
    *
    * @param packageName
    *     The package name to run the validation against.
