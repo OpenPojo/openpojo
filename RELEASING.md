@@ -80,8 +80,8 @@ Its two jobs:
 2. **The attestation** says the jar on Central is the one the run built:
 
    ```bash
-   curl -sfO https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar
-   gh attestation verify openpojo-$V.jar -R OpenPojo/openpojo
+   curl -sf -o /tmp/openpojo-$V.jar https://repo1.maven.org/maven2/com/openpojo/openpojo/$V/openpojo-$V.jar
+   gh attestation verify /tmp/openpojo-$V.jar -R OpenPojo/openpojo
    ```
 
 3. **The GitHub release** has the three jars and is marked Latest:
