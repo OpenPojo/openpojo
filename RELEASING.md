@@ -266,14 +266,18 @@ for nothing reaching Central.
 1. **Before the tag**, in the CHANGELOG's pull request: shrink the README to the site's summary, with 1.0.0 in its
    install snippets and a link to openpojo.com.
 2. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
-   to `stable`:
+   to `stable`. It stops at the first error, so nothing is committed outside the worktree:
 
    ```bash
-   rm -rf /tmp/openpojo-pages && git worktree prune
-   git fetch origin +gh-pages:gh-pages && git worktree add /tmp/openpojo-pages gh-pages && cd /tmp/openpojo-pages
-   git rm -r -q index-future.html images javascripts stylesheets params.json
-   git commit -m "#240 Remove the 2018 site, which the documentation site replaces" && git push origin gh-pages
-   cd - && git worktree remove /tmp/openpojo-pages
+   rm -rf /tmp/openpojo-pages && git worktree prune && git fetch origin +gh-pages:gh-pages \
+     && git worktree add /tmp/openpojo-pages gh-pages && (
+     set -e
+     cd /tmp/openpojo-pages
+     git rm -r -q index-future.html images javascripts stylesheets params.json
+     git commit -m "#240 Remove the 2018 site, which the documentation site replaces"
+     git push origin gh-pages
+   )
+   git worktree remove /tmp/openpojo-pages
    ```
 
    openpojo.com still opens 1.0, and <https://openpojo.com/params.json> is a 404.
