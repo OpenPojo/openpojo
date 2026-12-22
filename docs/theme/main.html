@@ -83,3 +83,16 @@
     <a href="{{ '../' ~ base_url }}"><strong>Go to the latest release.</strong></a>
   {%- endif -%}
 {%- endblock %}
+
+{#- Every page ends with a way to fix or add to it: its Markdown in GitHub's editor, or a new issue -#}
+{% block content %}
+  {{ super() }}
+  {% if page.edit_url %}
+    <aside class="op-contribute">
+      <span class="op-contribute__label">Improve this page</span>
+      <span>Something wrong or missing?
+        <a href="{{ page.edit_url }}">Edit this page on GitHub</a> or
+        <a href="{{ config.repo_url }}/issues/new">open an issue</a>.</span>
+    </aside>
+  {% endif %}
+{% endblock %}

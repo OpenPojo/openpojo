@@ -48,6 +48,10 @@ python3 -m venv ~/.venvs/openpojo-docs
 `./mvnw -Pdocs javadoc:javadoc` writes to `docs/pages/apidocs`. Run it once before serving, on JDK 9 or later, or the
 links to the Javadoc lead nowhere: the build doesn't check them.
 
+The Docs workflow builds the site with `--strict` on every pull request, and publishes it when a release succeeds: the
+tag `openpojo-1.0.1` updates openpojo.com/1.0/, and the newest minor is what openpojo.com opens. Every page links to its
+Markdown on GitHub, so a reader who spots a mistake can propose the fix.
+
 The site has a tutorial (`tutorial/`), how it works (`how-it-works/`), guides (`guides/`), a troubleshooting page and
 a reference (`reference/`). Readers come with a task or a failing test, not to read:
 

@@ -1796,3 +1796,32 @@ body {
   letter-spacing: .1em;
   text-transform: uppercase;
 }
+
+/* The foot of every page: a ruled strip that sends the reader to GitHub to fix or add to it */
+.md-typeset .op-contribute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem 1rem;
+  margin: 3rem 0 0;
+  padding: .8rem 1rem;
+  border: 1px solid var(--op-line);
+  border-left: 3px solid var(--op-cyan);
+  background: var(--op-tint);
+  font-size: .76rem;
+  line-height: 1.5;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-contribute__label {
+  color: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-contribute a {
+  font-weight: 600;
+}

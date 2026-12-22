@@ -6,6 +6,8 @@ site_url: https://openpojo.com/
 site_description: Test your POJOs, and manage their identity, in a few lines
 repo_url: https://github.com/OpenPojo/openpojo
 repo_name: OpenPojo/openpojo
+# Each page's pencil opens its Markdown on master in GitHub's editor, a released version's pages included
+edit_uri: edit/master/docs/pages/
 docs_dir: docs/pages
 site_dir: target/docs-site
 
@@ -43,6 +45,7 @@ theme:
   # docs/theme/main.html loads the site's own three typefaces instead of the theme's pair.
   font: false
   features:
+    - content.action.edit
     - content.code.copy
     - content.code.annotate
     - content.tabs.link
