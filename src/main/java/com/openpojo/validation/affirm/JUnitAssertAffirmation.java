@@ -29,7 +29,7 @@ import static org.junit.Assert.*;
  */
 public class JUnitAssertAffirmation extends AbstractAffirmation implements Affirmation {
   static {
-    if (!ClassUtil.isClassLoaded("org.junit.Assert"))
+    if (ClassUtil.loadClass("org.junit.Assert", true, JUnitAssertAffirmation.class.getClassLoader()) == null)
       throw ReflectionException.getInstance("org.junit.Assert class not found");
   }
 

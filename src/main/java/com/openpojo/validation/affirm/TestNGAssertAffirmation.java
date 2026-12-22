@@ -29,7 +29,7 @@ import static org.testng.Assert.*;
  */
 public class TestNGAssertAffirmation extends AbstractAffirmation implements Affirmation {
   static {
-    if (!ClassUtil.isClassLoaded("org.testng.Assert"))
+    if (ClassUtil.loadClass("org.testng.Assert", true, TestNGAssertAffirmation.class.getClassLoader()) == null)
       throw ReflectionException.getInstance("org.testng.Assert class not found");
   }
 

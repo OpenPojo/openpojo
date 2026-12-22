@@ -323,6 +323,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   thread with no context class loader; or SLF4J in a class loader below the one that holds OpenPojo. OpenPojo now loads
   its own classes, and looks for SLF4J, Log4j 2 and `java.util.logging`, through the class loader that loaded OpenPojo.
   A logging library that only a class loader below it holds is not used: OpenPojo logs through the next one it finds.
+  JUnit and TestNG are looked for the same way: with either one only in a class loader below OpenPojo's, every check
+  of a rule or tester failed with `NoClassDefFoundError: org/junit/Assert`, or `org/testng/Assert`; OpenPojo now
+  reports failures with its own `AssertionError` there.
 - On a thread with no context class loader, scanning a package and looking a class up by name use the class loader
   that loaded OpenPojo (#292). The scan threw a `NullPointerException`, ASM was reported missing, and no assertion
   library was found. A random value for an interface is a proxy made in the interface's own class loader; it threw
