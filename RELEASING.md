@@ -52,7 +52,14 @@ git push origin openpojo-$V
 ```
 
 A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version number.
-Approve the run as for the dry run. Its two jobs:
+Once the tag's run shows on the Actions tab, point `R` at it, and approve it as for the dry run:
+
+```bash
+R=$(gh run list --workflow release.yml --event push --commit $(git rev-parse "openpojo-$V^{commit}") --limit 1 \
+  --json databaseId -q '.[0].databaseId')
+```
+
+Its two jobs:
 
 - **Release** sets the pom to the version, builds, signs and uploads to Central, which publishes it on its own
   (`autoPublish`). It keeps the signed bundle as an artifact, attests the jars, and creates the GitHub release
@@ -150,9 +157,9 @@ First look in the [Central Portal](https://central.sonatype.com/publishing/deplo
   notes.
 
   ```bash
-  gh run download $R -n openpojo-$V-bundle -D /tmp/openpojo-$V && unzip -q -d /tmp/openpojo-$V \
-    /tmp/openpojo-$V/central-bundle.zip
-  J=/tmp/openpojo-$V/com/openpojo/openpojo/$V/openpojo-$V
+  B=/tmp/openpojo-$V-release   # From the tag's run, R: its jars are the ones on Central, not the dry run's
+  gh run download $R -n openpojo-$V-bundle -D $B && unzip -q -d $B $B/central-bundle.zip
+  J=$B/com/openpojo/openpojo/$V/openpojo-$V
   gh release create openpojo-$V -R OpenPojo/openpojo --verify-tag --generate-notes --title "OpenPojo $V" \
     $J.jar $J-sources.jar $J-javadoc.jar
   ```
