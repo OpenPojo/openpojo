@@ -137,11 +137,13 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks.
   Fix it through pull requests into `release-1.0`, which CI runs, and date its CHANGELOG there. There is no dry run:
   the environment starts one only from master, and CI runs on pushes to master only, so run CI on the branch's tip
-  and tag `origin/release-1.0` once it is green:
+  and, once that run is green, tag the commit it checked (the tag stops when the latest run isn't green):
 
   ```bash
   gh workflow run ci.yml --ref release-1.0
-  gh run list --branch release-1.0 --workflow ci.yml --limit 1
+  S=$(gh run list --branch release-1.0 --workflow ci.yml --event workflow_dispatch --limit 1 \
+    --json headSha,conclusion -q '.[0] | select(.conclusion == "success") | .headSha')
+  git tag -a openpojo-$V -m "OpenPojo $V" ${S:?the latest CI run is not green} && git push origin openpojo-$V
   ```
 
   The site replaces only openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that
