@@ -1673,3 +1673,126 @@ body {
     transform: none;
   }
 }
+
+/* Reference: a legend of the three kinds, keyed by colour */
+.md-typeset .op-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  border-top: 1px solid var(--op-line);
+  border-left: 1px solid var(--op-line);
+  margin: 1.2em 0;
+}
+
+.md-typeset .op-kind {
+  --op-layer: var(--op-mint);
+  margin: 0;
+  padding: .7rem .9rem;
+  border-right: 1px solid var(--op-line);
+  border-bottom: 1px solid var(--op-line);
+  font-size: .74rem;
+  line-height: 1.45;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-kind strong {
+  display: block;
+  padding-left: 1rem;
+  background: linear-gradient(var(--op-layer), var(--op-layer)) left center / .62rem .62rem no-repeat;
+  color: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: .6rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-kind.op-kind--tester,
+.md-typeset .op-spec.op-spec--tester { --op-layer: var(--op-yellow); }
+.md-typeset .op-kind.op-kind--filter,
+.md-typeset .op-spec.op-spec--filter { --op-layer: var(--op-lavender); }
+
+/* Reference: each rule, tester and filter is a cell of a parts list */
+.md-typeset .op-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  border-top: 1px solid var(--op-line);
+  border-left: 1px solid var(--op-line);
+  margin: 1em 0 1.2em;
+  background: var(--op-canvas);
+}
+
+.md-typeset .op-spec {
+  --op-layer: var(--op-mint);
+  display: flex;
+  flex-direction: column;
+  padding: .85rem 1rem 1rem;
+  border-right: 1px solid var(--op-line);
+  border-bottom: 1px solid var(--op-line);
+  box-shadow: inset 0 3px 0 var(--op-layer);
+}
+
+.md-typeset .op-spec::before {
+  content: "Rule";
+  order: -1;
+  margin-bottom: .35rem;
+  color: var(--op-ink-2);
+  font-family: var(--md-code-font-family);
+  font-size: .56rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.md-typeset .op-spec--tester::before { content: "Tester"; }
+.md-typeset .op-spec--filter::before { content: "Filter"; }
+
+/* The name is the part's label: plain code, not the pink of a quoted failure */
+.md-typeset .op-spec h3 {
+  margin: 0 0 .35em;
+  font-size: 1em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .op-spec h3 code,
+[data-md-color-scheme="slate"] .md-typeset .op-spec h3 code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--op-ink);
+  font-size: .92em;
+  font-weight: 600;
+}
+
+.md-typeset .op-spec > p {
+  margin: 0 0 .5em;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.md-typeset .op-spec > p:last-child { margin-bottom: 0; }
+
+.md-typeset .op-spec ul {
+  margin: .1em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .74rem;
+  line-height: 1.5;
+  color: var(--op-ink-2);
+}
+
+.md-typeset .op-spec ul li {
+  margin: 0 0 .3em;
+  padding: 0;
+}
+
+.md-typeset .op-spec ul li::before { content: none; }
+
+.md-typeset .op-spec ul strong {
+  margin-right: .3em;
+  color: var(--op-ink);
+  font-family: var(--md-code-font-family);
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
