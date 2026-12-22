@@ -224,11 +224,12 @@ for nothing reaching Central.
 - **The site by hand**, as the job does it, with JDK 9 or later:
 
   ```bash
+  rm -rf /tmp/openpojo-site && git worktree prune   # what an earlier attempt left
   git fetch origin && git worktree add /tmp/openpojo-site openpojo-$V && cd /tmp/openpojo-site
   python3 -m venv /tmp/openpojo-docs && /tmp/openpojo-docs/bin/pip install -q --require-hashes -r docs/requirements.txt
   ./mvnw -q -Pdocs javadoc:javadoc
   export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD) M=${V%.*}
-  git fetch --no-tags origin gh-pages:gh-pages
+  git fetch --no-tags origin +gh-pages:gh-pages
   mike deploy --push --update-aliases --alias-type redirect --title $M $M stable && mike set-default --push stable
   cd - && git worktree remove --force /tmp/openpojo-site
   ```
@@ -243,7 +244,8 @@ for nothing reaching Central.
    to `stable`:
 
    ```bash
-   git fetch origin gh-pages:gh-pages && git worktree add /tmp/openpojo-pages gh-pages && cd /tmp/openpojo-pages
+   rm -rf /tmp/openpojo-pages && git worktree prune   # what an earlier attempt left
+   git fetch origin +gh-pages:gh-pages && git worktree add /tmp/openpojo-pages gh-pages && cd /tmp/openpojo-pages
    git rm -r -q index-future.html images javascripts stylesheets params.json
    git commit -m "#240 Remove the 2018 site, which the documentation site replaces" && git push origin gh-pages
    cd - && git worktree remove /tmp/openpojo-pages
