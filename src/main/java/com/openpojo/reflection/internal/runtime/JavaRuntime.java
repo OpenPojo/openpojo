@@ -56,6 +56,15 @@ public final class JavaRuntime {
   }
 
   /**
+   * @return the context class loader of the current thread, or the class loader that loaded OpenPojo when the thread
+   * has none.
+   */
+  public static ClassLoader contextClassLoader() {
+    final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+    return contextClassLoader != null ? contextClassLoader : JavaRuntime.class.getClassLoader();
+  }
+
+  /**
    * @return ClassLoader.getPlatformClassLoader() from JDK 9, the extension class loader on JDK 8; null when a
    * SecurityManager denies looking either up, so that only the boot loader's classes are the JDK's.
    */
