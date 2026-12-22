@@ -34,12 +34,14 @@ V=1.0.0
    gh workflow run release.yml --ref master -f version=$V
    ```
 
-   On the run's page, press Review deployments, tick `release`, then Approve and deploy. Check that the run is green
-   and that its artifact holds the jar, sources, Javadoc and pom, each with an `.asc` signature:
+   On the run's page, press Review deployments, tick `release`, then Approve and deploy. Once it is green, check
+   that its artifact holds the jar, sources, Javadoc and pom, each with an `.asc` signature:
 
    ```bash
-   R=$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')
-   gh run download $R -n openpojo-$V-bundle -D /tmp/openpojo-$V && unzip -l /tmp/openpojo-$V/central-bundle.zip
+   R=$(gh run list --workflow release.yml --event workflow_dispatch --branch master --limit 1 \
+     --json databaseId -q '.[0].databaseId')
+   rm -rf /tmp/openpojo-$V && gh run download $R -n openpojo-$V-bundle -D /tmp/openpojo-$V \
+     && unzip -l /tmp/openpojo-$V/central-bundle.zip
    ```
 
 ## 2. The tag
