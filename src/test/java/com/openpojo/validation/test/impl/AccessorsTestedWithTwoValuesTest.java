@@ -111,7 +111,8 @@ public class AccessorsTestedWithTwoValuesTest {
     try {
       new SetterTester().run(getPojoClass(CalledTwice.SetterRefusingASecondCall.class));
     } catch (ReflectionException expected) {
-      assertThat(expected.getMessage(), containsString("id is already set"));
+      assertThat(expected.getMessage(), containsString("threw java.lang.IllegalStateException: id is already set,"
+          + " the second value tested on the same instance"));
       return;
     }
     Assert.fail("SetterTester did not call setId(..) a second time on the same instance");
@@ -180,7 +181,7 @@ public class AccessorsTestedWithTwoValuesTest {
 
   @Test
   public void correctAccessorsOfATypeWithOneValuePassOnEverySeed() {
-    assertPassesOnEverySeed(OneValue.Correct.class, OneValue.CorrectFinal.class);
+    assertPassesOnEverySeed(OneValue.Correct.class, OneValue.CorrectFinal.class, OneValue.RefusingNull.class);
   }
 
   @Test

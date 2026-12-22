@@ -44,6 +44,25 @@ public final class OneValue {
     }
   }
 
+  /**
+   * Accessors that refuse null, which is no second value of the type.
+   */
+  public static class RefusingNull {
+    private Sole value = Sole.ONLY;
+
+    public Sole getValue() {
+      if (value == null)
+        throw new IllegalStateException("value is null");
+      return value;
+    }
+
+    public void setValue(Sole value) {
+      if (value == null)
+        throw new IllegalArgumentException("value must not be null");
+      this.value = value;
+    }
+  }
+
   public static final class CorrectFinal {
     private final Sole value;
 

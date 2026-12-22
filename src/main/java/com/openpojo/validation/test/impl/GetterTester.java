@@ -103,7 +103,7 @@ public class GetterTester implements Tester {
     affirmGetterReturns(value, classInstance, fieldEntry, "");
     if (other != null) {
       fieldEntry.set(classInstance, other);
-      affirmGetterReturns(other, classInstance, fieldEntry, DifferentValues.SECOND_ON_THE_SAME_INSTANCE);
+      affirmGetterReturns(other, classInstance, fieldEntry, AccessorHint.SECOND_ON_THE_SAME_INSTANCE);
     }
   }
 

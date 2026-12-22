@@ -23,6 +23,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.internal.utils.SameInstanceIdentityHandlerStub;
@@ -72,13 +73,26 @@ public class SetterTester implements Tester {
         try {
           testWithValue(pojoClass, classInstance, fieldEntry, value, "");
           if (other != null)
-            testWithValue(pojoClass, classInstance, fieldEntry, other, DifferentValues.SECOND_ON_THE_SAME_INSTANCE);
+            testWithASecondValue(pojoClass, classInstance, fieldEntry, other);
         } catch (AssertionError failure) {
           violations.add(failure);
         }
       } else {
         LoggerFactory.getLogger(this.getClass()).debug("Field [{0}] has no setter skipping", fieldEntry);
       }
+    }
+  }
+
+  /**
+   * What the setter throws for the second value says it was the second, as a failed compare does: a setter that may
+   * be called once throws here only.
+   */
+  private void testWithASecondValue(final PojoClass pojoClass, final Object classInstance, final PojoField fieldEntry,
+                                    final Object value) {
+    try {
+      testWithValue(pojoClass, classInstance, fieldEntry, value, AccessorHint.SECOND_ON_THE_SAME_INSTANCE);
+    } catch (ReflectionException thrown) {
+      throw ReflectionException.getInstance(thrown.getMessage() + AccessorHint.SECOND_ON_THE_SAME_INSTANCE, thrown);
     }
   }
 
