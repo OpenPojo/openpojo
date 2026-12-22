@@ -43,12 +43,19 @@ V=1.0.0
 
 ## 2. The tag
 
-Tag the commit the dry run built:
+Tag the commit the dry run built, once both the dry run and CI on that commit passed. With `R` or `V` unset, or
+either run not green, it stops instead of tagging whatever is checked out:
 
 ```bash
 git fetch origin
-git tag -a openpojo-$V -m "OpenPojo $V" $(gh run view $R --json headSha -q .headSha)
-git push origin openpojo-$V
+C=$(gh run view "${R:?set R to the dry run}" --json headSha,conclusion -q 'select(.conclusion == "success") | .headSha')
+CI=$(gh run list --workflow ci.yml --event push --commit "${C:?the dry run did not pass}" --limit 1 \
+  --json conclusion -q '.[0].conclusion')
+if [ "$CI" = success ]; then
+  git tag -a "openpojo-${V:?}" -m "OpenPojo $V" "$C" && git push origin "openpojo-$V"
+else
+  echo "CI on $C is not green: $CI"
+fi
 ```
 
 A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version number.
