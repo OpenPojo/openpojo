@@ -184,11 +184,13 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
     -f previous_tag_name="openpojo-${Z:?}" -q .body | gh release edit "openpojo-$V" --notes-file -
   ```
 
-- **A release candidate**, 1.1.0-RC1: tag `openpojo-1.1.0-RC1`. Central keeps it for good, no site is published, and
-  the CHANGELOG, pom and baseline stay. Mark its GitHub release a pre-release and give Latest back:
+- **A release candidate**, `V=1.1.0-RC1`: tag `openpojo-$V`. Central keeps it for good, no site is published, and
+  the CHANGELOG, pom and baseline stay. Mark its GitHub release a pre-release and give Latest back to `L`, the newest
+  final release:
 
   ```bash
-  gh release edit openpojo-1.1.0-RC1 --prerelease && gh release edit openpojo-1.0.0 --latest
+  L=1.0.0
+  gh release edit "openpojo-${V:?}" --prerelease && gh release edit "openpojo-${L:?}" --latest
   ```
 
 ## When a run fails
