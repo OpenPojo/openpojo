@@ -12,6 +12,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A failure that says ASM is missing or too old | [Abstract classes](#abstract-classes) |
 | A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
+| A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
 | OpenPojo's log output moved or is missing | [Logging](#logging) |
 
@@ -53,6 +54,11 @@ The getter doesn't return what the constructor stored. Fix the getter.
 ```java
 --8<-- "UpgradingTest.java:accessors"
 ```
+
+## Accessors that passed by chance
+
+Each getter and setter is now tested with two values that differ. A `boolean` setter that stores nothing passed 0.9.1
+about half the time; now it fails every time. Fix the accessor, or skip the field: `new SetterTester("field")`.
 
 ## Several violations at once
 

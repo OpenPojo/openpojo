@@ -18,6 +18,17 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   passed it.
   `InstanceFactory` no longer randomizes final `@BusinessKey` fields after construction, and `SerializableTester` skips
   null final fields instead of filling them.
+- **`GetterTester` and `SetterTester` test each accessor with two values that differ** (#293). One random value
+  matched a wrong accessor whenever it happened to be the value already there: for a `boolean`, a `Boolean` or an enum
+  with two constants, on about half of all runs, in 0.9.1 too. A setter that stores nothing or a value of its own, a
+  getter that returns a value of its own or another field's, and a wither that ignores its argument passed by chance.
+  Now each setter is called with two values, and each getter is read with two: a final field's on two instances built
+  through its constructor argument. **A class that passed by chance fails on every run**; fix the accessor, or leave the
+  field out with `new GetterTester("field")` or `new SetterTester("field")`. The second value is drawn again, up to
+  20 times, until it differs from the first; a type no second value can be made of, as an enum with one constant, is
+  tested with one value as before. A setter and a getter are called twice per field, and the testers log two
+  `Testing Field` lines for it. **The values drawn from a seed changed**: the second value moves every value after it,
+  so a seed noted from an earlier 1.0.0 build gives other values now.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
@@ -496,3 +507,7 @@ runs on Java 8 (#171).
     | `random.service.impl.RandomGeneratorAdapter` | `random.internal.service.RandomGeneratorAdapter` |
 
     A setting on `com.openpojo`, or on `com.openpojo.reflection`, `random` or `validation`, still covers them.
+12. **Accessors that passed by chance**: `GetterTester` and `SetterTester` test each accessor with two values that
+    differ (#293). A `boolean`, `Boolean` or two-constant enum accessor that does not store or return what it is given
+    passed about half of 0.9.1's runs and fails on every run now, also where the build was green before. Fix it, or
+    leave the field out with `new GetterTester("field")` or `new SetterTester("field")`.
