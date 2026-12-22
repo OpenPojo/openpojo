@@ -19,7 +19,9 @@
 package com.openpojo.reflection.internal.runtime;
 
 /**
- * The class loader through which OpenPojo looks up classes and resources that are not its own.
+ * The class loader OpenPojo asks for a class or a resource when its caller names none, as for the classes of a
+ * package it scans. Its own classes, and the logging and assertion libraries they are compiled against, are looked up
+ * through the class loader that loaded OpenPojo instead.
  * <br>
  * This class is internal to OpenPojo and may change.
  */
