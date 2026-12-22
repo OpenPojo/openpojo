@@ -146,7 +146,8 @@ public class StructuralTest {
         .build();
 
     for (Class<?> nonInstantiable : NON_INSTANTIABLES)
-      validator.validate(getPojoClass(nonInstantiable));
+      if (!nonInstantiable.isInterface() && !nonInstantiable.isEnum())
+        validator.validate(getPojoClass(nonInstantiable));
   }
 
   private static class NonInstantiableTester implements Tester {

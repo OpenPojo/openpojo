@@ -26,6 +26,7 @@ import java.util.List;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.filters.FilterPackageInfo;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.internal.sample.DummyClass;
 import com.openpojo.validation.internal.sample.subpackage.AnotherDummyClass;
@@ -38,6 +39,10 @@ import org.junit.Test;
 public class DefaultValidatorTest {
   private static final String SAMPLE = DummyClass.class.getPackage().getName();
   private static final String SUB_PACKAGES_ONLY = "com.openpojo.validation.internal.subpackagesonly";
+  private static final String PACKAGE_INFO_ONLY = "com.openpojo.validation.internal.packageinfoonly";
+  private static final String NONE_VALIDATED_BUT_PACKAGE_INFO = "No classes were validated.\nSkipped:\n  - "
+      + PACKAGE_INFO_ONLY + ".package-info: a synthetic class, not validated; leave it out with "
+      + "FilterSyntheticClasses.";
   private static final PojoClassFilter KEEPS_NOTHING = new PojoClassFilter() {
     public boolean include(PojoClass pojoClass) {
       return false;
@@ -221,8 +226,41 @@ public class DefaultValidatorTest {
   public void anEmptyListFails() {
     DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
 
-    assertNoClasses("No classes to validate: the list is empty.",
-        () -> validator.validate(new ArrayList<PojoClass>()));
+    assertNoClasses("No classes were validated.", () -> validator.validate(new ArrayList<PojoClass>()));
+  }
+
+  @Test
+  public void aPackageThatHoldsOnlyAPackageInfoFails() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validate(PACKAGE_INFO_ONLY));
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validateRecursively(PACKAGE_INFO_ONLY));
+    assertNoClasses("No classes to validate in package [" + PACKAGE_INFO_ONLY + "] with 1 filter.",
+        () -> validator.validate(PACKAGE_INFO_ONLY, new FilterPackageInfo()));
+    Assert.assertEquals(Collections.emptyList(), ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aSyntheticClassOnItsOwnFails() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+    PojoClass packageInfo = PojoClassFactory.getPojoClasses(PACKAGE_INFO_ONLY).get(0);
+
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validate(packageInfo));
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validate(Collections.singletonList(packageInfo)));
+    Assert.assertEquals(Collections.emptyList(), ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aSyntheticClassBesideAnotherIsLeftOutOfTheRun() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+    PojoClass packageInfo = PojoClassFactory.getPojoClasses(PACKAGE_INFO_ONLY).get(0);
+
+    validator.validate(Arrays.asList(packageInfo, PojoClassFactory.getPojoClass(DummyClass.class)));
+
+    Assert.assertEquals(Collections.singletonList(DummyClass.class.getName()), ruleSpy.getInvocations());
   }
 
   private static void assertNoClasses(String message, Runnable run) {

@@ -176,6 +176,13 @@ public final class ViolationReport {
     throw report;
   }
 
+  /**
+   * Fail because no rule was evaluated and no tester ran on any class, listing anything skipped.
+   */
+  public void failNoneValidated() {
+    throw assertionError("No classes were validated." + (skipped.isEmpty() ? "" : skippedText()));
+  }
+
   private void record(PojoClass pojoClass, Violation violation) {
     String className = pojoClass.getClazz().getName();
     List<Violation> violations = byClass.get(className);

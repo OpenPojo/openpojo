@@ -37,7 +37,8 @@ import com.openpojo.validation.utils.ValidationHelper;
  * public method of this class, so a subclass may override any of them, and call {@code super}, without the others
  * passing through its override or calling back into it.
  * <br>
- * A run with no class to validate fails: an empty list, or a package and filters that select none.
+ * A package and filters that select no class fail here, naming the package; a run that validates none of its classes
+ * fails in {@link ValidationHelper#runValidation(List, List, List, boolean)}.
  *
  * @author oshoukry
  */
@@ -69,8 +70,6 @@ public class DefaultValidator implements Validator {
   }
 
   public void validate(List<PojoClass> pojoClasses) {
-    if (pojoClasses.isEmpty())
-      Affirm.fail("No classes to validate: the list is empty.");
     run(pojoClasses);
   }
 

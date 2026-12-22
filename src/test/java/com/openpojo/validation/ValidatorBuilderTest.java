@@ -113,8 +113,7 @@ public class ValidatorBuilderTest {
 
     assertNoClasses("No classes to validate in package [" + noClassOfItsOwn + "].",
         () -> validator.validate(noClassOfItsOwn));
-    assertNoClasses("No classes to validate: the list is empty.",
-        () -> validator.validate(new ArrayList<PojoClass>()));
+    assertNoClasses("No classes were validated.", () -> validator.validate(new ArrayList<PojoClass>()));
     Assert.assertEquals(1, validator.validateRecursively(noClassOfItsOwn).size());
   }
 

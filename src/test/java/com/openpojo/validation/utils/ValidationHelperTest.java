@@ -32,8 +32,10 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
+import com.openpojo.validation.violations.sample.AnEnum;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -80,6 +82,106 @@ public class ValidationHelperTest {
                 && fieldEntry.isFinal()
                 && !ValidationHelper.isStaticFinal(fieldEntry));
       }
+    }
+  }
+
+  @Test
+  public void aRunOnNoClassesFails() {
+    assertNoneValidated("No classes were validated.", new ArrayList<PojoClass>(), rules(new CountingRule()),
+        testers(new CountingTester()));
+  }
+
+  @Test
+  public void aRunWithNoRuleAndNoTesterFails() {
+    assertNoneValidated("No classes were validated.", classes(StaticFinalData.class), new ArrayList<Rule>(),
+        new ArrayList<Tester>());
+  }
+
+  @Test
+  public void testersAloneOnInterfacesAndEnumsFail() {
+    CountingTester tester = new CountingTester();
+
+    assertNoneValidated("No classes were validated.\nSkipped:"
+        + "\n  - " + Tester.class.getName() + ": testers do not run on an interface or an enum."
+        + "\n  - " + AnEnum.class.getName() + ": testers do not run on an interface or an enum.",
+        classes(Tester.class, AnEnum.class), new ArrayList<Rule>(), testers(tester));
+    Assert.assertEquals(0, tester.runs);
+  }
+
+  @Test
+  public void aRuleOnAnInterfaceOrAnEnumIsARunThatValidated() {
+    CountingRule rule = new CountingRule();
+    CountingTester tester = new CountingTester();
+
+    ValidationHelper.runValidation(classes(Tester.class, AnEnum.class), rules(rule), testers(tester), false);
+
+    Assert.assertEquals(2, rule.evaluations);
+    Assert.assertEquals(0, tester.runs);
+  }
+
+  @Test
+  public void aRuleAloneOrATesterAloneOnAClassIsARunThatValidated() {
+    CountingRule rule = new CountingRule();
+    CountingTester tester = new CountingTester();
+
+    ValidationHelper.runValidation(classes(StaticFinalData.class), rules(rule), new ArrayList<Tester>(), false);
+    ValidationHelper.runValidation(classes(StaticFinalData.class), new ArrayList<Rule>(), testers(tester), false);
+    ValidationHelper.runValidation(PojoClassFactory.getPojoClass(StaticFinalData.class), rules(rule),
+        new ArrayList<Tester>());
+
+    Assert.assertEquals(2, rule.evaluations);
+    Assert.assertEquals(1, tester.runs);
+  }
+
+  @Test
+  public void oneValidatedClassIsEnoughBesideClassesThatWereSkipped() {
+    CountingTester tester = new CountingTester();
+
+    ValidationHelper.runValidation(classes(Tester.class, StaticFinalData.class, AnEnum.class), new ArrayList<Rule>(),
+        testers(tester), false);
+
+    Assert.assertEquals(1, tester.runs);
+  }
+
+  private static void assertNoneValidated(String message, List<PojoClass> pojoClasses, List<Rule> rules,
+                                          List<Tester> testers) {
+    try {
+      ValidationHelper.runValidation(pojoClasses, rules, testers, false);
+    } catch (AssertionError noneValidated) {
+      Assert.assertEquals(message, noneValidated.getMessage());
+      return;
+    }
+    Assert.fail("a run that validated no class passed");
+  }
+
+  private static List<PojoClass> classes(Class<?>... classes) {
+    List<PojoClass> pojoClasses = new ArrayList<PojoClass>();
+    for (Class<?> clazz : classes)
+      pojoClasses.add(PojoClassFactory.getPojoClass(clazz));
+    return pojoClasses;
+  }
+
+  private static List<Rule> rules(Rule rule) {
+    return Collections.singletonList(rule);
+  }
+
+  private static List<Tester> testers(Tester tester) {
+    return Collections.singletonList(tester);
+  }
+
+  private static class CountingRule implements Rule {
+    private int evaluations;
+
+    public void evaluate(PojoClass pojoClass) {
+      evaluations++;
+    }
+  }
+
+  private static class CountingTester implements Tester {
+    private int runs;
+
+    public void run(PojoClass pojoClass) {
+      runs++;
     }
   }
 

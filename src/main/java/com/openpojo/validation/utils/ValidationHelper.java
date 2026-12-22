@@ -87,7 +87,8 @@ public final class ValidationHelper {
   }
 
   /**
-   * Validate a class with every rule and tester, then fail with every violation and skip in one error.
+   * Validate a class with every rule and tester, then fail with every violation and skip in one error. A run in which
+   * no rule was evaluated and no tester ran fails too.
    *
    * @param pojoClass
    *     The class to validate.
@@ -101,7 +102,9 @@ public final class ValidationHelper {
   }
 
   /**
-   * Validate every class with every rule and tester, then fail with every violation and skip in one error.
+   * Validate every class with every rule and tester, then fail with every violation and skip in one error. A run in
+   * which no rule was evaluated and no tester ran on any class fails too: no classes, only classes that are skipped,
+   * or no rule and no tester.
    *
    * @param pojoClasses
    *     The classes to validate.
@@ -115,19 +118,26 @@ public final class ValidationHelper {
   public static void runValidation(List<PojoClass> pojoClasses, List<Rule> rules, List<Tester> testers,
                                    boolean stopAtFirstViolation) {
     final ViolationReport report = new ViolationReport(stopAtFirstViolation);
+    boolean validated = false;
     for (PojoClass pojoClass : pojoClasses)
-      validate(pojoClass, rules, testers, report);
+      validated |= validate(pojoClass, rules, testers, report);
     report.affirmNone();
+    if (!validated)
+      report.failNoneValidated();
   }
 
-  private static void validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers, ViolationReport report) {
+  /**
+   * @return true if a rule was evaluated or a tester ran on the class.
+   */
+  private static boolean validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers,
+                                  ViolationReport report) {
     final Logger logger = LoggerFactory.getLogger(DefaultValidator.class);
     if (pojoClass.isSynthetic()) {
       logger.warn("Attempt to validate synthetic class=[{0}] ignored, consider using FilterSyntheticClasses filter when " +
           "calling PojoClassFactory", pojoClass.getClazz());
       report.skipped(pojoClass.getClazz().getName()
           + ": a synthetic class, not validated; leave it out with FilterSyntheticClasses.");
-      return;
+      return false;
     }
 
     boolean inaccessibleFieldsFail = false;
@@ -157,11 +167,11 @@ public final class ValidationHelper {
     if ((pojoClass.isInterface() || pojoClass.isEnum()) && testers.size() > 0) {
       logger.warn("Attempt to execute behavioural test on non-constructable class=[{0}] ignored", pojoClass.getClazz());
       report.skipped(pojoClass.getClazz().getName() + ": testers do not run on an interface or an enum.");
-      return;
+      return !rules.isEmpty();
     }
 
     if (testers.isEmpty())
-      return;
+      return !rules.isEmpty();
     report.randomValuesUsed();
     final Violations seeded = withTheSeed(violations);
     for (final Tester tester : testers) {
@@ -176,11 +186,12 @@ public final class ValidationHelper {
         if (asmUnusable != null && failure instanceof RuntimeException) {
           violations.add("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage()
               + ". To skip it instead, " + howToSkip(pojoClass));
-          return;
+          break;
         }
         violations.add(withTheSeed(failure));
       }
     }
+    return true;
   }
 
   /**

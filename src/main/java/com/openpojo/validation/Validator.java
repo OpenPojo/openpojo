@@ -31,7 +31,7 @@ import com.openpojo.reflection.PojoClassFilter;
 public interface Validator {
 
   /**
-   * Validate for a given pojoClass.
+   * Validate for a given pojoClass. The run fails when the class is skipped, as a synthetic class is.
    *
    * @param pojoClass
    *     the PojoClass to validate.
@@ -39,7 +39,8 @@ public interface Validator {
   void validate(PojoClass pojoClass);
 
   /**
-   * Validate for a given list of pojo classes. An empty list fails, as nothing would be validated.
+   * Validate for a given list of pojo classes. The run fails when it validates none: an empty list, or only classes
+   * that are skipped, as a synthetic class is.
    *
    * @param pojoClasses
    *     the set of PojoClasses to validate.
@@ -48,7 +49,8 @@ public interface Validator {
 
   /**
    * Validate for a given package and a filter. The run fails when the package and the filters select no class, as
-   * with a package that holds only sub-packages or a filter that keeps nothing.
+   * with a package that holds only sub-packages or a filter that keeps nothing, and when it validates none of the
+   * classes selected, as with a package that holds only a package-info.
    *
    * @param packageName
    *     The package name to run the validation against.
@@ -61,7 +63,7 @@ public interface Validator {
 
   /**
    * Validate for a given package and all its sub-packages with a given filter. The run fails when the packages and
-   * the filters select no class.
+   * the filters select no class, and when it validates none of the classes selected.
    *
    * @param packageName
    *     The package name to run the validation against.
