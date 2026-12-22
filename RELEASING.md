@@ -23,8 +23,9 @@ V=1.0.0
 2. **Check master is green**: CI and Docs on the merge commit.
 
    ```bash
-   gh run list --branch master --workflow ci.yml --limit 1
-   gh run list --branch master --workflow docs.yml --limit 1
+   git fetch origin
+   gh run list --workflow ci.yml --event push --commit $(git rev-parse origin/master)
+   gh run list --workflow docs.yml --event push --commit $(git rev-parse origin/master)
    ```
 
 3. **Dry run**, from the Actions tab (Release, Run workflow, "publish" left unticked) or:
