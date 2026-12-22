@@ -46,27 +46,32 @@ V=1.0.0
 
 ## 2. The tag
 
-Tag the commit the dry run built, once both the dry run and CI on that commit passed. With `R` or `V` unset, or
-either run not green, it stops instead of tagging whatever is checked out:
+Tag the commit the dry run built. It stops instead of tagging unless `R` is a passing dry run of `V` on master, CI
+and Docs passed on that commit, and its CHANGELOG has the dated `## $V (` section (a release candidate has none):
 
 ```bash
 git fetch origin
-C=$(gh run view "${R:?set R to the dry run}" --json headSha,conclusion -q 'select(.conclusion == "success") | .headSha')
-CI=$(gh run list --workflow ci.yml --event push --commit "${C:?the dry run did not pass}" --limit 1 \
+Q='select(.conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "master")'
+C=$(gh run view "${R:?set R to the dry run}" --json conclusion,event,headBranch,headSha,jobs \
+  -q "$Q | select(any(.jobs[]; .name == \"Release ${V:?}\")) | .headSha")
+CI=$(gh run list --workflow ci.yml --event push --commit "${C:?R is not a passing dry run of V}" --limit 1 \
   --json conclusion -q '.[0].conclusion')
-if [ "$CI" = success ]; then
+DOCS=$(gh run list --workflow docs.yml --event push --commit "${C:?}" --limit 1 --json conclusion -q '.[0].conclusion')
+DATED=$(git show "${C:?}:CHANGELOG.md" | grep -cF "## $V (")
+case $V in *-*) DATED=candidate ;; esac
+if [ "$CI" = success ] && [ "$DOCS" = success ] && [ "${DATED:-0}" != 0 ]; then
   git tag -a "openpojo-${V:?}" -m "OpenPojo $V" "$C" && git push origin "openpojo-$V"
 else
-  echo "CI on $C is not green: $CI"
+  echo "Not tagging: dry run ${R:-unset}, commit ${C:-none}, CI ${CI:-none}, Docs ${DOCS:-none}, dated ${DATED:-no}"
 fi
 ```
 
-A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version number.
-Once the tag's run shows on the Actions tab, point `R` at it, and approve it as for the dry run:
+A run that shows `cancelled` was stopped by a newer push to master: re-run it from its page, or dry-run the newer
+commit. A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version
+number. Once the tag's run shows on the Actions tab, approve it as for the dry run:
 
 ```bash
-R=$(gh run list --workflow release.yml --event push --commit $(git rev-parse "openpojo-$V^{commit}") --limit 1 \
-  --json databaseId -q '.[0].databaseId')
+gh run list --workflow release.yml --event push --branch "openpojo-$V"
 ```
 
 Its two jobs:
