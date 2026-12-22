@@ -13,10 +13,11 @@ V=1.0.0
 ## 1. Before the tag
 
 1. **Date the CHANGELOG** in a pull request: `## Unreleased (1.0.0)` becomes `## 1.0.0 (YYYY-MM-DD)`, the day you
-   tag. The install snippets and the "latest release" links show the new version:
+   tag. The install snippets, the "latest release" links and the upgrade guide show the new version:
 
    ```bash
-   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]' -- README.md docs/pages
+   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`' \
+     -- README.md docs/pages
    ```
 
    The pom stays at its `-SNAPSHOT`: the workflow sets the version. Merge the pull request.
@@ -48,7 +49,9 @@ V=1.0.0
 
 Tag the commit the dry run built. It stops instead of tagging unless `R` is a passing dry run of `V` on master that
 only bundled (publish unticked), CI and Docs passed on that commit, and its CHANGELOG dates `V`, as in
-`## 1.0.0 (2026-12-28)` (a release candidate has no section):
+`## 1.0.0 (2026-12-28)` (a release candidate, any version with a suffix, has no section). Release runs take turns,
+and one waiting for approval holds the tag's run back, so first reject any that waits
+(`gh run list --workflow release.yml --status waiting`; on its page, Review deployments, Reject):
 
 ```bash
 git fetch origin
@@ -60,7 +63,7 @@ CI=$(gh run list --workflow ci.yml --event push --commit "${C:?R is not a passin
   --json conclusion -q '.[0].conclusion')
 DOCS=$(gh run list --workflow docs.yml --event push --commit "${C:?}" --limit 1 --json conclusion -q '.[0].conclusion')
 DATED=$(git show "${C:?}:CHANGELOG.md" | grep -F "## $V (" | grep -cE '^## [^ ]+ \([0-9]{4}-[0-9]{2}-[0-9]{2}\)')
-case $V in *-*) DATED=candidate ;; esac
+echo "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || DATED=candidate
 if [ "$CI" = success ] && [ "$DOCS" = success ] && [ "${DATED:-0}" != 0 ]; then
   git tag -a "openpojo-${V:?}" -m "OpenPojo $V" "$C" && git push origin "openpojo-$V"
 else
@@ -68,12 +71,10 @@ else
 fi
 ```
 
-A run that shows `cancelled` was stopped by a newer push to master: re-run it from its page, or dry-run the newer
-commit. Release runs take turns, and one waiting for approval holds the tag's run back, so before tagging, reject any
-that waits (`gh run list --workflow release.yml --status waiting`; on its page, Review deployments, Reject). A run
-queued behind another is cancelled by the next one to queue, so re-run a cancelled tag run from its page. A pushed
-`openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version number. Once
-the tag's run shows on the Actions tab, approve it as for the dry run:
+A CI or Docs run that shows `cancelled` was stopped by a newer push to master: once the newer run has finished,
+re-run it from its page, or dry-run the newer commit. A pushed `openpojo-*` tag can't be moved or deleted (ruleset
+"release tags"), so a wrong one costs its version number. Once the tag's run shows on the Actions tab, approve it as
+for the dry run; if another Release run queued after it and cancelled it, re-run it from its page:
 
 ```bash
 gh run list --workflow release.yml --event push --branch "openpojo-$V"
@@ -172,15 +173,15 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   ```
 
   No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks.
-  Fix it through pull requests into the branch, which CI runs, and date its CHANGELOG there. There is no dry run:
+  Fix it through pull requests into the branch, which CI runs. Date its CHANGELOG there and move the install
+  snippets in `docs/pages` on (step 1.1's `git grep`): its site is built from the tag. There is no dry run:
   the environment starts one only from master, and CI runs on pushes to master only, so run CI on the branch's tip
   and tag the commit that run checked once it is green. Docs has no manual run, so check that it passed on the last
   pull request merged into the branch (`gh pr checks` with its number). Note the tip first, so an older run can't
   stand in for it:
 
   ```bash
-  git fetch origin && T=$(git rev-parse "origin/${B:?}")
-  gh workflow run ci.yml --ref "$B"
+  T= && git fetch origin && T=$(git rev-parse --verify -q "origin/${B:?}") && gh workflow run ci.yml --ref "$B"
   ```
 
   Once the run shows on the Actions tab, wait for it; the tag stops unless the CHANGELOG at the tip dates `V` and
@@ -199,12 +200,14 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 
   The site replaces only openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that
   back. GitHub may start its notes at the newest tag, which the branch doesn't hold, so make them again from `Z`,
-  before you move `Z` on. Copy the release's CHANGELOG section to master's; the baseline on master stays.
+  before you move `Z` on; the notes change only when the new ones could be made. Copy the release's CHANGELOG
+  section to master's; the baseline on master stays.
 
   ```bash
   gh release edit "openpojo-${L:?}" --latest
-  gh api repos/OpenPojo/openpojo/releases/generate-notes -f tag_name="openpojo-${V:?}" \
-    -f previous_tag_name="openpojo-${Z:?}" -q .body | gh release edit "openpojo-$V" --notes-file -
+  NOTES=$(gh api repos/OpenPojo/openpojo/releases/generate-notes -f tag_name="openpojo-${V:?}" \
+    -f previous_tag_name="openpojo-${Z:?}" -q .body) && [ -n "$NOTES" ] \
+    && gh release edit "openpojo-$V" --notes "$NOTES"
   ```
 
 - **A release candidate**, `V=1.1.0-RC1`: steps 1.2, 1.3, 2, 3.1 and 3.2, without dating the CHANGELOG. Central
@@ -215,6 +218,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   L=1.0.0
   gh release edit "openpojo-${V:?}" --prerelease && gh release edit "openpojo-${L:?}" --latest
   ```
+
+  The final release's notes may then start at the candidate. After its run, check them; if they do, make them again
+  from the last final release, as for a patch to an older minor, with `Z` set to that release.
 
 ## When a run fails
 
@@ -250,9 +256,9 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
   Only the run can attest the jars. If its attestation step failed, step 3.2 fails too; say so in the notes:
 
   ```bash
-  { gh release view "openpojo-${V:?}" -R OpenPojo/openpojo --json body -q .body
-    echo; echo "These jars have no build attestation: the release run's attestation step failed."
-  } | gh release edit "openpojo-$V" -R OpenPojo/openpojo --notes-file -
+  NOTES=$(gh release view "openpojo-${V:?}" -R OpenPojo/openpojo --json body -q .body) \
+    && printf '%s\n\n%s\n' "$NOTES" "These jars have no build attestation: the run's attestation step failed." \
+    | gh release edit "openpojo-$V" -R OpenPojo/openpojo --notes-file -
   ```
 
 - **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
