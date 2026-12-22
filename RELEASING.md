@@ -177,6 +177,7 @@ First look in the [Central Portal](https://central.sonatype.com/publishing/deplo
   export PATH=/tmp/openpojo-docs/bin:$PATH DOCS_RELEASED=true DOCS_BUILD=$(git rev-parse HEAD) M=${V%.*}
   git fetch --no-tags origin gh-pages:gh-pages
   mike deploy --push --update-aliases --alias-type redirect --title $M $M stable && mike set-default --push stable
+  cd - && git worktree remove --force /tmp/openpojo-site
   ```
 
   For an older minor, deploy it alone: `mike deploy --push --title $M $M`.
@@ -192,6 +193,7 @@ First look in the [Central Portal](https://central.sonatype.com/publishing/deplo
    git fetch origin gh-pages:gh-pages && git worktree add /tmp/openpojo-pages gh-pages && cd /tmp/openpojo-pages
    git rm -r -q index-future.html images javascripts stylesheets params.json
    git commit -m "#240 Remove the 2018 site, which the documentation site replaces" && git push origin gh-pages
+   cd - && git worktree remove /tmp/openpojo-pages
    ```
 
    openpojo.com still opens 1.0, and <https://openpojo.com/params.json> is a 404.
