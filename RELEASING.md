@@ -166,7 +166,9 @@ for nothing reaching Central.
 
 - **Nothing reached Central** (a failed build or test, signing, a 429 from Maven Central): press Re-run failed jobs on
   the run's page and approve it again. When the fix needs a change, merge it and release the next patch: the tag stays
-  where it is.
+  where it is. In the fix's pull request, date the CHANGELOG section as the next patch, with a line saying the
+  version before it was tagged but never published, and move the install snippets on (step 1's `git grep`). Section 4
+  waits for the version that reaches Central.
 - **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Make the
   GitHub release from the kept bundle, then publish the site by hand, as below: its job runs only after Release
   succeeds. Only the run can attest the jars, so if that step failed, the release has no attestation; say so in its
