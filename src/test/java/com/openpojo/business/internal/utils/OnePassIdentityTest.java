@@ -284,6 +284,31 @@ public class OnePassIdentityTest {
     Assert.assertFalse(OnePassIdentity.areEqual(new FillsItself(null, "x"), new FillsItself(null, "y")));
   }
 
+  /**
+   * The pass reads the key whose code fills in a required key before it reads that key, so it finds the key filled in
+   * and answers itself, as the built-in handler does once the key is filled in. The built-in handler alone validates
+   * first, and refuses the object.
+   */
+  @Test
+  public void aKeyThatFillsInALaterRequiredKeyWhileThePassRunsGetsTheAnswerOfTheFilledInObject() {
+    FillsALaterKey unfilled = new FillsALaterKey("x");
+    assertThat(thrownBy(() -> BUILT_IN.validate(unfilled)).getMessage(), containsString("Field required"));
+
+    FillsALaterKey hashed = new FillsALaterKey("filled");
+    int hashCode = OnePassIdentity.getHashCode(hashed);
+    Assert.assertEquals("filled", hashed.name);
+    Assert.assertEquals(BUILT_IN.generateHashCode(hashed), hashCode);
+
+    for (Object fill : new Object[] { "x", "y" }) {
+      FillsALaterKey first = new FillsALaterKey("x");
+      FillsALaterKey second = new FillsALaterKey(fill);
+      boolean equal = OnePassIdentity.areEqual(first, second);
+      Assert.assertEquals("x", first.name);
+      Assert.assertEquals(fill, second.name);
+      Assert.assertEquals(BUILT_IN.areEqual(first, second), equal);
+    }
+  }
+
   private static List<Throwable> failures() {
     return Arrays.<Throwable>asList(new IllegalStateException("runtime"), new AssertionError("error"),
         new IOException("checked"), new StackOverflowError());
@@ -564,6 +589,43 @@ public class OnePassIdentityTest {
     public boolean equals(Object other) {
       owner.part = fill;
       ((Filler) other).owner.part = ((Filler) other).fill;
+      return true;
+    }
+  }
+
+  private static class FillsALaterKey {
+    @BusinessKey
+    private final NameFiller filler;
+    @BusinessKey
+    private Object name;
+
+    FillsALaterKey(Object fill) {
+      filler = new NameFiller(this, fill);
+    }
+  }
+
+  /**
+   * Fills in its owner's name when its hashCode runs, and both owners' when its equals runs.
+   */
+  private static class NameFiller {
+    private final FillsALaterKey owner;
+    private final Object fill;
+
+    NameFiller(FillsALaterKey owner, Object fill) {
+      this.owner = owner;
+      this.fill = fill;
+    }
+
+    @Override
+    public int hashCode() {
+      owner.name = fill;
+      return 7;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      owner.name = fill;
+      ((NameFiller) other).owner.name = ((NameFiller) other).fill;
       return true;
     }
   }
