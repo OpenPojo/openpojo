@@ -13,7 +13,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
-| `No classes to validate` | [Runs that validated nothing](#runs-that-validated-nothing) |
+| `No classes to validate` or `No classes were validated` | [Runs that validated nothing](#runs-that-validated-nothing) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
 | OpenPojo's log output moved or is missing | [Logging](#logging) |
 
@@ -66,8 +66,9 @@ that field.
 
 ## Runs that validated nothing
 
-A package and filters that select no class, or an empty list, passed 0.9.1; now the run fails. Check the package name
-and the filters; `validateRecursively` covers sub-packages.
+A run that checked no class passed 0.9.1; now it fails. Check the package name and the filters; `validateRecursively`
+covers sub-packages. A `package-info` alone, or an interface or enum with testers and no rules, is not a class
+checked.
 
 ## Several violations at once
 
