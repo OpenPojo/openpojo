@@ -103,6 +103,24 @@ public final class TwoConstantEnums {
     }
   }
 
+  public static final class GetterOfAnotherFinalField {
+    private final Switch first;
+    private final Switch second;
+
+    public GetterOfAnotherFinalField(Switch first, Switch second) {
+      this.first = first;
+      this.second = second;
+    }
+
+    public Switch getFirst() {
+      return second;
+    }
+
+    public Switch getSecond() {
+      return second;
+    }
+  }
+
   public static final class WitherIgnoringItsArgument {
     private final Switch value;
 

@@ -107,26 +107,28 @@ public class GetterTester implements Tester {
 
   /**
    * A final field keeps the value it was constructed with, never a reflective write: the getter is tested on two
-   * instances built through the constructor argument the field is assigned from, the second one built again until the
-   * field differs. A field the constructor stops giving another value is tested on the first only. The getter is
-   * judged against the field's own value, since a constructor may normalise the argument, as min, max or a clamp do,
-   * and still keep it unchanged for the random values the binding was found with.
+   * instances built through the constructor argument the field is assigned from. The second is built from the first's
+   * arguments with another value for that one argument, again until the field differs, so a getter that returns
+   * another field fails on one of them. A field the constructor stops giving another value is tested on the first
+   * only. The getter is judged against the field's own value, since a constructor may normalise the argument, as min,
+   * max or a clamp do, and still keep it unchanged for the random values the binding was found with.
    */
   private void testOnTwoInstances(final ConstructorBinding binding, final PojoField fieldEntry) {
     final String builtThrough = " built through " + binding;
-    final Object instance = binding.newInstance();
+    final Object[] arguments = binding.newArguments();
+    final Object instance = binding.newInstance(arguments);
     final Object value = fieldEntry.get(instance);
     affirmGetterReturns(value, instance, fieldEntry, builtThrough);
 
-    final Object other = instanceWithAnotherValue(binding, fieldEntry, value);
+    final Object other = instanceWithAnotherValue(binding, fieldEntry, arguments, value);
     if (other != null)
       affirmGetterReturns(fieldEntry.get(other), other, fieldEntry, builtThrough);
   }
 
   private static Object instanceWithAnotherValue(final ConstructorBinding binding, final PojoField fieldEntry,
-                                                 final Object value) {
+                                                 final Object[] arguments, final Object value) {
     for (int attempt = 0; attempt < EqualsAndHashCodeTester.ATTEMPTS_FOR_A_DIFFERENT_VALUE; attempt++) {
-      final Object other = binding.newInstance();
+      final Object other = binding.newInstance(binding.withAnotherBoundArgument(arguments));
       if (!EqualsAndHashCodeTester.areEqual(fieldEntry.get(other), value))
         return other;
     }

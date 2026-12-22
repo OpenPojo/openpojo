@@ -69,6 +69,12 @@ public class AccessorsTestedWithTwoValuesTest {
   }
 
   @Test
+  public void aGetterOfAFinalFieldThatReturnsAnotherFinalFieldFailsOnEverySeed() {
+    assertFailsOnEverySeed(new GetterTester(), Booleans.GetterOfAnotherFinalField.class,
+        BoxedBooleans.GetterOfAnotherFinalField.class, TwoConstantEnums.GetterOfAnotherFinalField.class);
+  }
+
+  @Test
   public void gettersThatReadEachOthersFieldFailOnEverySeed() {
     assertFailsOnEverySeed(new GetterTester(), Booleans.SwappedAccessors.class, BoxedBooleans.SwappedAccessors.class,
         TwoConstantEnums.SwappedAccessors.class);
