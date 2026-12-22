@@ -50,7 +50,8 @@ public class XMLGregorianCalendarRandomGenerator implements RandomGenerator {
   public Object doGenerate(final Class<?> type) {
     GregorianCalendar gregorianCalendar = new GregorianCalendar();
 
-    gregorianCalendar.setTime(new Date(RandomFactory.getRandomValue(Long.class)));
+    long randomTime = RandomFactory.getRandomValue(Long.class) & Long.MAX_VALUE;
+    gregorianCalendar.setTime(new Date(randomTime));
 
     try {
       return DatatypeFactory.newInstance().newXMLGregorianCalendar(gregorianCalendar);

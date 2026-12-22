@@ -24,6 +24,8 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.generator.AbstractGeneratorTest;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import org.junit.Assert;
+import org.junit.Test;
 
 /**
  * @author oshoukry
@@ -39,5 +41,15 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
 
   protected RandomGenerator getRandomGenerator() {
     return XMLGregorianCalendarRandomGenerator.getInstance();
+  }
+
+  @Test
+  public void shouldAlwaysGenerateValidXMLGregorianCalendarValues() {
+    RandomGenerator generator = getRandomGenerator();
+    for (int i = 0; i < 50_000; i++) {
+      XMLGregorianCalendar value = (XMLGregorianCalendar) generator.doGenerate(XMLGregorianCalendar.class);
+      value.hashCode();
+      Assert.assertTrue(value.equals(value.clone()));
+    }
   }
 }

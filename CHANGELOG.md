@@ -285,6 +285,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 ### Fixed
 
+- `XMLGregorianCalendarRandomGenerator` generates non-negative epoch timestamps (CE years) so
+  JDK's `DatatypeFactory.newXMLGregorianCalendar(GregorianCalendar)` never produces an invalid
+  29 February BCE date and generated values always answer `hashCode()` and `equals()` (#331).
+
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
   com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1
