@@ -61,7 +61,8 @@ public final class ConstructorBinding {
   }
 
   /**
-   * @return a new instance built through this constructor from the arguments given.
+   * @return a new instance built from the arguments given, through the constructor of the class they fit: this one
+   * for arguments made by {@link #newArguments()}, also with a value of the same type in place of one of them.
    */
   public Object newInstance(final Object[] arguments) {
     return InstanceFactory.getInstance(pojoClass, arguments);

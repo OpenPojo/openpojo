@@ -36,6 +36,9 @@ import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString
 
 /**
  * Test the getter and ensure it retrieves from the field being tested if and only if it has a getter defined.
+ * Each getter is read for two random values of its field that differ, so one that returns a value of its own, or
+ * another field's, fails whatever it returns; a type no second value can be made of, as an enum with one constant, is
+ * tested with the one.
  *
  * @author oshoukry
  */

@@ -29,8 +29,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   tested with one value as before.
   A setter and a getter are called twice per field, on the same instance, and the testers log two `Testing Field`
   lines for it. So a setter that refuses or ignores a second call, and a getter that caches something made from its
-  field, fail as well: leave such a field out by name. A failure on the second value ends its message with "the
-  second value tested on the same instance".
+  field, fail as well: leave such a field out by name. A failure on the second value says "the second value tested on
+  the same instance".
   **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
   earlier 1.0.0 build gives other values now.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
