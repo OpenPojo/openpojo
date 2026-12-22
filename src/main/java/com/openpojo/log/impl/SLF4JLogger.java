@@ -33,7 +33,7 @@ public final class SLF4JLogger extends Logger {
 
   static {
     final String className = "org.slf4j.Logger";
-    if (!ClassUtil.isClassLoaded(className)) {
+    if (ClassUtil.loadClass(className, true, SLF4JLogger.class.getClassLoader()) == null) {
       throw new RuntimeException(className + " - Not loaded");
     }
   }

@@ -31,6 +31,7 @@ import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.utils.MessageFormatter;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.internal.runtime.ContextClassLoader;
 import com.openpojo.reflection.java.Java;
 
 /**
@@ -60,7 +61,7 @@ public abstract class PackageLoader {
     String normalizedPath = fromJDKPackageToJDKPath(path);
     Enumeration<URL> urls;
     try {
-      urls = getThreadClassLoader().getResources(normalizedPath);
+      urls = ContextClassLoader.get().getResources(normalizedPath);
     } catch (IOException e) {
       throw ReflectionException.getInstance(MessageFormatter.format("Failed to getThreadResources for path[{0}]", path), e);
     }
@@ -79,10 +80,6 @@ public abstract class PackageLoader {
       return new FilePackageLoader(packageURL, packageName);
     }
     throw new IllegalArgumentException("Unknown package loader protocol: " + packageURL.getProtocol());
-  }
-
-  private static ClassLoader getThreadClassLoader() {
-    return Thread.currentThread().getContextClassLoader();
   }
 
   private static String fromJDKPackageToJDKPath(final String path) {

@@ -38,6 +38,20 @@ public class ASMDetectorTest {
   }
 
   @Test
+  public void canDetectASMWhenTheThreadHasNoContextClassLoader() {
+    Thread thread = Thread.currentThread();
+    ClassLoader original = thread.getContextClassLoader();
+    thread.setContextClassLoader(null);
+    try {
+      assertThat(asmDetector.isASMLoaded(), is(true));
+      assertThat(asmDetector.isASM9(), is(true));
+      assertThat(asmDetector.getVersion().getVersion(), notNullValue());
+    } finally {
+      thread.setContextClassLoader(original);
+    }
+  }
+
+  @Test
   public void canGetBundleVersion() {
     Version currentVersion = asmDetector.getBundleVersion(ClassUtil.loadClass(ASMDetector.ASM_CLASS_NAME));
     assertThat(currentVersion, notNullValue());

@@ -18,6 +18,8 @@
 
 package com.openpojo.reflection.java.load;
 
+import com.openpojo.reflection.internal.runtime.ContextClassLoader;
+
 /**
  * @author oshoukry
  */
@@ -32,7 +34,7 @@ public class ClassUtil {
   }
 
   public static Class<?> loadClass(String className, boolean initialize) {
-    return loadClass(className, initialize, getThreadClassLoader());
+    return loadClass(className, initialize, ContextClassLoader.get());
   }
 
   public static Class<?> loadClass(String className, boolean initialize, ClassLoader classloader) {
@@ -42,10 +44,6 @@ public class ClassUtil {
       // LinkageError: the class depends on another that wasn't found; ClassNotFoundException: no such class found.
     }
     return null;
-  }
-
-  private static ClassLoader getThreadClassLoader() {
-    return Thread.currentThread().getContextClassLoader();
   }
 
   private ClassUtil() {

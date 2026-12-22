@@ -46,6 +46,28 @@ public class FacadeFactoryTest {
 
   }
 
+  @Test
+  public void shouldGetFirstClassWhenTheThreadHasNoContextClassLoader() {
+    Affirm.affirmEquals("Wrong facade returned!!", firstClass, loadedFacadeClassUnder(null));
+  }
+
+  @Test
+  public void shouldGetFirstClassWhenTheContextClassLoaderCannotSeeIt() {
+    ClassLoader seesOnlyTheJdk = ClassLoader.getSystemClassLoader().getParent();
+    Affirm.affirmEquals("Wrong facade returned!!", firstClass, loadedFacadeClassUnder(seesOnlyTheJdk));
+  }
+
+  private Class<?> loadedFacadeClassUnder(ClassLoader contextClassLoader) {
+    Thread thread = Thread.currentThread();
+    ClassLoader original = thread.getContextClassLoader();
+    thread.setContextClassLoader(contextClassLoader);
+    try {
+      return FacadeFactory.getLoadedFacadeClass(new String[] { firstClass.getName(), secondClass.getName() });
+    } finally {
+      thread.setContextClassLoader(original);
+    }
+  }
+
   @Test(expected = ReflectionException.class)
   public void shouldThrowErorr() {
     FacadeFactory.getLoadedFacadePojoClass(new String[] { RandomFactory.getRandomValue(String.class) });

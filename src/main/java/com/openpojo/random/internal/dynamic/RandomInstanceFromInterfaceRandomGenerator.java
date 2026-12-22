@@ -57,8 +57,7 @@ public class RandomInstanceFromInterfaceRandomGenerator {
 
     InvocationHandler handler = RandomReturnInvocationHandler.getInstance();
 
-    return (T) Proxy.newProxyInstance(Thread.currentThread().getContextClassLoader(),
-        new Class<?>[] { pojoClass.getClazz() }, handler);
+    return (T) Proxy.newProxyInstance(clazz.getClassLoader(), new Class<?>[] { clazz }, handler);
   }
 
   private static class Instance {
