@@ -59,7 +59,7 @@ jobs:
         run: zensical build --strict --clean
 
   publish:
-    name: Publish ${{ github.event.workflow_run.head_branch }}
+    name: Publish the site
     if: >-
       github.event_name == 'workflow_run'
       && github.repository == 'OpenPojo/openpojo'
