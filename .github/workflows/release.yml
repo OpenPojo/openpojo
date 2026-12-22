@@ -9,6 +9,12 @@ name: Release
 # Central Portal user token), GPG_PRIVATE_KEY (armored) and GPG_PASSPHRASE.
 #
 # The jars get a build provenance attestation; check one with: gh attestation verify <jar> -R OpenPojo/openpojo
+#
+# Once a pushed tag is released, the docs job publishes the documentation site, https://openpojo.com, from that tag:
+# mike commits it to the gh-pages branch as the version's minor, so 1.0.0 and 1.0.1 both land in openpojo.com/1.0/. The
+# newest minor is also "stable", which the root of openpojo.com opens; a patch to an older minor replaces only its own
+# pages. A dry run publishes nothing, nor does a version with a suffix, such as 1.1.0-RC1. mike keeps the branch's
+# CNAME and every file it did not deploy.
 
 on:
   push:
@@ -112,3 +118,65 @@ jobs:
             "target/openpojo-$VERSION.jar" \
             "target/openpojo-$VERSION-sources.jar" \
             "target/openpojo-$VERSION-javadoc.jar"
+
+  docs:
+    name: Publish the site
+    needs: release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # To commit to gh-pages
+      contents: write
+    steps:
+      - name: Choose the version
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#openpojo-}"
+          if [[ "$version" =~ ^([0-9]+\.[0-9]+)\.[0-9]+$ ]]; then
+            echo "minor=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::[$version] is not a final release, so the site is not published"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.version.outputs.minor != ''
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.version.outputs.minor != ''
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: maven
+
+      # Pinned by hash in docs/requirements.txt, into a virtual environment of the runner's own Python
+      - name: Install the site's tools
+        if: steps.version.outputs.minor != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/docs"
+          "$RUNNER_TEMP/docs/bin/pip" install --quiet --require-hashes -r docs/requirements.txt
+          echo "$RUNNER_TEMP/docs/bin" >> "$GITHUB_PATH"
+
+      - name: Build the API reference
+        if: steps.version.outputs.minor != ''
+        run: ./mvnw -B -ntp -Pdocs javadoc:javadoc
+
+      - name: Publish to gh-pages
+        if: steps.version.outputs.minor != ''
+        env:
+          MINOR: ${{ steps.version.outputs.minor }}
+          DOCS_BUILD: ${{ github.sha }}
+          DOCS_RELEASED: 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags origin gh-pages:gh-pages
+          # stable moves only forward: a patch to an older minor keeps it where it is
+          newest=$( { mike list --json | jq -r '.[].version'; echo "$MINOR"; } \
+                    | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$newest" = "$MINOR" ]; then
+            mike deploy --push --update-aliases --title "$MINOR" "$MINOR" stable
+            mike set-default --push stable
+          else
+            mike deploy --push --title "$MINOR" "$MINOR"
+          fi

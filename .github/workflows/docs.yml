@@ -3,33 +3,23 @@ name: Docs
 # The documentation site, https://openpojo.com. See "Documentation" in CONTRIBUTING.md.
 #
 # Every pull request and push to master builds the site with --strict, so a broken link, include or page fails before
-# it merges. Nothing is published from them.
-#
-# A release publishes it. When the Release workflow finishes a pushed openpojo-<version> tag without error, this
-# builds the site from that tag and mike commits it to the gh-pages branch, which serves openpojo.com, as the
-# version's minor: 1.0.0 and 1.0.1 both land in openpojo.com/1.0/. The newest minor is also "stable", which the root of
-# openpojo.com opens; a patch to an older minor replaces only its own pages. A dry run of Release publishes nothing,
-# nor does a version with a suffix, such as 1.1.0-RC1. mike keeps the branch's CNAME and every file it did not deploy.
+# it merges. Nothing is published from here: the Release workflow publishes the site once a release succeeds.
 
 on:
   pull_request:
   push:
     branches: [master]
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: docs-${{ github.event_name == 'workflow_run' && 'publish' || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_run' }}
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build the site
-    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -57,71 +47,3 @@ jobs:
         env:
           DOCS_BUILD: ${{ github.sha }}
         run: zensical build --strict --clean
-
-  publish:
-    name: Publish the site
-    if: >-
-      github.event_name == 'workflow_run'
-      && github.repository == 'OpenPojo/openpojo'
-      && github.event.workflow_run.event == 'push'
-      && github.event.workflow_run.conclusion == 'success'
-      && startsWith(github.event.workflow_run.head_branch, 'openpojo-')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      # To commit to gh-pages
-      contents: write
-    steps:
-      - name: Choose the version
-        id: version
-        env:
-          TAG: ${{ github.event.workflow_run.head_branch }}
-        run: |
-          version="${TAG#openpojo-}"
-          if [[ "$version" =~ ^([0-9]+\.[0-9]+)\.[0-9]+$ ]]; then
-            echo "minor=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::[$version] is not a final release, so the site is not published"
-          fi
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.version.outputs.minor != ''
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: steps.version.outputs.minor != ''
-        with:
-          distribution: corretto
-          java-version: 21
-          cache: maven
-
-      - name: Install the site's tools
-        if: steps.version.outputs.minor != ''
-        run: |
-          python3 -m venv "$RUNNER_TEMP/docs"
-          "$RUNNER_TEMP/docs/bin/pip" install --quiet --require-hashes -r docs/requirements.txt
-          echo "$RUNNER_TEMP/docs/bin" >> "$GITHUB_PATH"
-
-      - name: Build the API reference
-        if: steps.version.outputs.minor != ''
-        run: ./mvnw -B -ntp -Pdocs javadoc:javadoc
-
-      - name: Publish to gh-pages
-        if: steps.version.outputs.minor != ''
-        env:
-          MINOR: ${{ steps.version.outputs.minor }}
-          DOCS_BUILD: ${{ github.event.workflow_run.head_sha }}
-          DOCS_RELEASED: 'true'
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch --no-tags origin gh-pages:gh-pages
-          # stable moves only forward: a patch to an older minor keeps it where it is
-          newest=$( { mike list --json | jq -r '.[].version'; echo "$MINOR"; } | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
-          if [ "$newest" = "$MINOR" ]; then
-            mike deploy --push --update-aliases --title "$MINOR" "$MINOR" stable
-            mike set-default --push stable
-          else
-            mike deploy --push --title "$MINOR" "$MINOR"
-          fi
