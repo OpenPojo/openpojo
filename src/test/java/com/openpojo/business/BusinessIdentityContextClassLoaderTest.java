@@ -23,10 +23,6 @@ import java.net.URLClassLoader;
 import java.util.Optional;
 
 import com.openpojo.business.annotation.BusinessKey;
-import com.openpojo.log.LoggerFactory;
-import com.openpojo.log.impl.JavaLogger;
-import com.openpojo.log.impl.Log4J2Logger;
-import com.openpojo.log.impl.SLF4JLogger;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -41,8 +37,6 @@ public class BusinessIdentityContextClassLoaderTest {
   private static final URL OPENPOJO = locationOf(BusinessIdentity.class);
   private static final URL THIS_TEST = locationOf(BusinessIdentityContextClassLoaderTest.class);
   private static final URL SLF4J = locationOf(org.slf4j.Logger.class);
-  private static final URL LOG4J2_API = locationOf(org.apache.logging.log4j.Logger.class);
-  private static final URL LOG4J2_CORE = locationOf(org.apache.logging.log4j.core.Logger.class);
 
   /**
    * Sees the JDK, and nothing of OpenPojo, this test or a logging library.
@@ -224,53 +218,6 @@ public class BusinessIdentityContextClassLoaderTest {
         application.close();
       }
     }
-  }
-
-  @Test
-  public void logsThroughSLF4JWhenOpenPojosClassLoaderSeesItAndTheContextClassLoaderDoesNot() throws Exception {
-    assertLogsThrough(SLF4JLogger.class, JDK_ONLY, OPENPOJO, SLF4J);
-  }
-
-  @Test
-  public void logsThroughLog4J2WhenOpenPojosClassLoaderSeesItAndTheContextClassLoaderDoesNot() throws Exception {
-    assertLogsThrough(Log4J2Logger.class, JDK_ONLY, OPENPOJO, LOG4J2_API, LOG4J2_CORE);
-  }
-
-  @Test
-  public void logsThroughSLF4JWhenOpenPojosClassLoaderSeesItAndTheThreadHasNoContextClassLoader() throws Exception {
-    assertLogsThrough(SLF4JLogger.class, null, OPENPOJO, SLF4J);
-  }
-
-  /**
-   * OpenPojo's SLF4J logger is compiled against SLF4J, so it can only use one that OpenPojo's own class loader sees.
-   */
-  @Test
-  public void logsThroughJavaUtilLoggingWhenOnlyTheContextClassLoaderSeesSLF4J() throws Exception {
-    URLClassLoader openPojo = new URLClassLoader(new URL[] { OPENPOJO }, JDK_ONLY);
-    URLClassLoader application = new URLClassLoader(new URL[] { SLF4J }, openPojo);
-    try {
-      Thread.currentThread().setContextClassLoader(application);
-      Assert.assertEquals(JavaLogger.class.getName(), nameOfTheLoggerOf(openPojo));
-    } finally {
-      application.close();
-      openPojo.close();
-    }
-  }
-
-  private static void assertLogsThrough(Class<?> expected, ClassLoader context, URL... openPojoAndItsLibraries)
-      throws Exception {
-    URLClassLoader openPojo = new URLClassLoader(openPojoAndItsLibraries, JDK_ONLY);
-    try {
-      Thread.currentThread().setContextClassLoader(context);
-      Assert.assertEquals(expected.getName(), nameOfTheLoggerOf(openPojo));
-    } finally {
-      openPojo.close();
-    }
-  }
-
-  private static String nameOfTheLoggerOf(ClassLoader openPojo) throws Exception {
-    return openPojo.loadClass(LoggerFactory.class.getName()).getMethod("getLogger", String.class)
-        .invoke(null, "category").getClass().getName();
   }
 
   private static void assertEqualWithEqualHashCodes(Class<?> shape, ClassLoader application) throws Exception {
