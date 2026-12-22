@@ -46,18 +46,20 @@ V=1.0.0
 
 ## 2. The tag
 
-Tag the commit the dry run built. It stops instead of tagging unless `R` is a passing dry run of `V` on master, CI
-and Docs passed on that commit, and its CHANGELOG has the dated `## $V (` section (a release candidate has none):
+Tag the commit the dry run built. It stops instead of tagging unless `R` is a passing dry run of `V` on master that
+only bundled (publish unticked), CI and Docs passed on that commit, and its CHANGELOG dates `V`, as in
+`## 1.0.0 (2026-12-28)` (a release candidate has no section):
 
 ```bash
 git fetch origin
-Q='select(.conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "master")'
+Q='select(.conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "master")
+  | select(any(.jobs[].steps[]; .name == "Build, sign and bundle"))'
 C=$(gh run view "${R:?set R to the dry run}" --json conclusion,event,headBranch,headSha,jobs \
   -q "$Q | select(any(.jobs[]; .name == \"Release ${V:?}\")) | .headSha")
 CI=$(gh run list --workflow ci.yml --event push --commit "${C:?R is not a passing dry run of V}" --limit 1 \
   --json conclusion -q '.[0].conclusion')
 DOCS=$(gh run list --workflow docs.yml --event push --commit "${C:?}" --limit 1 --json conclusion -q '.[0].conclusion')
-DATED=$(git show "${C:?}:CHANGELOG.md" | grep -cF "## $V (")
+DATED=$(git show "${C:?}:CHANGELOG.md" | grep -F "## $V (" | grep -cE '^## [^ ]+ \([0-9]{4}-[0-9]{2}-[0-9]{2}\)')
 case $V in *-*) DATED=candidate ;; esac
 if [ "$CI" = success ] && [ "$DOCS" = success ] && [ "${DATED:-0}" != 0 ]; then
   git tag -a "openpojo-${V:?}" -m "OpenPojo $V" "$C" && git push origin "openpojo-$V"
@@ -67,8 +69,10 @@ fi
 ```
 
 A run that shows `cancelled` was stopped by a newer push to master: re-run it from its page, or dry-run the newer
-commit. A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so a wrong one costs its version
-number. Once the tag's run shows on the Actions tab, approve it as for the dry run:
+commit. Release runs take turns, and one waiting for approval holds the tag's run back, so before tagging, reject any
+that is waiting (`gh run list --workflow release.yml --status waiting`; on its page, Review deployments, Reject); a run queued behind another can be cancelled by the next one, so re-run
+a cancelled tag run from its page. A pushed `openpojo-*` tag can't be moved or deleted (ruleset "release tags"), so
+a wrong one costs its version number. Once the tag's run shows on the Actions tab, approve it as for the dry run:
 
 ```bash
 gh run list --workflow release.yml --event push --branch "openpojo-$V"
@@ -166,20 +170,27 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks.
   Fix it through pull requests into the branch, which CI runs, and date its CHANGELOG there. There is no dry run:
   the environment starts one only from master, and CI runs on pushes to master only, so run CI on the branch's tip
-  and tag the commit that run checked once it is green. Note the tip first, so an older run can't stand in for it:
+  and tag the commit that run checked once it is green. Docs has no manual run, so check that it passed on the last
+  pull request merged into the branch (`gh pr checks` with its number). Note the tip first, so an older run can't
+  stand in for it:
 
   ```bash
   git fetch origin && T=$(git rev-parse "origin/${B:?}")
   gh workflow run ci.yml --ref "$B"
   ```
 
-  Once the run shows on the Actions tab, wait for it; the tag stops unless that run passes:
+  Once the run shows on the Actions tab, wait for it; the tag stops unless the CHANGELOG at the tip dates `V` and
+  that run passes:
 
   ```bash
-  C=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "${T:?}" --limit 1 \
+  RUN=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "${T:?}" --limit 1 \
     --json databaseId -q '.[0].databaseId')
-  gh run watch "${C:?no CI run for $T yet}" --exit-status \
-    && git tag -a "openpojo-${V:?}" -m "OpenPojo $V" "$T" && git push origin "openpojo-$V"
+  if git show "${T:?}:CHANGELOG.md" | grep -F "## ${V:?} (" | grep -qE '^## [^ ]+ \([0-9]{4}-[0-9]{2}-[0-9]{2}\)'; then
+    gh run watch "${RUN:?no CI run for the tip yet}" --exit-status \
+      && git tag -a "openpojo-$V" -m "OpenPojo $V" "$T" && git push origin "openpojo-$V"
+  else
+    echo "Not tagging: the CHANGELOG at $T does not date $V"
+  fi
   ```
 
   The site replaces only openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that
