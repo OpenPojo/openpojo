@@ -26,6 +26,8 @@ import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
+import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithACopyConstructor;
+import com.openpojo.reflection.internal.bytecode.ByteCodeFactory;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.is;
@@ -121,6 +123,16 @@ public class ConstructorOrderTest {
 
     assertThat(order.compare(startingWithItsOwnClass, endingInItsOwnClass) < 0, is(true));
     assertThat(order.compare(endingInItsOwnClass, startingWithItsOwnClass) > 0, is(true));
+  }
+
+  @Test
+  public void theGeneratedSubclassOfAnAbstractClassTakesItsOwnClassWhenItTakesTheAbstractOne() throws Exception {
+    final Class<?> generated = ByteCodeFactory.getSubClass(AnAbstractClassWithACopyConstructor.class);
+    final Constructor<?> ofTheAbstractClass = generated.getConstructor(AnAbstractClassWithACopyConstructor.class);
+    final Constructor<?> ofBigDecimal = generated.getConstructor(BigDecimal.class);
+
+    assertThat(order.compare(ofBigDecimal, ofTheAbstractClass) < 0, is(true));
+    assertThat(order.compare(ofTheAbstractClass, ofBigDecimal) > 0, is(true));
   }
 
   @Test

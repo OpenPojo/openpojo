@@ -21,6 +21,8 @@ package com.openpojo.reflection.internal.impl;
 import java.lang.reflect.Constructor;
 import java.util.Comparator;
 
+import com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition;
+
 /**
  * The order a class's constructors are listed in: fewest parameters first. Of those with the same number, one that
  * takes its own class, such as a copy constructor, comes after the others: it needs an instance of the class, so it
@@ -45,9 +47,21 @@ final class ConstructorOrder implements Comparator<Constructor<?>> {
   }
 
   private static boolean takesItsOwnClass(final Constructor<?> constructor, final Class<?>[] parameterTypes) {
+    final Class<?> ownClass = classMadeThrough(constructor);
     for (final Class<?> type : parameterTypes)
-      if (type == constructor.getDeclaringClass())
+      if (type == ownClass)
         return true;
     return false;
+  }
+
+  /**
+   * An abstract class is made through its generated subclass, whose constructors take what the abstract class's do:
+   * there the class being made is the abstract one.
+   */
+  private static Class<?> classMadeThrough(final Constructor<?> constructor) {
+    final Class<?> declaringClass = constructor.getDeclaringClass();
+    if (declaringClass.getName().endsWith(SubClassDefinition.GENERATED_CLASS_POSTFIX))
+      return declaringClass.getSuperclass();
+    return declaringClass;
   }
 }

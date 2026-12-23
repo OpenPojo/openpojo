@@ -80,6 +80,14 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
         InstanceFactory.getMostCompleteInstance(abstractClass)).getMadeBy(), is("(BigDecimal)"));
   }
 
+  @Test
+  public void aNullArgumentToAnAbstractClassDoesNotGoToItsConstructorThatTakesItsOwnClass() {
+    final PojoClass abstractClass = PojoClassFactory.getPojoClass(AnAbstractClassWithACopyConstructor.class);
+
+    assertThat(((AnAbstractClassWithACopyConstructor)
+        InstanceFactory.getInstance(abstractClass, (Object) null)).getMadeBy(), is("(BigDecimal)"));
+  }
+
   private static String madeBy(final Object instance) {
     return ((AClassWithConstructorsOfOneLength) instance).getMadeBy();
   }
