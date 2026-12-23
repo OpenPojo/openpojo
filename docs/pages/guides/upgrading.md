@@ -70,6 +70,9 @@ A run that checked no class passed 0.9.1; now it fails. Check the package name a
 covers sub-packages. A `package-info` alone, or an interface or enum with testers and no rules, is not a class
 checked.
 
+Validating one class at a time? Add `FilterSyntheticClasses`: a class the compiler makes, such as `Order$1`, is a run
+of its own there.
+
 ## Several violations at once
 
 One failure now lists every problem. To stop at the first:

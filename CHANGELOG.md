@@ -44,8 +44,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
     validator has testers and no rules. The message is `No classes were validated.`, followed by what was skipped.
 
   **A test that passed while validating nothing fails**: correct the package name or the filters, use
-  `validateRecursively` to reach sub-packages, and keep interfaces and enums out of a run that has only testers. A
-  class count kept by hand is no longer needed to catch a run that validates nothing.
+  `validateRecursively` to reach sub-packages, and keep interfaces and enums out of a run that has only testers.
+  **A loop that validates one class at a time fails on each class that is skipped**, where the same classes pass
+  as one list or one package run: a `package-info`, a class the compiler makes, such as `Order$1` for a `switch` on an
+  enum, and with testers only an interface or an enum. Leave the first two out with `FilterSyntheticClasses`. A class
+  count kept by hand is no longer needed to catch a run that validates nothing.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
@@ -534,4 +537,5 @@ runs on Java 8 (#171).
     to validate", and a run in which no rule or tester ran on any class, as on an empty list, a `package-info` alone
     or an interface with testers only, fails with "No classes were validated" (#295); 0.9.1 passed them. Correct the
     package name or the filters, use `validateRecursively` when the classes are in sub-packages, and keep interfaces
-    and enums out of a run that has only testers.
+    and enums out of a run that has only testers. If you validate one class at a time, add `FilterSyntheticClasses`
+    to the filters that choose the classes: a class the compiler makes, such as `Order$1`, is a run of its own there.
