@@ -18,10 +18,12 @@
 
 package com.openpojo.business.internal.cache;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.internal.utils.BusinessPojoHelper;
+import com.openpojo.reflection.exception.ReflectionException;
 import org.junit.Test;
 import org.testng.Assert;
 
@@ -40,8 +42,42 @@ public class DefaultBusinessKeyFieldTest {
     Assert.assertEquals(expectedToString, businessKeyFieldList.get(0).toString());
   }
 
+  @Test
+  public void shouldSayWhetherTheFieldIsAnArray() throws Exception {
+    Assert.assertTrue(new DefaultBusinessKeyField(AClassWithAnArrayKey.class.getDeclaredField("codes")).isArray());
+    Assert.assertFalse(new DefaultBusinessKeyField(AClassWithBusinessKeys.class.getDeclaredField("name")).isArray());
+  }
+
+  @Test
+  public void shouldReadTheValueOfAPrivateField() throws Exception {
+    AClassWithBusinessKeys instance = new AClassWithBusinessKeys();
+    instance.name = "a name";
+    Assert.assertEquals("a name",
+        new DefaultBusinessKeyField(AClassWithBusinessKeys.class.getDeclaredField("name")).get(instance));
+  }
+
+  @Test
+  public void aFieldClosedAgainAfterwardsIsReportedWithWhatTheJdkSays() throws Exception {
+    Field name = AClassWithBusinessKeys.class.getDeclaredField("name");
+    BusinessKeyField key = new DefaultBusinessKeyField(name);
+    name.setAccessible(false);
+    try {
+      key.get(new AClassWithBusinessKeys());
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(expected.getCause() instanceof IllegalAccessException);
+      Assert.assertEquals(expected.getCause().getMessage(), expected.getMessage());
+      return;
+    }
+    Assert.fail("Read a private field that is not accessible");
+  }
+
   private static class AClassWithBusinessKeys {
     @BusinessKey
     private String name;
+  }
+
+  private static class AClassWithAnArrayKey {
+    @BusinessKey
+    private String[] codes;
   }
 }
