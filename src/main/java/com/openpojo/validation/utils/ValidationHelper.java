@@ -118,26 +118,20 @@ public final class ValidationHelper {
   public static void runValidation(List<PojoClass> pojoClasses, List<Rule> rules, List<Tester> testers,
                                    boolean stopAtFirstViolation) {
     final ViolationReport report = new ViolationReport(stopAtFirstViolation);
-    boolean validated = false;
     for (PojoClass pojoClass : pojoClasses)
-      validated |= validate(pojoClass, rules, testers, report);
+      validate(pojoClass, rules, testers, report);
     report.affirmNone();
-    if (!validated)
-      report.failNoneValidated();
+    report.affirmSomeValidated();
   }
 
-  /**
-   * @return true if a rule was evaluated or a tester ran on the class.
-   */
-  private static boolean validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers,
-                                  ViolationReport report) {
+  private static void validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers, ViolationReport report) {
     final Logger logger = LoggerFactory.getLogger(DefaultValidator.class);
     if (pojoClass.isSynthetic()) {
       logger.warn("Attempt to validate synthetic class=[{0}] ignored, consider using FilterSyntheticClasses filter when " +
           "calling PojoClassFactory", pojoClass.getClazz());
       report.skipped(pojoClass.getClazz().getName()
           + ": a synthetic class, not validated; leave it out with FilterSyntheticClasses.");
-      return false;
+      return;
     }
 
     boolean inaccessibleFieldsFail = false;
@@ -153,6 +147,8 @@ public final class ValidationHelper {
     }
 
     final Violations violations = report.of(pojoClass);
+    if (!rules.isEmpty())
+      report.validated();
     for (final Rule rule : rules) {
       try {
         if (overridesOnlyTheMethodWithoutViolations(rule.getClass(), "evaluate"))
@@ -167,11 +163,12 @@ public final class ValidationHelper {
     if ((pojoClass.isInterface() || pojoClass.isEnum()) && testers.size() > 0) {
       logger.warn("Attempt to execute behavioural test on non-constructable class=[{0}] ignored", pojoClass.getClazz());
       report.skipped(pojoClass.getClazz().getName() + ": testers do not run on an interface or an enum.");
-      return !rules.isEmpty();
+      return;
     }
 
     if (testers.isEmpty())
-      return !rules.isEmpty();
+      return;
+    report.validated();
     report.randomValuesUsed();
     final Violations seeded = withTheSeed(violations);
     for (final Tester tester : testers) {
@@ -186,12 +183,11 @@ public final class ValidationHelper {
         if (asmUnusable != null && failure instanceof RuntimeException) {
           violations.add("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage()
               + ". To skip it instead, " + howToSkip(pojoClass));
-          break;
+          return;
         }
         violations.add(withTheSeed(failure));
       }
     }
-    return true;
   }
 
   /**
