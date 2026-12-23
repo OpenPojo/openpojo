@@ -20,6 +20,7 @@ package com.openpojo.reflection.construct;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
+import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithConstructorsOfOneLength;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Test;
 
@@ -48,7 +49,19 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
     assertThat(madeBy(InstanceFactory.getInstance(pojoClass, (Object) null)), is("(String)"));
   }
 
+  @Test
+  public void anAbstractClassIsMadeThroughTheSameConstructorOfItsGeneratedSubclass() {
+    final PojoClass abstractClass = PojoClassFactory.getPojoClass(AnAbstractClassWithConstructorsOfOneLength.class);
+
+    assertThat(madeByOfAbstract(InstanceFactory.getLeastCompleteInstance(abstractClass)), is("(String)"));
+    assertThat(madeByOfAbstract(InstanceFactory.getMostCompleteInstance(abstractClass)), is("(String)"));
+  }
+
   private static String madeBy(final Object instance) {
     return ((AClassWithConstructorsOfOneLength) instance).getMadeBy();
+  }
+
+  private static String madeByOfAbstract(final Object instance) {
+    return ((AnAbstractClassWithConstructorsOfOneLength) instance).getMadeBy();
   }
 }
