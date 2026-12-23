@@ -74,7 +74,7 @@ that field.
 Of constructors with the same number of parameters, 0.9.1 used the one the JVM listed first, which can change from
 run to run. Now it is [the same one](../how-it-works/random-values.md) every time: `Money(String)` before
 `Money(BigDecimal)`. For a plain instance, a constructor that takes the class itself, such as a copy constructor, is
-used only when there is no other; 0.9.1 used it when it was the shortest. If the one used throws on a random value,
+used only when no other can be called; 0.9.1 used it when it was the shortest. If the one used throws on a random value,
 the class fails every time: leave it out of the run. As a field's type, register a
 [generator](newer-jdks.md#a-type-openpojo-cant-make) for it.
 

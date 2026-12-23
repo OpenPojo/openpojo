@@ -29,9 +29,9 @@ Built in: primitives, strings, numbers, dates and `java.time`, collections, maps
 ??? info "Go deeper: which constructor"
 
     Constructors that do not take the class itself come first, fewest arguments first; of several with the same
-    number, the first by the names `Class.getName()` gives their parameter types. One that takes the class itself,
-    such as a copy constructor, is used only when the class has no other. The first that can be called is used, and
-    no other is tried when it throws.
+    number, the first by the names `Class.getName()` gives their parameter types. Those that take the class itself,
+    such as a copy constructor, come after them. The first that can be called is used, and no other is tried when it
+    throws.
 
 ??? info "Go deeper: abstract classes"
 
