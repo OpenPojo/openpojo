@@ -35,8 +35,8 @@ public class DefaultBusinessKeyFieldTest {
     List<BusinessKeyField> businessKeyFieldList = BusinessPojoHelper.getBusinessKeyFields(AClassWithBusinessKeys.class);
     Assert.assertEquals(1, businessKeyFieldList.size());
     String expectedToString = "DefaultBusinessKeyField [isRequired=true, isComposite=false, isCaseSensitive=true, " +
-        "pojoField=PojoFieldImpl [field=private java.lang.String com.openpojo.business.internal.cache" +
-        ".DefaultBusinessKeyFieldTest$AClassWithBusinessKeys.name, fieldGetter=null, fieldSetter=null]]";
+        "field=private java.lang.String com.openpojo.business.internal.cache" +
+        ".DefaultBusinessKeyFieldTest$AClassWithBusinessKeys.name]";
     Assert.assertEquals(expectedToString, businessKeyFieldList.get(0).toString());
   }
 
