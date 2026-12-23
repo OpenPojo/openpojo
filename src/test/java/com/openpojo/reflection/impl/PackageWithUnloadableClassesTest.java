@@ -189,6 +189,28 @@ public class PackageWithUnloadableClassesTest {
     Assert.fail("The run passed without the classes it could not load");
   }
 
+  /**
+   * The filters keep nothing here, which alone would end the run with "No classes to validate".
+   */
+  @Test
+  public void aValidationRunFailsForTheClassesItCannotLoadWhateverItsFilters() {
+    Validator validator = ValidatorBuilder.create().with(new GetterTester()).build();
+    try {
+      validator.validate(SHOP, pojoClass -> false);
+    } catch (ReflectionException expected) {
+      Assert.assertEquals("Package [" + SHOP + "] has classes that cannot be loaded:\n  " + AUDITABLE + "\n  " + BROKEN,
+          expected.getMessage());
+      try {
+        validator.validateRecursively(SHOP, pojoClass -> false);
+      } catch (ReflectionException alsoExpected) {
+        Assert.assertEquals("Package [" + SHOP + "] has classes that cannot be loaded:\n  " + AUDITABLE + "\n  "
+            + BROKEN + "\n  " + REFUND, alsoExpected.getMessage());
+        return;
+      }
+    }
+    Assert.fail("The run did not fail for the classes it could not load");
+  }
+
   @Test
   public void aValidationRunAppliesItsFiltersToTheClassesThatLoad() {
     Thread.currentThread().setContextClassLoader(contextClassLoader);
