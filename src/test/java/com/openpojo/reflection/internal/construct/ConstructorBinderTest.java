@@ -26,6 +26,7 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.sampleclasses.AChildHidingItsParentsName;
+import com.openpojo.reflection.construct.sampleclasses.AFinalFieldAssignedByConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedCrosswise;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedFromConstructor;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsNotFromArguments;
@@ -133,6 +134,14 @@ public class ConstructorBinderTest {
     ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
 
     assertThat(bindings.get(field(pojoClass, "name")), nullValue());
+  }
+
+  @Test
+  public void shouldBindThroughTheFirstByParameterTypeNameOfTwoConstructorsOfOneLength() {
+    PojoClass pojoClass = getPojoClass(AFinalFieldAssignedByConstructorsOfOneLength.class);
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "value"));
+
+    assertThat(binding.getConstructor().getParameterTypes(), is(new Class<?>[] { String.class }));
   }
 
   @Test
