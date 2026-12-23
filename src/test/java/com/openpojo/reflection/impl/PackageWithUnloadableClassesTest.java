@@ -90,9 +90,7 @@ public class PackageWithUnloadableClassesTest {
   @Test
   public void enumeratingRecursivelyWarnsOfThoseOfThePackagesUnderItToo() {
     Assert.assertEquals(names(Invoice.class), namesOf(PojoClassFactory.getPojoClassesRecursively(SHOP)));
-    Assert.assertEquals(lines(AUDITABLE + GOES_ON, BROKEN + GOES_ON,
-        REFUND + ", so the scan of package [" + Refund.class.getPackage().getName() + "] goes on without it"),
-        warned());
+    Assert.assertEquals(lines(AUDITABLE + GOES_ON, BROKEN + GOES_ON, REFUND + GOES_ON), warned());
   }
 
   @Test

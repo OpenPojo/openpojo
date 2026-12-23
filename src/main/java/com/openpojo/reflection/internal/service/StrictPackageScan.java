@@ -25,12 +25,11 @@ import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.internal.impl.PojoPackageFactory;
 import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
-import com.openpojo.registry.ServiceRegistrar;
 
 /**
- * The scan of a validation run over a package: the classes {@code PojoClassFactory} would enumerate, or a failure
- * that names every class of the package that cannot be loaded, where the enumeration warns of each and goes on. A run
- * that went on would pass without having checked them.
+ * The scan of a validation run over a package: the classes {@code PojoClassFactory} would enumerate, through the same
+ * walk and the same filters, or a failure that names every class of the package that cannot be loaded, where the
+ * enumeration warns of each and goes on. A run that went on would pass without having checked them.
  * <br>
  * This class is internal to OpenPojo and may change.
  */
@@ -74,6 +73,6 @@ public final class StrictPackageScan {
   }
 
   private static PojoClassFilter chainOf(final PojoClassFilter[] filters) {
-    return new FilterChain(new FilterChain(filters), ServiceRegistrar.getInstance().getPojoCoverageFilterService());
+    return DefaultPojoClassLookupService.finalFilterChain(new FilterChain(filters));
   }
 }

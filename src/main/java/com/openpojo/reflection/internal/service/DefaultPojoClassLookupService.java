@@ -18,14 +18,10 @@
 
 package com.openpojo.reflection.internal.service;
 
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
-import com.openpojo.reflection.PojoPackage;
 import com.openpojo.reflection.filters.FilterBasedOnInheritance;
 import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.internal.cache.PojoCache;
@@ -34,6 +30,7 @@ import com.openpojo.reflection.internal.impl.PojoFieldFactory;
 import com.openpojo.reflection.internal.impl.PojoMethodFactory;
 import com.openpojo.reflection.internal.impl.PojoPackageFactory;
 import com.openpojo.reflection.internal.packageloader.UnloadableClass;
+import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
 import com.openpojo.reflection.service.PojoClassLookupService;
 import com.openpojo.registry.Service;
 import com.openpojo.registry.ServiceRegistrar;
@@ -80,27 +77,27 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
   }
 
   public List<PojoClass> getPojoClasses(final String packageName, final PojoClassFilter pojoClassFilter) {
-    return PojoPackageFactory.getPojoPackage(packageName).getPojoClasses(getFinalFilterChain(pojoClassFilter));
-  }
-
-  public List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter pojoClassFilter) {
-    final List<PojoClass> pojoClasses = new LinkedList<PojoClass>();
-    final PojoClassFilter finalFilterChain = getFinalFilterChain(pojoClassFilter);
-
-    final PojoPackage pojoPackage = PojoPackageFactory.getPojoPackage(packageName);
-
-    Queue<PojoPackage> pending = new ConcurrentLinkedQueue<PojoPackage>();
-    pending.add(pojoPackage);
-
-    while (!pending.isEmpty()) {
-      final PojoPackage entry = pending.remove();
-      pending.addAll(entry.getPojoSubPackages());
-      pojoClasses.addAll(entry.getPojoClasses(finalFilterChain));
-    }
+    final UnloadableClasses unloadable = new UnloadableClasses();
+    final List<PojoClass> pojoClasses =
+        PojoPackageFactory.getPojoClasses(packageName, finalFilterChain(pojoClassFilter), unloadable);
+    unloadable.warnOfEach(packageName);
     return pojoClasses;
   }
 
-  private PojoClassFilter getFinalFilterChain(PojoClassFilter pojoClassFilter) {
+  public List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter pojoClassFilter) {
+    final UnloadableClasses unloadable = new UnloadableClasses();
+    final List<PojoClass> pojoClasses =
+        PojoPackageFactory.getPojoClassesRecursively(packageName, finalFilterChain(pojoClassFilter), unloadable);
+    unloadable.warnOfEach(packageName);
+    return pojoClasses;
+  }
+
+  /**
+   * @param pojoClassFilter
+   *     The caller's filter, null for none.
+   * @return the filter every scan of a package applies: the caller's, then the coverage filter service's.
+   */
+  static PojoClassFilter finalFilterChain(final PojoClassFilter pojoClassFilter) {
     return new FilterChain(pojoClassFilter, ServiceRegistrar.getInstance().getPojoCoverageFilterService());
   }
 }
