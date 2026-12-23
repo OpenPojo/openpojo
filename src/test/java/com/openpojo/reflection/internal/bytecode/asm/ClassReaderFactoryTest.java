@@ -22,14 +22,26 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.impl.sample.barename.MutableWithAWither;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
+import com.openpojo.utils.classfile.ClassFileVersionLoader;
 import org.junit.Assert;
 import org.junit.Test;
+import org.objectweb.asm.ClassReader;
+
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.endsWith;
+import static org.hamcrest.CoreMatchers.instanceOf;
+import static org.hamcrest.CoreMatchers.startsWith;
+import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * @author oshoukry
@@ -58,9 +70,90 @@ public class ClassReaderFactoryTest {
     Assert.assertNotNull("Should not be null", ClassReaderFactory.getClassReader(this.getClass()));
   }
 
-  @Test(expected = ReflectionException.class)
+  @Test(expected = ASMReadException.class)
   public void shouldNotBeAbleToCreateClassReader() {
     ClassReaderFactory.getClassReader(null);
+  }
+
+  @Test
+  public void aClassFileNewerThanASMReadsIsAReadFailureNamingTheClassASMAndWhatASMSaid() throws Exception {
+    Class<?> newer = new ClassFileVersionLoader(99, MutableWithAWither.class).copyOf(MutableWithAWither.class);
+
+    try {
+      ClassReaderFactory.getClassReader(newer);
+    } catch (ASMReadException expected) {
+      assertThat(expected.getMessage(), startsWith("Cannot open [class " + MutableWithAWither.class.getName()
+          + "] with ASM [" + asmVersion() + "]: java.lang.IllegalArgumentException: Unsupported class file "));
+      assertThat(expected.getMessage(), containsString("99"));
+      assertThat(expected.getMessage(), endsWith(". Put an ASM 9 that reads this class file on the test classpath"));
+      assertThat(expected.getCause(), instanceOf(IllegalArgumentException.class));
+      return;
+    }
+    Assert.fail("A class file newer than ASM reads was opened");
+  }
+
+  @Test
+  public void aClassFileASMReadsIsOpenedThroughTheSameLoader() throws Exception {
+    Class<?> readable = new ClassFileVersionLoader(52, MutableWithAWither.class).copyOf(MutableWithAWither.class);
+
+    Assert.assertEquals(MutableWithAWither.class.getName().replace('.', '/'),
+        ClassReaderFactory.getClassReader(readable).getClassName());
+  }
+
+  @Test
+  public void aClassWithoutAClassFileIsAReadFailure() {
+    Class<?> proxy = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { Runnable.class },
+        new InvocationHandler() {
+          public Object invoke(Object target, Method method, Object[] arguments) {
+            return null;
+          }
+        }).getClass();
+
+    try {
+      ClassReaderFactory.getClassReader(proxy);
+    } catch (ASMReadException expected) {
+      assertThat(expected.getMessage(), startsWith("Cannot open [" + proxy + "] with ASM ["));
+      assertThat(expected.getMessage(), endsWith("]: java.io.IOException: No class file found"));
+      assertThat(expected.getCause(), instanceOf(IOException.class));
+      return;
+    }
+    Assert.fail("A class without a class file was opened");
+  }
+
+  @Test
+  public void theASMNamedIsTheOneThatRefusedNotTheOneTheContextClassLoaderSees() throws Exception {
+    Class<?> newer = new ClassFileVersionLoader(99, MutableWithAWither.class).copyOf(MutableWithAWither.class);
+    Thread thread = Thread.currentThread();
+    ClassLoader previous = thread.getContextClassLoader();
+    thread.setContextClassLoader(ClassLoader.getSystemClassLoader().getParent());
+    try {
+      ClassReaderFactory.getClassReader(newer);
+    } catch (ASMReadException expected) {
+      assertThat(expected.getMessage(), containsString("with ASM [" + asmVersion() + "]: "));
+      return;
+    } finally {
+      thread.setContextClassLoader(previous);
+    }
+    Assert.fail("A class file newer than ASM reads was opened");
+  }
+
+  @Test
+  public void anASMWhoseJarNamesNoVersionIsNamedSo() {
+    Package withoutAVersion = ClassReaderFactoryTest.class.getPackage();
+    Assert.assertNull(withoutAVersion.getImplementationVersion());
+
+    Assert.assertEquals("an unreadable version", ClassReaderFactory.versionOf(withoutAVersion));
+  }
+
+  @Test
+  public void anASMWhoseLoaderDefinedNoPackageIsNamedSo() {
+    Assert.assertEquals("an unreadable version", ClassReaderFactory.versionOf(null));
+  }
+
+  @Test
+  public void theVersionOfASMIsTheOneItsJarNames() {
+    Assert.assertNotNull(asmVersion());
+    Assert.assertEquals(asmVersion(), ClassReaderFactory.versionOf(ClassReader.class.getPackage()));
   }
 
   @Test
@@ -94,10 +187,15 @@ public class ClassReaderFactoryTest {
 
     try {
       ClassReaderFactory.getClassReader(copy);
-      Assert.fail("Expected a ReflectionException");
-    } catch (ReflectionException expected) {
+      Assert.fail("Expected an ASMReadException");
+    } catch (ASMReadException expected) {
       Assert.assertSame(loader.failWith, expected.getCause());
+      assertThat(expected.getMessage(), endsWith("]: java.lang.IllegalStateException: reading the class file"));
     }
+  }
+
+  private static String asmVersion() {
+    return ClassReader.class.getPackage().getImplementationVersion();
   }
 
   /**

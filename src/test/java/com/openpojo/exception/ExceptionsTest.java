@@ -25,6 +25,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Before;
 import org.junit.Test;
@@ -35,7 +36,7 @@ import org.junit.Test;
 public class ExceptionsTest {
 
   private List<PojoClass> pojoExceptionClasses;
-  private static final int EXPECTED_EXCEPTION_COUNT = 5;
+  private static final int EXPECTED_EXCEPTION_COUNT = 7;
 
   /**
    * OpenPojo's own exceptions, not the sample classes its tests validate.
@@ -62,6 +63,10 @@ public class ExceptionsTest {
   public void ValidateConstructors() {
     for (final PojoClass pojoExceptionClass : pojoExceptionClasses) {
 
+      if (pojoExceptionClass.getClazz() == ASMException.class) {
+        ensureConstructorsProtectedAndNoGetInstance(pojoExceptionClass);
+        continue;
+      }
       ensureConstructorsPrivate(pojoExceptionClass.getPojoConstructors());
       testGetInstance(pojoExceptionClass);
     }
@@ -72,6 +77,22 @@ public class ExceptionsTest {
     for (final PojoMethod constructor : constructors) {
       Affirm.affirmTrue(String.format("Constructor must be private [%s]!!", constructor), constructor.isPrivate());
     }
+  }
+
+  /**
+   * ASMException is the one exception that others extend, so its constructors are open to them. It is abstract and
+   * has no getInstance: its static methods make its children, each under its own name.
+   */
+  public void ensureConstructorsProtectedAndNoGetInstance(final PojoClass pojoExceptionClass) {
+    Affirm.affirmTrue(String.format("[%s] must be abstract!!", pojoExceptionClass), pojoExceptionClass.isAbstract());
+
+    for (final PojoMethod constructor : pojoExceptionClass.getPojoConstructors())
+      Affirm.affirmTrue(String.format("Constructor must be protected [%s]!!", constructor),
+          constructor.isProtected());
+
+    for (final PojoMethod method : pojoExceptionClass.getPojoMethods())
+      Affirm.affirmFalse(String.format("A subclass would inherit [%s]!!", method),
+          method.getName().equals("getInstance"));
   }
 
   public void testGetInstance(final PojoClass pojoExceptionClass) {

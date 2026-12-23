@@ -95,6 +95,25 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   warning and passing without testing it, as 0.9.1 did. Any ASM 9.x is accepted, not only up to the version OpenPojo was
   tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being tested. An ASM whose jar
   names no version, as when its classes are merged into another jar, is accepted if its API is that of ASM 9.
+- **A class ASM cannot open fails the validation** (#296). ASM reads class files up to the Java release it was made
+  for: ASM 9.0 stops at Java 16, and an older ASM 9 often arrives through another dependency. When ASM could not open
+  an abstract class to generate its subclass, `EqualsAndHashCodeTester` and `SerializableTester` passed over the
+  constructor that takes it, so a class with final fields passed with those fields unchecked and a warning that named
+  another cause; an abstract class under test failed with `Failed to create ClassReader for class [...]`. Now those
+  testers and `GetterTester` fail on such a class as they do without ASM, naming the class ASM could not open, the
+  ASM that refused it and what ASM said:
+  `Testers could not run on [com.example.Card]. Cannot open [class com.example.Kind] with ASM [9.0]:
+  java.lang.IllegalArgumentException: Unsupported class file major version 65. Put an ASM 9 that reads this class
+  file on the test classpath`, followed by how to skip it. A class that has no class file, as one defined at run
+  time, fails the same way, without that advice. **A run that passed with an ASM older than its class files
+  fails**: use the ASM for the JDK your tests run on, 9.1 for JDK 17, 9.5 for JDK 21, 9.8 for JDK 25, 9.10 for
+  JDK 27; the README has the whole table. Your own classes have the class files of the release you compile for; an
+  abstract JDK class a field or constructor takes, such as `TimerTask`, has the JDK's.
+  `InstanceFactory` and `RandomFactory`, asked for an abstract class ASM cannot open, throw an `ASMReadException`,
+  which is not a `ReflectionException` as the failure was before.
+  `withAccessorsCheckedByBytecode()` already failed on a class ASM cannot open. That failure is an
+  `ASMReadException` now too: it names the accessor and the field, quotes ASM, and ends with the other way out,
+  validating without `withAccessorsCheckedByBytecode()`.
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
   exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
@@ -194,6 +213,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   change them. They hold the classes OpenPojo's packages share: `business.internal`, `random.internal`,
   `reflection.internal`, `registry.internal` and `validation.internal`, with the packages inside them. Those that were
   public in 0.9.1 are listed under Removed.
+- `ASMException` (#296), in `com.openpojo.reflection.java.bytecode.asm`: a failure of OpenPojo's use of ASM. It is
+  the abstract parent of `ASMNotLoadedException`, which stays a `RuntimeException` and means there is no ASM OpenPojo
+  can use, and of the new `ASMReadException`, which means ASM could not open a class. Its static methods
+  `asmNotLoadedException(..)` and `asmReadException(..)` make them, and `ASMNotLoadedException.getInstance` also
+  takes a cause.
 - `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
   own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
   that class (#203).
@@ -527,6 +551,9 @@ runs on Java 8 (#171).
    `org.ow2.asm:asm` from 5.x–7.x to 9.x. A run that passed on 0.9.1 with the warning "ASM not loaded" now fails: add
    ASM 9.x, leave abstract classes out with `FilterNonConcrete`, or register a `RandomGenerator` for the abstract field
    type.
+   The ASM has to read the class files of the JDK your tests run on (#296): 9.1 or later for JDK 17, 9.5 for
+   JDK 21, 9.8 for JDK 25, 9.10 for JDK 27. With an older one such a run fails with
+   `Cannot open [...] with ASM [...]`.
 3. **Getters on final fields**: a `GetterTester` failure that names a constructor argument means the getter does not
    return what the constructor stored. Fix the getter, or exclude the class.
 4. **JVM flags**: drop any `--add-opens` you added only to keep OpenPojo from failing on `java.time` or similar JDK

@@ -43,16 +43,23 @@ import com.openpojo.reflection.internal.impl.sample.bytecode.StringNamed;
 import com.openpojo.reflection.internal.impl.sample.bytecode.Table;
 import com.openpojo.reflection.internal.impl.sample.bytecode.dollar$sign.Counted;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
+import com.openpojo.utils.classfile.ClassFileVersionLoader;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Test;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.endsWith;
+import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.nullValue;
+import static org.hamcrest.CoreMatchers.startsWith;
 import static org.junit.Assert.assertThat;
 
 public class FieldAccessReaderTest {
@@ -88,32 +95,49 @@ public class FieldAccessReaderTest {
   }
 
   @Test
-  public void failsForAClassWhoseBytecodeCannotBeRead() throws Exception {
+  public void aClassWithoutAClassFileIsRefusedAsClassReaderFactoryRefusesIt() throws Exception {
     Class<?> withoutClassFile = new ClassFileHidingLoader().define(MutableWithAWither.class);
 
     try {
       FieldAccessReader.reads(field(withoutClassFile, "name"), "name", new Class<?>[0]);
-    } catch (ReflectionException expected) {
-      assertThat(expected.getMessage(), containsString("Cannot read the bytecode of class [" + MutableWithAWither.class
-          .getName() + "]"));
+    } catch (ASMReadException expected) {
+      assertThat(expected.getMessage(), startsWith("Cannot open [class " + MutableWithAWither.class.getName()
+          + "] with ASM ["));
+      assertThat(expected.getMessage(), endsWith("]: java.io.IOException: No class file found"));
       return;
     }
     Assert.fail("Reading a class without a class file did not fail");
   }
 
   @Test
-  public void aClassFileNewerThanASMReadsIsReportedWithItsVersionAndASMs() throws Exception {
-    Class<?> newer = new ClassFileVersionLoader(99).define(MutableWithAWither.class);
+  public void aClassFileNewerThanASMReadsIsRefusedAsClassReaderFactoryRefusesIt() throws Exception {
+    Class<?> newer = new ClassFileVersionLoader(99, MutableWithAWither.class).copyOf(MutableWithAWither.class);
 
     try {
       FieldAccessReader.reads(field(newer, "name"), "name", new Class<?>[0]);
-    } catch (ReflectionException expected) {
-      assertThat(expected.getMessage(), containsString("its class file is version [99]"));
-      assertThat(expected.getMessage(), containsString("ASM [" + ASMDetector.getInstance().getVersion().getVersion()
-          + "]"));
+    } catch (ASMReadException expected) {
+      assertThat(expected.getMessage(), startsWith("Cannot open [class " + MutableWithAWither.class.getName()
+          + "] with ASM [" + ClassReader.class.getPackage().getImplementationVersion()
+          + "]: java.lang.IllegalArgumentException: Unsupported class file "));
       return;
     }
     Assert.fail("Reading a class file newer than ASM reads did not fail");
+  }
+
+  @Test
+  public void aClassFileASMOpensAndCannotReadToItsEndIsReportedWithTheMethodAndTheField() throws Exception {
+    Class<?> damaged = new DamagedClassFileLoader().define(MutableWithAWither.class);
+
+    try {
+      FieldAccessReader.writes(field(damaged, "name"), "name", new Class<?>[] { String.class });
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), is("Cannot read the bytecode of class [" + MutableWithAWither.class.getName()
+          + "] to tell whether [name] writes field [name]"));
+      assertThat(expected.getCause(), instanceOf(RuntimeException.class));
+      assertThat(ASMException.findIn(expected), nullValue());
+      return;
+    }
+    Assert.fail("Reading a class file that ends too early did not fail");
   }
 
   @Test
@@ -296,40 +320,6 @@ public class FieldAccessReaderTest {
   }
 
   /**
-   * Defines a copy of a class whose class file says it is of another version.
-   */
-  private static final class ClassFileVersionLoader extends ClassLoader {
-    private final int majorVersion;
-
-    private ClassFileVersionLoader(int majorVersion) {
-      super(null);
-      this.majorVersion = majorVersion;
-    }
-
-    private Class<?> define(Class<?> template) throws IOException {
-      byte[] bytes = ClassFileHidingLoader.read(classFile(template.getName()));
-      return defineClass(template.getName(), bytes, 0, bytes.length);
-    }
-
-    @Override
-    public InputStream getResourceAsStream(String name) {
-      try {
-        byte[] bytes = ClassFileHidingLoader.read(
-            FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(name));
-        bytes[6] = (byte) (majorVersion >> 8);
-        bytes[7] = (byte) majorVersion;
-        return new ByteArrayInputStream(bytes);
-      } catch (IOException unreadable) {
-        throw new IllegalStateException(unreadable);
-      }
-    }
-
-    private static InputStream classFile(String className) {
-      return FieldAccessReaderTest.class.getClassLoader().getResourceAsStream(className.replace('.', '/') + ".class");
-    }
-  }
-
-  /**
    * Defines a class from bytes, and serves them as its class file.
    */
   private static final class GeneratedClassLoader extends ClassLoader {
@@ -349,6 +339,30 @@ public class FieldAccessReaderTest {
     @Override
     public InputStream getResourceAsStream(String name) {
       return name.equals(classFile) ? new ByteArrayInputStream(bytes) : null;
+    }
+  }
+
+  /**
+   * Defines a copy of a class, and serves its class file cut off after the count of its fields: ASM opens it, which
+   * reads the constant pool at its start, and runs past its end while reading the fields.
+   */
+  private static final class DamagedClassFileLoader extends ClassLoader {
+    private byte[] bytes;
+
+    private DamagedClassFileLoader() {
+      super(null);
+    }
+
+    private Class<?> define(Class<?> template) throws IOException {
+      bytes = ClassFileHidingLoader.read(template.getResourceAsStream("/" + template.getName().replace('.', '/')
+          + ".class"));
+      return defineClass(template.getName(), bytes, 0, bytes.length);
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+      int afterTheFieldCount = new ClassReader(bytes).header + 10;
+      return new ByteArrayInputStream(bytes, 0, afterTheFieldCount);
     }
   }
 

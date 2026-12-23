@@ -28,7 +28,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.runtime.Accessibility;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.internal.DefaultValidator;
@@ -179,7 +179,7 @@ public final class ValidationHelper {
         else
           tester.run(pojoClass, seeded);
       } catch (Throwable failure) {
-        ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
+        ASMException asmUnusable = ASMException.findIn(failure);
         if (asmUnusable != null && failure instanceof RuntimeException) {
           violations.add("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage()
               + ". To skip it instead, " + howToSkip(pojoClass));
@@ -238,7 +238,7 @@ public final class ValidationHelper {
   private static String howToSkip(PojoClass pojoClass) {
     if (pojoClass.isAbstract())
       return "leave abstract classes out with FilterNonConcrete.";
-    return "register a RandomGenerator for that abstract type with RandomFactory.addRandomGenerator, or leave ["
+    return "register a RandomGenerator for that type with RandomFactory.addRandomGenerator, or leave ["
         + pojoClass.getName() + "] out of validation.";
   }
 

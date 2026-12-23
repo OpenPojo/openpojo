@@ -22,6 +22,8 @@ import com.openpojo.reflection.internal.version.Version;
 import com.openpojo.reflection.internal.version.VersionFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 
+import static com.openpojo.reflection.java.bytecode.asm.ASMException.asmNotLoadedException;
+
 /**
  * The ASM versions OpenPojo works with, for a generated subclass and for reading bytecode: 9.0 or later, before 10.
  * <br>
@@ -76,13 +78,13 @@ public final class ASMRequirement {
    */
   public static void require(String cannot, String orElse, boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {
     if (!asmLoaded)
-      throw ASMNotLoadedException.getInstance(cannot + "ASM is not on the classpath. Add " + supported()
+      throw asmNotLoadedException(cannot + "ASM is not on the classpath. Add " + supported()
           + ", to the test classpath" + orElse);
 
     final boolean versionUnreadable = asmVersion.getVersion() == null;
     if (versionUnreadable ? !asmIsASM9 : !isSupported(asmVersion)) {
       final String found = versionUnreadable ? "an unreadable version" : asmVersion.getVersion();
-      throw ASMNotLoadedException.getInstance(cannot + "found [" + found + "] of ASM. Replace it with " + supported()
+      throw asmNotLoadedException(cannot + "found [" + found + "] of ASM. Replace it with " + supported()
           + orElse);
     }
   }

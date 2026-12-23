@@ -47,7 +47,7 @@ import com.openpojo.reflection.internal.construct.ConstructorBinding;
 import com.openpojo.reflection.internal.construct.ConstructorBindings;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.internal.type.Primitives;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.test.Tester;
 
@@ -818,7 +818,7 @@ public class EqualsAndHashCodeTester implements Tester {
     try {
       return bindings.get(field);
     } catch (RuntimeException refusal) {
-      if (ASMNotLoadedException.findIn(refusal) == null)
+      if (ASMException.findIn(refusal) == null)
         throw refusal;
       return null;
     }

@@ -53,7 +53,7 @@ public final class ConstructorBindings {
    * @return the binding for that field, or null when no constructor argument is assigned straight to it.
    * @throws RuntimeException
    *     the refusal to generate a subclass, when the field has no binding and a constructor that might have bound it
-   *     needed ASM, which is missing or unsupported.
+   *     needed ASM, which is missing, unsupported or could not open the class.
    */
   public ConstructorBinding get(final PojoField pojoField) {
     final RuntimeException asmRefusal = asmRefusalsByField.get(keyOf(pojoField));

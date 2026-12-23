@@ -33,6 +33,7 @@ import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrit
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructorsRefusedForASM;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
 import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.registry.internal.ScopedConfiguration;
 import org.junit.BeforeClass;
@@ -237,7 +238,7 @@ public class ConstructorBinderTest {
     try {
       bindings.get(field(pojoClass, fieldName));
     } catch (RuntimeException refused) {
-      assertThat(ASMNotLoadedException.findIn(refused), sameInstance(ASM_REFUSAL));
+      assertThat(ASMException.findIn(refused), sameInstance(ASM_REFUSAL));
       return;
     }
     throw new AssertionError("Expected the ASM refusal for field " + fieldName);

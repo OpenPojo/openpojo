@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.FieldVisitor;
@@ -52,8 +53,6 @@ public final class FieldAccessReader {
   private static final String READS = "reads ";
   private static final String WRITES = "writes ";
   private static final String CALLS = "calls ";
-  /** How ASM's ClassReader starts its message for a class file newer than it reads, followed by the version. */
-  private static final String UNSUPPORTED_CLASS_FILE = "Unsupported class file ";
 
   private static final ClassValue<Map<String, Set<String>>> FIELD_ACCESSES =
       new ClassValue<Map<String, Set<String>>>() {
@@ -81,8 +80,11 @@ public final class FieldAccessReader {
    * @return true when the method reads the field, itself or through a method of its class it calls (a lambda body
    * included, a constructor not), when it calls a class of its nest that may reach the instance, whose class file is
    * not read, or when the field is set to a constant, which the compiler puts in its place wherever it is read.
+   * @throws com.openpojo.reflection.java.bytecode.asm.ASMReadException
+   *     when ASM cannot open the class file, as for a class defined at run time or one of a Java release newer than
+   *     this ASM reads.
    * @throws ReflectionException
-   *     when the class file cannot be read, as for a class defined at run time.
+   *     when the class file cannot be read to its end.
    */
   public static boolean reads(Field field, String methodName, Class<?>[] parameterTypes) {
     final Map<String, Set<String>> fieldAccesses = of(field, methodName, "reads");
@@ -101,8 +103,11 @@ public final class FieldAccessReader {
    * class it calls (a lambda body included, a constructor not); when it makes an instance of the class, as a wither
    * that returns a copy with the value does; or when it calls a class of its nest that may reach the instance, whose
    * class file is not read.
+   * @throws com.openpojo.reflection.java.bytecode.asm.ASMReadException
+   *     when ASM cannot open the class file, as for a class defined at run time or one of a Java release newer than
+   *     this ASM reads.
    * @throws ReflectionException
-   *     when the class file cannot be read, as for a class defined at run time.
+   *     when the class file cannot be read to its end.
    */
   public static boolean writes(Field field, String methodName, Class<?>[] parameterTypes) {
     return uses(of(field, methodName, "writes"), WRITES, field, methodName, parameterTypes);
@@ -115,46 +120,20 @@ public final class FieldAccessReader {
     return FIELD_ACCESSES.get(clazz);
   }
 
+  /**
+   * A class ASM cannot open is refused as ClassReaderFactory refuses it; any other failure to read it names the
+   * method and the field.
+   */
   private static Map<String, Set<String>> of(Field field, String methodName, String use) {
     final Class<?> clazz = field.getDeclaringClass();
     try {
       return FIELD_ACCESSES.get(clazz);
+    } catch (ASMException cannotOpen) {
+      throw cannotOpen;
     } catch (RuntimeException unreadable) {
       throw ReflectionException.getInstance("Cannot read the bytecode of class [" + clazz.getName() + "] to tell"
-          + " whether [" + methodName + "] " + use + " field [" + field.getName() + "]" + why(unreadable), unreadable);
+          + " whether [" + methodName + "] " + use + " field [" + field.getName() + "]", unreadable);
     }
-  }
-
-  private static String asmVersionFound() {
-    final String version = ASMDetector.getInstance().getVersion().getVersion();
-    return version == null ? "an unreadable version" : version;
-  }
-
-  /**
-   * @return the first number in ASM's message, "Unsupported class file major version 99" or "... version 99.0".
-   */
-  private static String majorVersionIn(String message) {
-    int start = 0;
-    while (start < message.length() && !Character.isDigit(message.charAt(start)))
-      start++;
-    int end = start;
-    while (end < message.length() && Character.isDigit(message.charAt(end)))
-      end++;
-    return message.substring(start, end);
-  }
-
-  /**
-   * ASM reads class files up to the version it was released with: ASM 9.0 stops at Java 16's.
-   */
-  private static String why(Throwable unreadable) {
-    for (Throwable cause = unreadable; cause != null; cause = cause.getCause()) {
-      final String message = cause.getMessage();
-      if (cause instanceof IllegalArgumentException && message != null && message.startsWith(UNSUPPORTED_CLASS_FILE))
-        return ": its class file is version [" + majorVersionIn(message) + "], newer than ASM ["
-            + asmVersionFound() + "] reads. Put a later ASM 9 (org.ow2.asm:asm) on"
-            + " the classpath";
-    }
-    return "";
   }
 
   /**

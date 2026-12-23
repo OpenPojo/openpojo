@@ -22,9 +22,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import org.objectweb.asm.ClassReader;
+
+import static com.openpojo.reflection.java.bytecode.asm.ASMException.asmReadException;
 
 /**
  * @author oshoukry
@@ -38,13 +40,41 @@ public class ClassReaderFactory {
   /**
    * Reads the class file's bytes, so no code of the class runs. An Error, as when ASM cannot be linked to or memory
    * runs out, is not wrapped.
+   *
+   * @throws ASMReadException
+   *     when the class cannot be opened, whatever the reason: its class file is of a Java release newer than this
+   *     ASM reads, or it has no class file, as a class defined at run time.
    */
   public static ClassReader getClassReader(Class clazz) {
     try {
       return new ClassReader(readClassFile(clazz));
+    } catch (IllegalArgumentException refusedByASM) {
+      throw cannotOpen(clazz, refusedByASM, ". Put an ASM 9 that reads this class file on the test classpath");
     } catch (Exception unreadable) {
-      throw ReflectionException.getInstance("Failed to create ClassReader for class [" + clazz + "]", unreadable);
+      throw cannotOpen(clazz, unreadable, "");
     }
+  }
+
+  /**
+   * ASM's ClassReader throws an IllegalArgumentException for a class file newer than it reads: ASM 9.0 stops at
+   * Java 16's.
+   */
+  private static ASMReadException cannotOpen(Class<?> clazz, Exception unreadable, String whatToDo) {
+    return asmReadException("Cannot open [" + clazz + "] with ASM [" + asmVersionFound() + "]: "
+        + unreadable + whatToDo, unreadable);
+  }
+
+  /**
+   * The version of the ASM that refused the class, from the jar its ClassReader came from.
+   */
+  private static String asmVersionFound() {
+    return versionOf(ClassReader.class.getPackage());
+  }
+
+  static String versionOf(Package asm) {
+    if (asm == null || asm.getImplementationVersion() == null)
+      return "an unreadable version";
+    return asm.getImplementationVersion();
   }
 
   /**
