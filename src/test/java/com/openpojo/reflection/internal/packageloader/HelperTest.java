@@ -40,6 +40,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.nullValue;
 
@@ -137,8 +138,23 @@ public class HelperTest {
     for (Type type : types)
       found.add(type instanceof UnloadableClass ? ((UnloadableClass) type).getFailure().getMessage()
           : ((Class<?>) type).getName());
-    Assert.assertEquals(new HashSet<String>(Arrays.asList(Invoice.class.getName(), "Class [" + Broken.class.getName()
-        + "] cannot be loaded: java.lang.NoClassDefFoundError: com/openpojo/utils/unloadable/vendor/Base")), found);
+    Assert.assertEquals(new HashSet<String>(Arrays.asList(Invoice.class.getName(),
+        "Class [" + Broken.class.getName() + "] cannot be loaded: " + whyBrokenDoesNotLoad())), found);
+  }
+
+  /**
+   * @return what the JVM says of the class whose superclass is missing, in its own words.
+   */
+  private static String whyBrokenDoesNotLoad() {
+    try {
+      new WithoutVendor().loadClass(Broken.class.getName());
+    } catch (ClassNotFoundException unexpected) {
+      throw new AssertionError(unexpected);
+    } catch (NoClassDefFoundError missing) {
+      Assert.assertThat(missing.getMessage(), containsString("vendor/Base"));
+      return missing.toString();
+    }
+    throw new AssertionError(Broken.class.getName() + " loads without its superclass");
   }
 
   /**
