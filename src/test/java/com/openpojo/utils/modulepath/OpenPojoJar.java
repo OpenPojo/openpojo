@@ -79,7 +79,7 @@ public final class OpenPojoJar {
     for (File entry : entries) {
       if (entry.isDirectory()) {
         add(entry, path + entry.getName() + "/", out);
-      } else {
+      } else if (entry.getName().endsWith(".class")) {
         out.putNextEntry(new JarEntry(path + entry.getName()));
         Files.copy(entry.toPath(), out);
         out.closeEntry();
