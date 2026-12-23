@@ -38,14 +38,14 @@ final class ConstructorOrder implements Comparator<Constructor<?>> {
 
     int order = firstTypes.length - secondTypes.length;
     if (order == 0)
-      order = Boolean.compare(takesItsOwnClass(first), takesItsOwnClass(second));
+      order = Boolean.compare(takesItsOwnClass(first, firstTypes), takesItsOwnClass(second, secondTypes));
     for (int index = 0; order == 0 && index < firstTypes.length; index++)
       order = firstTypes[index].getName().compareTo(secondTypes[index].getName());
     return order;
   }
 
-  private static boolean takesItsOwnClass(final Constructor<?> constructor) {
-    for (final Class<?> type : constructor.getParameterTypes())
+  private static boolean takesItsOwnClass(final Constructor<?> constructor, final Class<?>[] parameterTypes) {
+    for (final Class<?> type : parameterTypes)
       if (type == constructor.getDeclaringClass())
         return true;
     return false;
