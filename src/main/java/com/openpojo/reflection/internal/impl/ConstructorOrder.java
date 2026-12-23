@@ -25,11 +25,12 @@ import com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition;
 
 /**
  * The order a class's constructors are listed in: fewest parameters first. Of those with the same number, one that
- * takes its own class, such as a copy constructor, comes after the others: it needs an instance of the class, so it
- * cannot be the first way to make one. Then they go by the names of their parameter types as {@link Class#getName()}
- * gives them, one parameter at a time: an array, whose name begins with {@code [}, comes before a class or a
- * primitive. The JVM lists them in an order that can change from one start to the next, and the first of those that
- * tie in length is the one an instance is made through.
+ * takes its own class or an array of it, such as a copy constructor, comes after the others: it needs an instance of
+ * the class, so it cannot be the first way to make one. Then they go by the names of their parameter types as
+ * {@link Class#getName()} gives them, one parameter at a time: an array, whose name begins with {@code [}, comes
+ * before a primitive and before a class in a package whose name is in lower case. The JVM lists them in an order that
+ * can change from one start to the next, and the first of those that tie in length is the one an instance is made
+ * through.
  *
  * @author oshoukry
  */
@@ -50,9 +51,16 @@ final class ConstructorOrder implements Comparator<Constructor<?>> {
   private static boolean takesItsOwnClass(final Constructor<?> constructor, final Class<?>[] parameterTypes) {
     final Class<?> ownClass = classMadeThrough(constructor);
     for (final Class<?> type : parameterTypes)
-      if (type == ownClass)
+      if (elementTypeOf(type) == ownClass)
         return true;
     return false;
+  }
+
+  private static Class<?> elementTypeOf(final Class<?> type) {
+    Class<?> elementType = type;
+    while (elementType.isArray())
+      elementType = elementType.getComponentType();
+    return elementType;
   }
 
   /**

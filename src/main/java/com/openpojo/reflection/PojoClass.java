@@ -228,9 +228,10 @@ public interface PojoClass extends PojoElement, Accessible {
    * Get all Constructors defined in the class.
    *
    * @return the list of constructors, in the same order on every JVM start: fewest parameters first. Of those with
-   * the same number, one that takes its own class, such as a copy constructor, comes after the others, and otherwise
-   * they go by the names of their parameter types as {@link Class#getName()} gives them: {@code java.lang.String}
-   * before {@code java.math.BigDecimal}, and an array, whose name begins with {@code [}, before both.
+   * the same number, one that takes its own class or an array of it, such as a copy constructor, comes after the
+   * others, and otherwise they go by the names of their parameter types as {@link Class#getName()} gives them:
+   * {@code java.lang.String} before {@code java.math.BigDecimal}, and an array, whose name begins with {@code [},
+   * before both.
    */
   List<PojoMethod> getPojoConstructors();
 

@@ -117,6 +117,18 @@ public class ConstructorOrderTest {
   }
 
   @Test
+  public void anArrayOfItsOwnClassCountsAsTakingItsOwnClass() throws Exception {
+    final Constructor<?> ofBigDecimal = TAKER.getDeclaredConstructor(BigDecimal.class);
+    final Constructor<?> ofAnArrayOfItsOwnClass = TAKER.getDeclaredConstructor(ATakerOfItsOwnClass[].class);
+    final Constructor<?> ofAGridOfItsOwnClass = TAKER.getDeclaredConstructor(ATakerOfItsOwnClass[][].class);
+
+    assertThat(order.compare(ofBigDecimal, ofAnArrayOfItsOwnClass) < 0, is(true));
+    assertThat(order.compare(ofAnArrayOfItsOwnClass, ofBigDecimal) > 0, is(true));
+    assertThat(order.compare(ofBigDecimal, ofAGridOfItsOwnClass) < 0, is(true));
+    assertThat(order.compare(ofAGridOfItsOwnClass, ofBigDecimal) > 0, is(true));
+  }
+
+  @Test
   public void twoConstructorsThatTakeTheirOwnClassGoByTheNamesOfTheirParameterTypes() throws Exception {
     final Constructor<?> startingWithItsOwnClass = TAKER.getDeclaredConstructor(TAKER, String.class);
     final Constructor<?> endingInItsOwnClass = TAKER.getDeclaredConstructor(String.class, TAKER);
@@ -136,7 +148,7 @@ public class ConstructorOrderTest {
   }
 
   @Test
-  public void anArrayComesBeforeAPrimitiveAndAClass() throws Exception {
+  public void anArrayComesBeforeAPrimitiveAndAJavaClass() throws Exception {
     final Constructor<?> ofStringArray = APrimitiveAmongClasses.class.getDeclaredConstructor(String[].class);
     final Constructor<?> ofInt = APrimitiveAmongClasses.class.getDeclaredConstructor(int.class);
     final Constructor<?> ofString = APrimitiveAmongClasses.class.getDeclaredConstructor(String.class);
@@ -233,6 +245,14 @@ public class ConstructorOrderTest {
 
     private ATakerOfItsOwnClass(final BigDecimal amount) {
       this.value = amount;
+    }
+
+    private ATakerOfItsOwnClass(final ATakerOfItsOwnClass... others) {
+      this.value = others;
+    }
+
+    private ATakerOfItsOwnClass(final ATakerOfItsOwnClass[][] grid) {
+      this.value = grid;
     }
 
     private ATakerOfItsOwnClass(final ATakerOfItsOwnClass other, final String name) {

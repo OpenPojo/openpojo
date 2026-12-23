@@ -463,10 +463,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - A class with several constructors of the same number of parameters is made through the same one on every JVM start
   (#297): the first by the names of their parameter types as `Class.getName()` gives them, so `Money(String)` before
   `Money(BigDecimal)`, as `java.lang.String` is before `java.math.BigDecimal`. An array's name begins with `[`, so
-  `Money(String[])` is before both. A constructor that takes its own class, such as the copy constructor
-  `Money(Money)`, comes after the others of its length: it needs an instance of the class, so it cannot be the first
-  way to make one. OpenPojo took the first one the JVM listed, and the JVM's order can change from one start to the
-  next, so one seed gave such a class other values in another run, in 0.9.1 too.
+  `Money(String[])` is before both. A constructor that takes its own class or an array of it, such as the copy
+  constructor `Money(Money)`, comes after the others of its length: it needs an instance of the class, so it cannot be
+  the first way to make one. OpenPojo took the first one the JVM listed, and the JVM's order can change from one start
+  to the next, so one seed gave such a class other values in another run, in 0.9.1 too.
   `PojoClass.getPojoConstructors()` lists constructors in that order: fewest parameters first, then those that do not
   take their own class, then by parameter type names. **The values drawn from a seed changed** for such a class, and
   one that passed only when the JVM listed its other constructor first now fails on every start.
