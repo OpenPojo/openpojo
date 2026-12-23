@@ -18,6 +18,10 @@
 
 package com.openpojo.random.generator.time;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import javax.xml.datatype.XMLGregorianCalendar;
 
 import com.openpojo.random.RandomGenerator;
@@ -44,10 +48,78 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
   }
 
   @Test
-  public void shouldAlwaysGenerateValidXMLGregorianCalendarValues() {
+  public void shouldAlwaysGenerateValidXMLGregorianCalendarValuesAcrossFullRange() {
     RandomGenerator generator = getRandomGenerator();
+    boolean sawNegativeYear = false;
+    boolean sawPositiveYear = false;
+    Set<Integer> years = new HashSet<Integer>();
+
     for (int i = 0; i < 50_000; i++) {
       XMLGregorianCalendar value = (XMLGregorianCalendar) generator.doGenerate(XMLGregorianCalendar.class);
+      value.hashCode();
+      Assert.assertTrue(value.equals(value.clone()));
+      int year = value.getYear();
+      if (year < 0) {
+        sawNegativeYear = true;
+      } else if (year > 0) {
+        sawPositiveYear = true;
+      }
+      years.add(year);
+    }
+
+    Assert.assertTrue("Expected negative (BCE) years to be generated", sawNegativeYear);
+    Assert.assertTrue("Expected positive (CE) years to be generated", sawPositiveYear);
+    Assert.assertTrue("Expected diverse years to be generated", years.size() > 100);
+  }
+
+  @Test
+  public void shouldMapYearZeroToNegativeOneAndClampLeapDay() {
+    ZoneId zone = ZoneId.systemDefault();
+
+    ZonedDateTime juneYearZero = ZonedDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, zone);
+    XMLGregorianCalendar mapped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(juneYearZero.toInstant().toEpochMilli());
+    Assert.assertEquals(-1, mapped.getYear());
+    Assert.assertEquals(6, mapped.getMonth());
+    Assert.assertEquals(15, mapped.getDay());
+    Assert.assertEquals(10, mapped.getHour());
+    Assert.assertEquals(20, mapped.getMinute());
+    Assert.assertEquals(30, mapped.getSecond());
+    Assert.assertEquals(123, mapped.getMillisecond());
+    Assert.assertEquals(juneYearZero.getOffset().getTotalSeconds() / 60, mapped.getTimezone());
+    mapped.hashCode();
+    Assert.assertTrue(mapped.equals(mapped.clone()));
+
+    ZonedDateTime leapDayYearZero = ZonedDateTime.of(0, 2, 29, 12, 0, 0, 0, zone);
+    XMLGregorianCalendar clamped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(leapDayYearZero.toInstant().toEpochMilli());
+    Assert.assertEquals(-1, clamped.getYear());
+    Assert.assertEquals(2, clamped.getMonth());
+    Assert.assertEquals(28, clamped.getDay());
+    clamped.hashCode();
+    Assert.assertTrue(clamped.equals(clamped.clone()));
+  }
+
+  @Test
+  public void shouldPreserveValidLeapDaysAndBoundaryEpochs() {
+    ZoneId zone = ZoneId.systemDefault();
+
+    ZonedDateTime bceLeap = ZonedDateTime.of(-4, 2, 29, 8, 15, 0, 0, zone);
+    XMLGregorianCalendar bceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(bceLeap.toInstant().toEpochMilli());
+    Assert.assertEquals(-4, bceValue.getYear());
+    Assert.assertEquals(2, bceValue.getMonth());
+    Assert.assertEquals(29, bceValue.getDay());
+    bceValue.hashCode();
+    Assert.assertTrue(bceValue.equals(bceValue.clone()));
+
+    ZonedDateTime ceLeap = ZonedDateTime.of(2024, 2, 29, 8, 15, 0, 0, zone);
+    XMLGregorianCalendar ceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(ceLeap.toInstant().toEpochMilli());
+    Assert.assertEquals(2024, ceValue.getYear());
+    Assert.assertEquals(2, ceValue.getMonth());
+    Assert.assertEquals(29, ceValue.getDay());
+    ceValue.hashCode();
+    Assert.assertTrue(ceValue.equals(ceValue.clone()));
+
+    for (long epoch : new long[] { 0L, Long.MIN_VALUE, Long.MAX_VALUE }) {
+      XMLGregorianCalendar value = XMLGregorianCalendarRandomGenerator.fromEpochMillis(epoch);
       value.hashCode();
       Assert.assertTrue(value.equals(value.clone()));
     }

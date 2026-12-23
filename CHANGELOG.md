@@ -285,9 +285,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 ### Fixed
 
-- `XMLGregorianCalendarRandomGenerator` generates non-negative epoch timestamps (CE years) so
-  JDK's `DatatypeFactory.newXMLGregorianCalendar(GregorianCalendar)` never produces an invalid
-  29 February BCE date and generated values always answer `hashCode()` and `equals()` (#331).
+- `XMLGregorianCalendarRandomGenerator` builds values using proleptic Gregorian dates (`Instant` / `ZonedDateTime`)
+  across the full timestamp range (both negative BCE and positive CE years), mapping year `0` to `-1` and clamping
+  `0-02-29` to `-1-02-28`, so generated values always answer `hashCode()` and `equals()` (#331).
 
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void

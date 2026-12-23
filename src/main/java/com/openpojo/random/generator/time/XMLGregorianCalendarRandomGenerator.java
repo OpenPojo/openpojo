@@ -18,10 +18,11 @@
 
 package com.openpojo.random.generator.time;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Date;
-import java.util.GregorianCalendar;
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.XMLGregorianCalendar;
@@ -48,13 +49,32 @@ public class XMLGregorianCalendarRandomGenerator implements RandomGenerator {
   }
 
   public Object doGenerate(final Class<?> type) {
-    GregorianCalendar gregorianCalendar = new GregorianCalendar();
+    return fromEpochMillis(RandomFactory.getRandomValue(Long.class));
+  }
 
-    long randomTime = RandomFactory.getRandomValue(Long.class) & Long.MAX_VALUE;
-    gregorianCalendar.setTime(new Date(randomTime));
+  static XMLGregorianCalendar fromEpochMillis(final long epochMillis) {
+    ZonedDateTime dateTime = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault());
+    int year = dateTime.getYear();
+    int month = dateTime.getMonthValue();
+    int day = dateTime.getDayOfMonth();
+    // XML Schema 1.0 forbids year 0; map it to -1 and clamp 29 Feb (year 0 is leap in ISO-8601, -1 is not in Xerces).
+    if (year == 0) {
+      year = -1;
+      if (month == 2 && day == 29) {
+        day = 28;
+      }
+    }
 
     try {
-      return DatatypeFactory.newInstance().newXMLGregorianCalendar(gregorianCalendar);
+      return DatatypeFactory.newInstance().newXMLGregorianCalendar(
+          year,
+          month,
+          day,
+          dateTime.getHour(),
+          dateTime.getMinute(),
+          dateTime.getSecond(),
+          dateTime.getNano() / 1_000_000,
+          dateTime.getOffset().getTotalSeconds() / 60);
     } catch (DatatypeConfigurationException e) {
       throw RandomGeneratorException.getInstance(e.getMessage(), e);
     }
