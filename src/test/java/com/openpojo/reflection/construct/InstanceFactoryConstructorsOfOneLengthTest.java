@@ -20,6 +20,7 @@ package com.openpojo.reflection.construct;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
+import com.openpojo.reflection.construct.sampleclasses.ACopyConstructorAmongConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithConstructorsOfOneLength;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Test;
@@ -55,6 +56,17 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
 
     assertThat(madeByOfAbstract(InstanceFactory.getLeastCompleteInstance(abstractClass)), is("(String)"));
     assertThat(madeByOfAbstract(InstanceFactory.getMostCompleteInstance(abstractClass)), is("(String)"));
+  }
+
+  @Test
+  public void aConstructorThatTakesItsOwnClassIsNotTheFirstOfItsLength() {
+    final PojoClass withACopyConstructor = PojoClassFactory.getPojoClass(
+        ACopyConstructorAmongConstructorsOfOneLength.class);
+
+    assertThat(((ACopyConstructorAmongConstructorsOfOneLength)
+        InstanceFactory.getLeastCompleteInstance(withACopyConstructor)).getMadeBy(), is("(BigDecimal)"));
+    assertThat(((ACopyConstructorAmongConstructorsOfOneLength)
+        InstanceFactory.getMostCompleteInstance(withACopyConstructor)).getMadeBy(), is("(BigDecimal)"));
   }
 
   private static String madeBy(final Object instance) {

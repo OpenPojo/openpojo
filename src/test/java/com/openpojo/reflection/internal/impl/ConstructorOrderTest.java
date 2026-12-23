@@ -37,6 +37,7 @@ import static org.junit.Assert.assertThat;
  */
 public class ConstructorOrderTest {
   private static final Class<?> SAMPLE = AClassWithConstructorsOfOneLength.class;
+  private static final Class<?> TAKER = ATakerOfItsOwnClass.class;
   private final ConstructorOrder order = new ConstructorOrder();
 
   @Test
@@ -83,6 +84,42 @@ public class ConstructorOrderTest {
 
     assertThat(order.compare(ofInt, ofString) < 0, is(true));
     assertThat(order.compare(ofString, ofLong) < 0, is(true));
+  }
+
+  @Test
+  public void aConstructorThatTakesItsOwnClassComesAfterTheOthersOfItsLength() throws Exception {
+    final Constructor<?> ofItsOwnClass = TAKER.getDeclaredConstructor(TAKER);
+    final Constructor<?> ofBigDecimal = TAKER.getDeclaredConstructor(BigDecimal.class);
+
+    assertThat(order.compare(ofBigDecimal, ofItsOwnClass) < 0, is(true));
+    assertThat(order.compare(ofItsOwnClass, ofBigDecimal) > 0, is(true));
+  }
+
+  @Test
+  public void aConstructorThatTakesItsOwnClassStillComesBeforeALongerOne() throws Exception {
+    final Constructor<?> ofItsOwnClass = TAKER.getDeclaredConstructor(TAKER);
+    final Constructor<?> ofTwoStrings = TAKER.getDeclaredConstructor(String.class, String.class);
+
+    assertThat(order.compare(ofItsOwnClass, ofTwoStrings) < 0, is(true));
+    assertThat(order.compare(ofTwoStrings, ofItsOwnClass) > 0, is(true));
+  }
+
+  @Test
+  public void itsOwnClassAsAnyParameterPutsAConstructorAfterTheOthersOfItsLength() throws Exception {
+    final Constructor<?> ofTwoStrings = TAKER.getDeclaredConstructor(String.class, String.class);
+    final Constructor<?> endingInItsOwnClass = TAKER.getDeclaredConstructor(String.class, TAKER);
+
+    assertThat(order.compare(ofTwoStrings, endingInItsOwnClass) < 0, is(true));
+    assertThat(order.compare(endingInItsOwnClass, ofTwoStrings) > 0, is(true));
+  }
+
+  @Test
+  public void twoConstructorsThatTakeTheirOwnClassGoByTheNamesOfTheirParameterTypes() throws Exception {
+    final Constructor<?> startingWithItsOwnClass = TAKER.getDeclaredConstructor(TAKER, String.class);
+    final Constructor<?> endingInItsOwnClass = TAKER.getDeclaredConstructor(String.class, TAKER);
+
+    assertThat(order.compare(startingWithItsOwnClass, endingInItsOwnClass) < 0, is(true));
+    assertThat(order.compare(endingInItsOwnClass, startingWithItsOwnClass) > 0, is(true));
   }
 
   @Test
@@ -148,6 +185,38 @@ public class ConstructorOrderTest {
 
     private APrimitiveAmongClasses(final int value) {
       this.value = value;
+    }
+
+    @Override
+    public String toString() {
+      return String.valueOf(value);
+    }
+  }
+
+  /**
+   * By name, this class is before {@code java.lang.String} and {@code java.math.BigDecimal}.
+   */
+  private static final class ATakerOfItsOwnClass {
+    private final Object value;
+
+    private ATakerOfItsOwnClass(final ATakerOfItsOwnClass other) {
+      this.value = other;
+    }
+
+    private ATakerOfItsOwnClass(final BigDecimal amount) {
+      this.value = amount;
+    }
+
+    private ATakerOfItsOwnClass(final ATakerOfItsOwnClass other, final String name) {
+      this.value = name + other;
+    }
+
+    private ATakerOfItsOwnClass(final String name, final ATakerOfItsOwnClass other) {
+      this.value = name + other;
+    }
+
+    private ATakerOfItsOwnClass(final String first, final String second) {
+      this.value = first + second;
     }
 
     @Override

@@ -22,9 +22,11 @@ import java.lang.reflect.Constructor;
 import java.util.Comparator;
 
 /**
- * The order a class's constructors are listed in: fewest parameters first, and those with the same number by the
- * names of their parameter types, one parameter at a time. The JVM lists them in an order that can change from one
- * start to the next, and the first of those that tie in length is the one an instance is made through.
+ * The order a class's constructors are listed in: fewest parameters first. Of those with the same number, one that
+ * takes its own class, such as a copy constructor, comes after the others: it needs an instance of the class, so it
+ * cannot be the first way to make one. Then they go by the fully qualified names of their parameter types, one
+ * parameter at a time. The JVM lists them in an order that can change from one start to the next, and the first of
+ * those that tie in length is the one an instance is made through.
  *
  * @author oshoukry
  */
@@ -35,8 +37,17 @@ final class ConstructorOrder implements Comparator<Constructor<?>> {
     final Class<?>[] secondTypes = second.getParameterTypes();
 
     int order = firstTypes.length - secondTypes.length;
+    if (order == 0)
+      order = Boolean.compare(takesItsOwnClass(first), takesItsOwnClass(second));
     for (int index = 0; order == 0 && index < firstTypes.length; index++)
       order = firstTypes[index].getName().compareTo(secondTypes[index].getName());
     return order;
+  }
+
+  private static boolean takesItsOwnClass(final Constructor<?> constructor) {
+    for (final Class<?> type : constructor.getParameterTypes())
+      if (type == constructor.getDeclaringClass())
+        return true;
+    return false;
   }
 }
