@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoPackage;
@@ -34,6 +33,7 @@ import com.openpojo.reflection.internal.impl.PojoClassImpl;
 import com.openpojo.reflection.internal.impl.PojoFieldFactory;
 import com.openpojo.reflection.internal.impl.PojoMethodFactory;
 import com.openpojo.reflection.internal.impl.PojoPackageFactory;
+import com.openpojo.reflection.internal.packageloader.UnloadableClass;
 import com.openpojo.reflection.service.PojoClassLookupService;
 import com.openpojo.registry.Service;
 import com.openpojo.registry.ServiceRegistrar;
@@ -71,8 +71,7 @@ public class DefaultPojoClassLookupService implements Service, PojoClassLookupSe
     } catch (LinkageError le) {
       if (clazz.getName().endsWith(GENERATED_CLASS_POSTFIX))
         throw le;
-      LoggerFactory.getLogger(this.getClass()).warn("Failed to load class [{0}], exception [{1}]", clazz, le);
-      return null;
+      throw UnloadableClass.failureOf(clazz.getName(), le);
     }
   }
 

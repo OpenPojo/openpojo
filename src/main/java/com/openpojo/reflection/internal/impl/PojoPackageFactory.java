@@ -18,7 +18,14 @@
 
 package com.openpojo.reflection.internal.impl;
 
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Queue;
+
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoPackage;
+import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
 
 /**
  * @author oshoukry
@@ -27,6 +34,44 @@ public class PojoPackageFactory {
 
   public static PojoPackage getPojoPackage(final String packageName) {
     return new PojoPackageImpl(packageName);
+  }
+
+  /**
+   * @param packageName
+   *     The package to read.
+   * @param filter
+   *     Filter to apply while enumerating, null for none.
+   * @param unloadable
+   *     Where each class found that cannot be loaded is noted, for the caller to warn of or to fail with.
+   * @return the classes of the package that can be loaded and that the filter includes.
+   */
+  public static List<PojoClass> getPojoClasses(final String packageName, final PojoClassFilter filter,
+                                               final UnloadableClasses unloadable) {
+    return new PojoPackageImpl(packageName).getPojoClasses(filter, unloadable);
+  }
+
+  /**
+   * @param packageName
+   *     The package to start from.
+   * @param filter
+   *     Filter to apply while enumerating, null for none.
+   * @param unloadable
+   *     Where each class found that cannot be loaded is noted, for the caller to warn of or to fail with.
+   * @return the classes of the package, and of every package under it, that can be loaded and that the filter includes.
+   */
+  public static List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter filter,
+                                                          final UnloadableClasses unloadable) {
+    final List<PojoClass> pojoClasses = new LinkedList<PojoClass>();
+
+    final Queue<PojoPackageImpl> pending = new LinkedList<PojoPackageImpl>();
+    pending.add(new PojoPackageImpl(packageName));
+
+    while (!pending.isEmpty()) {
+      final PojoPackageImpl entry = pending.remove();
+      pending.addAll(entry.subPackages());
+      pojoClasses.addAll(entry.getPojoClasses(filter, unloadable));
+    }
+    return pojoClasses;
   }
 
   private PojoPackageFactory() {

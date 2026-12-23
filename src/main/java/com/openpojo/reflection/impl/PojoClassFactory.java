@@ -37,7 +37,10 @@ public final class PojoClassFactory {
    *
    * @param clazz
    *     Class to introspect.
-   * @return A PojoClass meta representation for the clazz.
+   * @return A PojoClass meta representation for the clazz, never null.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the fields, methods or constructors of the class cannot be read, as when one of them names a type that is
+   *     missing at run time; it names the class and carries the {@link LinkageError}, which names the missing type.
    */
   public static PojoClass getPojoClass(final Class<?> clazz) {
     return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClass(clazz);
@@ -48,7 +51,9 @@ public final class PojoClassFactory {
    *
    * @param packageName
    *     Package to introspect (eg. com.mypackage.pojo).
-   * @return A list of PojoClasses.
+   * @return A list of PojoClasses: those of the package that can be loaded. A class that cannot, as when its
+   *     superclass or the type of one of its fields is missing at run time, is left out, and a warning names it and the
+   *     type it misses. A validation run over the package fails for such a class instead.
    */
   public static List<PojoClass> getPojoClasses(final String packageName) {
     return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClasses(packageName);
@@ -62,7 +67,8 @@ public final class PojoClassFactory {
    * @param filters
    *     The filters to apply: a class is listed only when every one of them includes it. With none, or a null array,
    *     every class is listed; a null filter is skipped.
-   * @return A list of PojoClasses.
+   * @return A list of PojoClasses: those that can be loaded and that the filters include. A class that cannot be loaded
+   *     is left out with a warning, as {@link #getPojoClasses(String)} does, and no filter is asked about it.
    */
   public static List<PojoClass> getPojoClasses(final String packageName, final PojoClassFilter... filters) {
     return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClasses(packageName,
@@ -79,7 +85,8 @@ public final class PojoClassFactory {
    * @param filters
    *     The filters to apply: a class is listed only when every one of them includes it. With none, or a null array,
    *     every class is listed; a null filter is skipped.
-   * @return List of PojoClasses enumerated.
+   * @return List of PojoClasses enumerated: those that can be loaded and that the filters include. A class that cannot
+   *     be loaded is left out with a warning, as {@link #getPojoClasses(String)} does.
    */
   public static List<PojoClass> getPojoClassesRecursively(final String packageName, final PojoClassFilter... filters) {
     return ServiceRegistrar.getInstance().getPojoClassLookupService().getPojoClassesRecursively(packageName,
@@ -96,7 +103,8 @@ public final class PojoClassFactory {
    * @param filters
    *     The filters to apply: a class is listed only when every one of them includes it. With none, or a null array,
    *     every class that extends type is listed; a null filter is skipped.
-   * @return List of all Pojo's that extend type.
+   * @return List of all Pojo's that extend type. A class that cannot be loaded is left out with a warning, as
+   *     {@link #getPojoClasses(String)} does.
    */
   public static List<PojoClass> enumerateClassesByExtendingType(final String packageName, final Class<?> type,
                                                                 final PojoClassFilter... filters) {

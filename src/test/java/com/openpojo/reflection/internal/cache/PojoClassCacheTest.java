@@ -28,6 +28,7 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.coverage.service.PojoCoverageFilterService;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.cache.sample.APrefixedPojo;
 import com.openpojo.reflection.internal.cache.sample.AnUnlinkablePojo;
@@ -39,6 +40,8 @@ import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+
+import static org.hamcrest.Matchers.containsString;
 
 /**
  * The PojoClass cache is keyed by the class, not its name, keeps an entry while the class is reachable, lets a class
@@ -174,8 +177,15 @@ public class PojoClassCacheTest {
   @Test
   public void aClassThatFailsToLinkIsLookedUpAgainWithoutBeingCached() throws Exception {
     Class<?> unlinkable = new IsolatedLoader().loadClass(AnUnlinkablePojo.class.getName());
-    Assert.assertNull(PojoClassFactory.getPojoClass(unlinkable));
-    Assert.assertNull(PojoClassFactory.getPojoClass(unlinkable));
+    for (int lookup = 1; lookup <= 2; lookup++) {
+      try {
+        PojoClassFactory.getPojoClass(unlinkable);
+      } catch (ReflectionException expected) {
+        Assert.assertThat(expected.getMessage(), containsString("[" + AnUnlinkablePojo.class.getName() + "]"));
+        continue;
+      }
+      Assert.fail("Lookup " + lookup + " returned a PojoClass for a class whose fields cannot be read");
+    }
   }
 
   @Test

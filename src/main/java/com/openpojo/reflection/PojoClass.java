@@ -223,6 +223,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * If this is a nested class, get enclosing class.
    *
    * @return the enclosing class' PojoClass, or null.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the enclosing class cannot be read, as when one of its fields or methods names a type that is missing at
+   *     run time.
    */
   PojoClass getEnclosingClass();
 
@@ -239,6 +242,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * Return the super class of the class represented by this PojoClass class.
    *
    * @return PojoClass representing the super class of this class or null if none exist.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the super class cannot be read, as when one of its fields or methods names a type that is missing at
+   *     run time.
    */
   PojoClass getSuperClass();
 
@@ -246,6 +252,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * Returns a list of all interfaces implemented by the class represented by this PojoClass.
    *
    * @return The list of interfaces implemented by the class wrapped by this PojoClass.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when an interface cannot be read, as when one of its fields or methods names a type that is missing at
+   *     run time.
    */
   List<PojoClass> getInterfaces();
 

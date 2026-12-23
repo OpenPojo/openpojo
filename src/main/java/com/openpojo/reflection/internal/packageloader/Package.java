@@ -47,6 +47,10 @@ public final class Package {
     return getPackageLoaders().size() > 0 || JAVA_CLASSPATH_CLASS_LOADER.hasPackage(packageName);
   }
 
+  /**
+   * @return the classes of this package, each a {@link Class}, or an {@link UnloadableClass} where a class is there
+   * and cannot be loaded.
+   */
   public Set<Type> getTypes() {
     Set<Type> types = new HashSet<Type>();
     for (PackageLoader packageLoader : getPackageLoaders()) {

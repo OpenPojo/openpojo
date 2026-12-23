@@ -18,10 +18,27 @@
 
 package com.openpojo.reflection.internal.packageloader;
 
+import java.io.File;
+import java.io.InputStream;
+import java.lang.reflect.Type;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.java.Java;
+import com.openpojo.utils.unloadable.WithoutVendor;
+import com.openpojo.utils.unloadable.shop.Broken;
+import com.openpojo.utils.unloadable.shop.Invoice;
+import com.openpojo.utils.unloadable.shop.returns.Refund;
 import org.junit.Assert;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.nullValue;
@@ -30,6 +47,8 @@ import static org.hamcrest.CoreMatchers.nullValue;
  * @author oshoukry
  */
 public class HelperTest {
+  @Rule
+  public TemporaryFolder folder = new TemporaryFolder();
 
   @Test
   public void whenChildSubPath_thenSubPath() {
@@ -95,5 +114,62 @@ public class HelperTest {
     String expected = "com.package.className";
     Assert.assertEquals(expected, Helper.getFQClassName(someEntry));
 
+  }
+
+  /**
+   * A scan asks the thread's class loader for each class name it read from a jar or a folder (#294).
+   */
+  @Test
+  public void aClassThatCannotBeLinkedStandsAmongTheTypesAndOneTheLoaderLacksIsLeftOut() {
+    final String shop = Invoice.class.getPackage().getName();
+    final Set<String> classNames = new HashSet<String>(Arrays.asList(Invoice.class.getName(), Broken.class.getName(),
+        shop + ".NoSuchClass", Refund.class.getName()));
+    final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+    Thread.currentThread().setContextClassLoader(new WithoutVendor());
+    final Set<Type> types;
+    try {
+      types = Helper.loadClassesFromGivenPackage(classNames, shop);
+    } finally {
+      Thread.currentThread().setContextClassLoader(contextClassLoader);
+    }
+
+    final Set<String> found = new HashSet<String>();
+    for (Type type : types)
+      found.add(type instanceof UnloadableClass ? ((UnloadableClass) type).getFailure().getMessage()
+          : ((Class<?>) type).getName());
+    Assert.assertEquals(new HashSet<String>(Arrays.asList(Invoice.class.getName(), "Class [" + Broken.class.getName()
+        + "] cannot be loaded: java.lang.NoClassDefFoundError: com/openpojo/utils/unloadable/vendor/Base")), found);
+  }
+
+  /**
+   * A jar lists its module descriptor and, when it is a multi-release jar, the classes of each Java version under
+   * META-INF/versions. Neither is a class of the package its path spells, and asking a class loader for one ends in
+   * a NoClassDefFoundError though nothing is missing.
+   */
+  @Test
+  public void aModuleDescriptorAndAnEntryUnderMetaInfAreNotAskedFor() throws Exception {
+    final String versioned = "META-INF.versions.9." + Invoice.class.getName();
+    final File root = folder.newFolder();
+    copyClassFileOfInvoiceTo(new File(root, "module-info.class"));
+    copyClassFileOfInvoiceTo(new File(root, versioned.replace('.', '/') + ".class"));
+    final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+    final URLClassLoader holdsBoth = new URLClassLoader(new URL[] { root.toURI().toURL() }, null);
+    Thread.currentThread().setContextClassLoader(holdsBoth);
+    try {
+      Assert.assertEquals(Collections.emptySet(),
+          Helper.loadClassesFromGivenPackage(Collections.singleton("module-info"), ""));
+      Assert.assertEquals(Collections.emptySet(), Helper.loadClassesFromGivenPackage(Collections.singleton(versioned),
+          versioned.substring(0, versioned.lastIndexOf('.'))));
+    } finally {
+      Thread.currentThread().setContextClassLoader(contextClassLoader);
+      holdsBoth.close();
+    }
+  }
+
+  private static void copyClassFileOfInvoiceTo(File target) throws Exception {
+    Assert.assertTrue(target.getParentFile().isDirectory() || target.getParentFile().mkdirs());
+    try (InputStream classFile = Invoice.class.getResourceAsStream(Invoice.class.getSimpleName() + ".class")) {
+      Files.copy(classFile, target.toPath());
+    }
   }
 }

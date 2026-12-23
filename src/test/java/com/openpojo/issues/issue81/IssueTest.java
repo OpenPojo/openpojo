@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,7 +22,6 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.utils.samplejar.SampleJar;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -31,7 +30,9 @@ import org.junit.Test;
  */
 public class IssueTest {
   /**
-   * This is the main issue experienced.
+   * This is the main issue experienced: TestNG holds classes that cannot be loaded without Ant, Guice or SnakeYAML,
+   * and enumerating its packages goes on without them. What asking for the PojoClass of such a class does is in
+   * UnloadableClassTest.
    */
   @Test
   public void shouldNotThrowNoClassDefFoundError() {
@@ -40,30 +41,4 @@ public class IssueTest {
     List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName);
     Assert.assertTrue("Should have found some classes", pojoClasses.size() > 0);
   }
-
-  /**
-   * Tests that tackle the area of failure.
-   */
-  @Test
-  public void shouldReturnNullIfFieldTypeIsMissing() throws Exception {
-    Class<?> clazz = SampleJar.getURLClassLoader().loadClass("com.failtoload.AClassWithFieldMissing");
-    Assert.assertNotNull("expected class not found", clazz);
-    Assert.assertNull("Should have failed to load", PojoClassFactory.getPojoClass(clazz));
-  }
-
-  @Test
-  public void shouldReturnNullIfMethodReturnIsMissing() throws Exception {
-    Class<?> clazz = SampleJar.getURLClassLoader().loadClass("com.failtoload.AClassWithMethodReturningMissing");
-    Assert.assertNotNull("expected class not found", clazz);
-    Assert.assertNull("Should have failed to load", PojoClassFactory.getPojoClass(clazz));
-  }
-
-  @Test
-  public void shouldReturnNullIfMethodParameterIsMissing() throws Exception {
-    Class<?> clazz = SampleJar.getURLClassLoader().loadClass("com.failtoload.AClassWithMethodParameterMissing");
-    Assert.assertNotNull("expected class not found", clazz);
-    Assert.assertNull("Should have failed to load", PojoClassFactory.getPojoClass(clazz));
-
-  }
 }
-
