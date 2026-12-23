@@ -92,10 +92,15 @@ public final class Accessibility {
 
   /**
    * @param type a class.
-   * @return "--add-opens module/package=ALL-UNNAMED" for the type's package, or null on Java 8, for the unnamed module,
-   * or when the module cannot be read.
+   * @return the flag that opens the type's package to OpenPojo: "--add-opens module/package=ALL-UNNAMED" when OpenPojo
+   * is on the class path, "--add-opens module/package=com.openpojo" when it is on the module path; or null on Java 8,
+   * for the unnamed module, or when the module cannot be read.
    */
   public static String addOpensFlag(Class<?> type) {
+    return addOpensFlag(type, Accessibility.class);
+  }
+
+  static String addOpensFlag(Class<?> type, Class<?> reader) {
     if (type == null || JavaRuntime.featureVersion() < 9)
       return null;
     String moduleName = moduleName(type);
@@ -105,7 +110,9 @@ public final class Accessibility {
     int lastDot = className.lastIndexOf('.');
     if (lastDot < 0)
       return null;
-    return "--add-opens " + moduleName + "/" + className.substring(0, lastDot) + "=ALL-UNNAMED";
+    String readerModuleName = moduleName(reader);
+    return "--add-opens " + moduleName + "/" + className.substring(0, lastDot) + "="
+        + (readerModuleName == null ? "ALL-UNNAMED" : readerModuleName);
   }
 
   private static String moduleName(Class<?> type) {

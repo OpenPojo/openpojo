@@ -120,6 +120,14 @@ public class ValidationOnTheModulePathTest {
   }
 
   @Test
+  public void inAPackageNotOpenedTheFailureNamesTheFlagThatOpensItToOpenPojo() {
+    String flag = "start the test JVM with [--add-opens " + ADD_OPENS + "]";
+
+    assertThat(notOpened.get(Main.SETTER), containsString(flag));
+    assertThat(notOpened.get(Main.EQUALS), containsString(flag));
+  }
+
+  @Test
   public void inAPackageNotOpenedTheRuleReportsEveryFieldOpenPojoCannotReach() {
     String report = notOpened.get(Main.EQUALS_WITH_RULE);
 
