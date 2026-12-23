@@ -63,9 +63,10 @@ public class InstanceFactory {
    * the no arg constructor.
    * If you want to pass null to a single/multiple parameter constructor, then create an array of the correct size
    * matching the parameters.
-   * Of several constructors the parameters fit, the first in the order of {@link PojoClass#getPojoConstructors()} is
-   * called. A parameter fits a constructor that takes its class or a supertype of it, and a null fits any, so a String
-   * goes to a constructor that takes an Object when that one is listed before the one that takes a String.
+   * Of several constructors the parameters fit, the first in the order of {@link PojoClass#getPojoConstructors()}
+   * that can be called is used. A parameter fits a constructor that takes its class or a supertype of it, and a null
+   * fits any that does not take a primitive there, so a String goes to a constructor that takes an Object when that
+   * one is listed before the one that takes a String.
    *
    * @param pojoClass
    *     The pojoClass to instantiate.
@@ -147,7 +148,7 @@ public class InstanceFactory {
     final Class<?>[] parameterTypes = getTypes(parameters);
     PojoMethod refused = null;
     for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
-      if (!areEquivalentParameters(upCast(constructor.getParameterTypes()), parameterTypes))
+      if (!areEquivalentParameters(constructor.getParameterTypes(), parameterTypes))
         continue;
       if (constructor.isAccessible())
         return constructor;
@@ -169,25 +170,9 @@ public class InstanceFactory {
   }
 
   /**
-   * This method will upCast Native parameters to their equivalent Class-es.
-   *
-   * @param parameterTypes
-   *     The array of parameters needed to be upCast.
-   * @return An upcasted array of parameters (i.e. short -> Short, int -> Int, String doesn't change).
-   */
-  private static Class<?>[] upCast(final Class<?>[] parameterTypes) {
-    final Class<?>[] upCastedParameters = new Class[parameterTypes.length];
-
-    for (int idx = 0; idx < parameterTypes.length; idx++)
-      upCastedParameters[idx] = Primitives.getInstance().autoBox(parameterTypes[idx]);
-
-    return upCastedParameters;
-  }
-
-
-  /**
    * This method evaluates if the parameters are equivalent / compatible.
-   * Null values in the givenTypes are treated as compatible.
+   * A primitive expected type takes its wrapper (short takes Short, int takes Integer). Null values in the
+   * givenTypes are treated as compatible with any expected type that is not primitive.
    *
    * @param expectedTypes
    *     The expected types.
@@ -213,7 +198,9 @@ public class InstanceFactory {
   }
 
   private static boolean isAssignableFrom(final Class<?> expectedType, final Class<?> givenType) {
-    return givenType == null || expectedType.isAssignableFrom(givenType);
+    if (givenType == null)
+      return !expectedType.isPrimitive();
+    return Primitives.getInstance().autoBox(expectedType).isAssignableFrom(givenType);
   }
 
   private static Class<?>[] getTypes(final Object... parameters) {

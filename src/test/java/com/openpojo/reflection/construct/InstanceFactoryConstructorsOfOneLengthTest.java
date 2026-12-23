@@ -21,6 +21,7 @@ package com.openpojo.reflection.construct;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.ACopyConstructorAmongConstructorsOfOneLength;
+import com.openpojo.reflection.construct.sampleclasses.APrimitiveAmongConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.AWiderConstructorAmongConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithACopyConstructor;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithConstructorsOfOneLength;
@@ -99,6 +100,16 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
 
     assertThat(((AWiderConstructorAmongConstructorsOfOneLength)
         InstanceFactory.getInstance(withAWiderConstructor, "text")).getMadeBy(), is("(Object)"));
+  }
+
+  @Test
+  public void aNullArgumentDoesNotGoToAConstructorThatTakesAPrimitive() {
+    final PojoClass withAPrimitive = PojoClassFactory.getPojoClass(APrimitiveAmongConstructorsOfOneLength.class);
+
+    assertThat(((APrimitiveAmongConstructorsOfOneLength)
+        InstanceFactory.getInstance(withAPrimitive, (Object) null)).getMadeBy(), is("(String)"));
+    assertThat(((APrimitiveAmongConstructorsOfOneLength)
+        InstanceFactory.getInstance(withAPrimitive, 7)).getMadeBy(), is("(int)"));
   }
 
   private static String madeBy(final Object instance) {
