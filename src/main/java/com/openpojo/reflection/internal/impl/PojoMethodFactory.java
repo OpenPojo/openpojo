@@ -48,7 +48,9 @@ public class PojoMethodFactory {
   public static List<PojoMethod> getPojoMethods(final Class<?> clazz) {
     final List<PojoMethod> pojoMethods = new LinkedList<PojoMethod>();
 
-    for (final Constructor<?> constructor : inOrder(clazz.getDeclaredConstructors())) {
+    final Constructor<?>[] constructors = clazz.getDeclaredConstructors();
+    putInOrder(constructors);
+    for (final Constructor<?> constructor : constructors) {
       pojoMethods.add(new PojoMethodImpl(constructor));
     }
 
@@ -58,9 +60,8 @@ public class PojoMethodFactory {
     return Collections.unmodifiableList(pojoMethods);
   }
 
-  static Constructor<?>[] inOrder(final Constructor<?>[] constructors) {
+  static void putInOrder(final Constructor<?>[] constructors) {
     Arrays.sort(constructors, new ConstructorOrder());
-    return constructors;
   }
 
   /**

@@ -60,10 +60,12 @@ public class PojoMethodFactoryTest {
     final Constructor<?> ofStringAndLong = sample.getConstructor(String.class, long.class);
     final Constructor<?> ofBigDecimalAndInt = sample.getConstructor(BigDecimal.class, int.class);
 
-    final Constructor<?>[] inOrder = PojoMethodFactory.inOrder(new Constructor<?>[] {
-        ofBigDecimalAndInt, ofStringAndLong, ofStringAndInt, ofBigDecimal, ofString });
+    final Constructor<?>[] constructors = {
+        ofBigDecimalAndInt, ofStringAndLong, ofStringAndInt, ofBigDecimal, ofString };
 
-    assertThat(Arrays.<Constructor<?>>asList(inOrder), is(Arrays.<Constructor<?>>asList(
+    PojoMethodFactory.putInOrder(constructors);
+
+    assertThat(Arrays.<Constructor<?>>asList(constructors), is(Arrays.<Constructor<?>>asList(
         ofString, ofBigDecimal, ofStringAndInt, ofStringAndLong, ofBigDecimalAndInt)));
   }
 
