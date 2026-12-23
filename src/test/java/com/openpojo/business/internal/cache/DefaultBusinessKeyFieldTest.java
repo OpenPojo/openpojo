@@ -71,6 +71,31 @@ public class DefaultBusinessKeyFieldTest {
     Assert.fail("Read a private field that is not accessible");
   }
 
+  @Test
+  public void anInstanceOfAnotherClassIsReportedWithWhatTheJdkSays() throws Exception {
+    BusinessKeyField key = new DefaultBusinessKeyField(AClassWithBusinessKeys.class.getDeclaredField("name"));
+    try {
+      key.get("not an instance of the class");
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(expected.getCause() instanceof IllegalArgumentException);
+      Assert.assertEquals(expected.getCause().getMessage(), expected.getMessage());
+      return;
+    }
+    Assert.fail("Read the field of an instance of another class");
+  }
+
+  @Test
+  public void noInstanceIsReportedAsAReflectionException() throws Exception {
+    BusinessKeyField key = new DefaultBusinessKeyField(AClassWithBusinessKeys.class.getDeclaredField("name"));
+    try {
+      key.get(null);
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(expected.getCause() instanceof NullPointerException);
+      return;
+    }
+    Assert.fail("Read the field of no instance");
+  }
+
   private static class AClassWithBusinessKeys {
     @BusinessKey
     private String name;

@@ -62,7 +62,7 @@ public class DefaultBusinessKeyField implements BusinessKeyField {
   public Object get(Object instance) {
     try {
       return field.get(instance);
-    } catch (IllegalAccessException refused) {
+    } catch (IllegalAccessException | IllegalArgumentException | NullPointerException refused) {
       throw ReflectionException.getInstance(refused.getMessage(), refused);
     }
   }
