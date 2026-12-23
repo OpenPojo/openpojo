@@ -777,11 +777,9 @@ public class EqualsAndHashCodeTester implements Tester {
       if (chosen != null)
         return chosen;
     }
-    for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
-      if (constructor.isSynthetic() || pojoClass.isAbstract() && constructor.isPrivate())
-        continue;
-      return constructor;
-    }
+    for (final PojoMethod constructor : pojoClass.getPojoConstructors())
+      if (!constructor.isSynthetic() && !(pojoClass.isAbstract() && constructor.isPrivate()))
+        return constructor;
     return null;
   }
 
