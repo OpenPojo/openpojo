@@ -28,11 +28,13 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.filters.FilterNestedClasses;
 import com.openpojo.reflection.internal.impl.PojoPackageFactory;
 import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.utils.unloadable.WithoutVendor;
+import com.openpojo.utils.unloadable.nested.Outer;
 import com.openpojo.utils.unloadable.shop.Auditable;
 import com.openpojo.utils.unloadable.shop.Broken;
 import com.openpojo.utils.unloadable.shop.Invoice;
@@ -94,9 +96,23 @@ public class PackageWithUnloadableClassesTest {
   }
 
   @Test
-  public void enumeratingByTypeReturnsTheClassesThatLoad() {
+  public void enumeratingByTypeReturnsTheClassesThatLoadAndWarnsOfEachOther() {
     Assert.assertEquals(names(Invoice.class),
         namesOf(PojoClassFactory.enumerateClassesByExtendingType(SHOP, Object.class)));
+    Assert.assertEquals(lines(AUDITABLE + GOES_ON, BROKEN + GOES_ON, REFUND + GOES_ON), warned());
+  }
+
+  /**
+   * The class nested in a class that cannot be loaded is left out with it, so a filter that asks about nesting is not
+   * what ends the enumeration.
+   */
+  @Test
+  public void aFilterThatAsksAboutNestingDoesNotEndTheEnumeration() {
+    final String nested = Outer.class.getPackage().getName();
+    Assert.assertEquals(names(), namesOf(PojoClassFactory.getPojoClasses(nested, new FilterNestedClasses())));
+    Assert.assertEquals(2, warned().size());
+    Assert.assertThat(warned().get(0), startsWith("Class [" + Outer.class.getName() + "] cannot be loaded: "));
+    Assert.assertThat(warned().get(1), startsWith("Class [" + Outer.Inner.class.getName() + "] cannot be loaded: "));
   }
 
   @Test

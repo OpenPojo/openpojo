@@ -24,6 +24,10 @@ import com.openpojo.utils.samplejar.SampleJar;
 import com.openpojo.utils.unloadable.WithoutVendor;
 import com.openpojo.utils.unloadable.identity.Child;
 import com.openpojo.utils.unloadable.identity.Parent;
+import com.openpojo.utils.unloadable.nested.Outer;
+import com.openpojo.utils.unloadable.parts.Item;
+import com.openpojo.utils.unloadable.parts.Ledger;
+import com.openpojo.utils.unloadable.parts.Priced;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -69,9 +73,49 @@ public class UnloadableClassTest {
   }
 
   @Test
+  public void anInterfaceThatCannotBeLoadedIsNotLeftOutOfTheInterfaces() throws Exception {
+    PojoClass item = PojoClassFactory.getPojoClass(new WithoutVendor().loadClass(Item.class.getName()));
+    try {
+      item.getInterfaces();
+    } catch (ReflectionException expected) {
+      Assert.assertThat(expected.getMessage(), containsString("[" + Priced.class.getName() + "]"));
+      Assert.assertThat(expected.getMessage(), containsString("vendor/Money"));
+      return;
+    }
+    Assert.fail("The interface's methods cannot be read, so it has no PojoClass");
+  }
+
+  @Test
+  public void anEnclosingClassWhoseFieldsCannotBeReadIsNotTakenForNone() throws Exception {
+    PojoClass entry = PojoClassFactory.getPojoClass(new WithoutVendor().loadClass(Ledger.Entry.class.getName()));
+    Assert.assertTrue(entry.isNestedClass());
+    try {
+      entry.getEnclosingClass();
+    } catch (ReflectionException expected) {
+      Assert.assertThat(expected.getMessage(), containsString("[" + Ledger.class.getName() + "]"));
+      Assert.assertThat(expected.getMessage(), containsString("vendor/Money"));
+      return;
+    }
+    Assert.fail("The enclosing class's fields cannot be read, so it has no PojoClass");
+  }
+
+  /**
+   * The class nested in a class whose superclass is missing loads on its own. Asked whether it is nested, it used to
+   * answer with the JVM's NoClassDefFoundError, which a filter such as FilterNestedClasses let out of a package scan.
+   */
+  @Test
+  public void aClassNestedInAClassThatCannotBeLoadedIsNamedWithTheMissingType() throws Exception {
+    assertCannotBeLoaded(new WithoutVendor().loadClass(Outer.Inner.class.getName()), "vendor/Base");
+  }
+
+  @Test
   public void withEveryTypePresentTheSameClassesLoad() {
     PojoClass child = PojoClassFactory.getPojoClass(Child.class);
     Assert.assertSame(Parent.class, child.getSuperClass().getClazz());
+    Assert.assertSame(Priced.class, PojoClassFactory.getPojoClass(Item.class).getInterfaces().get(0).getClazz());
+    Assert.assertSame(Outer.class, PojoClassFactory.getPojoClass(Outer.Inner.class).getEnclosingClass().getClazz());
+    Assert.assertNull(PojoClassFactory.getPojoClass(Outer.class).getEnclosingClass());
+    Assert.assertFalse(PojoClassFactory.getPojoClass(Outer.class).isNestedClass());
   }
 
   private static void assertCannotBeLoaded(Class<?> clazz, String missingType) {
