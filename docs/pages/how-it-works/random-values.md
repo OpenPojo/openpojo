@@ -17,7 +17,7 @@ First match wins. By shape:
 | an enum | one of its constants |
 | an array | random elements |
 | sealed | one of its permitted subclasses |
-| a class | its fewest-argument constructor (of several, one that does not take its own class, and the first by the names `Class.getName()` gives their parameter types), called with random arguments, made the same way |
+| a class | its fewest-argument constructor among those that do not take the class itself, or among those that do, such as a copy constructor, when it has no other (of several, the first by the names `Class.getName()` gives their parameter types), called with random arguments, made the same way |
 
 Built in: primitives, strings, numbers, dates and `java.time`, collections, maps, and more.
 
