@@ -758,7 +758,7 @@ public class EqualsAndHashCodeTester implements Tester {
 
   /**
    * The constructor most final fields are assigned from, so they can be varied through it; without any, the first
-   * the class lists, as for its least complete instance.
+   * the class lists.
    */
   private static PojoMethod chooseConstructor(final PojoClass pojoClass, final List<PojoField> fields,
                                               final ConstructorBindings bindings, final FieldSelector selector) {
