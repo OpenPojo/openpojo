@@ -25,9 +25,12 @@ import com.openpojo.reflection.construct.sampleclasses.APrimitiveAmongConstructo
 import com.openpojo.reflection.construct.sampleclasses.AWiderConstructorAmongConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithACopyConstructor;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithConstructorsOfOneLength;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import org.junit.Assert;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
@@ -112,11 +115,36 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
         InstanceFactory.getInstance(withAPrimitive, 7)).getMadeBy(), is("(int)"));
   }
 
+  @Test
+  public void aNullArgumentFitsNoConstructorOfAClassThatOnlyTakesAPrimitive() {
+    final PojoClass onlyAPrimitive = PojoClassFactory.getPojoClass(TakesOnlyAPrimitive.class);
+
+    try {
+      InstanceFactory.getInstance(onlyAPrimitive, (Object) null);
+      Assert.fail("A null was given to a constructor that takes an int");
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("No matching constructor for ["));
+    }
+  }
+
   private static String madeBy(final Object instance) {
     return ((AClassWithConstructorsOfOneLength) instance).getMadeBy();
   }
 
   private static String madeByOfAbstract(final Object instance) {
     return ((AnAbstractClassWithConstructorsOfOneLength) instance).getMadeBy();
+  }
+
+  private static final class TakesOnlyAPrimitive {
+    private final int number;
+
+    private TakesOnlyAPrimitive(final int number) {
+      this.number = number;
+    }
+
+    @Override
+    public String toString() {
+      return String.valueOf(number);
+    }
   }
 }
