@@ -69,6 +69,8 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
         InstanceFactory.getLeastCompleteInstance(withACopyConstructor)).getMadeBy(), is("(BigDecimal)"));
     assertThat(((ACopyConstructorAmongConstructorsOfOneLength)
         InstanceFactory.getMostCompleteInstance(withACopyConstructor)).getMadeBy(), is("(BigDecimal)"));
+    assertThat(((ACopyConstructorAmongConstructorsOfOneLength)
+        InstanceFactory.getInstance(withACopyConstructor, (Object) null)).getMadeBy(), is("(BigDecimal)"));
   }
 
   @Test
