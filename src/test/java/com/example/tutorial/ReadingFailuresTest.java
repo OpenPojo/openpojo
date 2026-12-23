@@ -38,7 +38,7 @@ public class ReadingFailuresTest {
     String message = Failures.of(validator, Address.class);
     System.out.println("tutorial/reading-failures: " + message);
     Failures.assertContains(message, "Setter test failed, non equal value for field=",
-        "Address.city", "(random values from -Dopenpojo.random.seed=");
+        "Address.city", "(random values from ValidatorBuilder.withSeed(");
   }
 
   @Test
@@ -56,7 +56,7 @@ public class ReadingFailuresTest {
   @Test
   public void aSeedRepeatsTheValues() {
     String first = Failures.of(seeded(42), Address.class);
-    Failures.assertContains(first, "ValidatorBuilder.withSeed(42)");
+    Failures.assertContains(first, "ValidatorBuilder.withSeed(42L)");
     org.junit.Assert.assertEquals(first, Failures.of(seeded(42), Address.class));
   }
 
@@ -68,7 +68,7 @@ public class ReadingFailuresTest {
         .withSeed(-8960357551480358941L) // the same values on every run, whatever ran before
         .build();
     // --8<-- [end:seed]
-    Failures.assertContains(Failures.of(validator, Address.class), "ValidatorBuilder.withSeed(-8960357551480358941)");
+    Failures.assertContains(Failures.of(validator, Address.class), "ValidatorBuilder.withSeed(-8960357551480358941L)");
   }
 
   private static Validator seeded(long seed) {

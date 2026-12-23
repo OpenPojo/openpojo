@@ -19,13 +19,16 @@
 package com.openpojo.validation;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import com.openpojo.validation.exception.ValidationException;
-import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import org.junit.Assert;
@@ -90,20 +93,24 @@ public class ValidatorBuilderTest {
 
   @Test
   public void withRandomGenerator_ignoresNull() {
-    Validator validator = ValidatorBuilder.create().with(anyRule()).withRandomGenerator(null).build();
-    Assert.assertEquals(DefaultValidator.class, validator.getClass());
+    final List<RandomGeneratorService> ofTheValidator = new ArrayList<RandomGeneratorService>();
+    Validator validator = ValidatorBuilder.create().with(new Rule() {
+      public void evaluate(PojoClass pojoClass) {
+        ofTheValidator.add(ScopedConfiguration.current().getRandomGeneratorService());
+      }
+    }).withRandomGenerator(null).build();
+
+    validator.validate(PojoClassFactory.getPojoClass(ValidatorBuilderTest.class));
+
+    Assert.assertEquals(Collections.singletonList(null), ofTheValidator);
   }
 
   @Test
   public void withFieldPrefix_ignoresNullAndEmpty() {
-    Validator validator = ValidatorBuilder.create().with(anyRule()).withFieldPrefix(null).withFieldPrefix("").build();
-    Assert.assertEquals(DefaultValidator.class, validator.getClass());
-  }
-
-  @Test
-  public void withSeed_buildsAConfiguredValidator() {
-    Validator validator = ValidatorBuilder.create().with(anyRule()).withSeed(42).build();
-    Assert.assertNotEquals(DefaultValidator.class, validator.getClass());
+    Assert.assertSame(pojoClassSeenBy(ValidatorBuilder.create()),
+        pojoClassSeenBy(ValidatorBuilder.create().withFieldPrefix(null).withFieldPrefix("")));
+    Assert.assertNotSame(pojoClassSeenBy(ValidatorBuilder.create()),
+        pojoClassSeenBy(ValidatorBuilder.create().withFieldPrefix("m")));
   }
 
   @Test
@@ -142,6 +149,20 @@ public class ValidatorBuilderTest {
       return;
     }
     Assert.fail("a run that validated no class passed");
+  }
+
+  /**
+   * The PojoClass a validator built with the builder gets for a class while it runs: another one than without the
+   * builder's configuration when that configuration changes which methods are accessors.
+   */
+  private static PojoClass pojoClassSeenBy(ValidatorBuilder builder) {
+    final PojoClass[] seen = new PojoClass[1];
+    builder.with(new Rule() {
+      public void evaluate(PojoClass pojoClass) {
+        seen[0] = PojoClassFactory.getPojoClass(ValidatorBuilderTest.class);
+      }
+    }).build().validate(PojoClassFactory.getPojoClass(ValidatorBuilderTest.class));
+    return seen[0];
   }
 
   private static Rule anyRule() {

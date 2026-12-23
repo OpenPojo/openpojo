@@ -356,8 +356,8 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
     try {
       Class<?> scopedConfiguration = withoutASM.loadClass(ScopedConfiguration.class.getName());
       Object checkedByBytecode = scopedConfiguration
-          .getConstructor(Collection.class, Collection.class, Long.class, boolean.class)
-          .newInstance(Collections.emptyList(), Collections.emptyList(), null, true);
+          .getConstructor(Collection.class, Collection.class, long.class, boolean.class)
+          .newInstance(Collections.emptyList(), Collections.emptyList(), 0L, true);
       Object previous = scopedConfiguration.getMethod("enter").invoke(checkedByBytecode);
       try {
         Object pojoClass = withoutASM.loadClass(PojoClassFactory.class.getName())

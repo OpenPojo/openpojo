@@ -210,6 +210,16 @@ public final class ViolationReport {
     }
   }
 
+  /**
+   * @param seed
+   *     The seed random values came from.
+   * @return how a failure names the seed: the builder call that gives a validator that seed, written as Java reads a
+   * {@code long}, such as {@code ValidatorBuilder.withSeed(42L)}.
+   */
+  public static String seedAsBuilderCall(long seed) {
+    return "ValidatorBuilder.withSeed(" + seed + "L)";
+  }
+
   private String text() {
     StringBuilder text = new StringBuilder();
     text.append(count).append(count == 1 ? " violation in " : " violations in ").append(byClass.size())
@@ -225,7 +235,7 @@ public final class ViolationReport {
     if (!skipped.isEmpty())
       text.append('\n').append(skippedText());
     if (randomValuesUsed)
-      text.append("\n\nRandom values from ").append(RandomSource.getRerunFlag()).append('.');
+      text.append("\n\nRandom values from ").append(seedAsBuilderCall(RandomSource.getSeed())).append('.');
     return text.toString();
   }
 

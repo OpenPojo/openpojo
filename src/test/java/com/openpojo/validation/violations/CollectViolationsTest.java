@@ -26,7 +26,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -58,6 +57,8 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class CollectViolationsTest {
+  private static final long SEED = 42;
+  private static final String SEED_NAMED = "ValidatorBuilder.withSeed(42L)";
 
   @Test
   public void threeMissingGettersAreThreeViolationsInOneError() {
@@ -318,7 +319,7 @@ public class CollectViolationsTest {
   public void theReportNamesTheSeedWhenTestersRan() {
     String report = failureOf(validatorWith(new GetterTester()), TwoBrokenGetters.class).getMessage();
 
-    assertThat(report, containsString("\nRandom values from " + RandomSource.getRerunFlag() + "."));
+    assertThat(report, containsString("\nRandom values from " + SEED_NAMED + "."));
   }
 
   @Test
@@ -395,8 +396,8 @@ public class CollectViolationsTest {
     String report = failureOf(validator, AGoodPojo.class).getMessage();
 
     assertThat(report, startsWith("2 violations in 1 class:"));
-    assertThat(report, containsString("one (random values from " + RandomSource.getRerunFlag() + ")"));
-    assertThat(report, containsString("two (random values from " + RandomSource.getRerunFlag() + ")"));
+    assertThat(report, containsString("one (random values from " + SEED_NAMED + ")"));
+    assertThat(report, containsString("two (random values from " + SEED_NAMED + ")"));
   }
 
   @Test
@@ -432,7 +433,7 @@ public class CollectViolationsTest {
   }
 
   private static Validator validatorWith(Tester tester) {
-    return ValidatorBuilder.create().with(tester).build();
+    return ValidatorBuilder.create().with(tester).withSeed(SEED).build();
   }
 
   private static AssertionError failureOf(Validator validator, Class<?> clazz) {

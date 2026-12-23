@@ -40,8 +40,9 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * A tester run directly, not through a validator, starts from the seed and the name of the class it tests, as each
- * tester in a validator does, so the seed its failure names repeats its values whatever was drawn before it.
+ * A tester run directly, not through a validator, starts from its thread's seed and the name of the class it tests, as
+ * each tester in a validator starts from the validator's, so a validator built with the seed its failure names
+ * repeats its values whatever was drawn before it.
  */
 public class DirectTesterSeedTest {
 
@@ -125,29 +126,36 @@ public class DirectTesterSeedTest {
   }
 
   @Test
-  public void aTesterInAValidatorDrawsWhatItDrawsRunDirectly() {
+  public void aTesterInAValidatorWithTheSeedItNamesDrawsWhatItDrawsRunDirectly() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class);
     nextDrawAfter(new GetterTester(), pojoClass);
     long direct = nextDrawAfter(new GetterTester(), pojoClass);
+    final long[] inAValidator = new long[1];
 
-    ValidatorBuilder.create().with(new SetterTester(), new GetterTester()).build().validate(pojoClass);
+    ValidatorBuilder.create().with(new SetterTester(), new Tester() {
+      public void run(PojoClass tested) {
+        inAValidator[0] = nextDrawAfter(new GetterTester(), tested);
+      }
+    }).withSeed(RandomSource.getSeed()).build().validate(pojoClass);
 
-    Assert.assertEquals(direct, RandomSource.getRandom().nextLong());
+    Assert.assertEquals(direct, inAValidator[0]);
   }
 
   @Test
   public void aTesterOfYourOwnInAValidatorStartsFromTheSeedWhateverRanBeforeIt() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class);
-    Tester drawsNothing = new Tester() {
-      public void run(PojoClass pojoClass) {
+    final List<Long> drawn = new ArrayList<Long>();
+    Tester drawsOnce = new Tester() {
+      public void run(PojoClass tested) {
+        drawn.add(RandomSource.getRandom().nextLong());
       }
     };
-    ValidatorBuilder.create().with(drawsNothing).build().validate(pojoClass);
-    long alone = RandomSource.getRandom().nextLong();
 
-    ValidatorBuilder.create().with(new SetterTester(), drawsNothing).build().validate(pojoClass);
+    ValidatorBuilder.create().with(drawsOnce).withSeed(42).build().validate(pojoClass);
+    ValidatorBuilder.create().with(new SetterTester(), drawsOnce).withSeed(42).build().validate(pojoClass);
 
-    Assert.assertEquals(alone, RandomSource.getRandom().nextLong());
+    Assert.assertEquals(2, drawn.size());
+    Assert.assertEquals(drawn.get(0), drawn.get(1));
   }
 
   /**

@@ -42,8 +42,10 @@ import org.junit.Assert;
 import org.junit.Test;
 
 public class ValidationSeedTest {
+  private static final long SEED = 42;
+  private static final String SEED_NAMED = "ValidatorBuilder.withSeed(42L)";
   private final RecordingTester recorder = new RecordingTester();
-  private final Validator validator = ValidatorBuilder.create().with(recorder).build();
+  private final Validator validator = ValidatorBuilder.create().with(recorder).withSeed(SEED).build();
 
   @Test
   public void aClassGetsTheSameValuesEveryTimeItIsValidated() {
@@ -61,7 +63,9 @@ public class ValidationSeedTest {
 
   @Test
   public void theValuesOfAClassComeFromTheSeedAndItsName() {
-    List<Long> validated = valuesFor(Good_AGetterAndSetterClass.class);
+    ValidatorBuilder.create().with(recorder).withSeed(RandomSource.getSeed()).build()
+        .validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
+    List<Long> validated = recorder.values;
 
     RandomSource.reseed(Good_AGetterAndSetterClass.class.getName());
     List<Long> expected = new ArrayList<Long>();
@@ -73,7 +77,7 @@ public class ValidationSeedTest {
 
   @Test
   public void anExceptionFromTheClassUnderTestNamesTheSeed() {
-    Validator setterValidator = ValidatorBuilder.create().with(new SetterTester()).build();
+    Validator setterValidator = ValidatorBuilder.create().with(new SetterTester()).withSeed(SEED).build();
     try {
       setterValidator.validate(PojoClassFactory.getPojoClass(ASetterThatRefusesItsValue.class));
     } catch (RuntimeException failure) {
@@ -89,7 +93,7 @@ public class ValidationSeedTest {
       public void run(PojoClass pojoClass) {
         Affirm.fail("A tester of your own failed");
       }
-    }).build();
+    }).withSeed(SEED).build();
     try {
       failingValidator.validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
     } catch (AssertionError failure) {
@@ -105,7 +109,7 @@ public class ValidationSeedTest {
       public void run(PojoClass pojoClass) {
         throw new StackOverflowError("A cycle in the class under test");
       }
-    }).build();
+    }).withSeed(SEED).build();
     try {
       failingValidator.validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
     } catch (StackOverflowError failure) {
@@ -117,7 +121,7 @@ public class ValidationSeedTest {
 
   @Test
   public void aSingleFailureATesterReportsItselfNamesTheSeed() {
-    Validator validator = ValidatorBuilder.create().with(new DefaultValuesNullTester()).build();
+    Validator validator = ValidatorBuilder.create().with(new DefaultValuesNullTester()).withSeed(SEED).build();
     try {
       validator.validate(PojoClassFactory.getPojoClass(ANonNullDefault.class));
     } catch (AssertionError failure) {
@@ -137,11 +141,11 @@ public class ValidationSeedTest {
       public void run(PojoClass pojoClass, Violations violations) {
         violations.add("A tester of your own found a violation");
       }
-    }).build();
+    }).withSeed(SEED).build();
     try {
       validator.validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
     } catch (AssertionError failure) {
-      Assert.assertEquals("A tester of your own found a violation (random values from " + RandomSource.getRerunFlag()
+      Assert.assertEquals("A tester of your own found a violation (random values from " + SEED_NAMED
           + ")", failure.getMessage());
       return;
     }
@@ -149,13 +153,63 @@ public class ValidationSeedTest {
   }
 
   @Test
+  public void aMessageReportedFromAThreadTheTesterStartedNamesTheValidatorsSeed() {
+    try {
+      reportingFromAnotherThread("found on a thread the tester started", null);
+    } catch (AssertionError failure) {
+      Assert.assertEquals("found on a thread the tester started (random values from " + SEED_NAMED + ")",
+          failure.getMessage());
+      return;
+    }
+    Assert.fail("The tester should have failed validation");
+  }
+
+  @Test
+  public void aFailureReportedFromAThreadTheTesterStartedNamesTheValidatorsSeed() {
+    IllegalStateException thrown = new IllegalStateException("thrown on a thread the tester started");
+    try {
+      reportingFromAnotherThread(null, thrown);
+    } catch (IllegalStateException failure) {
+      Assert.assertSame(thrown, failure);
+      assertNamesTheSeed(failure);
+      return;
+    }
+    Assert.fail("The tester should have failed validation");
+  }
+
+  private static void reportingFromAnotherThread(final String message, final Throwable failure) {
+    ValidatorBuilder.create().with(new Tester() {
+      public void run(PojoClass pojoClass) {
+        Violations.run(this, pojoClass);
+      }
+
+      public void run(PojoClass pojoClass, final Violations violations) {
+        Thread started = new Thread(new Runnable() {
+          public void run() {
+            if (message != null)
+              violations.add(message);
+            else
+              violations.add(failure);
+          }
+        });
+        started.start();
+        try {
+          started.join();
+        } catch (InterruptedException interrupted) {
+          throw new IllegalStateException(interrupted);
+        }
+      }
+    }).withSeed(SEED).build().validate(PojoClassFactory.getPojoClass(Good_AGetterAndSetterClass.class));
+  }
+
+  @Test
   public void aFailureThatNamesTheSeedIsNotGivenItTwice() {
-    Validator getterValidator = ValidatorBuilder.create().with(new GetterTester()).build();
+    Validator getterValidator = ValidatorBuilder.create().with(new GetterTester()).withSeed(SEED).build();
     try {
       getterValidator.validate(PojoClassFactory.getPojoClass(Bad_AGetterAndSetterClass.class));
     } catch (AssertionError failure) {
       for (Throwable violation : failure.getSuppressed()) {
-        Assert.assertNotEquals("Random values from " + RandomSource.getRerunFlag(), violation.getMessage());
+        Assert.assertNotEquals("Random values from " + SEED_NAMED, violation.getMessage());
         Assert.assertEquals(0, violation.getSuppressed().length);
       }
       return;
@@ -166,7 +220,7 @@ public class ValidationSeedTest {
   private static void assertNamesTheSeed(Throwable failure) {
     Throwable[] suppressed = failure.getSuppressed();
     Assert.assertEquals(1, suppressed.length);
-    Assert.assertEquals("Random values from " + RandomSource.getRerunFlag(), suppressed[0].getMessage());
+    Assert.assertEquals("Random values from " + SEED_NAMED, suppressed[0].getMessage());
     Assert.assertEquals(ValidationException.class, suppressed[0].getClass());
     Assert.assertEquals(0, suppressed[0].getStackTrace().length);
   }

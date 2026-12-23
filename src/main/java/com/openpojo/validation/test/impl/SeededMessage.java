@@ -19,6 +19,7 @@
 package com.openpojo.validation.test.impl;
 
 import com.openpojo.random.RandomSource;
+import com.openpojo.validation.internal.ViolationReport;
 
 /**
  * Failure messages of the testers that use random values end with the seed that repeats those values.
@@ -26,7 +27,7 @@ import com.openpojo.random.RandomSource;
 final class SeededMessage {
 
   static String of(String message) {
-    return message + " (random values from " + RandomSource.getRerunFlag() + ")";
+    return message + " (random values from " + ViolationReport.seedAsBuilderCall(RandomSource.getSeed()) + ")";
   }
 
   private SeededMessage() {

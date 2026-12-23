@@ -170,7 +170,8 @@ public final class ValidationHelper {
       return;
     report.validated();
     report.randomValuesUsed();
-    final Violations seeded = withTheSeed(violations);
+    final String seedNamed = ViolationReport.seedAsBuilderCall(RandomSource.getSeed());
+    final Violations seeded = withTheSeed(violations, seedNamed);
     for (final Tester tester : testers) {
       RandomSource.reseed(pojoClass.getClazz());
       try {
@@ -185,7 +186,7 @@ public final class ValidationHelper {
               + ". To skip it instead, " + howToSkip(pojoClass));
           return;
         }
-        violations.add(withTheSeed(failure));
+        violations.add(withTheSeed(failure, seedNamed));
       }
     }
   }
@@ -205,18 +206,18 @@ public final class ValidationHelper {
   }
 
   /**
-   * Testers draw random values, so what they report names the seed, as the failures they throw do.
+   * Testers draw random values, so what they report names the seed, as the failures they throw do. The seed was read
+   * on the thread that runs the validator, so a tester that reports from a thread it started names it too.
    */
-  private static Violations withTheSeed(final Violations violations) {
+  private static Violations withTheSeed(final Violations violations, final String seedNamed) {
     return new Violations() {
       public void add(String message) {
-        String flag = RandomSource.getRerunFlag();
-        boolean namesTheSeed = String.valueOf(message).contains(flag);
-        violations.add(namesTheSeed ? message : message + " (random values from " + flag + ")");
+        boolean namesTheSeed = String.valueOf(message).contains(seedNamed);
+        violations.add(namesTheSeed ? message : message + " (random values from " + seedNamed + ")");
       }
 
       public void add(Throwable failure) {
-        violations.add(withTheSeed(failure));
+        violations.add(withTheSeed(failure, seedNamed));
       }
     };
   }
@@ -225,10 +226,9 @@ public final class ValidationHelper {
    * A failure whose message does not name the seed gets it as a suppressed note, which the stack trace prints, so an
    * exception from the class under test or a failure of your own tester can be repeated too.
    */
-  private static <T extends Throwable> T withTheSeed(T failure) {
-    String flag = RandomSource.getRerunFlag();
-    if (!String.valueOf(failure.getMessage()).contains(flag)) {
-      Throwable note = ValidationException.getInstance("Random values from " + flag);
+  private static <T extends Throwable> T withTheSeed(T failure, String seedNamed) {
+    if (!String.valueOf(failure.getMessage()).contains(seedNamed)) {
+      Throwable note = ValidationException.getInstance("Random values from " + seedNamed);
       note.setStackTrace(new StackTraceElement[0]);
       failure.addSuppressed(note);
     }
