@@ -43,6 +43,13 @@ covers sub-packages.
 No rule or tester ran on any class: an empty list, only a `package-info`, or only interfaces and enums with testers
 and no rules. The message lists what was skipped. One class at a time? Add `FilterSyntheticClasses`.
 
+### `has classes that cannot be loaded` and `] cannot be loaded: `
+
+A type the class uses is missing at run time; the `NoClassDefFoundError` names it. Put its library on the class path.
+`wrong name` or `UnsupportedClassVersionError` instead: the file is not a class of that package, or needs a newer
+Java. Not a class this run is about? Validate `PojoClassFactory.getPojoClasses(..)`, which leaves it out with a
+warning, or a narrower package.
+
 ## equals and hashCode
 
 ### `which equals() ignores`
@@ -82,6 +89,11 @@ Write both, or neither.
 ### `Non of the fields in the composite group were populated`
 
 Set at least one key of the composite group.
+
+### `NoClassDefFoundError` from `equals` or `hashCode`
+
+A field of the class, or of a parent, has a type that is missing at run time, so its `@BusinessKey` fields can't be
+read. Put that type's library on the class path.
 
 ### `No business Keys defined`
 

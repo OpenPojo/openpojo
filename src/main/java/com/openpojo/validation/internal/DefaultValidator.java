@@ -25,7 +25,7 @@ import java.util.List;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.filters.FilterChain;
-import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.internal.service.StrictPackageScan;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -73,7 +73,7 @@ public class DefaultValidator implements Validator {
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClasses(packageName, filters);
+    List<PojoClass> pojoClasses = StrictPackageScan.of(packageName, filters);
     if (pojoClasses.isEmpty())
       throw ViolationReport.assertionError("No classes to validate in package [" + packageName + "]" + counted(filters)
           + ".");
@@ -82,7 +82,7 @@ public class DefaultValidator implements Validator {
   }
 
   public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, filters);
+    List<PojoClass> pojoClasses = StrictPackageScan.recursively(packageName, filters);
     if (pojoClasses.isEmpty())
       throw ViolationReport.assertionError("No classes to validate in package [" + packageName
           + "] and its sub-packages" + counted(filters) + ".");

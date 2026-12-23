@@ -22,13 +22,15 @@ import java.lang.reflect.Type;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.openpojo.reflection.internal.runtime.ContextClassLoader;
 import com.openpojo.reflection.java.Java;
-import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * @author oshoukry
  */
 public class Helper {
+  private static final String MODULE_DESCRIPTOR = "module-info";
+  private static final String UNDER_META_INF = "META-INF" + Java.PACKAGE_DELIMITER;
 
   public static boolean isClass(String entry) {
     return entry != null && entry.endsWith(Java.CLASS_EXTENSION);
@@ -50,12 +52,32 @@ public class Helper {
         entryPackageName = entry.substring(0, endIndex);
 
       if (entryPackageName.equals(packageName)) {
-        Type entryClass = ClassUtil.loadClass(entry, false);
+        Type entryClass = loadClass(entry);
         if (entryClass != null)
           entries.add(entryClass);
       }
     }
     return entries;
+  }
+
+  /**
+   * @param className
+   *     The name of a class a scan found.
+   * @return the class as the scan's class loader has it, not initialized; an {@link UnloadableClass} when it is there
+   * and cannot be linked, as when its superclass is missing; null when the loader has no class of that name, or when
+   * the name is that of a module descriptor or of an entry under META-INF, as the classes a multi-release jar keeps
+   * for each Java version are: no class has such a name.
+   */
+  static Type loadClass(final String className) {
+    if (className.equals(MODULE_DESCRIPTOR) || className.startsWith(UNDER_META_INF))
+      return null;
+    try {
+      return Class.forName(className, false, ContextClassLoader.get());
+    } catch (ClassNotFoundException notThisLoaders) {
+      return null;
+    } catch (LinkageError cannotBeLinked) {
+      return new UnloadableClass(className, cannotBeLinked);
+    }
   }
 
   public static Set<String> getSubPackagesOfPackage(Set<String> classNames, String packageName) {

@@ -36,6 +36,8 @@ import com.openpojo.validation.test.Tester;
 import org.junit.Assert;
 import org.junit.Test;
 
+import static org.hamcrest.Matchers.startsWith;
+
 public class DefaultValidatorTest {
   private static final String SAMPLE = DummyClass.class.getPackage().getName();
   private static final String SUB_PACKAGES_ONLY = "com.openpojo.validation.internal.subpackagesonly";
@@ -157,7 +159,7 @@ public class DefaultValidatorTest {
 
   /**
    * Where the file system tells upper case from lower, the package is not there at all; where it does not, the
-   * package is found and none of its classes can be loaded under that name.
+   * package is found and none of its classes can be loaded under that name, which the run names them for (#294).
    */
   @Test
   public void aPackageNameInTheWrongCaseFails() {
@@ -166,11 +168,10 @@ public class DefaultValidatorTest {
 
     try {
       validator.validate(wrongCase);
-    } catch (ReflectionException noSuchPackage) {
-      Assert.assertEquals("Package [" + wrongCase + "] is not valid", noSuchPackage.getMessage());
-      return;
-    } catch (AssertionError noClasses) {
-      Assert.assertEquals("No classes to validate in package [" + wrongCase + "].", noClasses.getMessage());
+    } catch (ReflectionException expected) {
+      if (!expected.getMessage().equals("Package [" + wrongCase + "] is not valid"))
+        Assert.assertThat(expected.getMessage(),
+            startsWith("Package [" + wrongCase + "] has classes that cannot be loaded:\n  Class [" + wrongCase + "."));
       return;
     }
     Assert.fail("a run that validated no class passed");

@@ -14,6 +14,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
 | `No classes to validate` or `No classes were validated` | [Runs that validated nothing](#runs-that-validated-nothing) |
+| `has classes that cannot be loaded` | [Classes that cannot be loaded](#classes-that-cannot-be-loaded) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
 | OpenPojo's log output moved or is missing | [Logging](#logging) |
 
@@ -72,6 +73,18 @@ checked.
 
 Validating one class at a time? Add `FilterSyntheticClasses`: a class the compiler makes, such as `Order$1`, is a run
 of its own there.
+
+## Classes that cannot be loaded
+
+A class whose superclass, or the type of a field, is missing at run time was left out of a package run. Now
+`validate("com.example")` fails and names each such class with the reason. Put the missing library on the test class
+path.
+
+`PojoClassFactory.getPojoClasses(..)` still leaves such a class out, with a warning, so a run over that list does not
+fail for it. `PojoClassFactory.getPojoClass(..)` throws for such a class instead of returning null.
+
+`equals` and `hashCode` through `BusinessIdentity` read fields only. A parent with a field of a missing type makes
+them throw `NoClassDefFoundError`, where they compared without the parent's keys.
 
 ## Several violations at once
 

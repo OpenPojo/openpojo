@@ -100,26 +100,28 @@ final class InheritedFields {
                                           final List<PojoField> fields) {
     for (final PojoClass interfaze : type.getInterfaces())
       collect(interfaze, upTo, visited, fields);
-    collect(type.getSuperClass(), upTo, visited, fields);
+    final Class<?> superclass = type.getClazz().getSuperclass();
+    if (superclass != null && !isPastUpTo(superclass, upTo))
+      collect(type.getSuperClass(), upTo, visited, fields);
   }
 
   /**
-   * Adds type's own fields, unless it was already visited or is a class past upTo, then those of its supertypes.
+   * Adds type's own fields, unless it was already visited, then those of its supertypes.
    */
   private static void collect(final PojoClass type, final Class<?> upTo, final Set<Class<?>> visited,
                               final List<PojoField> fields) {
-    if (type == null || isPastUpTo(type, upTo) || !visited.add(type.getClazz()))
+    if (!visited.add(type.getClazz()))
       return;
     fields.addAll(type.getPojoFields());
     collectSupertypesOf(type, upTo, visited, fields);
   }
 
   /**
-   * @return true when type is a class past upTo: neither upTo nor a subtype of it. An interface is never past upTo,
-   * since only the classes walked lead to one; and with no upTo, nothing is.
+   * @return true when superclass is past upTo: neither upTo nor a subtype of it, so it is not read at all. With no
+   * upTo, nothing is.
    */
-  private static boolean isPastUpTo(final PojoClass type, final Class<?> upTo) {
-    return upTo != null && !type.isInterface() && !upTo.isAssignableFrom(type.getClazz());
+  private static boolean isPastUpTo(final Class<?> superclass, final Class<?> upTo) {
+    return upTo != null && !upTo.isAssignableFrom(superclass);
   }
 
   private static List<PojoField> filtered(final List<PojoField> fields, final PojoFieldFilter[] filters) {

@@ -110,6 +110,7 @@ public class StructuralTest {
       ,com.openpojo.reflection.internal.runtime.ContextClassLoader.class
       ,com.openpojo.reflection.internal.runtime.JavaRuntime.class
       ,com.openpojo.reflection.internal.runtime.JavaTypes.class
+      ,com.openpojo.reflection.internal.service.StrictPackageScan.class
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.AbstractMethods")
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.bytecode.asm.ReturnTypes")
       ,ClassUtil.loadClass("com.openpojo.reflection.internal.impl.FieldUses")

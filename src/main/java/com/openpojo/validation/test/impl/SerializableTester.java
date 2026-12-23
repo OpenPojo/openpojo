@@ -32,7 +32,6 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.affirm.Affirm;
@@ -119,8 +118,9 @@ public class SerializableTester implements Tester {
       for (PojoField field : currentPojo.getPojoFields()) {
         if (field.isStatic())
           continue;
-        PojoClass fieldClass = PojoClassFactory.getPojoClass(field.getType());
-        if (useStrictValidation && !fieldClass.extendz(Serializable.class) && fieldClass.isInterface() && !field.isTransient()) {
+        final Class<?> fieldType = field.getType();
+        if (useStrictValidation && !Serializable.class.isAssignableFrom(fieldType) && fieldType.isInterface()
+            && !field.isTransient()) {
           Affirm.fail("Field ["
                   + field.getName()
                   + "] is an interface that allows non-Serializable types on a Serializable ["

@@ -113,6 +113,9 @@ public interface PojoClass extends PojoElement, Accessible {
    *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
    * @return the inherited PojoFields, in the order {@link #getInheritedPojoFields(Class, PojoFieldFilter...)} gives
    * them; an empty list if none. The list can not be modified.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when a supertype the walk reaches cannot be read, as when one of its fields or methods names a type that is
+   *     missing at run time.
    */
   default List<PojoField> getInheritedPojoFields(final PojoFieldFilter... filters) {
     return InheritedFields.inherited(this, filters);
@@ -149,6 +152,9 @@ public interface PojoClass extends PojoElement, Accessible {
    *     when upTo is null, or neither this class nor one of its supertypes. A bare {@code null} argument is a null
    *     filter array for the overload without upTo, which filters nothing; a null upTo needs the
    *     {@code (Class<?>) null} cast.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when a supertype the walk reaches cannot be read, as when one of its fields or methods names a type that is
+   *     missing at run time. A superclass past upTo is not read, so it does not matter whether it can be.
    */
   default List<PojoField> getInheritedPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
     return InheritedFields.inheritedUpTo(this, upTo, filters);
@@ -162,6 +168,9 @@ public interface PojoClass extends PojoElement, Accessible {
    *     the filters every field kept must pass; none, a null array or a null filter leaves the fields as they are.
    * @return {@link #getPojoFields()} followed by {@link #getInheritedPojoFields(PojoFieldFilter...)}, filtered. The
    * list can not be modified.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when a supertype the walk reaches cannot be read, as when one of its fields or methods names a type that is
+   *     missing at run time.
    */
   default List<PojoField> getAllPojoFields(final PojoFieldFilter... filters) {
     return InheritedFields.all(this, filters);
@@ -181,6 +190,9 @@ public interface PojoClass extends PojoElement, Accessible {
    *     when upTo is null, or neither this class nor one of its supertypes. A bare {@code null} argument is a null
    *     filter array for the overload without upTo, which filters nothing; a null upTo needs the
    *     {@code (Class<?>) null} cast.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when a supertype the walk reaches cannot be read, as when one of its fields or methods names a type that is
+   *     missing at run time. A superclass past upTo is not read, so it does not matter whether it can be.
    */
   default List<PojoField> getAllPojoFields(final Class<?> upTo, final PojoFieldFilter... filters) {
     return InheritedFields.allUpTo(this, upTo, filters);
@@ -223,6 +235,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * If this is a nested class, get enclosing class.
    *
    * @return the enclosing class' PojoClass, or null.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the enclosing class cannot be read, as when one of its fields or methods names a type that is missing at
+   *     run time.
    */
   PojoClass getEnclosingClass();
 
@@ -239,6 +254,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * Return the super class of the class represented by this PojoClass class.
    *
    * @return PojoClass representing the super class of this class or null if none exist.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the super class cannot be read, as when one of its fields or methods names a type that is missing at
+   *     run time.
    */
   PojoClass getSuperClass();
 
@@ -246,6 +264,9 @@ public interface PojoClass extends PojoElement, Accessible {
    * Returns a list of all interfaces implemented by the class represented by this PojoClass.
    *
    * @return The list of interfaces implemented by the class wrapped by this PojoClass.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when an interface cannot be read, as when one of its fields or methods names a type that is missing at
+   *     run time.
    */
   List<PojoClass> getInterfaces();
 

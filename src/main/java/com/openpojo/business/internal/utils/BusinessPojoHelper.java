@@ -18,6 +18,7 @@
 
 package com.openpojo.business.internal.utils;
 
+import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -25,9 +26,6 @@ import java.util.List;
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.internal.cache.BusinessKeyField;
 import com.openpojo.business.internal.cache.DefaultBusinessKeyField;
-import com.openpojo.reflection.PojoClass;
-import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.impl.PojoClassFactory;
 
 /**
  * This Utility helper class that holds the logic of extracting the {@link BusinessKey} fields from a Class.
@@ -82,15 +80,19 @@ public class BusinessPojoHelper {
     return BUSINESS_KEY_FIELD_ARRAYS.get(clazz);
   }
 
+  /**
+   * Reads the fields of the class and of each of its parents, and nothing else of them: a method or a constructor
+   * that names a type missing at run time is not looked at. A field of such a type makes the JVM refuse the fields of
+   * its class, and that comes out as it is, since the keys among them cannot be known.
+   */
   private static List<BusinessKeyField> findBusinessKeyFields(final Class<?> clazz) {
     List<BusinessKeyField> businessKeyFields = new LinkedList<BusinessKeyField>();
 
-    PojoClass pojoClass = PojoClassFactory.getPojoClass(clazz);
-    while (pojoClass != null) {
-      for (PojoField pojoField : pojoClass.getPojoFieldsAnnotatedWith(BusinessKey.class)) {
-        businessKeyFields.add(new DefaultBusinessKeyField(pojoField));
+    for (Class<?> current = clazz; current != null; current = current.getSuperclass()) {
+      for (Field field : current.getDeclaredFields()) {
+        if (field.isAnnotationPresent(BusinessKey.class))
+          businessKeyFields.add(new DefaultBusinessKeyField(field));
       }
-      pojoClass = pojoClass.getSuperClass();
     }
 
     return Collections.unmodifiableList(businessKeyFields);

@@ -29,7 +29,9 @@ public interface PojoPackage extends PojoElement {
   /**
    * Get all PojoClasses in current package.
    *
-   * @return Return a list of all classes as PojoClasses in a given package.
+   * @return Return a list of all classes as PojoClasses in a given package: those that can be loaded. A class that
+   *     cannot, as when its superclass or the type of one of its fields is missing at run time, is left out, and a
+   *     warning names it and the type it misses.
    */
   List<PojoClass> getPojoClasses();
 
@@ -38,7 +40,8 @@ public interface PojoPackage extends PojoElement {
    *
    * @param filter
    *     Filter to apply while enumerating;
-   * @return List of PojoClasses in package.
+   * @return List of PojoClasses in package: those that can be loaded and that the filter includes. A class that cannot
+   *     be loaded is left out with a warning, as {@link #getPojoClasses()} does, and the filter is not asked about it.
    */
   List<PojoClass> getPojoClasses(final PojoClassFilter filter);
 
