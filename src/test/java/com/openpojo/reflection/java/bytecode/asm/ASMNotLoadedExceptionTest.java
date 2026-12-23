@@ -35,28 +35,22 @@ public class ASMNotLoadedExceptionTest {
   }
 
   @Test
-  public void findInReturnsTheRefusalItself() {
-    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused");
-    Assert.assertSame(refusal, ASMNotLoadedException.findIn(refusal));
+  public void carriesTheMessageItIsGiven() {
+    Assert.assertEquals("refused", ASMNotLoadedException.getInstance("refused").getMessage());
   }
 
   @Test
-  public void findInLooksThroughWrappingExceptions() {
-    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused");
-    RuntimeException wrapped = new IllegalStateException("outer", new RuntimeException("middle", refusal));
-    Assert.assertSame(refusal, ASMNotLoadedException.findIn(wrapped));
+  public void carriesTheMessageAndTheCauseItIsGiven() {
+    Throwable cause = new NoClassDefFoundError("org/objectweb/asm/ClassReader");
+
+    ASMNotLoadedException refusal = ASMNotLoadedException.getInstance("refused", cause);
+
+    Assert.assertEquals("refused", refusal.getMessage());
+    Assert.assertSame(cause, refusal.getCause());
   }
 
   @Test
-  public void findInReturnsNullWhenNoCauseIsARefusal() {
-    Assert.assertNull(ASMNotLoadedException.findIn(new IllegalStateException("outer", new RuntimeException("inner"))));
-  }
-
-  @Test(timeout = 5000)
-  public void findInStopsOnACyclicCauseChain() {
-    RuntimeException first = new RuntimeException("first");
-    RuntimeException second = new RuntimeException("second", first);
-    first.initCause(second);
-    Assert.assertNull(ASMNotLoadedException.findIn(second));
+  public void isAnASMException() {
+    Assert.assertTrue(ASMException.class.isAssignableFrom(ASMNotLoadedException.class));
   }
 }

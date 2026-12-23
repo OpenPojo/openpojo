@@ -18,16 +18,22 @@
 
 package com.openpojo.validation.test.impl;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.random.RandomFactory;
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.CommonCode;
+import com.openpojo.validation.Validator;
+import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.FinalFields_SerializableWhoseFullConstructorThrows;
 import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_NonSerializableClass;
@@ -38,6 +44,8 @@ import com.openpojo.validation.test.impl.sampleclasses.SerializableTest_WithNull
 import com.openpojo.validation.test.impl.sampleclasses.SerializationTest_SimpleSerializable;
 import com.openpojo.validation.test.impl.sampleclasses.SerializerTest_SerializableThatThrowsExceptionOnReadObject;
 import com.openpojo.validation.test.impl.sampleclasses.SerializerTest_SerializableThatThrowsExceptionOnWriteObject;
+import com.openpojo.validation.utils.sample.ASerializableOwner;
+import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -45,6 +53,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
@@ -98,6 +107,30 @@ public class SerializableTesterTest {
         warnings++;
     }
     assertThat(warnings, is(1));
+  }
+
+  @Test
+  public void shouldFailWhenTheMostCompleteConstructorFailsBecauseASMCouldNotOpenAClass() {
+    final ASMReadException unreadable = ASMReadException.getInstance("Cannot open [class some.Kind] with ASM [9.0]");
+    final Validator validator = ValidatorBuilder.create().with(serializableTester)
+        .withRandomGenerator(new RandomGenerator() {
+          public Collection<Class<?>> getTypes() {
+            return Collections.<Class<?>>singletonList(AnAbstractPerson.class);
+          }
+
+          public Object doGenerate(Class<?> type) {
+            throw unreadable;
+          }
+        }).build();
+
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(ASerializableOwner.class));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Testers could not run on [" + ASerializableOwner.class.getName()
+          + "]. " + unreadable.getMessage()));
+      return;
+    }
+    Assert.fail("A final field that was never filled passed the serialization check");
   }
 
   @Test

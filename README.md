@@ -25,10 +25,20 @@ OpenPojo has no required dependencies. Add these to your test classpath when you
 
 | You want | Add |
 |---|---|
-| Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.x (9.0 or later; tested with 9.11.1). Without it, testers on an abstract class fail; leave abstract classes out with `FilterNonConcrete` if you don't want them tested |
+| Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.x (9.0 or later; tested with 9.11.1), new enough for the JDK your tests run on: see the table below. Without it, testers on an abstract class fail; leave abstract classes out with `FilterNonConcrete` if you don't want them tested |
 | `ValidatorBuilder.withAccessorsCheckedByBytecode()` | `org.ow2.asm:asm` 9.x, as above. Without it, building the validator fails |
 | OpenPojo's log output in your logging setup | SLF4J 2.x, or Log4j 2 (`log4j-api`); otherwise it logs through `java.util.logging` |
 | Failures reported through your test framework's asserts | TestNG or JUnit 4, found in that order; otherwise a plain `AssertionError` |
+
+ASM reads class files up to the Java release it was made for. An older ASM 9, which often arrives through another
+dependency, cannot open a newer abstract class, and validation fails with
+`Cannot open [...] with ASM [...]: ... Unsupported class file major version ...`. Use at least the ASM for the JDK
+your tests run on: your own classes have the class files of the release you compile for, and an abstract JDK class
+that a field or constructor takes, such as `TimerTask`, has the JDK's.
+
+| Class files of | Java 16 and older | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ASM | 9.0 | 9.1 | 9.2 | 9.3 | 9.4 | 9.5 | 9.6 | 9.7 | 9.7.1 | 9.8 | 9.9 | 9.10 | 9.11 |
 
 ## Supported JDKs
 

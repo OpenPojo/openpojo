@@ -29,6 +29,13 @@ A JDK type OpenPojo can't construct, such as `FileTime`. [Add a generator](guide
 
 Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcrete`.
 
+### `Cannot open […] with ASM […]`
+
+ASM could not read an abstract class it has to subclass, or, with `withAccessorsCheckedByBytecode()`, a class whose
+accessors it has to read. `Unsupported class file`: the ASM on the classpath is older than the class file;
+[use a newer ASM 9](guides/newer-jdks.md#asm-for-newer-class-files). `No class file found`: the class was made at run
+time; [add a generator](tutorial/extending.md#your-types) for it.
+
 ### `Package […] is not valid`
 
 No class of that package on the class path. Check the name.

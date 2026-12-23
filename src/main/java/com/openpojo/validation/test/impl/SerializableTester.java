@@ -33,7 +33,7 @@ import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.internal.utils.CloseableHelper;
 import com.openpojo.validation.test.Tester;
@@ -96,7 +96,7 @@ public class SerializableTester implements Tester {
     try {
       return ValidationHelper.getMostCompleteInstance(pojoClass);
     } catch (RuntimeException e) {
-      if (ASMNotLoadedException.findIn(e) != null)
+      if (ASMException.findIn(e) != null)
         throw e;
       logger.warn("Could not construct [" + pojoClass.getClazz() + "] with its most complete constructor, final fields left "
           + "null were not checked for serialization [" + e + "]");

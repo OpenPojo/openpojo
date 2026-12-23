@@ -28,6 +28,7 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import com.openpojo.reflection.filters.FilterNestedClasses;
 import com.openpojo.reflection.internal.impl.PojoPackageFactory;
 import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
@@ -235,9 +236,10 @@ public class PackageWithUnloadableClassesTest {
     Validator validator = ValidatorBuilder.create().with(new GetterTester()).withAccessorsCheckedByBytecode().build();
     try {
       validator.validate(SHOP);
-    } catch (ReflectionException expected) {
+    } catch (ASMReadException expected) {
       Assert.assertThat(expected.getMessage(),
-          startsWith("Cannot read the bytecode of class [" + Invoice.class.getName() + "]"));
+          startsWith("Cannot read the bytecode of [" + Invoice.class.getName() + "."));
+      Assert.assertThat(expected.getMessage(), containsString("Cannot open [class " + Invoice.class.getName() + "]"));
       return;
     }
     Assert.fail("The run passed without the classes it could not read");

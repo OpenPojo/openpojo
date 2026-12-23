@@ -10,6 +10,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 |---|---|
 | Code that no longer compiles, or `NoSuchMethodError` | [Changed API](#changed-api) |
 | A failure that says ASM is missing or too old | [Abstract classes](#abstract-classes) |
+| `Cannot open [...] with ASM [...]` | [ASM for newer class files](newer-jdks.md#asm-for-newer-class-files) |
 | A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
@@ -37,7 +38,9 @@ All of them: [changelog](../reference/changelog.md). `AttributeHelper.registerFi
 
 ## Abstract classes
 
-Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. Add `org.ow2.asm:asm` 9.x, or leave them out:
+Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. Add `org.ow2.asm:asm` 9.x,
+[new enough for the JDK your tests run on](newer-jdks.md#asm-for-newer-class-files) (9.5 for JDK 21, 9.8 for JDK 25),
+or leave them out:
 
 ```java
 --8<-- "UpgradingTest.java:concrete"
