@@ -83,8 +83,8 @@ path.
 `PojoClassFactory.getPojoClasses(..)` still leaves such a class out, with a warning, so a run over that list does not
 fail for it. `PojoClassFactory.getPojoClass(..)` throws for such a class instead of returning null.
 
-`BusinessIdentity` reads fields only. A parent with a field of a missing type makes `equals` and `hashCode` throw
-`NoClassDefFoundError`, where they compared without the parent's keys.
+`equals` and `hashCode` through `BusinessIdentity` read fields only. A parent with a field of a missing type makes
+them throw `NoClassDefFoundError`, where they compared without the parent's keys.
 
 ## Several violations at once
 

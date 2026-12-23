@@ -47,7 +47,8 @@ and no rules. The message lists what was skipped. One class at a time? Add `Filt
 
 A type the class uses is missing at run time; the `NoClassDefFoundError` names it. Put its library on the class path.
 `wrong name` or `UnsupportedClassVersionError` instead: the file is not a class of that package, or needs a newer
-Java.
+Java. Not a class this run is about? Validate `PojoClassFactory.getPojoClasses(..)`, which leaves it out with a
+warning, or a narrower package.
 
 ## equals and hashCode
 

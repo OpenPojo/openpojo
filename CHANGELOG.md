@@ -60,8 +60,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `Class [com.example.Invoice] cannot be loaded: java.lang.NoClassDefFoundError: vendor/Money`. Put the missing library
   on the test class path. The line gives the JVM's own reason, which is not always a missing type: a class file
   compiled for a newer Java, or one stored where its path does not spell its class name (`wrong name`), fails the run
-  the same way. `getPojoClass(Class)` throws that failure for the one class, with the `LinkageError` as its cause, and
-  `PojoClass.getSuperClass()`, `getInterfaces()` and `getEnclosingClass()` throw it where they returned null.
+  the same way. `getPojoClass(Class)` throws that failure for the one class, with the `LinkageError` as its cause.
+  `PojoClass.getSuperClass()` and `getEnclosingClass()` throw it where they returned null, `getInterfaces()` where
+  its list held a null, and the inherited-field methods for a supertype they reach. So a rule that compares a class
+  with its parents, as `NoFieldShadowingRule` does, fails for a class whose parent cannot be read, where it passed
+  without having looked at that parent.
   **Enumerating is not stopped by such a class.** `PojoClassFactory.getPojoClasses`, `getPojoClassesRecursively` and
   `enumerateClassesByExtendingType`, and `PojoPackage.getPojoClasses`, return the classes that load, as they have
   since issue 81, and log a warning for each class left out: now also for one whose superclass is missing, which was
@@ -71,14 +74,17 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   warning as the only sign; `validator.validate("com.example")` fails for it. A class file the class loader has no
   class for is passed over, as are a jar's `module-info` and the classes a multi-release jar keeps under
   `META-INF/versions`.
-- **`BusinessIdentity` reads the fields of a class and of its parents, and nothing else of them** (#294). It read each
-  class through its PojoClass, which needs the methods too, so a parent that could not be read, in 0.9.1 as well, was
-  taken for the top of the hierarchy: two objects that differed only in a `@BusinessKey` of that parent were equal,
-  with equal hash codes. Now a method or a constructor that names a type missing at run time is not looked at, and
-  the keys of such a parent count. A field of a missing type makes the JVM refuse the fields of its class, so the
-  keys among them cannot be known: `areEqual` and `getHashCode` then throw the JVM's `NoClassDefFoundError`, on every
-  call, where they compared without those keys. A `@BusinessKey` field the JDK does not let OpenPojo open fails with
-  the JDK's `InaccessibleObjectException`, which names the module and the package to open.
+- **`BusinessIdentity.areEqual` and `getHashCode` read the fields of a class and of its parents, and nothing else of
+  them** (#294). They read each class through its PojoClass, which needs the methods too, so a parent that could not
+  be read, in 0.9.1 as well, was taken for the top of the hierarchy: two objects that differed only in a
+  `@BusinessKey` of that parent were equal, with equal hash codes. Now a method or a constructor that names a type
+  missing at run time is not looked at, and the keys of such a parent count. A field of a missing type makes the JVM
+  refuse the fields of its class, so the keys among them cannot be known: `areEqual` and `getHashCode` then throw the
+  JVM's `NoClassDefFoundError`, on every call, where they compared without those keys. A `@BusinessKey` field the JDK
+  does not let OpenPojo open fails with the JDK's `InaccessibleObjectException`, which names the module and the
+  package to open. `BusinessIdentity.toString` still shows a class through its PojoClass, so for a class that has
+  none it throws the `ReflectionException` above, where it ended in a `NullPointerException`. A `BusinessException`
+  that names a key shows its field, as `private java.lang.String com.example.Order.id`, without the accessors.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
