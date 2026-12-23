@@ -1,0 +1,106 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.internal.impl;
+
+import java.lang.reflect.Constructor;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.is;
+import static org.junit.Assert.assertThat;
+
+/**
+ * The JVM lists a class's constructors in an order that can change from one start to the next. OpenPojo lists them
+ * fewest parameters first, and those with the same number by the names of their parameter types.
+ */
+public class ConstructorOrderTest {
+  private static final Class<?> SAMPLE = AClassWithConstructorsOfOneLength.class;
+  private final ConstructorOrder order = new ConstructorOrder();
+
+  @Test
+  public void fewerParametersComeFirst() throws Exception {
+    final Constructor<?> one = SAMPLE.getConstructor(String.class);
+    final Constructor<?> two = SAMPLE.getConstructor(String.class, int.class);
+
+    assertThat(order.compare(one, two) < 0, is(true));
+    assertThat(order.compare(two, one) > 0, is(true));
+  }
+
+  @Test
+  public void theSameNumberOfParametersGoesByTheNamesOfTheirTypes() throws Exception {
+    final Constructor<?> ofString = SAMPLE.getConstructor(String.class);
+    final Constructor<?> ofBigDecimal = SAMPLE.getConstructor(BigDecimal.class);
+
+    assertThat("java.lang.String".compareTo("java.math.BigDecimal") < 0, is(true));
+    assertThat(order.compare(ofString, ofBigDecimal) < 0, is(true));
+    assertThat(order.compare(ofBigDecimal, ofString) > 0, is(true));
+  }
+
+  @Test
+  public void theFirstParameterTypeThatDiffersDecides() throws Exception {
+    final Constructor<?> endingInInt = SAMPLE.getConstructor(String.class, int.class);
+    final Constructor<?> endingInLong = SAMPLE.getConstructor(String.class, long.class);
+
+    assertThat(order.compare(endingInInt, endingInLong) < 0, is(true));
+    assertThat(order.compare(endingInLong, endingInInt) > 0, is(true));
+  }
+
+  @Test
+  public void aConstructorIsEqualToItself() throws Exception {
+    assertThat(order.compare(SAMPLE.getConstructor(String.class), SAMPLE.getConstructor(String.class)), is(0));
+    assertThat(order.compare(SAMPLE.getConstructor(String.class, long.class),
+        SAMPLE.getConstructor(String.class, long.class)), is(0));
+  }
+
+  @Test
+  public void everyOrderTheJvmCouldListThemInSortsToTheSameOne() {
+    final List<Constructor<?>> constructors = Arrays.<Constructor<?>>asList(SAMPLE.getDeclaredConstructors());
+    assertThat(constructors.size(), is(4));
+
+    for (int rotation = 0; rotation < constructors.size(); rotation++)
+      for (final boolean reversed : new boolean[] { false, true }) {
+        final List<Constructor<?>> listed = new ArrayList<Constructor<?>>(constructors);
+        Collections.rotate(listed, rotation);
+        if (reversed)
+          Collections.reverse(listed);
+
+        Collections.sort(listed, order);
+
+        assertThat(parameterTypesOf(listed),
+            is("[(String), (BigDecimal), (String, int), (String, long)]"));
+      }
+  }
+
+  private static String parameterTypesOf(final List<Constructor<?>> constructors) {
+    final List<String> signatures = new ArrayList<String>();
+    for (final Constructor<?> constructor : constructors) {
+      final StringBuilder signature = new StringBuilder("(");
+      for (final Class<?> type : constructor.getParameterTypes())
+        signature.append(signature.length() > 1 ? ", " : "").append(type.getSimpleName());
+      signatures.add(signature.append(")").toString());
+    }
+    return signatures.toString();
+  }
+}

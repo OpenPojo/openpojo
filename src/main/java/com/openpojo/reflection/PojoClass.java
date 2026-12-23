@@ -227,7 +227,8 @@ public interface PojoClass extends PojoElement, Accessible {
   /**
    * Get all Constructors defined in the class.
    *
-   * @return the list of constructors.
+   * @return the list of constructors, in the same order on every JVM start: fewest parameters first, and those with
+   * the same number by the names of their parameter types.
    */
   List<PojoMethod> getPojoConstructors();
 

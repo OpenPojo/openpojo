@@ -1,0 +1,54 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.construct;
+
+import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
+import com.openpojo.reflection.impl.PojoClassFactory;
+import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.is;
+import static org.junit.Assert.assertThat;
+
+/**
+ * Among constructors with the same number of parameters, the one whose parameter type names come first is used, on
+ * every JVM start: {@code java.lang.String} before {@code java.math.BigDecimal}, {@code int} before {@code long}.
+ */
+public class InstanceFactoryConstructorsOfOneLengthTest {
+  private final PojoClass pojoClass = PojoClassFactory.getPojoClass(AClassWithConstructorsOfOneLength.class);
+
+  @Test
+  public void theLeastCompleteInstanceComesFromTheFirstOfTheShortest() {
+    assertThat(madeBy(InstanceFactory.getLeastCompleteInstance(pojoClass)), is("(String)"));
+  }
+
+  @Test
+  public void theMostCompleteInstanceComesFromTheFirstOfTheLongest() {
+    assertThat(madeBy(InstanceFactory.getMostCompleteInstance(pojoClass)), is("(String, int)"));
+  }
+
+  @Test
+  public void aNullArgumentGoesToTheFirstConstructorItFits() {
+    assertThat(madeBy(InstanceFactory.getInstance(pojoClass, (Object) null)), is("(String)"));
+  }
+
+  private static String madeBy(final Object instance) {
+    return ((AClassWithConstructorsOfOneLength) instance).getMadeBy();
+  }
+}
