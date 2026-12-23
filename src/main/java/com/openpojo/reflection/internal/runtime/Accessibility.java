@@ -100,7 +100,7 @@ public final class Accessibility {
     return addOpensFlag(type, Accessibility.class);
   }
 
-  static String addOpensFlag(Class<?> type, Class<?> reader) {
+  static String addOpensFlag(Class<?> type, Class<?> openedTo) {
     if (type == null || JavaRuntime.featureVersion() < 9)
       return null;
     String moduleName = moduleName(type);
@@ -110,9 +110,9 @@ public final class Accessibility {
     int lastDot = className.lastIndexOf('.');
     if (lastDot < 0)
       return null;
-    String readerModuleName = moduleName(reader);
+    String openedToModuleName = moduleName(openedTo);
     return "--add-opens " + moduleName + "/" + className.substring(0, lastDot) + "="
-        + (readerModuleName == null ? "ALL-UNNAMED" : readerModuleName);
+        + (openedToModuleName == null ? "ALL-UNNAMED" : openedToModuleName);
   }
 
   private static String moduleName(Class<?> type) {

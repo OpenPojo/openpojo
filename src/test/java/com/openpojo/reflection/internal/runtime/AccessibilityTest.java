@@ -38,7 +38,7 @@ public class AccessibilityTest {
   }
 
   @Test
-  public void forAReaderInANamedModuleTheFlagOpensThePackageToThatModule() {
+  public void forAClassInANamedModuleTheFlagOpensThePackageToThatModule() {
     Assert.assertEquals("--add-opens java.base/java.time=java.sql",
         Accessibility.addOpensFlag(LocalDate.class, java.sql.Date.class));
   }
