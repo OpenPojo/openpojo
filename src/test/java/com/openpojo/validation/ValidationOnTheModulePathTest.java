@@ -46,13 +46,15 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
- * Validates the {@code shop} module's {@code Item}, whose setter and {@code hashCode} are wrong, in a JVM of its own
- * three ways: on the class path; on the module path, as the module {@code shop} beside OpenPojo as the module
- * {@code com.openpojo}, with the package exported and not opened; and there again with the package opened to OpenPojo.
+ * Validates the {@code shop} module's {@code Item}, whose setter and {@code hashCode} are wrong, and its {@code Price},
+ * which has no defect and only final fields, in a JVM of its own three ways: on the class path; on the module path, as
+ * the module {@code shop} beside OpenPojo as the module {@code com.openpojo}, with the package exported and not
+ * opened; and there again with the package opened to OpenPojo.
  */
 public class ValidationOnTheModulePathTest {
   private static final int TIMEOUT_MINUTES = 2;
   private static final String ITEM = ShopModule.MODEL_PACKAGE + ".Item";
+  private static final String PRICE = ShopModule.MODEL_PACKAGE + ".Price";
   private static final String ADD_OPENS = ShopModule.NAME + "/" + ShopModule.MODEL_PACKAGE + "="
       + OpenPojoJar.MODULE_NAME;
 
@@ -110,6 +112,12 @@ public class ValidationOnTheModulePathTest {
   }
 
   @Test
+  public void whereTheFieldsAreReachedAClassOfFinalFieldsWithoutADefectPasses() {
+    for (Map<String, String> rows : Arrays.asList(onTheClassPath, opened))
+      Assert.assertEquals(Main.PASSED, rows.get(Main.EQUALS_OF_FINAL_FIELDS));
+  }
+
+  @Test
   public void inAPackageNotOpenedTheSetterTesterFailsOnTheFieldItCannotReach() {
     assertThat(notOpened.get(Main.SETTER), containsString(cannotReach("private java.lang.String " + ITEM + ".name")));
   }
@@ -117,6 +125,12 @@ public class ValidationOnTheModulePathTest {
   @Test
   public void inAPackageNotOpenedTheEqualsAndHashCodeTesterFailsOnTheFieldItCannotReach() {
     assertThat(notOpened.get(Main.EQUALS), containsString(cannotReach("private java.lang.String " + ITEM + ".name")));
+  }
+
+  @Test
+  public void inAPackageNotOpenedTheEqualsAndHashCodeTesterFailsOnTheFinalFieldItCannotReach() {
+    assertThat(notOpened.get(Main.EQUALS_OF_FINAL_FIELDS),
+        containsString(cannotReach("private final java.lang.String " + PRICE + ".currency")));
   }
 
   @Test
