@@ -34,4 +34,4 @@ sequenceDiagram
     - Synthetic classes: skipped, with a warning.
     - Fields the JDK won't open (JDK 16+): skipped with a warning, unless `NoInaccessibleFieldsRule` is added.
 
-    Each skip is logged, and listed with any failure.
+    Each skip is logged, and listed with any failure. A run in which nothing else was given fails.

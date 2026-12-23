@@ -33,6 +33,16 @@ Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcr
 
 No class of that package on the class path. Check the name.
 
+### `No classes to validate`
+
+The package has no class of its own, or the filters keep none. Check the name and the filters; `validateRecursively`
+covers sub-packages.
+
+### `No classes were validated`
+
+No rule or tester ran on any class: an empty list, only a `package-info`, or only interfaces and enums with testers
+and no rules. The message lists what was skipped. One class at a time? Add `FilterSyntheticClasses`.
+
 ## equals and hashCode
 
 ### `which equals() ignores`

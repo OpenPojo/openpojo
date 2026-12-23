@@ -87,7 +87,8 @@ public final class ValidationHelper {
   }
 
   /**
-   * Validate a class with every rule and tester, then fail with every violation and skip in one error.
+   * Validate a class with every rule and tester, then fail with every violation and skip in one error. A run in which
+   * no rule was evaluated and no tester ran fails too.
    *
    * @param pojoClass
    *     The class to validate.
@@ -101,7 +102,9 @@ public final class ValidationHelper {
   }
 
   /**
-   * Validate every class with every rule and tester, then fail with every violation and skip in one error.
+   * Validate every class with every rule and tester, then fail with every violation and skip in one error. A run in
+   * which no rule was evaluated and no tester ran on any class fails too: no classes, only classes that are skipped,
+   * or no rule and no tester.
    *
    * @param pojoClasses
    *     The classes to validate.
@@ -118,6 +121,7 @@ public final class ValidationHelper {
     for (PojoClass pojoClass : pojoClasses)
       validate(pojoClass, rules, testers, report);
     report.affirmNone();
+    report.affirmSomeValidated();
   }
 
   private static void validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers, ViolationReport report) {
@@ -143,6 +147,8 @@ public final class ValidationHelper {
     }
 
     final Violations violations = report.of(pojoClass);
+    if (!rules.isEmpty())
+      report.validated();
     for (final Rule rule : rules) {
       try {
         if (overridesOnlyTheMethodWithoutViolations(rule.getClass(), "evaluate"))
@@ -162,6 +168,7 @@ public final class ValidationHelper {
 
     if (testers.isEmpty())
       return;
+    report.validated();
     report.randomValuesUsed();
     final Violations seeded = withTheSeed(violations);
     for (final Tester tester : testers) {

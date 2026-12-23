@@ -33,6 +33,24 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   the same instance".
   **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
   earlier 1.0.0 build gives other values now.
+- **A run that validates no class fails** (#295). A run that checked nothing passed, in 0.9.1 too. Now it fails with
+  an `AssertionError`:
+  - `Validator.validate(packageName, filters)` and `validateRecursively`, when the package and the filters select no
+    class, as happens with a package that holds only sub-packages, a name with a trailing dot, an empty name where
+    no class is in the unnamed package, a name in the wrong case on a file system that ignores case, or a filter
+    that keeps nothing. The message names the package and the number of filters applied, such as
+    `No classes to validate in package [com.example] with 2 filters.`
+  - Any run, `ValidationHelper.runValidation` included, in which no rule was evaluated and no tester ran on any class:
+    an empty list, only synthetic classes such as a package's `package-info`, or only interfaces and enums when the
+    validator has testers and no rules. The message is `No classes were validated.`, followed by what was skipped.
+
+  **A test that passed while validating nothing fails**: correct the package name or the filters, use
+  `validateRecursively` to reach sub-packages, and keep interfaces and enums out of a run that has only testers, as
+  `FilterNonConcrete` does.
+  **A loop that validates one class at a time fails on each class that is skipped**, where the same classes pass
+  as one list or one package run: a `package-info`, a class the compiler makes, such as `Order$1` for a `switch` on an
+  enum, and with testers only an interface or an enum. Leave the first two out with `FilterSyntheticClasses`. A class
+  count kept by hand is no longer needed to catch a run that validates nothing.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
@@ -517,3 +535,9 @@ runs on Java 8 (#171).
     leave the field out with `new GetterTester("field")` or `new SetterTester("field")`. Leave out as well a field
     whose setter may be called only once, or whose getter caches something made from the field: both values are
     tested on the same instance.
+13. **Runs that validated nothing**: a package run whose package and filters select no class fails with "No classes
+    to validate", and a run in which no rule or tester ran on any class, as on an empty list, a `package-info` alone
+    or an interface with testers only, fails with "No classes were validated" (#295); 0.9.1 passed them. Correct the
+    package name or the filters, use `validateRecursively` when the classes are in sub-packages, and keep interfaces
+    and enums out of a run that has only testers. If you validate one class at a time, add `FilterSyntheticClasses`
+    to the filters that choose the classes: a class the compiler makes, such as `Order$1`, is a run of its own there.

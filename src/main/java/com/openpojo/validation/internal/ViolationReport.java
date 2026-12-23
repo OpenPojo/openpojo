@@ -49,6 +49,7 @@ public final class ViolationReport {
   private final List<String> skipped = new ArrayList<String>();
   private final boolean stopAtFirstViolation;
   private boolean randomValuesUsed;
+  private boolean validated;
   private boolean stopped;
   private int count;
 
@@ -176,6 +177,21 @@ public final class ViolationReport {
     throw report;
   }
 
+  /**
+   * A rule is evaluated or a tester runs on a class of this run.
+   */
+  public void validated() {
+    validated = true;
+  }
+
+  /**
+   * Fail if no rule was evaluated and no tester ran on any class, listing anything skipped.
+   */
+  public void affirmSomeValidated() {
+    if (!validated)
+      throw assertionError("No classes were validated." + (skipped.isEmpty() ? "" : skippedText()));
+  }
+
   private void record(PojoClass pojoClass, Violation violation) {
     String className = pojoClass.getClazz().getName();
     List<Violation> violations = byClass.get(className);
@@ -230,7 +246,10 @@ public final class ViolationReport {
     return text.toString();
   }
 
-  private static AssertionError assertionError(String message) {
+  /**
+   * @return the error the active affirmation fails with for that message, to throw.
+   */
+  static AssertionError assertionError(String message) {
     try {
       Affirm.fail(message);
     } catch (AssertionError failure) {

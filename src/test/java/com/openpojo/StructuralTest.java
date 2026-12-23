@@ -62,8 +62,7 @@ import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClassesRecurs
  */
 public class StructuralTest {
   private static final Class<?>[] NON_INSTANTIABLES = new Class<?>[] {
-      com.openpojo.reflection.PojoParameter.class
-      ,com.openpojo.random.RandomFactory.class
+      com.openpojo.random.RandomFactory.class
       ,com.openpojo.random.RandomSource.class
       ,com.openpojo.log.LoggerFactory.class
       ,com.openpojo.business.BusinessIdentity.class
@@ -81,11 +80,9 @@ public class StructuralTest {
       ,com.openpojo.reflection.internal.utils.ObjectToString.class
       ,com.openpojo.reflection.utils.AttributeHelper.class
       ,com.openpojo.reflection.internal.utils.ToStringHelper.class
-      ,com.openpojo.reflection.java.Java.class
       ,com.openpojo.reflection.internal.facade.FacadeFactory.class
       ,com.openpojo.random.internal.util.Helper.class
       ,com.openpojo.random.internal.NamedTypes.class
-      ,com.openpojo.random.internal.util.SomeEnum.class
       ,com.openpojo.random.internal.thread.GeneratedRandomValues.class
       ,com.openpojo.log.utils.MessageFormatter.class
       ,com.openpojo.business.identity.IdentityFactory.class
@@ -343,6 +340,8 @@ public class StructuralTest {
           || RuntimeException.class.isAssignableFrom(pojoClass.getClazz())
           || excluded.contains(pojoClass.getName())
           || pojoClass.isSynthetic()
+          || pojoClass.isInterface()
+          || pojoClass.isEnum()
           || (pojoClass.isNestedClass() && pojoClass.isPrivate()))
         return false;
 
