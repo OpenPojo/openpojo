@@ -37,9 +37,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   an `AssertionError`:
   - `Validator.validate(packageName, filters)` and `validateRecursively`, when the package and the filters select no
     class, as happens with a package that holds only sub-packages, a name with a trailing dot, an empty name where
-    no class is in the unnamed package, a name in the wrong case on a file system that ignores case, or a filter
-    that keeps nothing. The message names the package and the number of filters applied, such as
-    `No classes to validate in package [com.example] with 2 filters.`
+    no class is in the unnamed package, or a filter that keeps nothing. The message names the package and the number
+    of filters applied, such as `No classes to validate in package [com.example] with 2 filters.`
   - Any run, `ValidationHelper.runValidation` included, in which no rule was evaluated and no tester ran on any class:
     an empty list, only synthetic classes such as a package's `package-info`, or only interfaces and enums when the
     validator has testers and no rules. The message is `No classes were validated.`, followed by what was skipped.
@@ -51,6 +50,33 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   as one list or one package run: a `package-info`, a class the compiler makes, such as `Order$1` for a `switch` on an
   enum, and with testers only an interface or an enum. Leave the first two out with `FilterSyntheticClasses`. A class
   count kept by hand is no longer needed to catch a run that validates nothing.
+- **A class that cannot be loaded fails a validation run over its package** (#294). A class that names a type missing
+  at run time, as its superclass or as the type of a field, a method or a constructor argument, was left out without
+  failing anything, in 0.9.1 too. A package scan dropped it, with a warning at most, so `validate("com.example")`
+  passed without it. `PojoClassFactory.getPojoClass(Class)` returned null, and validating that ended in a
+  `NullPointerException`.
+  Now `Validator.validate(String, ..)` and `validateRecursively` read every class first and then fail with one
+  `ReflectionException` that names each class that cannot be loaded and why, as
+  `Class [com.example.Invoice] cannot be loaded: java.lang.NoClassDefFoundError: vendor/Money`. Put the missing library
+  on the test class path. The line gives the JVM's own reason, which is not always a missing type: a class file
+  compiled for a newer Java, or one stored where its path does not spell its class name (`wrong name`), fails the run
+  the same way. `getPojoClass(Class)` throws that failure for the one class, with the `LinkageError` as its cause, and
+  `PojoClass.getSuperClass()`, `getInterfaces()` and `getEnclosingClass()` throw it where they returned null.
+  **Enumerating is not stopped by such a class.** `PojoClassFactory.getPojoClasses`, `getPojoClassesRecursively` and
+  `enumerateClassesByExtendingType`, and `PojoPackage.getPojoClasses`, return the classes that load, as they have
+  since issue 81, and log a warning for each class left out: now also for one whose superclass is missing, which was
+  left out without a word. So `validator.validate(PojoClassFactory.getPojoClasses("com.example"))` still runs without
+  such a class, with the warning as the only sign; `validator.validate("com.example")` fails for it. A class file the
+  class loader has no class for is passed over, as are a jar's `module-info` and the classes a multi-release jar keeps
+  under `META-INF/versions`.
+- **`BusinessIdentity` reads the fields of a class and of its parents, and nothing else of them** (#294). It read each
+  class through its PojoClass, which needs the methods too, so a parent that could not be read, in 0.9.1 as well, was
+  taken for the top of the hierarchy: two objects that differed only in a `@BusinessKey` of that parent were equal,
+  with equal hash codes. Now a method or a constructor that names a type missing at run time is not looked at, and
+  the keys of such a parent count. A field of a missing type makes the JVM refuse the fields of its class, so the
+  keys among them cannot be known: `areEqual` and `getHashCode` then throw the JVM's `NoClassDefFoundError`, on every
+  call, where they compared without those keys. A `@BusinessKey` field the JDK does not let OpenPojo open fails with
+  the JDK's `InaccessibleObjectException`, which names the module and the package to open.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
@@ -316,6 +342,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   object whether it takes it, for both objects before either is validated; its `validate`, then `generateHashCode` or
   `areEqual`, are called as before.
 
+- **The first `equals` or `hashCode` through `BusinessIdentity` takes less than half the time** (#294). It reads the
+  fields of the class and its parents and builds no PojoClass, so the methods are not read and most of OpenPojo is not
+  loaded. In a fresh JVM the first `equals` of a class with two keys, one of them in its parent, takes 21-22 ms and
+  loads 841 classes, 14 of them OpenPojo's; 0.9.1 took 49-55 ms and loaded 1,129, 150 of them OpenPojo's. Measured as
+  above. Later calls cost what they did.
+
 ### Fixed
 
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
@@ -541,3 +573,9 @@ runs on Java 8 (#171).
     package name or the filters, use `validateRecursively` when the classes are in sub-packages, and keep interfaces
     and enums out of a run that has only testers. If you validate one class at a time, add `FilterSyntheticClasses`
     to the filters that choose the classes: a class the compiler makes, such as `Order$1`, is a run of its own there.
+14. **Classes that cannot be loaded**: a package run that fails with `has classes that cannot be loaded` was passing
+    without those classes (#294). Each line names a class and why the JVM does not load it, most often a type that is
+    missing: put that type's library on the test class path. Code that checked `PojoClassFactory.getPojoClass(..)`,
+    `getSuperClass()` or `getEnclosingClass()` for null catches a `ReflectionException` instead. An `equals` or
+    `hashCode` through `BusinessIdentity` that throws `NoClassDefFoundError` has a class, or a parent, with a field of
+    a type that is absent at run time: put that type's library on the application's class path.
