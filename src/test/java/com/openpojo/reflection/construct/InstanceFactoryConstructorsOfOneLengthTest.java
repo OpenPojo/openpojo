@@ -57,6 +57,7 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
 
     assertThat(madeByOfAbstract(InstanceFactory.getLeastCompleteInstance(abstractClass)), is("(String)"));
     assertThat(madeByOfAbstract(InstanceFactory.getMostCompleteInstance(abstractClass)), is("(String)"));
+    assertThat(madeByOfAbstract(InstanceFactory.getInstance(abstractClass, (Object) null)), is("(String)"));
   }
 
   @Test
