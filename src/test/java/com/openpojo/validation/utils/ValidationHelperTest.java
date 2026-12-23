@@ -143,48 +143,6 @@ public class ValidationHelperTest {
     Assert.assertEquals(1, tester.runs);
   }
 
-  private static void assertNoneValidated(String message, List<PojoClass> pojoClasses, List<Rule> rules,
-                                          List<Tester> testers) {
-    try {
-      ValidationHelper.runValidation(pojoClasses, rules, testers, false);
-    } catch (AssertionError noneValidated) {
-      Assert.assertEquals(message, noneValidated.getMessage());
-      return;
-    }
-    Assert.fail("a run that validated no class passed");
-  }
-
-  private static List<PojoClass> classes(Class<?>... classes) {
-    List<PojoClass> pojoClasses = new ArrayList<PojoClass>();
-    for (Class<?> clazz : classes)
-      pojoClasses.add(PojoClassFactory.getPojoClass(clazz));
-    return pojoClasses;
-  }
-
-  private static List<Rule> rules(Rule rule) {
-    return Collections.singletonList(rule);
-  }
-
-  private static List<Tester> testers(Tester tester) {
-    return Collections.singletonList(tester);
-  }
-
-  private static class CountingRule implements Rule {
-    private int evaluations;
-
-    public void evaluate(PojoClass pojoClass) {
-      evaluations++;
-    }
-  }
-
-  private static class CountingTester implements Tester {
-    private int runs;
-
-    public void run(PojoClass pojoClass) {
-      runs++;
-    }
-  }
-
   @Test
   public void anAbstractClassWithoutUsableASMFailsSuggestingFilterNonConcrete() {
     String message = validateWithASMRefused(AnAbstractPerson.class);
@@ -250,6 +208,48 @@ public class ValidationHelperTest {
       return failure.getMessage();
     }
     throw new AssertionError("Validation should fail when ASM is unusable");
+  }
+
+  private static void assertNoneValidated(String message, List<PojoClass> pojoClasses, List<Rule> rules,
+                                          List<Tester> testers) {
+    try {
+      ValidationHelper.runValidation(pojoClasses, rules, testers, false);
+    } catch (AssertionError noneValidated) {
+      Assert.assertEquals(message, noneValidated.getMessage());
+      return;
+    }
+    Assert.fail("a run that validated no class passed");
+  }
+
+  private static List<PojoClass> classes(Class<?>... classes) {
+    List<PojoClass> pojoClasses = new ArrayList<PojoClass>();
+    for (Class<?> clazz : classes)
+      pojoClasses.add(PojoClassFactory.getPojoClass(clazz));
+    return pojoClasses;
+  }
+
+  private static List<Rule> rules(Rule rule) {
+    return Collections.singletonList(rule);
+  }
+
+  private static List<Tester> testers(Tester tester) {
+    return Collections.singletonList(tester);
+  }
+
+  private static class CountingRule implements Rule {
+    private int evaluations;
+
+    public void evaluate(PojoClass pojoClass) {
+      evaluations++;
+    }
+  }
+
+  private static class CountingTester implements Tester {
+    private int runs;
+
+    public void run(PojoClass pojoClass) {
+      runs++;
+    }
   }
 
   private static class StaticFinalData {
