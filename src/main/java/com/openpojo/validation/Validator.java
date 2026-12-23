@@ -52,6 +52,11 @@ public interface Validator {
    * Validate for a given package and a filter. The run fails when the package and the filters select no class, as
    * with a package that holds only sub-packages or a filter that keeps nothing, and when it validates none of the
    * classes selected, as with a package that holds only a package-info.
+   * <br>
+   * It also fails, before any class is validated, when the package holds a class that cannot be loaded, as when its
+   * superclass or the type of one of its fields is missing at run time: every such class is named, with what the JVM
+   * says of it, whatever the filters. A list from {@code PojoClassFactory.getPojoClasses} is without such a class, so
+   * a run over that list does not fail for it.
    *
    * @param packageName
    *     The package name to run the validation against.
@@ -59,12 +64,16 @@ public interface Validator {
    *     The filter(s) to be used for filtering which classes are to be included in the validation.
    *
    * @return the list of PojoClasses selected, any that were skipped included.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the package holds a class that cannot be loaded.
    */
   List<PojoClass> validate(String packageName, PojoClassFilter... filters);
 
   /**
    * Validate for a given package and all its sub-packages with a given filter. The run fails when the packages and
-   * the filters select no class, and when it validates none of the classes selected.
+   * the filters select no class, and when it validates none of the classes selected. It also fails, before any class
+   * is validated, when one of the packages holds a class that cannot be loaded, as
+   * {@link #validate(String, PojoClassFilter...)} does: every such class of all the packages is named.
    *
    * @param packageName
    *     The package name to run the validation against.
@@ -72,6 +81,8 @@ public interface Validator {
    *     The filter(s) to be used for filtering which classes are to be included in the validation.
    *
    * @return the list of PojoClasses selected, any that were skipped included.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when one of the packages holds a class that cannot be loaded.
    */
   List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters);
 

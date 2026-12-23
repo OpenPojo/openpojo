@@ -148,6 +148,43 @@ public class PackageWithUnloadableClassesTest {
     Assert.assertEquals(lines(Invoice.class.getName()), asked);
   }
 
+  @Test
+  public void aValidationRunOverThePackageFailsNamingEveryClassItCannotLoad() {
+    Validator validator = ValidatorBuilder.create().with(new GetterTester()).build();
+    try {
+      validator.validate(SHOP);
+    } catch (ReflectionException expected) {
+      Assert.assertEquals("Package [" + SHOP + "] has classes that cannot be loaded:\n  " + AUDITABLE + "\n  " + BROKEN,
+          expected.getMessage());
+      Assert.assertEquals(lines(), warned());
+      return;
+    }
+    Assert.fail("The run passed without the classes it could not load");
+  }
+
+  @Test
+  public void aRecursiveValidationRunFailsNamingThoseOfThePackagesUnderItToo() {
+    Validator validator = ValidatorBuilder.create().with(new GetterTester()).build();
+    try {
+      validator.validateRecursively(SHOP);
+    } catch (ReflectionException expected) {
+      Assert.assertEquals("Package [" + SHOP + "] has classes that cannot be loaded:\n  " + AUDITABLE + "\n  " + BROKEN
+          + "\n  " + REFUND, expected.getMessage());
+      return;
+    }
+    Assert.fail("The run passed without the classes it could not load");
+  }
+
+  @Test
+  public void aValidationRunAppliesItsFiltersToTheClassesThatLoad() {
+    Thread.currentThread().setContextClassLoader(contextClassLoader);
+    Validator validator = ValidatorBuilder.create().with(new GetterTester()).build();
+    Assert.assertEquals(names(Invoice.class),
+        namesOf(validator.validate(SHOP, pojoClass -> pojoClass.getClazz() == Invoice.class)));
+    Assert.assertEquals(names(Invoice.class, Refund.class), namesOf(validator.validateRecursively(SHOP,
+        pojoClass -> pojoClass.getClazz() == Invoice.class || pojoClass.getClazz() == Refund.class)));
+  }
+
   /**
    * A validator that checks accessors by their bytecode reads the class file of each class as its PojoClass is built.
    */
