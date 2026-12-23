@@ -46,6 +46,18 @@ public class PojoMethodFactoryTest {
   }
 
   @Test
+  public void constructorsComeBeforeTheMethods() {
+    boolean aMethodWasListed = false;
+    for (final PojoMethod pojoMethod : PojoMethodFactory.getPojoMethods(AClassWithConstructorsOfOneLength.class)) {
+      if (pojoMethod.isConstructor())
+        assertThat("The constructor " + pojoMethod + " is listed after a method", aMethodWasListed, is(false));
+      else
+        aMethodWasListed = true;
+    }
+    assertThat(aMethodWasListed, is(true));
+  }
+
+  @Test
   public void aPojoClassListsItsConstructorsInThatOrder() {
     assertThat(parameterTypesOf(PojoClassFactory.getPojoClass(AClassWithConstructorsOfOneLength.class)
         .getPojoConstructors()), is(IN_ORDER));
