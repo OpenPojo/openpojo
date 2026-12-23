@@ -18,7 +18,10 @@
 
 package com.openpojo.reflection.internal.impl;
 
+import java.lang.reflect.Constructor;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.openpojo.reflection.PojoMethod;
@@ -46,6 +49,22 @@ public class PojoMethodFactoryTest {
   public void aPojoClassListsItsConstructorsInThatOrder() {
     assertThat(parameterTypesOf(PojoClassFactory.getPojoClass(AClassWithConstructorsOfOneLength.class)
         .getPojoConstructors()), is(IN_ORDER));
+  }
+
+  @Test
+  public void constructorsTheJvmListsInAnotherOrderArePutInOrder() throws Exception {
+    final Class<?> sample = AClassWithConstructorsOfOneLength.class;
+    final Constructor<?> ofString = sample.getConstructor(String.class);
+    final Constructor<?> ofBigDecimal = sample.getConstructor(BigDecimal.class);
+    final Constructor<?> ofStringAndInt = sample.getConstructor(String.class, int.class);
+    final Constructor<?> ofStringAndLong = sample.getConstructor(String.class, long.class);
+    final Constructor<?> ofBigDecimalAndInt = sample.getConstructor(BigDecimal.class, int.class);
+
+    final Constructor<?>[] inOrder = PojoMethodFactory.inOrder(new Constructor<?>[] {
+        ofBigDecimalAndInt, ofStringAndLong, ofStringAndInt, ofBigDecimal, ofString });
+
+    assertThat(Arrays.<Constructor<?>>asList(inOrder), is(Arrays.<Constructor<?>>asList(
+        ofString, ofBigDecimal, ofStringAndInt, ofStringAndLong, ofBigDecimalAndInt)));
   }
 
   private static String parameterTypesOf(final List<PojoMethod> constructors) {
