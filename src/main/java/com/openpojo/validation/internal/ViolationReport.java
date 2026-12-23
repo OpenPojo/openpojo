@@ -246,7 +246,10 @@ public final class ViolationReport {
     return text.toString();
   }
 
-  private static AssertionError assertionError(String message) {
+  /**
+   * @return the error the active affirmation fails with for that message, to throw.
+   */
+  static AssertionError assertionError(String message) {
     try {
       Affirm.fail(message);
     } catch (AssertionError failure) {

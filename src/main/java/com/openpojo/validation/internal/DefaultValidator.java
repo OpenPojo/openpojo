@@ -27,7 +27,6 @@ import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
-import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.ValidationHelper;
@@ -76,7 +75,8 @@ public class DefaultValidator implements Validator {
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
     List<PojoClass> pojoClasses = PojoClassFactory.getPojoClasses(packageName, filters);
     if (pojoClasses.isEmpty())
-      Affirm.fail("No classes to validate in package [" + packageName + "]" + counted(filters) + ".");
+      throw ViolationReport.assertionError("No classes to validate in package [" + packageName + "]" + counted(filters)
+          + ".");
     run(pojoClasses);
     return pojoClasses;
   }
@@ -84,8 +84,8 @@ public class DefaultValidator implements Validator {
   public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
     List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, filters);
     if (pojoClasses.isEmpty())
-      Affirm.fail("No classes to validate in package [" + packageName + "] and its sub-packages" + counted(filters)
-          + ".");
+      throw ViolationReport.assertionError("No classes to validate in package [" + packageName
+          + "] and its sub-packages" + counted(filters) + ".");
     run(pojoClasses);
     return pojoClasses;
   }
