@@ -66,10 +66,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `enumerateClassesByExtendingType`, and `PojoPackage.getPojoClasses`, return the classes that load, as they have
   since issue 81, and log a warning for each class left out: now also for one whose superclass is missing, which was
   left out without a word, and for a class nested in it, which answered a filter that asks about nesting, as
-  `FilterNestedClasses` does, with the JVM's error. So `validator.validate(PojoClassFactory.getPojoClasses("com.example"))` still runs without
-  such a class, with the warning as the only sign; `validator.validate("com.example")` fails for it. A class file the
-  class loader has no class for is passed over, as are a jar's `module-info` and the classes a multi-release jar keeps
-  under `META-INF/versions`.
+  `FilterNestedClasses` does, with the JVM's error. So
+  `validator.validate(PojoClassFactory.getPojoClasses("com.example"))` still runs without such a class, with the
+  warning as the only sign; `validator.validate("com.example")` fails for it. A class file the class loader has no
+  class for is passed over, as are a jar's `module-info` and the classes a multi-release jar keeps under
+  `META-INF/versions`.
 - **`BusinessIdentity` reads the fields of a class and of its parents, and nothing else of them** (#294). It read each
   class through its PojoClass, which needs the methods too, so a parent that could not be read, in 0.9.1 as well, was
   taken for the top of the hierarchy: two objects that differed only in a `@BusinessKey` of that parent were equal,
