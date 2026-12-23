@@ -33,7 +33,8 @@ import static org.junit.Assert.assertThat;
 
 /**
  * The JVM lists a class's constructors in an order that can change from one start to the next. OpenPojo lists them
- * fewest parameters first, and those with the same number by the names of their parameter types.
+ * fewest parameters first, and those with the same number by the names of their parameter types, with any that takes
+ * its own class after the others.
  */
 public class ConstructorOrderTest {
   private static final Class<?> SAMPLE = AClassWithConstructorsOfOneLength.class;
