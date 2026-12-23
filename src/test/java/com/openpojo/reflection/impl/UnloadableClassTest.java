@@ -73,6 +73,28 @@ public class UnloadableClassTest {
   }
 
   @Test
+  public void aParentPastTheClassTheFieldsAreAskedUpToIsNotRead() throws Exception {
+    Class<?> childClass = new WithoutVendor().loadClass(Child.class.getName());
+    PojoClass child = PojoClassFactory.getPojoClass(childClass);
+
+    Assert.assertEquals(1, child.getAllPojoFields(childClass).size());
+    Assert.assertEquals("number", child.getAllPojoFields(childClass).get(0).getName());
+    Assert.assertEquals(0, child.getInheritedPojoFields(childClass).size());
+  }
+
+  @Test
+  public void aParentWithinTheWalkOfTheFieldsThatCannotBeLoadedFailsIt() throws Exception {
+    PojoClass child = PojoClassFactory.getPojoClass(new WithoutVendor().loadClass(Child.class.getName()));
+    try {
+      child.getAllPojoFields();
+    } catch (ReflectionException expected) {
+      Assert.assertThat(expected.getMessage(), containsString("[" + Parent.class.getName() + "]"));
+      return;
+    }
+    Assert.fail("The parent's fields cannot be read, so they cannot be among all the fields");
+  }
+
+  @Test
   public void anInterfaceThatCannotBeLoadedIsNotLeftOutOfTheInterfaces() throws Exception {
     PojoClass item = PojoClassFactory.getPojoClass(new WithoutVendor().loadClass(Item.class.getName()));
     try {
