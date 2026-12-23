@@ -37,9 +37,9 @@ public class PojoMethodFactory {
 
   /**
    * Returns all methods on a given Class. Note: Constructors are treated as methods and will be returned in the list
-   * as well, before the methods and in the same order on every JVM start: fewest parameters first. Of those with the
-   * same number, one that takes its own class or an array of it, such as a copy constructor, comes after the others,
-   * and otherwise they go by the names of their parameter types as {@link Class#getName()} gives them.
+   * as well, before the methods and in the same order on every JVM start: those that do not take their own class or
+   * an array of it before those that do, such as a copy constructor. Each group goes fewest parameters first, and
+   * those with the same number by the names of their parameter types as {@link Class#getName()} gives them.
    *
    * @param clazz
    *     The class to introspect for methods / constructors.

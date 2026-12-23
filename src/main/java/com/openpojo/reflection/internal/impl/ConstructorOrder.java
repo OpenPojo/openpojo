@@ -24,13 +24,13 @@ import java.util.Comparator;
 import com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition;
 
 /**
- * The order a class's constructors are listed in: fewest parameters first. Of those with the same number, one that
- * takes its own class or an array of it, such as a copy constructor, comes after the others: it needs an instance of
- * the class, so it cannot be the first way to make one. Then they go by the names of their parameter types as
- * {@link Class#getName()} gives them, one parameter at a time: an array, whose name begins with {@code [}, comes
- * before a primitive and before a class in a package whose name is in lower case. The JVM lists them in an order that
- * can change from one start to the next, and the first of those that tie in length is the one an instance is made
- * through.
+ * The order a class's constructors are listed in. Those that do not take their own class come first: one that takes
+ * its own class or an array of it, such as a copy constructor, needs an instance of the class, so it is not the first
+ * way to make one. Each of the two groups goes fewest parameters first, and those with the same number by the names of
+ * their parameter types as {@link Class#getName()} gives them, one parameter at a time: an array, whose name begins
+ * with {@code [}, comes before a primitive and before a class in a package whose name is in lower case. The JVM lists
+ * them in an order that can change from one start to the next, and the first of this order that can be called is the
+ * one an instance is made through.
  *
  * @author oshoukry
  */
@@ -40,9 +40,9 @@ final class ConstructorOrder implements Comparator<Constructor<?>> {
     final Class<?>[] firstTypes = first.getParameterTypes();
     final Class<?>[] secondTypes = second.getParameterTypes();
 
-    int order = firstTypes.length - secondTypes.length;
+    int order = Boolean.compare(takesItsOwnClass(first, firstTypes), takesItsOwnClass(second, secondTypes));
     if (order == 0)
-      order = Boolean.compare(takesItsOwnClass(first, firstTypes), takesItsOwnClass(second, secondTypes));
+      order = firstTypes.length - secondTypes.length;
     for (int index = 0; order == 0 && index < firstTypes.length; index++)
       order = firstTypes[index].getName().compareTo(secondTypes[index].getName());
     return order;

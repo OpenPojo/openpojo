@@ -34,9 +34,9 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
 /**
- * The JVM lists a class's constructors in an order that can change from one start to the next. OpenPojo lists them
- * fewest parameters first, and those with the same number by the names of their parameter types, with any that takes
- * its own class after the others.
+ * The JVM lists a class's constructors in an order that can change from one start to the next. OpenPojo lists those
+ * that do not take their own class before those that do, each group fewest parameters first, and those with the same
+ * number by the names of their parameter types.
  */
 public class ConstructorOrderTest {
   private static final Class<?> SAMPLE = AClassWithConstructorsOfOneLength.class;
@@ -90,7 +90,7 @@ public class ConstructorOrderTest {
   }
 
   @Test
-  public void aConstructorThatTakesItsOwnClassComesAfterTheOthersOfItsLength() throws Exception {
+  public void aConstructorThatTakesItsOwnClassComesAfterAnotherOfItsLength() throws Exception {
     final Constructor<?> ofItsOwnClass = TAKER.getDeclaredConstructor(TAKER);
     final Constructor<?> ofBigDecimal = TAKER.getDeclaredConstructor(BigDecimal.class);
 
@@ -99,16 +99,25 @@ public class ConstructorOrderTest {
   }
 
   @Test
-  public void aConstructorThatTakesItsOwnClassStillComesBeforeALongerOne() throws Exception {
+  public void aConstructorThatTakesItsOwnClassComesAfterALongerOneThatDoesNot() throws Exception {
     final Constructor<?> ofItsOwnClass = TAKER.getDeclaredConstructor(TAKER);
     final Constructor<?> ofTwoStrings = TAKER.getDeclaredConstructor(String.class, String.class);
 
-    assertThat(order.compare(ofItsOwnClass, ofTwoStrings) < 0, is(true));
-    assertThat(order.compare(ofTwoStrings, ofItsOwnClass) > 0, is(true));
+    assertThat(order.compare(ofTwoStrings, ofItsOwnClass) < 0, is(true));
+    assertThat(order.compare(ofItsOwnClass, ofTwoStrings) > 0, is(true));
   }
 
   @Test
-  public void itsOwnClassAsAnyParameterPutsAConstructorAfterTheOthersOfItsLength() throws Exception {
+  public void ofTwoThatTakeTheirOwnClassTheOneWithFewerParametersComesFirst() throws Exception {
+    final Constructor<?> ofItsOwnClass = TAKER.getDeclaredConstructor(TAKER);
+    final Constructor<?> ofItsOwnClassAndAString = TAKER.getDeclaredConstructor(TAKER, String.class);
+
+    assertThat(order.compare(ofItsOwnClass, ofItsOwnClassAndAString) < 0, is(true));
+    assertThat(order.compare(ofItsOwnClassAndAString, ofItsOwnClass) > 0, is(true));
+  }
+
+  @Test
+  public void itsOwnClassAsAnyParameterCountsAsTakingItsOwnClass() throws Exception {
     final Constructor<?> ofTwoStrings = TAKER.getDeclaredConstructor(String.class, String.class);
     final Constructor<?> endingInItsOwnClass = TAKER.getDeclaredConstructor(String.class, TAKER);
 

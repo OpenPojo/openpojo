@@ -32,7 +32,6 @@ import com.openpojo.reflection.internal.bytecode.ByteCodeFactory;
 import com.openpojo.reflection.internal.construct.ArrayLengthBasedComparator;
 import com.openpojo.reflection.internal.construct.ConstructorArguments;
 import com.openpojo.reflection.internal.construct.GreaterThan;
-import com.openpojo.reflection.internal.construct.LessThan;
 import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.reflection.internal.type.Primitives;
@@ -96,8 +95,18 @@ public class InstanceFactory {
   }
 
   /**
-   * This method returns a new instance using the constructor with the least parameters.
-   * Of several with the least, it is the first in the order of {@link PojoClass#getPojoConstructors()}.
+   * Prefers no later constructor to an earlier one, so the first of the list that can be called is the one used.
+   */
+  private static final ArrayLengthBasedComparator FIRST_LISTED = new ArrayLengthBasedComparator() {
+    public boolean compare(final Class<?>[] leftHand, final Class<?>[] rightHand) {
+      return false;
+    }
+  };
+
+  /**
+   * This method returns a new instance using the first constructor in the order of
+   * {@link PojoClass#getPojoConstructors()}: the one with the least parameters among those that do not take the class
+   * itself, and one that takes it, such as a copy constructor, only when there is no other.
    * The values for the constructor will come from RandomFactory.
    *
    * @param pojoClass
@@ -105,7 +114,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getLeastCompleteInstance(final PojoClass pojoClass) {
-    return getInstanceByCriteria(pojoClass, new LessThan());
+    return getInstanceByCriteria(pojoClass, FIRST_LISTED);
   }
 
   private static boolean isSealedAbstractClass(final PojoClass pojoClass) {
