@@ -21,6 +21,7 @@ package com.openpojo.reflection.construct;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.ACopyConstructorAmongConstructorsOfOneLength;
+import com.openpojo.reflection.construct.sampleclasses.AWiderConstructorAmongConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithACopyConstructor;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithConstructorsOfOneLength;
 import com.openpojo.reflection.impl.PojoClassFactory;
@@ -89,6 +90,15 @@ public class InstanceFactoryConstructorsOfOneLengthTest {
 
     assertThat(((AnAbstractClassWithACopyConstructor)
         InstanceFactory.getInstance(abstractClass, (Object) null)).getMadeBy(), is("(BigDecimal)"));
+  }
+
+  @Test
+  public void anArgumentThatFitsTwoConstructorsGoesToTheFirstOfThemNotToTheOneOfItsOwnType() {
+    final PojoClass withAWiderConstructor = PojoClassFactory.getPojoClass(
+        AWiderConstructorAmongConstructorsOfOneLength.class);
+
+    assertThat(((AWiderConstructorAmongConstructorsOfOneLength)
+        InstanceFactory.getInstance(withAWiderConstructor, "text")).getMadeBy(), is("(Object)"));
   }
 
   private static String madeBy(final Object instance) {
