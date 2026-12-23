@@ -777,10 +777,14 @@ public class EqualsAndHashCodeTester implements Tester {
       if (chosen != null)
         return chosen;
     }
-    for (final PojoMethod constructor : pojoClass.getPojoConstructors())
-      if (!constructor.isSynthetic() && !(pojoClass.isAbstract() && constructor.isPrivate()))
-        return constructor;
-    return null;
+    PojoMethod firstListed = null;
+    for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
+      if (constructor.isSynthetic() || pojoClass.isAbstract() && constructor.isPrivate())
+        continue;
+      if (firstListed == null)
+        firstListed = constructor;
+    }
+    return firstListed;
   }
 
   private static List<PojoField> instanceFieldsUpTheHierarchy(final PojoClass pojoClass) {
