@@ -64,6 +64,9 @@ public class InstanceFactory {
    * the no arg constructor.
    * If you want to pass null to a single/multiple parameter constructor, then create an array of the correct size
    * matching the parameters.
+   * Of several constructors the parameters fit, the first in the order of {@link PojoClass#getPojoConstructors()} is
+   * called. A parameter fits a constructor that takes its class or a supertype of it, and a null fits any, so a String
+   * goes to a constructor that takes an Object when that one is listed before the one that takes a String.
    *
    * @param pojoClass
    *     The pojoClass to instantiate.
@@ -81,6 +84,7 @@ public class InstanceFactory {
 
   /**
    * This method returns a new instance using the constructor with the most parameters.
+   * Of several with the most, it is the first in the order of {@link PojoClass#getPojoConstructors()}.
    * The values for the constructor will come from RandomFactory.
    *
    * @param pojoClass
@@ -93,6 +97,7 @@ public class InstanceFactory {
 
   /**
    * This method returns a new instance using the constructor with the least parameters.
+   * Of several with the least, it is the first in the order of {@link PojoClass#getPojoConstructors()}.
    * The values for the constructor will come from RandomFactory.
    *
    * @param pojoClass

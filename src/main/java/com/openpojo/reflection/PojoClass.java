@@ -211,7 +211,7 @@ public interface PojoClass extends PojoElement, Accessible {
    * Get all PojoMethods defined in the class;
    *
    * @return the list of all methods defined in class, this includes constructors and synthetically added methods by the
-   * compiler.
+   * compiler. The constructors come first, in the order of {@link #getPojoConstructors()}.
    */
   List<PojoMethod> getPojoMethods();
 
