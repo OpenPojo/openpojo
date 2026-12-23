@@ -460,6 +460,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - A JDK class whose only constructors OpenPojo cannot call, such as `java.util.regex.Matcher` on JDK 16+, fails with a
   message that names it and says to register a `RandomGenerator` for it (#194). When the class has a public
   constructor, such as `StackTraceElement` or `ThreadGroup`, OpenPojo uses that one instead of failing on a private one.
+- A class with several constructors of the same number of parameters is made through the same one on every JVM start
+  (#297): the first by the names of their parameter types, so `Money(String)` before `Money(BigDecimal)`. OpenPojo took
+  the first one the JVM listed, and the JVM's order can change from one start to the next, so one seed gave such a
+  class other values in another run, in 0.9.1 too. `PojoClass.getPojoConstructors()` lists constructors in that order:
+  fewest parameters first, then by parameter type names. **The values drawn from a seed changed** for such a class, and
+  one that passed only when the JVM listed its other constructor first now fails on every start.
 - Scanning a package no longer logs about ten warnings from `JavaClassPathClassLoader` (#129). It warned about every
   class path entry it could not read as a jar and every class path property the JVM does not set: `target/classes`,
   `target/test-classes`, an IDE's output folders, `.`, native library and Java extension folders, and
