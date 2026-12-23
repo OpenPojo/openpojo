@@ -106,8 +106,8 @@ public class InstanceFactory {
 
   /**
    * This method returns a new instance using the first constructor in the order of
-   * {@link PojoClass#getPojoConstructors()}: the one with the least parameters among those that do not take the class
-   * itself, and one that takes it, such as a copy constructor, only when there is no other.
+   * {@link PojoClass#getPojoConstructors()} that can be called: the one with the least parameters among those that do
+   * not take the class itself, and one that takes it, such as a copy constructor, only when no other can be called.
    * The values for the constructor will come from RandomFactory.
    *
    * @param pojoClass

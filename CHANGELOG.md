@@ -198,12 +198,13 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   value of a class is no longer made through a constructor that takes its own class when it has another** (#297,
   #319). The JVM's order decided among those of one length before, and a copy constructor with the fewest parameters
   was the one used: see "Fixed" for the order. `BusinessIdentityTester` and `SerializableTester` still make their
-  instances through the constructor with the most parameters, whatever it takes. `PojoClass.getPojoConstructors()`
-  lists the constructors of every class in that order, so its first entry can be another one than before. The values
-  drawn from a seed changed for a class with several constructors of one length, and for one whose shortest
-  constructor takes its own class beside a longer one that does not. A class that passed only when the JVM listed its
-  other constructor first now fails on every start, and so does one whose shortest constructor takes its own class
-  and accepts null while the longer one refuses random values.
+  instances through the constructor with the most parameters, and `EqualsAndHashCodeTester` through the one that
+  assigns the most final fields, whatever they take. `PojoClass.getPojoConstructors()` lists the constructors of
+  every class in that order, so its first entry can be another one than before. The values drawn from a seed changed
+  for a class with several constructors of one length, and for one whose shortest constructor takes its own class
+  beside a longer one that does not. A class that passed only when the JVM listed its other constructor first now
+  fails on every start, and so does one whose shortest constructor takes its own class and accepts null while the
+  longer one refuses random values.
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
   given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
@@ -477,6 +478,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   change from one start to the next, so one seed gave such a class other values in another run. **The values drawn
   from a seed changed** for such a class, and one that passed only when the JVM listed its other constructor first now
   fails on every start.
+- `InstanceFactory.getInstance(pojoClass, (Object) null)` no longer gives the null to a constructor that takes a
+  primitive there (#297): beside `Money(int)` it goes to `Money(String)`, where the call failed whenever `Money(int)`
+  was listed first. For a class with `Money(int)` alone the call fails with "No matching constructor" in place of
+  "could not be called".
 - A class with a copy constructor can be made (#319). A constructor that takes its own class or an array of it, such
   as `Money(Money)`, needs an instance of the class, so a random value of the class, and the instance a tester starts
   from, is made through it only when the class has no other: `Money(String, int)` is used before `Money(Money)`,
@@ -485,7 +490,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `PojoClass.getPojoConstructors()` lists constructors in the order of preference, and the first that can be called
   is used, with no other tried when it throws: those that do not take their own class first, each group fewest
   parameters first, then by parameter type names. The constructor with the most parameters, which
-  `BusinessIdentityTester` and `SerializableTester` use, is still the longest, whatever it takes. A
+  `BusinessIdentityTester` and `SerializableTester` use, is still the longest, and `EqualsAndHashCodeTester` still
+  uses the one that assigns the most final fields, whatever they take. A
   class whose constructors all take it, such as a tree node with `Node(Node parent)`, is made through the shortest, as
   before. **The values drawn from a seed changed** for a class whose shortest constructor takes its own class beside
   a longer one that does not.
