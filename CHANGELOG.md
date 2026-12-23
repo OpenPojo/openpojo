@@ -636,3 +636,8 @@ runs on Java 8 (#171).
     `getSuperClass()` or `getEnclosingClass()` for null catches a `ReflectionException` instead. An `equals` or
     `hashCode` through `BusinessIdentity` that throws `NoClassDefFoundError` has a class, or a parent, with a field of
     a type that is absent at run time: put that type's library on the application's class path.
+15. **Constructors with the same number of parameters**: a class with several was made through whichever the JVM
+    listed first, so it could pass one run and fail the next; now it is made through the same one on every run
+    (#297, the order is under "Fixed"). If that one throws on random values, as a `Money(String)` that parses its
+    argument does, the class fails on every run: leave it out of the run, and register a `RandomGenerator` for it
+    where it is the type of a field or a constructor argument.
