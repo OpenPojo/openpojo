@@ -20,19 +20,22 @@ package com.openpojo.business;
 
 import java.lang.reflect.Constructor;
 
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.utils.unloadable.WithoutVendor;
 import com.openpojo.utils.unloadable.identity.Child;
 import com.openpojo.utils.unloadable.identity.MethodChild;
+import com.openpojo.utils.unloadable.identity.MethodParent;
 import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.Matchers.containsString;
 
 /**
- * BusinessIdentity reads the fields of a class and of its parents, and nothing else of them (#294). A parent with a
- * method that names a type missing at run time has its business keys read all the same. A parent with a field of such
- * a type cannot have its fields read: its keys were left out without a word, so two children that differed only in
- * the parent's key were equal with equal hash codes; comparing or hashing them now fails with what the JVM says.
+ * To compare and to hash, BusinessIdentity reads the fields of a class and of its parents, and nothing else of them
+ * (#294). A parent with a method that names a type missing at run time has its business keys read all the same. A
+ * parent with a field of such a type cannot have its fields read: its keys were left out without a word, so two
+ * children that differed only in the parent's key were equal with equal hash codes; comparing or hashing them now
+ * fails with what the JVM says.
  */
 public class BusinessIdentityUnreadableParentTest {
 
@@ -75,6 +78,29 @@ public class BusinessIdentityUnreadableParentTest {
       }
       Assert.fail("Call " + call + " hashed the child without the parent's business key");
     }
+  }
+
+  /**
+   * toString shows every field of a class through its PojoClass, which a class with such a method does not have.
+   */
+  @Test
+  public void toStringOfAClassWhoseMethodNamesAMissingTypeFailsNamingTheClass() throws Exception {
+    Object parent = new WithoutVendor().loadClass(MethodParent.class.getName()).getConstructor(String.class)
+        .newInstance("tenant-A");
+    try {
+      BusinessIdentity.toString(parent);
+    } catch (ReflectionException expected) {
+      Assert.assertThat(expected.getMessage(), containsString("[" + MethodParent.class.getName() + "]"));
+      Assert.assertThat(expected.getMessage(), containsString("vendor/Money"));
+      return;
+    }
+    Assert.fail("toString read a class whose methods cannot be read");
+  }
+
+  @Test
+  public void toStringOfItsChildShowsTheChildsOwnFields() throws Exception {
+    Object child = withoutVendor(MethodChild.class).newInstance("tenant-A", 42);
+    Assert.assertThat(BusinessIdentity.toString(child), containsString("number=42"));
   }
 
   @Test
