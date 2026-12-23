@@ -31,7 +31,8 @@ import com.openpojo.reflection.PojoClassFilter;
 public interface Validator {
 
   /**
-   * Validate for a given pojoClass. The run fails when the class is skipped, as a synthetic class is.
+   * Validate for a given pojoClass. The run fails when the class is skipped: a synthetic class, or an interface or
+   * an enum when the validator has testers and no rules.
    *
    * @param pojoClass
    *     the PojoClass to validate.
@@ -57,7 +58,7 @@ public interface Validator {
    * @param filters
    *     The filter(s) to be used for filtering which classes are to be included in the validation.
    *
-   * @return the list of PojoClasses that were validated.
+   * @return the list of PojoClasses selected, any that were skipped included.
    */
   List<PojoClass> validate(String packageName, PojoClassFilter... filters);
 
@@ -70,7 +71,7 @@ public interface Validator {
    * @param filters
    *     The filter(s) to be used for filtering which classes are to be included in the validation.
    *
-   * @return the list of PojoClasses that were validated.
+   * @return the list of PojoClasses selected, any that were skipped included.
    */
   List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters);
 
