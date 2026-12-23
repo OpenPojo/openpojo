@@ -136,6 +136,16 @@ public class ConstructorOrderTest {
   }
 
   @Test
+  public void anArrayComesBeforeAPrimitiveAndAClass() throws Exception {
+    final Constructor<?> ofStringArray = APrimitiveAmongClasses.class.getDeclaredConstructor(String[].class);
+    final Constructor<?> ofInt = APrimitiveAmongClasses.class.getDeclaredConstructor(int.class);
+    final Constructor<?> ofString = APrimitiveAmongClasses.class.getDeclaredConstructor(String.class);
+
+    assertThat(order.compare(ofStringArray, ofInt) < 0, is(true));
+    assertThat(order.compare(ofStringArray, ofString) < 0, is(true));
+  }
+
+  @Test
   public void aConstructorIsEqualToItself() throws Exception {
     assertThat(order.compare(SAMPLE.getConstructor(String.class), SAMPLE.getConstructor(String.class)), is(0));
     assertThat(order.compare(SAMPLE.getConstructor(String.class, long.class),
@@ -183,7 +193,8 @@ public class ConstructorOrderTest {
   }
 
   /**
-   * By name, {@code int} is before {@code java.lang.String}, which is before {@code long}.
+   * By name, {@code [Ljava.lang.String;} is before {@code int}, which is before {@code java.lang.String}, which is
+   * before {@code long}.
    */
   private static final class APrimitiveAmongClasses {
     private final Object value;
@@ -198,6 +209,10 @@ public class ConstructorOrderTest {
 
     private APrimitiveAmongClasses(final int value) {
       this.value = value;
+    }
+
+    private APrimitiveAmongClasses(final String... values) {
+      this.value = values;
     }
 
     @Override

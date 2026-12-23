@@ -26,9 +26,10 @@ import com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition;
 /**
  * The order a class's constructors are listed in: fewest parameters first. Of those with the same number, one that
  * takes its own class, such as a copy constructor, comes after the others: it needs an instance of the class, so it
- * cannot be the first way to make one. Then they go by the fully qualified names of their parameter types, one
- * parameter at a time. The JVM lists them in an order that can change from one start to the next, and the first of
- * those that tie in length is the one an instance is made through.
+ * cannot be the first way to make one. Then they go by the names of their parameter types as {@link Class#getName()}
+ * gives them, one parameter at a time: an array, whose name begins with {@code [}, comes before a class or a
+ * primitive. The JVM lists them in an order that can change from one start to the next, and the first of those that
+ * tie in length is the one an instance is made through.
  *
  * @author oshoukry
  */
