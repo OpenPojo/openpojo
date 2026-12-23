@@ -382,6 +382,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 ### Fixed
 
+- **Array mismatch messages now report expected and actual elements in the correct order** (#315).
+
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
   com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1

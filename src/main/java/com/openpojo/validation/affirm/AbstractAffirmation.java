@@ -33,7 +33,7 @@ public abstract class AbstractAffirmation implements Affirmation {
       Object expectedArrayElement = Array.get(expected, i);
       Object actualArrayElement = Array.get(actual, i);
       try {
-        affirmEquals(message, actualArrayElement, expectedArrayElement);
+        affirmEquals(message, expectedArrayElement, actualArrayElement);
       } catch (AssertionError ae) {
         fail("Array element mismatch value at index [" + i + "] :" + ae.getMessage());
       }
