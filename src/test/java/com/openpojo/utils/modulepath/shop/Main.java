@@ -28,7 +28,7 @@ import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.SetterTester;
 
 /**
- * The program of the {@code shop} module: validates {@link Item} three ways and {@link Price} one way, and prints one
+ * The program of the {@code shop} module: validates {@link Item} four ways and {@link Price} one way, and prints one
  * line for each, so the JVM that started it can read what each validator said where it ran.
  */
 public final class Main {
@@ -37,6 +37,7 @@ public final class Main {
   public static final String SETTER = "SetterTester";
   public static final String EQUALS = "EqualsAndHashCodeTester";
   public static final String EQUALS_WITH_RULE = "EqualsAndHashCodeTester with NoInaccessibleFieldsRule";
+  public static final String EQUALS_SKIPPING_BOTH = "EqualsAndHashCodeTester told to skip both fields";
   public static final String EQUALS_OF_FINAL_FIELDS = "EqualsAndHashCodeTester on final fields";
   public static final String PASSED = "PASSED";
 
@@ -50,6 +51,8 @@ public final class Main {
     row(EQUALS, Item.class, ValidatorBuilder.create().with((Tester) new EqualsAndHashCodeTester()));
     row(EQUALS_WITH_RULE, Item.class, ValidatorBuilder.create().with(new NoInaccessibleFieldsRule())
         .with((Tester) new EqualsAndHashCodeTester()));
+    row(EQUALS_SKIPPING_BOTH, Item.class, ValidatorBuilder.create()
+        .with((Tester) new EqualsAndHashCodeTester("name", "note")));
     row(EQUALS_OF_FINAL_FIELDS, Price.class, ValidatorBuilder.create().with((Tester) new EqualsAndHashCodeTester()));
   }
 

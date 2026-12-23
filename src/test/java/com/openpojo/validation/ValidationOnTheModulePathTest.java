@@ -118,6 +118,12 @@ public class ValidationOnTheModulePathTest {
   }
 
   @Test
+  public void whereTheFieldsAreReachedTheTesterToldToSkipBothFieldsPasses() {
+    for (Map<String, String> rows : Arrays.asList(onTheClassPath, opened))
+      Assert.assertEquals(Main.PASSED, rows.get(Main.EQUALS_SKIPPING_BOTH));
+  }
+
+  @Test
   public void inAPackageNotOpenedTheSetterTesterFailsOnTheFieldItCannotReach() {
     assertThat(notOpened.get(Main.SETTER), containsString(cannotReach("private java.lang.String " + ITEM + ".name")));
   }
@@ -131,6 +137,12 @@ public class ValidationOnTheModulePathTest {
   public void inAPackageNotOpenedTheEqualsAndHashCodeTesterFailsOnTheFinalFieldItCannotReach() {
     assertThat(notOpened.get(Main.EQUALS_OF_FINAL_FIELDS),
         containsString(cannotReach("private final java.lang.String " + PRICE + ".currency")));
+  }
+
+  @Test
+  public void inAPackageNotOpenedTheEqualsAndHashCodeTesterFailsOnTheFieldItWasToldToSkipAndCannotReach() {
+    assertThat(notOpened.get(Main.EQUALS_SKIPPING_BOTH),
+        containsString(cannotReach("private java.lang.String " + ITEM + ".name")));
   }
 
   @Test
