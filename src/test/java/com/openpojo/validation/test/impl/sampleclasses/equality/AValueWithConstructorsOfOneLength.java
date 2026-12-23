@@ -23,11 +23,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Records which of its two constructors made each instance. They are declared in the reverse of the order OpenPojo
- * lists them in.
+ * Records which of its two constructors made each instance, until {@link #reset()}. They are declared in the reverse
+ * of the order OpenPojo lists them in.
  */
 public class AValueWithConstructorsOfOneLength {
-  public static final List<String> MADE_BY = new ArrayList<String>();
+  private static final List<String> MADE_BY = new ArrayList<String>();
 
   private Object value;
 
@@ -39,6 +39,14 @@ public class AValueWithConstructorsOfOneLength {
   public AValueWithConstructorsOfOneLength(String text) {
     MADE_BY.add("(String)");
     this.value = text;
+  }
+
+  public static void reset() {
+    MADE_BY.clear();
+  }
+
+  public static List<String> madeBy() {
+    return new ArrayList<String>(MADE_BY);
   }
 
   @Override

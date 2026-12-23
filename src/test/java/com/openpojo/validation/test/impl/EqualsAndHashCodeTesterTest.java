@@ -456,12 +456,12 @@ public class EqualsAndHashCodeTesterTest {
 
   @Test
   public void makesEveryInstanceThroughTheFirstByParameterTypeNameOfTwoConstructorsOfOneLength() {
-    AValueWithConstructorsOfOneLength.MADE_BY.clear();
+    AValueWithConstructorsOfOneLength.reset();
 
     CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), AValueWithConstructorsOfOneLength.class);
 
-    assertThat(AValueWithConstructorsOfOneLength.MADE_BY.isEmpty(), equalTo(false));
-    assertThat(AValueWithConstructorsOfOneLength.MADE_BY.contains("(BigDecimal)"), equalTo(false));
+    assertThat(AValueWithConstructorsOfOneLength.madeBy().isEmpty(), equalTo(false));
+    assertThat(AValueWithConstructorsOfOneLength.madeBy().contains("(BigDecimal)"), equalTo(false));
   }
 
   @Test
