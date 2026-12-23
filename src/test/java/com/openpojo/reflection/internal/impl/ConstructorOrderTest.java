@@ -53,7 +53,6 @@ public class ConstructorOrderTest {
     final Constructor<?> ofString = SAMPLE.getConstructor(String.class);
     final Constructor<?> ofBigDecimal = SAMPLE.getConstructor(BigDecimal.class);
 
-    assertThat("java.lang.String".compareTo("java.math.BigDecimal") < 0, is(true));
     assertThat(order.compare(ofString, ofBigDecimal) < 0, is(true));
     assertThat(order.compare(ofBigDecimal, ofString) > 0, is(true));
   }
