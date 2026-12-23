@@ -30,6 +30,7 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
 public class PojoMethodFactoryTest {
+  private static final String IN_ORDER = "[(String), (BigDecimal), (String, int), (String, long), (BigDecimal, int)]";
 
   @Test
   public void constructorsAreListedFewestParametersFirstThenByTheNamesOfTheirParameterTypes() {
@@ -38,13 +39,13 @@ public class PojoMethodFactoryTest {
       if (pojoMethod.isConstructor())
         constructors.add(pojoMethod);
 
-    assertThat(parameterTypesOf(constructors), is("[(String), (BigDecimal), (String, int), (String, long)]"));
+    assertThat(parameterTypesOf(constructors), is(IN_ORDER));
   }
 
   @Test
   public void aPojoClassListsItsConstructorsInThatOrder() {
     assertThat(parameterTypesOf(PojoClassFactory.getPojoClass(AClassWithConstructorsOfOneLength.class)
-        .getPojoConstructors()), is("[(String), (BigDecimal), (String, int), (String, long)]"));
+        .getPojoConstructors()), is(IN_ORDER));
   }
 
   private static String parameterTypesOf(final List<PojoMethod> constructors) {

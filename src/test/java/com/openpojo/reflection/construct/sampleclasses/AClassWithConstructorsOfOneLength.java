@@ -21,11 +21,15 @@ package com.openpojo.reflection.construct.sampleclasses;
 import java.math.BigDecimal;
 
 /**
- * Records which of its constructors made it. Two take one argument and two take two, and they are declared in the
+ * Records which of its constructors made it. Two take one argument and three take two, and they are declared in the
  * reverse of the order OpenPojo lists them in.
  */
 public class AClassWithConstructorsOfOneLength {
   private final String madeBy;
+
+  public AClassWithConstructorsOfOneLength(BigDecimal amount, int number) {
+    madeBy = "(BigDecimal, int)";
+  }
 
   public AClassWithConstructorsOfOneLength(String text, long number) {
     madeBy = "(String, long)";

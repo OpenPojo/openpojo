@@ -68,6 +68,15 @@ public class ConstructorOrderTest {
   }
 
   @Test
+  public void aLaterParameterTypeDoesNotOverrideAnEarlierOne() throws Exception {
+    final Constructor<?> stringThenLong = SAMPLE.getConstructor(String.class, long.class);
+    final Constructor<?> bigDecimalThenInt = SAMPLE.getConstructor(BigDecimal.class, int.class);
+
+    assertThat(order.compare(stringThenLong, bigDecimalThenInt) < 0, is(true));
+    assertThat(order.compare(bigDecimalThenInt, stringThenLong) > 0, is(true));
+  }
+
+  @Test
   public void aConstructorIsEqualToItself() throws Exception {
     assertThat(order.compare(SAMPLE.getConstructor(String.class), SAMPLE.getConstructor(String.class)), is(0));
     assertThat(order.compare(SAMPLE.getConstructor(String.class, long.class),
@@ -76,21 +85,31 @@ public class ConstructorOrderTest {
 
   @Test
   public void everyOrderTheJvmCouldListThemInSortsToTheSameOne() {
-    final List<Constructor<?>> constructors = Arrays.<Constructor<?>>asList(SAMPLE.getDeclaredConstructors());
-    assertThat(constructors.size(), is(4));
+    final List<List<Constructor<?>>> everyOrder = new ArrayList<List<Constructor<?>>>();
+    addEveryOrder(new ArrayList<Constructor<?>>(),
+        Arrays.<Constructor<?>>asList(SAMPLE.getDeclaredConstructors()), everyOrder);
+    assertThat(everyOrder.size(), is(5 * 4 * 3 * 2));
 
-    for (int rotation = 0; rotation < constructors.size(); rotation++)
-      for (final boolean reversed : new boolean[] { false, true }) {
-        final List<Constructor<?>> listed = new ArrayList<Constructor<?>>(constructors);
-        Collections.rotate(listed, rotation);
-        if (reversed)
-          Collections.reverse(listed);
+    for (final List<Constructor<?>> listed : everyOrder) {
+      Collections.sort(listed, order);
+      assertThat(parameterTypesOf(listed),
+          is("[(String), (BigDecimal), (String, int), (String, long), (BigDecimal, int)]"));
+    }
+  }
 
-        Collections.sort(listed, order);
-
-        assertThat(parameterTypesOf(listed),
-            is("[(String), (BigDecimal), (String, int), (String, long)]"));
-      }
+  private static void addEveryOrder(final List<Constructor<?>> placed, final List<Constructor<?>> left,
+                                    final List<List<Constructor<?>>> everyOrder) {
+    if (left.isEmpty()) {
+      everyOrder.add(placed);
+      return;
+    }
+    for (final Constructor<?> next : left) {
+      final List<Constructor<?>> placedWithNext = new ArrayList<Constructor<?>>(placed);
+      placedWithNext.add(next);
+      final List<Constructor<?>> leftWithoutNext = new ArrayList<Constructor<?>>(left);
+      leftWithoutNext.remove(next);
+      addEveryOrder(placedWithNext, leftWithoutNext, everyOrder);
+    }
   }
 
   private static String parameterTypesOf(final List<Constructor<?>> constructors) {
