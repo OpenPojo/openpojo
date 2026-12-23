@@ -23,7 +23,6 @@ import com.openpojo.utils.modulepath.shop.model.Item;
 import com.openpojo.utils.modulepath.shop.model.Price;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.NoInaccessibleFieldsRule;
-import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.SetterTester;
 
@@ -47,13 +46,12 @@ public final class Main {
   public static void main(String[] args) {
     System.out.println(ROW + "OpenPojo" + SEPARATOR + moduleOf(ValidatorBuilder.class));
     System.out.println(ROW + "Item" + SEPARATOR + moduleOf(Item.class));
-    row(SETTER, Item.class, ValidatorBuilder.create().with((Tester) new SetterTester()));
-    row(EQUALS, Item.class, ValidatorBuilder.create().with((Tester) new EqualsAndHashCodeTester()));
+    row(SETTER, Item.class, ValidatorBuilder.create().with(new SetterTester()));
+    row(EQUALS, Item.class, ValidatorBuilder.create().with(new EqualsAndHashCodeTester()));
     row(EQUALS_WITH_RULE, Item.class, ValidatorBuilder.create().with(new NoInaccessibleFieldsRule())
-        .with((Tester) new EqualsAndHashCodeTester()));
-    row(EQUALS_SKIPPING_BOTH, Item.class, ValidatorBuilder.create()
-        .with((Tester) new EqualsAndHashCodeTester("name", "note")));
-    row(EQUALS_OF_FINAL_FIELDS, Price.class, ValidatorBuilder.create().with((Tester) new EqualsAndHashCodeTester()));
+        .with(new EqualsAndHashCodeTester()));
+    row(EQUALS_SKIPPING_BOTH, Item.class, ValidatorBuilder.create().with(new EqualsAndHashCodeTester("name", "note")));
+    row(EQUALS_OF_FINAL_FIELDS, Price.class, ValidatorBuilder.create().with(new EqualsAndHashCodeTester()));
   }
 
   private static void row(String label, Class<?> type, ValidatorBuilder builder) {
