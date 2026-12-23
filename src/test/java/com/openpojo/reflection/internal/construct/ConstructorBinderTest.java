@@ -141,6 +141,7 @@ public class ConstructorBinderTest {
     PojoClass pojoClass = getPojoClass(AFinalFieldAssignedByConstructorsOfOneLength.class);
     ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "value"));
 
+    assertThat("No binding for the field value", binding, notNullValue());
     assertThat(binding.getConstructor().getParameterTypes(), is(new Class<?>[] { String.class }));
   }
 
