@@ -71,6 +71,10 @@ import com.openpojo.validation.test.Tester;
  * It logs which fields take part in {@code equals}, and warns about a field it could not vary. {@link #strict()} also
  * fails on those, except for the fields named when it was constructed.
  * <br>
+ * It reads or writes every field of the class and of its own superclasses, the ones named when it was constructed
+ * included. So it fails on a field OpenPojo cannot reach, as in a module that does not open the package to OpenPojo,
+ * with the {@code --add-opens} flag that opens it.
+ * <br>
  * A final field the constructor gives a new value in each instance, such as a random UUID, makes the copy differ from
  * the baseline in it: when they are still equal, {@code equals} ignores the field; when they are not, no two instances
  * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another

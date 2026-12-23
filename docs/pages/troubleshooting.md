@@ -129,7 +129,8 @@ on its own instead.
 
 ### `OpenPojo cannot reach […]` and `the JDK refused to make it accessible`
 
-As a warning: a JDK class's field was skipped. [Open it, or fail instead](guides/newer-jdks.md#testing-jdk-classes).
+As a warning: a field OpenPojo can't reach was skipped, most often a JDK class's.
+[Open it, or fail instead](guides/newer-jdks.md#testing-jdk-classes).
 
 As a failure: a tester needs a field of a class whose module doesn't open its package to OpenPojo. Start the test JVM
 with the flag the message names.
