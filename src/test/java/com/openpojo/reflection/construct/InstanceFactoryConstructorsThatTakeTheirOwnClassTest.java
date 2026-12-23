@@ -24,12 +24,17 @@ import java.util.List;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.construct.sampleclasses.AClassWhoseConstructorsAllTakeItsOwnClass;
+import com.openpojo.reflection.construct.sampleclasses.AClassWhoseOtherConstructorRefusesEveryValue;
 import com.openpojo.reflection.construct.sampleclasses.AClassWithConstructorsThatTakeItsOwnClass;
 import com.openpojo.reflection.construct.sampleclasses.ACopyConstructorShorterThanTheOther;
+import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWhoseOtherConstructorIsPrivate;
 import com.openpojo.reflection.construct.sampleclasses.AnAbstractClassWithACopyConstructorShorterThanTheOther;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import org.junit.Assert;
 import org.junit.Test;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
 
@@ -86,6 +91,26 @@ public class InstanceFactoryConstructorsThatTakeTheirOwnClassTest {
         InstanceFactory.getLeastCompleteInstance(node)).getMadeBy(), is("(itself)"));
     assertThat(((AClassWhoseConstructorsAllTakeItsOwnClass)
         InstanceFactory.getMostCompleteInstance(node)).getMadeBy(), is("(itself, String)"));
+  }
+
+  @Test
+  public void aConstructorThatTakesItsOwnClassIsUsedWhenTheOtherCannotBeCalled() {
+    final PojoClass abstractClass = PojoClassFactory.getPojoClass(AnAbstractClassWhoseOtherConstructorIsPrivate.class);
+
+    assertThat(((AnAbstractClassWhoseOtherConstructorIsPrivate)
+        InstanceFactory.getLeastCompleteInstance(abstractClass)).getMadeBy(), is("(itself)"));
+  }
+
+  @Test
+  public void noOtherConstructorIsTriedWhenTheFirstListedThrows() {
+    final PojoClass refusing = PojoClassFactory.getPojoClass(AClassWhoseOtherConstructorRefusesEveryValue.class);
+
+    try {
+      InstanceFactory.getLeastCompleteInstance(refusing);
+      Assert.fail("The class was made though its first listed constructor refuses every value");
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), containsString("refuses every value"));
+    }
   }
 
   private boolean takesItsOwnClass(final PojoMethod constructor) {
