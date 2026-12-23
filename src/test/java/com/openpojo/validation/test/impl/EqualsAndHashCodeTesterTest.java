@@ -54,6 +54,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ALockedComparing
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithACopyConstructor;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithConstructorsOfOneLength;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractComparingAStringWithDoubleEquals;
@@ -462,6 +463,11 @@ public class EqualsAndHashCodeTesterTest {
 
     assertThat(AValueWithConstructorsOfOneLength.madeBy().isEmpty(), equalTo(false));
     assertThat(AValueWithConstructorsOfOneLength.madeBy().contains("(BigDecimal)"), equalTo(false));
+  }
+
+  @Test
+  public void passesAValueWithACopyConstructorBesideAnotherOfOneLength() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), AValueWithACopyConstructor.class);
   }
 
   @Test
