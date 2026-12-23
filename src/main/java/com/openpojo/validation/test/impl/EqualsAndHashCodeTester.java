@@ -791,7 +791,7 @@ public class EqualsAndHashCodeTester implements Tester {
     final List<PojoField> fields = new ArrayList<PojoField>();
     for (PojoClass current = pojoClass; isOutsideTheJdk(current); current = current.getSuperClass())
       for (final PojoField field : current.getPojoFields())
-        if (!field.isStatic() && !field.isSynthetic() && field.isAccessible())
+        if (!field.isStatic() && !field.isSynthetic())
           fields.add(field);
     return fields;
   }

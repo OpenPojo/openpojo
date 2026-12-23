@@ -269,6 +269,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
   constructor, which the tester also leaves at their constructed values.
+  It needs every field of the class and of its own superclasses: one OpenPojo cannot reach, as in a module that does
+  not open the package, fails the class with the `--add-opens` flag to start the test JVM with (#299).
   A final field the constructor gives a new value in each instance, such as a random UUID or the next number of a
   sequence, counts as left out of `equals` when instances that differ in it are equal; when it keeps any two instances
   from being equal, the tester warns that it checks `equals` only against the instance itself, null and another type,
