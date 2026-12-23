@@ -14,7 +14,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
-| A class that fails every run, where it failed on some | [Constructors of one length](#constructors-of-one-length) |
+| A class that fails every run, where 0.9.1 passed it on some or all | [Which constructor](#which-constructor) |
 | `No classes to validate` or `No classes were validated` | [Runs that validated nothing](#runs-that-validated-nothing) |
 | `has classes that cannot be loaded` | [Classes that cannot be loaded](#classes-that-cannot-be-loaded) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
@@ -69,14 +69,14 @@ about half the time; now it fails every time. Fix the accessor, or skip the fiel
 Both values go to the same instance. So a setter that may be called once, or a getter that caches, fails too: skip
 that field.
 
-## Constructors of one length
+## Which constructor
 
 Of constructors with the same number of parameters, 0.9.1 used the one the JVM listed first, which can change from
 run to run. Now it is [the same one](../how-it-works/random-values.md) every time: `Money(String)` before
-`Money(BigDecimal)`. A constructor that takes the class itself, such as a copy constructor, is used only when there
-is no other; 0.9.1 used it when it was the shortest. If the one used throws on a random value, the class fails every
-time: leave it out of the run. As a field's type, register a [generator](newer-jdks.md#a-type-openpojo-cant-make) for
-it.
+`Money(BigDecimal)`. For a plain instance, a constructor that takes the class itself, such as a copy constructor, is
+used only when there is no other; 0.9.1 used it when it was the shortest. If the one used throws on a random value,
+the class fails every time: leave it out of the run. As a field's type, register a
+[generator](newer-jdks.md#a-type-openpojo-cant-make) for it.
 
 ## Runs that validated nothing
 

@@ -30,7 +30,7 @@ import com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition;
  * their parameter types as {@link Class#getName()} gives them, one parameter at a time: an array, whose name begins
  * with {@code [}, comes before a primitive and before a class in a package whose name is in lower case. The JVM lists
  * them in an order that can change from one start to the next, and the first of this order that can be called is the
- * one an instance is made through.
+ * one the least complete instance is made through.
  *
  * @author oshoukry
  */
