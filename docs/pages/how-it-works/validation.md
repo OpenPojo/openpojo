@@ -25,8 +25,10 @@ sequenceDiagram
 
 ??? info "Go deeper: why a seed repeats a run"
 
-    Before each tester runs on a class, the random source is reseeded from the run's seed and the class name. A class
-    gets the same values whatever ran before it, so the seed in a failure reproduces it alone.
+    Before each tester runs on a class, the random source is reseeded from the validator's seed and the class name. A
+    class gets the same values whatever ran before it, on any thread, so the seed in a failure reproduces it alone.
+    For a run that hangs before it can fail, the validator logs its seed at DEBUG when it starts, under the logger
+    `com.openpojo.validation.Validator`.
 
 ??? info "Go deeper: what is skipped"
 

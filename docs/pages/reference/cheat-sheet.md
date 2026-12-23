@@ -67,8 +67,10 @@ Leave a field alone, such as a cached hash code:
 
 ## Repeat a run
 
-```bash
-mvn test -Dopenpojo.random.seed=42
+A failure names its validator's seed. Build the validator with it:
+
+```java
+--8<-- "tutorial/ReadingFailuresTest.java:seed"
 ```
 
 ## Make a type OpenPojo can't

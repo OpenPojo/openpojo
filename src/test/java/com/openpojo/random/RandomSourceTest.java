@@ -18,113 +18,32 @@
 
 package com.openpojo.random;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
+import java.lang.ref.WeakReference;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.openpojo.log.Logger;
-import com.openpojo.random.exception.RandomGeneratorException;
+import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.registry.internal.ScopedConfiguration;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Test;
 
-import static org.hamcrest.CoreMatchers.containsString;
-import static org.hamcrest.MatcherAssert.assertThat;
-
 public class RandomSourceTest {
-  private final ByteArrayOutputStream printed = new ByteArrayOutputStream();
-  private final PrintStream console = new PrintStream(printed, true);
+  private static final int THREADS = 8;
+  private static final int GC_ATTEMPTS = 50;
 
   @Test
-  public void aSuppliedSeedIsUsedAndLoggedAsTheFlagThatRepeatsIt() {
-    RecordingLogger logger = new RecordingLogger();
-
-    Assert.assertEquals(42L, RandomSource.readSeed("42", logger, console));
-
-    Assert.assertEquals(Arrays.asList("Random values come from seed 42 (supplied); run with -Dopenpojo.random.seed=42 to "
-        + "generate the same values again."), logger.infos);
-  }
-
-  @Test
-  public void aGeneratedSeedIsLoggedAsTheFlagThatRepeatsIt() {
-    RecordingLogger logger = new RecordingLogger();
-
-    long seed = RandomSource.readSeed(null, logger, console);
-
-    Assert.assertEquals(Arrays.asList("Random values come from seed " + seed + " (generated); run with "
-        + "-Dopenpojo.random.seed=" + seed + " to generate the same values again."), logger.infos);
-  }
-
-  @Test
-  public void aLargeSeedIsLoggedWithoutGroupingSeparators() {
-    RecordingLogger logger = new RecordingLogger();
-
-    RandomSource.readSeed("-9223372036854775808", logger, console);
-
-    Assert.assertEquals(Arrays.asList("Random values come from seed -9223372036854775808 (supplied); run with "
-        + "-Dopenpojo.random.seed=-9223372036854775808 to generate the same values again."), logger.infos);
-  }
-
-  @Test
-  public void whenTheLoggerShowsInfoTheSeedIsLoggedAndNotPrinted() {
-    RandomSource.readSeed("42", new RecordingLogger(), console);
-
-    Assert.assertEquals("", printed.toString());
-  }
-
-  @Test
-  public void whenTheLoggerHidesInfoTheSeedIsPrintedInstead() {
-    RecordingLogger logger = new RecordingLogger();
-    logger.infoEnabled = false;
-
-    RandomSource.readSeed("42", logger, console);
-
-    Assert.assertEquals(0, logger.infos.size());
-    Assert.assertEquals("OpenPojo: Random values come from seed 42 (supplied); run with -Dopenpojo.random.seed=42 to "
-        + "generate the same values again." + System.getProperty("line.separator"), printed.toString());
-  }
-
-  @Test
-  public void whenTheLoggerHidesInfoAGeneratedSeedIsPrinted() {
-    RecordingLogger logger = new RecordingLogger();
-    logger.infoEnabled = false;
-
-    long seed = RandomSource.readSeed(null, logger, console);
-
-    Assert.assertEquals("OpenPojo: Random values come from seed " + seed + " (generated); run with "
-        + "-Dopenpojo.random.seed=" + seed + " to generate the same values again."
-        + System.getProperty("line.separator"), printed.toString());
-  }
-
-  @Test
-  public void spacesAroundASuppliedSeedAreIgnored() {
-    Assert.assertEquals(-7L, RandomSource.readSeed(" -7 ", new RecordingLogger(), console));
-  }
-
-  @Test
-  public void aSeedThatIsNotAWholeNumberFailsNamingTheValue() {
-    assertInvalid("abc");
-    assertInvalid("1.5");
-    assertInvalid("9223372036854775808");
-  }
-
-  @Test
-  public void anEmptySeedFails() {
-    assertInvalid("");
-    assertInvalid("  ");
-  }
-
-  @Test
-  public void theSeedStaysTheSameForTheLifeOfTheJvm() {
+  public void aThreadKeepsItsSeed() {
     Assert.assertEquals(RandomSource.getSeed(), RandomSource.getSeed());
-  }
-
-  @Test
-  public void theRerunFlagNamesTheSeed() {
-    Assert.assertEquals("-Dopenpojo.random.seed=" + RandomSource.getSeed(), RandomSource.getRerunFlag());
   }
 
   @Test
@@ -178,38 +97,127 @@ public class RandomSourceTest {
         secondHalf[2] });
   }
 
+  @Test
+  public void threadsWithTheSameNameDrawDifferentValues() throws Exception {
+    Set<Long> drawn = Collections.synchronizedSet(new HashSet<Long>());
+    List<Thread> threads = new ArrayList<Thread>();
+    for (int i = 0; i < THREADS; i++)
+      threads.add(new Thread(firstValueInto(drawn), "worker"));
+
+    runAll(threads);
+
+    Assert.assertEquals(THREADS, drawn.size());
+  }
+
+  @Test
+  public void unnamedVirtualThreadsDrawDifferentValues() throws Exception {
+    Assume.assumeTrue("Virtual threads need Java 21", JavaRuntime.featureVersion() >= 21);
+    Set<Long> drawn = Collections.synchronizedSet(new HashSet<Long>());
+    List<Thread> threads = new ArrayList<Thread>();
+    for (int i = 0; i < THREADS; i++)
+      threads.add(unstartedVirtualThread(firstValueInto(drawn)));
+
+    runAll(threads);
+
+    Assert.assertEquals(THREADS, drawn.size());
+  }
+
+  @Test
+  public void eachThreadHasASeedOfItsOwn() throws Exception {
+    final Set<Long> seeds = Collections.synchronizedSet(new HashSet<Long>());
+    seeds.add(RandomSource.getSeed());
+    List<Thread> threads = new ArrayList<Thread>();
+    for (int i = 0; i < THREADS; i++)
+      threads.add(new Thread(new Runnable() {
+        public void run() {
+          seeds.add(RandomSource.getSeed());
+        }
+      }, "worker"));
+
+    runAll(threads);
+
+    Assert.assertEquals(THREADS + 1, seeds.size());
+  }
+
+  @Test
+  public void aThreadsSourceDoesNotKeepOpenPojosClassLoaderAlive() throws Exception {
+    assertCollected(drawOnThisThreadWithAnotherCopyOfOpenPojo(false));
+  }
+
+  @Test
+  public void aValidatorsSourceDoesNotKeepOpenPojosClassLoaderAlive() throws Exception {
+    assertCollected(drawOnThisThreadWithAnotherCopyOfOpenPojo(true));
+  }
+
+  private static void assertCollected(WeakReference<ClassLoader> openPojoLoader) throws InterruptedException {
+    for (int i = 0; i < GC_ATTEMPTS && openPojoLoader.get() != null; i++) {
+      System.gc();
+      Thread.sleep(10);
+    }
+    Assert.assertNull("OpenPojo's class loader is still reachable", openPojoLoader.get());
+  }
+
+  /**
+   * A second OpenPojo, as an application server or a test runner that reloads it holds, draws on this thread, which
+   * outlives it, and is then let go.
+   *
+   * @param inAValidator
+   *     true to draw as a validator does, under a configuration with a seed, and false to draw outside one.
+   */
+  private static WeakReference<ClassLoader> drawOnThisThreadWithAnotherCopyOfOpenPojo(boolean inAValidator)
+      throws Exception {
+    URLClassLoader loader = new URLClassLoader(
+        new URL[] { RandomSource.class.getProtectionDomain().getCodeSource().getLocation() },
+        ClassLoader.getSystemClassLoader().getParent());
+    Class<?> source = loader.loadClass(RandomSource.class.getName());
+    Assert.assertNotSame(RandomSource.class, source);
+    if (inAValidator) {
+      Class<?> configuration = loader.loadClass(ScopedConfiguration.class.getName());
+      Object seeded = configuration.getConstructor(Collection.class, Collection.class, long.class)
+          .newInstance(Collections.emptyList(), Collections.emptyList(), 42L);
+      Object previous = configuration.getMethod("enter").invoke(seeded);
+      try {
+        Assert.assertEquals(42L, source.getMethod("getSeed").invoke(null));
+        source.getMethod("getRandom").invoke(null);
+      } finally {
+        configuration.getMethod("leave", configuration).invoke(null, previous);
+      }
+    } else {
+      source.getMethod("getRandom").invoke(null);
+      source.getMethod("getSeed").invoke(null);
+    }
+    loader.close();
+    return new WeakReference<ClassLoader>(loader);
+  }
+
+  private static Runnable firstValueInto(final Set<Long> drawn) {
+    return new Runnable() {
+      public void run() {
+        drawn.add(RandomSource.getRandom().nextLong());
+      }
+    };
+  }
+
+  private static void runAll(List<Thread> threads) throws InterruptedException {
+    for (Thread thread : threads)
+      thread.start();
+    for (Thread thread : threads)
+      thread.join();
+  }
+
+  /**
+   * {@code Thread.ofVirtual().unstarted(task)}, called by reflection because this file compiles for Java 8.
+   */
+  private static Thread unstartedVirtualThread(Runnable task) throws Exception {
+    Object builder = Thread.class.getMethod("ofVirtual").invoke(null);
+    return (Thread) Class.forName("java.lang.Thread$Builder").getMethod("unstarted", Runnable.class)
+        .invoke(builder, task);
+  }
+
   private static long[] draw(int count) {
     long[] values = new long[count];
     for (int i = 0; i < count; i++)
       values[i] = RandomSource.getRandom().nextLong();
     return values;
-  }
-
-  private static void assertInvalid(String seed) {
-    try {
-      RandomSource.readSeed(seed, new RecordingLogger(), new PrintStream(new ByteArrayOutputStream()));
-      Assert.fail("Expected [" + seed + "] to be refused");
-    } catch (RandomGeneratorException expected) {
-      assertThat(expected.getMessage(), containsString("-Dopenpojo.random.seed=[" + seed + "]"));
-      assertThat(expected.getMessage(), containsString("whole number"));
-    }
-  }
-
-  private static class RecordingLogger extends Logger {
-    private final List<String> infos = new ArrayList<String>();
-    private boolean infoEnabled = true;
-
-    public boolean isTraceEnabled() { return true; }
-    public boolean isDebugEnabled() { return true; }
-    public boolean isInfoEnabled() { return infoEnabled; }
-    public boolean isWarnEnabled() { return true; }
-    public boolean isErrorEnabled() { return true; }
-    public boolean isFatalEnabled() { return true; }
-    public void trace(Object message) { }
-    public void debug(Object message) { }
-    public void info(Object message) { infos.add(String.valueOf(message)); }
-    public void warn(Object message) { }
-    public void error(Object message) { }
-    public void fatal(Object message) { }
   }
 }

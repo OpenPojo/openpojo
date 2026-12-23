@@ -20,28 +20,36 @@ package com.openpojo.random;
 
 import java.util.Arrays;
 
-import com.openpojo.log.LoggerFactory;
-import com.openpojo.log.impl.JavaLogger;
 import com.openpojo.random.sampleclasses.AClassWithManyKindsOfFields;
+import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.test.Tester;
 
 /**
- * Prints a random value for every field of {@link AClassWithManyKindsOfFields}, one per line, for
- * {@link RandomSourceAcrossJvmsTest} to compare between JVMs.
+ * Validates {@link AClassWithManyKindsOfFields} with a tester that prints the seed of its validator and a random value
+ * for every field, one per line, for {@link RandomSourceAcrossJvmsTest} to compare between JVMs. The validator is built
+ * with the seed given as the first argument, or without one.
  */
 public final class RandomValuesProbe {
+  static final String SEED_LINE = "seed ";
+
   static final String VALUE_LINE = "value ";
 
-  static final String JAVA_LOGGING = "java.util.logging";
-
   public static void main(String[] args) {
-    if (args.length > 0 && args[0].equals(JAVA_LOGGING))
-      LoggerFactory.setActiveLogger(JavaLogger.class);
-    for (PojoField field : PojoClassFactory.getPojoClass(AClassWithManyKindsOfFields.class).getPojoFields()) {
-      Object value = RandomFactory.getRandomValue(field);
-      System.out.println(VALUE_LINE + field.getName() + "=" + Arrays.deepToString(new Object[] { value }));
-    }
+    ValidatorBuilder builder = ValidatorBuilder.create().with(new Tester() {
+      public void run(PojoClass pojoClass) {
+        System.out.println(SEED_LINE + RandomSource.getSeed());
+        for (PojoField field : pojoClass.getPojoFields()) {
+          Object value = RandomFactory.getRandomValue(field);
+          System.out.println(VALUE_LINE + field.getName() + "=" + Arrays.deepToString(new Object[] { value }));
+        }
+      }
+    });
+    if (args.length > 0)
+      builder.withSeed(Long.parseLong(args[0]));
+    builder.build().validate(PojoClassFactory.getPojoClass(AClassWithManyKindsOfFields.class));
   }
 
   private RandomValuesProbe() {

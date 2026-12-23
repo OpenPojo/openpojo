@@ -24,10 +24,11 @@ import com.openpojo.validation.Violations;
 /**
  * This interface is to be implemented by all testers that will check for behavioural concerns on a Pojo.
  * <br>
- * The validator restarts {@link com.openpojo.random.RandomSource} from the seed and the name of the class before each
+ * The validator restarts {@link com.openpojo.random.RandomSource} from its seed and the name of the class before each
  * tester, so a tester's random values do not depend on what ran before it. OpenPojo's testers also do so when called
- * directly; a tester of your own that draws random values and is called directly calls
- * {@code RandomSource.reseed(pojoClass.getClazz())} first to draw the values it draws in a validator.
+ * directly, from the seed of the thread that calls them; a tester of your own that draws random values and is called
+ * directly calls {@code RandomSource.reseed(pojoClass.getClazz())} first, to draw the values it draws in a validator
+ * built with that seed.
  *
  * @author oshoukry
  */

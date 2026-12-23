@@ -62,7 +62,8 @@ public class SeedInTesterFailuresTest {
     try {
       tester.run(PojoClassFactory.getPojoClass(failing));
     } catch (AssertionError failure) {
-      assertThat(failure.getMessage(), containsString("random values from " + RandomSource.getRerunFlag()));
+      assertThat(failure.getMessage(),
+          containsString("(random values from ValidatorBuilder.withSeed(" + RandomSource.getSeed() + "L))"));
       return;
     }
     Assert.fail(tester.getClass().getSimpleName() + " should have failed on " + failing.getName());

@@ -116,7 +116,7 @@ public class ConstructorBinderTest {
   public void shouldNotBindADerivedFieldThatMatchesItsArgumentForTheFirstValuesTried() {
     PojoClass pojoClass = getPojoClass(FinalFieldsNotFromArguments.class);
     ScopedConfiguration previous = new ScopedConfiguration(
-        Collections.<RandomGenerator>singletonList(new DigitsFirstThenLetters(4)), Collections.<String>emptyList(), null)
+        Collections.<RandomGenerator>singletonList(new DigitsFirstThenLetters(4)), Collections.<String>emptyList(), 0L)
         .enter();
     try {
       ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);

@@ -22,10 +22,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.openpojo.log.Logger;
+import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.registry.internal.ScopedConfiguration;
+import com.openpojo.validation.internal.ViolationReport;
 
 final class ConfiguredValidator implements Validator {
   private final Validator validator;
@@ -41,16 +44,16 @@ final class ConfiguredValidator implements Validator {
   }
 
   public void validate(List<PojoClass> pojoClasses) {
-    ScopedConfiguration previous = configuration.enter();
+    ScopedConfiguration previous = enter();
     try {
-      validator.validate(builtWithThisConfiguration(pojoClasses));
+      validator.validate(builtWithTheConfigurationInUse(pojoClasses));
     } finally {
       ScopedConfiguration.leave(previous);
     }
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
-    ScopedConfiguration previous = configuration.enter();
+    ScopedConfiguration previous = enter();
     try {
       return validator.validate(packageName, filters);
     } finally {
@@ -59,7 +62,7 @@ final class ConfiguredValidator implements Validator {
   }
 
   public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
-    ScopedConfiguration previous = configuration.enter();
+    ScopedConfiguration previous = enter();
     try {
       return validator.validateRecursively(packageName, filters);
     } finally {
@@ -67,8 +70,26 @@ final class ConfiguredValidator implements Validator {
     }
   }
 
-  private List<PojoClass> builtWithThisConfiguration(List<PojoClass> pojoClasses) {
-    if (!configuration.changesAccessors())
+  /**
+   * A validator run from a rule or tester of another keeps the seed and configuration of the one already running, so
+   * the seed a failure names repeats every value the run drew.
+   *
+   * @return what to pass to {@link ScopedConfiguration#leave(ScopedConfiguration)} when the run ends.
+   */
+  private ScopedConfiguration enter() {
+    Logger logger = LoggerFactory.getLogger(Validator.class);
+    ScopedConfiguration running = ScopedConfiguration.current();
+    if (running != null) {
+      logger.warn("A validator was run while a validator was already running on this thread: it uses the seed and"
+          + " configuration of the one already running. Run it on its own for it to use what it was built with.");
+      return running;
+    }
+    logger.debug("Validating with random values from {0}", ViolationReport.seedAsBuilderCall(configuration.getSeed()));
+    return configuration.enter();
+  }
+
+  private List<PojoClass> builtWithTheConfigurationInUse(List<PojoClass> pojoClasses) {
+    if (!ScopedConfiguration.current().changesAccessors())
       return pojoClasses;
     List<PojoClass> rebuilt = new ArrayList<PojoClass>(pojoClasses.size());
     for (PojoClass pojoClass : pojoClasses)

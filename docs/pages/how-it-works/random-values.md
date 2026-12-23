@@ -23,7 +23,7 @@ Built in: primitives, strings, numbers, dates and `java.time`, collections, maps
 
 ??? info "Go deeper: repeatable randomness"
 
-    Every value comes from `RandomSource.getRandom()`, seeded once per run. The seed is logged, and printed with every
+    Every value comes from `RandomSource.getRandom()`. Each validator has a seed of its own, printed with every
     failure. Draw from it in your own generators and the seed repeats them too.
 
 ??? info "Go deeper: abstract classes"

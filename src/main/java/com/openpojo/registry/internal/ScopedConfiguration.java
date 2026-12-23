@@ -34,11 +34,10 @@ import com.openpojo.reflection.Parameterizable;
 import com.openpojo.registry.ServiceRegistrar;
 
 /**
- * The configuration of a validator built with {@code ValidatorBuilder.withRandomGenerator}, {@code withFieldPrefix},
- * {@code withGetterPrefix}, {@code withSetterPrefix}, {@code withSeed} or {@code withAccessorsCheckedByBytecode}. While
- * that validator runs, on the thread that runs it, OpenPojo's static entry points ({@code RandomFactory},
- * {@code AttributeHelper}, {@code RandomSource} and {@code PojoClassFactory}) apply it before their defaults, and
- * nothing they hold changes.
+ * The configuration of a validator built by {@code ValidatorBuilder}: its seed, and the generators, prefixes and
+ * bytecode check it was given. While that validator runs, on the thread that runs it, OpenPojo's static entry points
+ * ({@code RandomFactory}, {@code AttributeHelper}, {@code RandomSource} and {@code PojoClassFactory}) apply it before
+ * their defaults, and nothing they hold changes.
  * <br>
  * This is how those entry points find it: configure a validator through {@code ValidatorBuilder} rather than using this
  * class, which is internal to OpenPojo and may change.
@@ -50,7 +49,7 @@ public final class ScopedConfiguration {
   private final List<String> fieldPrefixes;
   private final List<String> getterPrefixes;
   private final List<String> setterPrefixes;
-  private final Long seed;
+  private final long seed;
   private final boolean accessorsCheckedByBytecode;
   private final ThreadLocal<Random> random = new ThreadLocal<Random>() {
     @Override
@@ -65,10 +64,10 @@ public final class ScopedConfiguration {
    * @param fieldPrefixes
    *     field prefixes tried before the registered ones.
    * @param seed
-   *     the seed of the random values, or null for the JVM's.
+   *     the seed of the random values.
    */
   public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
-                             Long seed) {
+                             long seed) {
     this(randomGenerators, fieldPrefixes, seed, false);
   }
 
@@ -78,12 +77,12 @@ public final class ScopedConfiguration {
    * @param fieldPrefixes
    *     field prefixes tried before the registered ones.
    * @param seed
-   *     the seed of the random values, or null for the JVM's.
+   *     the seed of the random values.
    * @param accessorsCheckedByBytecode
    *     true to pass over a getter that its bytecode shows never reads its field, and a setter that never writes it.
    */
   public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
-                             Long seed, boolean accessorsCheckedByBytecode) {
+                             long seed, boolean accessorsCheckedByBytecode) {
     this(randomGenerators, fieldPrefixes, Collections.<String>emptyList(), Collections.<String>emptyList(), seed,
         accessorsCheckedByBytecode);
   }
@@ -98,12 +97,12 @@ public final class ScopedConfiguration {
    * @param setterPrefixes
    *     setter prefixes tried, in order, before set.
    * @param seed
-   *     the seed of the random values, or null for the JVM's.
+   *     the seed of the random values.
    * @param accessorsCheckedByBytecode
    *     true to pass over a getter that its bytecode shows never reads its field, and a setter that never writes it.
    */
   public ScopedConfiguration(Collection<RandomGenerator> randomGenerators, Collection<String> fieldPrefixes,
-                             Collection<String> getterPrefixes, Collection<String> setterPrefixes, Long seed,
+                             Collection<String> getterPrefixes, Collection<String> setterPrefixes, long seed,
                              boolean accessorsCheckedByBytecode) {
     this.accessorsCheckedByBytecode = accessorsCheckedByBytecode;
     randomGeneratorService = randomGenerators.isEmpty() ? null : new OverridingRandomGeneratorService(randomGenerators);
@@ -214,17 +213,17 @@ public final class ScopedConfiguration {
   }
 
   /**
-   * @return the seed of the random values, or null for the JVM's.
+   * @return the seed of the random values.
    */
-  public Long getSeed() {
+  public long getSeed() {
     return seed;
   }
 
   /**
-   * @return the current thread's source of this configuration's seed, apart from the JVM's, or null without a seed.
+   * @return the current thread's source of this configuration's seed, apart from the thread's own.
    */
   public Random getRandom() {
-    return seed == null ? null : random.get();
+    return random.get();
   }
 
   private static final class OverridingRandomGeneratorService implements RandomGeneratorService {
