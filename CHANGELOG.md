@@ -195,9 +195,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
   its deserialized copy.
 - **Among constructors with the same number of parameters, the same one is used on every JVM start** (#297), where
-  the JVM's order decided before: see "Fixed" for the order. The values drawn from a seed changed for a class with
-  such constructors, and one that passed only when the JVM listed its other constructor first now fails on every
-  start.
+  the JVM's order decided before: see "Fixed" for the order. `PojoClass.getPojoConstructors()` lists the constructors
+  of every class in that order, fewest parameters first, so its first entry can be another one than before. The
+  values drawn from a seed changed for a class with such constructors, and one that passed only when the JVM listed
+  its other constructor first now fails on every start.
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
   given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
@@ -469,8 +470,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `Money(BigDecimal)`, as `java.lang.String` is before `java.math.BigDecimal`. An array's name begins with `[`, so
   `Money(String[])` is before both. A constructor that takes its own class or an array of it, such as the copy
   constructor `Money(Money)`, comes after the others of its length: it needs an instance of the class, so it cannot be
-  the first way to make one. OpenPojo took the first one the JVM listed, and the JVM's order can change from one start
-  to the next, so one seed gave such a class other values in another run, in 0.9.1 too.
+  the first way to make one. OpenPojo took the first one the JVM listed, in 0.9.1 too, and the JVM's order can change
+  from one start to the next, so one seed gave such a class other values in another run.
   `PojoClass.getPojoConstructors()` lists constructors in that order: fewest parameters first, then those that do not
   take their own class, then by parameter type names. **The values drawn from a seed changed** for such a class, and
   one that passed only when the JVM listed its other constructor first now fails on every start.
