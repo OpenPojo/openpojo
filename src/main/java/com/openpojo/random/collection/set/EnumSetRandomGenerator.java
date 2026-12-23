@@ -30,6 +30,7 @@ import com.openpojo.random.internal.util.CollectionHelper;
 import com.openpojo.random.internal.util.Helper;
 import com.openpojo.random.internal.util.SomeEnum;
 import com.openpojo.reflection.Parameterizable;
+import com.openpojo.reflection.internal.type.Resolver;
 
 /**
  * @author oshoukry
@@ -61,9 +62,13 @@ public class EnumSetRandomGenerator extends BaseCollectionRandomGenerator {
     return getBasicInstance(type);
   }
 
+  @SuppressWarnings({ "rawtypes", "unchecked" })
   public Collection doGenerate(Parameterizable parameterizedType) {
     Helper.assertIsAssignableTo(parameterizedType.getType(), getTypes());
-    return EnumSet.allOf((Class) parameterizedType.getParameterTypes().get(0));
+    Class<?> elementType = Resolver.erase(parameterizedType.getParameterTypes().get(0));
+    if (!elementType.isEnum())
+      return getBasicInstance(parameterizedType.getType());
+    return EnumSet.allOf((Class) elementType);
   }
 
   private EnumSetRandomGenerator() {

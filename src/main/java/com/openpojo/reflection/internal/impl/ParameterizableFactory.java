@@ -43,7 +43,7 @@ public class ParameterizableFactory {
     }
 
     public Class<?> getType() {
-      return (Class<?>) Resolver.resolve(type);
+      return Resolver.erase(type);
     }
 
     public boolean isParameterized() {
