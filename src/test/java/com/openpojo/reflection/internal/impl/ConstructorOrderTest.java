@@ -76,6 +76,16 @@ public class ConstructorOrderTest {
   }
 
   @Test
+  public void aPrimitiveTypeGoesByItsNameAmongClassNames() throws Exception {
+    final Constructor<?> ofInt = APrimitiveAmongClasses.class.getDeclaredConstructor(int.class);
+    final Constructor<?> ofString = APrimitiveAmongClasses.class.getDeclaredConstructor(String.class);
+    final Constructor<?> ofLong = APrimitiveAmongClasses.class.getDeclaredConstructor(long.class);
+
+    assertThat(order.compare(ofInt, ofString) < 0, is(true));
+    assertThat(order.compare(ofString, ofLong) < 0, is(true));
+  }
+
+  @Test
   public void aConstructorIsEqualToItself() throws Exception {
     assertThat(order.compare(SAMPLE.getConstructor(String.class), SAMPLE.getConstructor(String.class)), is(0));
     assertThat(order.compare(SAMPLE.getConstructor(String.class, long.class),
@@ -120,5 +130,29 @@ public class ConstructorOrderTest {
       signatures.add(signature.append(")").toString());
     }
     return signatures.toString();
+  }
+
+  /**
+   * By name, {@code int} is before {@code java.lang.String}, which is before {@code long}.
+   */
+  private static final class APrimitiveAmongClasses {
+    private final Object value;
+
+    private APrimitiveAmongClasses(final long value) {
+      this.value = value;
+    }
+
+    private APrimitiveAmongClasses(final String value) {
+      this.value = value;
+    }
+
+    private APrimitiveAmongClasses(final int value) {
+      this.value = value;
+    }
+
+    @Override
+    public String toString() {
+      return String.valueOf(value);
+    }
   }
 }
