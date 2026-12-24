@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,18 +16,24 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.internal.construct;
+package com.openpojo.reflection.construct.sampleclasses;
 
 /**
- * @author oshoukry
+ * Records which of its two constructors made it. Both take one parameter, and {@code int} is before
+ * {@code java.lang.String} by name.
  */
-public class LessThan extends ArrayLengthBasedComparator {
+public class APrimitiveAmongConstructorsOfOneLength {
+  private final String madeBy;
 
-  @Override
-  public boolean compare(final Class<?>[] leftHand, final Class<?>[] rightHand) {
-    int leftHandLength = getLength(leftHand);
-    int rightHandLength = getLength(rightHand);
-    return leftHandLength < rightHandLength;
+  public APrimitiveAmongConstructorsOfOneLength(final String text) {
+    this.madeBy = "(String)";
   }
 
+  public APrimitiveAmongConstructorsOfOneLength(final int number) {
+    this.madeBy = "(int)";
+  }
+
+  public String getMadeBy() {
+    return madeBy;
+  }
 }

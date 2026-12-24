@@ -71,6 +71,10 @@ import com.openpojo.validation.test.Tester;
  * It logs which fields take part in {@code equals}, and warns about a field it could not vary. {@link #strict()} also
  * fails on those, except for the fields named when it was constructed.
  * <br>
+ * It reads or writes every field of the class and of its own superclasses, the ones named when it was constructed
+ * included. So it fails on a field OpenPojo cannot reach, as in a module that does not open the package to OpenPojo,
+ * with the {@code --add-opens} flag that opens it.
+ * <br>
  * A final field the constructor gives a new value in each instance, such as a random UUID, makes the copy differ from
  * the baseline in it: when they are still equal, {@code equals} ignores the field; when they are not, no two instances
  * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another
@@ -757,8 +761,8 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
-   * The constructor most final fields are assigned from, so they can be varied through it; without any, the one with
-   * fewest parameters.
+   * The constructor most final fields are assigned from, so they can be varied through it; without any, the first
+   * the class lists.
    */
   private static PojoMethod chooseConstructor(final PojoClass pojoClass, final List<PojoField> fields,
                                               final ConstructorBindings bindings, final FieldSelector selector) {
@@ -777,22 +781,21 @@ public class EqualsAndHashCodeTester implements Tester {
       if (chosen != null)
         return chosen;
     }
-    PojoMethod fewestParameters = null;
+    PojoMethod firstListed = null;
     for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
       if (constructor.isSynthetic() || pojoClass.isAbstract() && constructor.isPrivate())
         continue;
-      if (fewestParameters == null
-          || constructor.getParameterTypes().length < fewestParameters.getParameterTypes().length)
-        fewestParameters = constructor;
+      if (firstListed == null)
+        firstListed = constructor;
     }
-    return fewestParameters;
+    return firstListed;
   }
 
   private static List<PojoField> instanceFieldsUpTheHierarchy(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
     for (PojoClass current = pojoClass; isOutsideTheJdk(current); current = current.getSuperClass())
       for (final PojoField field : current.getPojoFields())
-        if (!field.isStatic() && !field.isSynthetic() && field.isAccessible())
+        if (!field.isStatic() && !field.isSynthetic())
           fields.add(field);
     return fields;
   }

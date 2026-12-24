@@ -87,8 +87,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   that names a key shows its field, as `private java.lang.String com.example.Order.id`, without the accessors.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
-  field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
-  fail the class instead.
+  field throw a `ReflectionException` naming the `--add-opens` flag that would open it: to `ALL-UNNAMED` when OpenPojo
+  is on the class path, to its module `com.openpojo` when it is on the module path (#299). A tester that reads or
+  writes such a field fails with that exception. Add `NoInaccessibleFieldsRule` to fail the class instead.
 - **Validation fails when ASM is unusable** (#176). Testers need ASM to generate a subclass of an abstract class: the
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a
@@ -115,7 +116,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `ASMReadException` now too: it names the accessor and the field, quotes ASM, and ends with the other way out,
   validating without `withAccessorsCheckedByBytecode()`.
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
-  exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
+  exception names the flag that allows it: `--enable-final-field-mutation=ALL-UNNAMED` when OpenPojo is on the class
+  path, `--enable-final-field-mutation=com.openpojo` when it is on the module path (#299). For a `static final` field
+  it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
   records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
   component.
@@ -194,6 +197,16 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   drawn from the seed. A random `ZonedDateTime`, and the `Instant` and other `java.time` values built from it, is
   within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
   its deserialized copy.
+- **Among constructors with the same number of parameters, the same one is used on every JVM start, and a random value
+  of a class is no longer made through a constructor that takes its own class when another can be called** (#297, #319).
+  The JVM's order decided among those of one length before, and a copy constructor with the fewest parameters was the
+  one used: see "Fixed" for the order. Where a tester asks for the constructor with the most parameters, or for the one
+  that assigns the most final fields, it is still that one, whatever it takes. `PojoClass.getPojoConstructors()` lists
+  the constructors of every class in that order, so its first entry can be another one than before. The values drawn
+  from a seed changed for a class with several constructors of one length, and for one whose shortest constructor takes
+  its own class beside a longer one that does not. A class that passed only when the JVM listed its other constructor
+  first now fails on every start, and so does one whose shortest constructor takes its own class and accepts null while
+  the longer one refuses random values.
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
   given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
@@ -259,6 +272,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
   constructor, which the tester also leaves at their constructed values.
+  It needs every field of the class and of its own superclasses: one OpenPojo cannot reach, as in a module that does
+  not open the package, fails the class with the `--add-opens` flag to start the test JVM with (#299).
   A final field the constructor gives a new value in each instance, such as a random UUID or the next number of a
   sequence, counts as left out of `equals` when instances that differ in it are equal; when it keeps any two instances
   from being equal, the tester warns that it checks `equals` only against the instance itself, null and another type,
@@ -460,6 +475,28 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - A JDK class whose only constructors OpenPojo cannot call, such as `java.util.regex.Matcher` on JDK 16+, fails with a
   message that names it and says to register a `RandomGenerator` for it (#194). When the class has a public
   constructor, such as `StackTraceElement` or `ThreadGroup`, OpenPojo uses that one instead of failing on a private one.
+- A class with several constructors of the same number of parameters is made through the same one on every JVM start
+  (#297): the first by the names of their parameter types as `Class.getName()` gives them, so `Money(String)` before
+  `Money(BigDecimal)`, as `java.lang.String` is before `java.math.BigDecimal`. An array's name begins with `[`, so
+  `Money(String[])` is before both. OpenPojo took the first one the JVM listed, in 0.9.1 too, and the JVM's order can
+  change from one start to the next, so one seed gave such a class other values in another run. **The values drawn
+  from a seed changed** for such a class, and one that passed only when the JVM listed its other constructor first now
+  fails on every start.
+- `InstanceFactory.getInstance(pojoClass, (Object) null)` no longer gives the null to a constructor that takes a
+  primitive there (#297): beside `Money(int)` it goes to `Money(String)`, where the call failed whenever `Money(int)`
+  was listed first. For a class with `Money(int)` alone the call fails with "No matching constructor" in place of
+  "could not be called".
+- A class with a copy constructor can be made (#319). A constructor that takes its own class or an array of it, such as
+  `Money(Money)`, needs an instance of the class, so a random value of the class, and the plain instance most testers
+  start from, is made through it only when no other can be called: `Money(String, int)` is used before `Money(Money)`,
+  though it has more parameters. OpenPojo used the constructor with the fewest parameters, in 0.9.1 too, so such a class
+  failed under `GetterTester` and `SetterTester`, and so did a class with a field of its type.
+  `PojoClass.getPojoConstructors()` lists constructors in the order of preference, and the first that can be called is
+  used, with no other tried when it throws: those that do not take their own class first, each group fewest parameters
+  first, then by parameter type names. Where a tester asks for the constructor with the most parameters, or for the one
+  that assigns the most final fields, it is still that one, whatever it takes. A class whose constructors all take it,
+  such as a tree node with `Node(Node parent)`, is made through the shortest, as before. **The values drawn from a seed
+  changed** for a class whose shortest constructor takes its own class beside a longer one that does not.
 - Scanning a package no longer logs about ten warnings from `JavaClassPathClassLoader` (#129). It warned about every
   class path entry it could not read as a jar and every class path property the JVM does not set: `target/classes`,
   `target/test-classes`, an IDE's output folders, `.`, native library and Java extension folders, and
@@ -623,3 +660,10 @@ runs on Java 8 (#171).
     `getSuperClass()` or `getEnclosingClass()` for null catches a `ReflectionException` instead. An `equals` or
     `hashCode` through `BusinessIdentity` that throws `NoClassDefFoundError` has a class, or a parent, with a field of
     a type that is absent at run time: put that type's library on the application's class path.
+15. **Constructors with the same number of parameters**: a class with several was made through whichever the JVM
+    listed first, so it could pass one run and fail the next; now it is made through the same one on every run
+    (#297, the order is under "Fixed"). A random value of a class is made through a constructor that takes the class
+    itself, such as a copy constructor or a `Folder(Folder parent)`, only when no other can be called (#319). If the
+    one used throws on random values, as a `Money(String)` that parses its argument does, the class fails on every
+    run: leave it out of the run, and register a `RandomGenerator` for it where it is the type of a field or a
+    constructor argument.

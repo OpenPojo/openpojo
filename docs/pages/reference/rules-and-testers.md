@@ -83,7 +83,8 @@ A getter is `getName()`, `isActive()` or a record-style `name()`. Add your own p
 `equals` and `hashCode` keep their contract.
 
 - **How** builds an instance, an equal copy, and one instance per field that differs in that field only.
-- **Fails** copies that aren't equal or hash differently, and a field that changes `hashCode` but not `equals`.
+- **Fails** copies that aren't equal or hash differently, a field that changes `hashCode` but not `equals`, and a
+  field OpenPojo can't reach.
 - **Leaves alone** classes that don't override `equals`.
 - **Option** `.strict()` also fails a field left out of `equals`. Named fields are exempt:
   `new EqualsAndHashCodeTester("id").strict()`.

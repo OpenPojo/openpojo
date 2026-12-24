@@ -1,11 +1,12 @@
 # Running on newer JDKs
 
-Your own classes need no JVM flags, on JDK 8 to 27. This page is for four messages:
+Your own classes need no JVM flags on the class path, on JDK 8 to 27. This page is for five messages:
 
 | You see | Go to |
 |---|---|
 | `OpenPojo cannot make a [...]` | [A type OpenPojo can't make](#a-type-openpojo-cant-make) |
 | A warning that a field was skipped, naming `--add-opens` | [Testing JDK classes](#testing-jdk-classes) |
+| A failure that `OpenPojo cannot reach` a field of your own class | [Your classes on the module path](#your-classes-on-the-module-path) |
 | A warning or error naming `--enable-final-field-mutation` | [Writing final fields](#writing-final-fields) |
 | `Cannot open [...] with ASM [...]` and `Unsupported class file` | [ASM for newer class files](#asm-for-newer-class-files) |
 
@@ -72,6 +73,18 @@ To open them, pass the flag:
     }
     ```
 
+## Your classes on the module path
+
+With OpenPojo and your classes on the module path, OpenPojo reaches the private fields of a class only when the
+class's module opens its package to OpenPojo's module, `com.openpojo`. Where it doesn't, the testers that read or
+write a field fail, naming the flag that opens the package:
+
+```text
+--add-opens shop/shop.model=com.openpojo
+```
+
+`opens shop.model to com.openpojo;` in the module's `module-info.java` does the same.
+
 ## Writing final fields
 
 OpenPojo's testers never write final fields. Your own `PojoField.set` on one does: JDK 26 warns, later JDKs refuse
@@ -80,6 +93,9 @@ OpenPojo's testers never write final fields. Your own `PojoField.set` on one doe
 ```text
 --enable-final-field-mutation=ALL-UNNAMED
 ```
+
+With OpenPojo on the module path, name its module in place of `ALL-UNNAMED`: `com.openpojo`. The exception names the
+flag for your setup.
 
 Never for `static final` fields.
 

@@ -17,7 +17,7 @@ First match wins. By shape:
 | an enum | one of its constants |
 | an array | random elements |
 | sealed | one of its permitted subclasses |
-| a class | its fewest-argument constructor, called with random arguments, made the same way |
+| a class | its fewest-argument constructor that does not take the class itself, called with random arguments, made the same way |
 
 Built in: primitives, strings, numbers, dates and `java.time`, collections, maps, and more.
 
@@ -25,6 +25,13 @@ Built in: primitives, strings, numbers, dates and `java.time`, collections, maps
 
     Every value comes from `RandomSource.getRandom()`. Each validator has a seed of its own, printed with every
     failure. Draw from it in your own generators and the seed repeats them too.
+
+??? info "Go deeper: which constructor"
+
+    Constructors that do not take the class itself come first, fewest arguments first; of several with the same
+    number, the first by the names `Class.getName()` gives their parameter types. Those that take the class itself
+    or an array of it, such as a copy constructor, come after them. The first that can be called is used, and no
+    other is tried when it throws.
 
 ??? info "Go deeper: abstract classes"
 

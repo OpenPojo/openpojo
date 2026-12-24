@@ -37,7 +37,9 @@ public class PojoMethodFactory {
 
   /**
    * Returns all methods on a given Class. Note: Constructors are treated as methods and will be returned in the list
-   * as well.
+   * as well, before the methods and in the same order on every JVM start: those that do not take their own class or
+   * an array of it before those that do, such as a copy constructor. Each group goes fewest parameters first, and
+   * those with the same number by the names of their parameter types as {@link Class#getName()} gives them.
    *
    * @param clazz
    *     The class to introspect for methods / constructors.
@@ -46,7 +48,9 @@ public class PojoMethodFactory {
   public static List<PojoMethod> getPojoMethods(final Class<?> clazz) {
     final List<PojoMethod> pojoMethods = new LinkedList<PojoMethod>();
 
-    for (final Constructor<?> constructor : clazz.getDeclaredConstructors()) {
+    final Constructor<?>[] constructors = clazz.getDeclaredConstructors();
+    putInOrder(constructors);
+    for (final Constructor<?> constructor : constructors) {
       pojoMethods.add(new PojoMethodImpl(constructor));
     }
 
@@ -54,6 +58,10 @@ public class PojoMethodFactory {
       pojoMethods.add(new PojoMethodImpl(method));
     }
     return Collections.unmodifiableList(pojoMethods);
+  }
+
+  static void putInOrder(final Constructor<?>[] constructors) {
+    Arrays.sort(constructors, new ConstructorOrder());
   }
 
   /**
