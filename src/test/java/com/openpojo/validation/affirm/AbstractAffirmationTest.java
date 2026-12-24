@@ -198,6 +198,17 @@ public abstract class AbstractAffirmationTest {
 
   }
 
+  @Test
+  public void shouldReportExpectedAndActualArrayElementsInOrder() {
+    try {
+      Affirm.affirmEquals("Arrays differ", new int[] { 1, 2 }, new int[] { 1, 3 });
+      Assert.fail("Array mismatch should fail");
+    } catch (AssertionError error) {
+      String message = error.getMessage();
+      Assert.assertTrue(message, message.matches(".*\\b2\\b.*\\b3\\b.*"));
+    }
+  }
+
   @Test(expected = java.lang.AssertionError.class)
   public void shouldFailWhenArrayItemMismatch() {
     byte[] expected = new byte[] { (byte) 0xaa, (byte) 0xbb, (byte) 0xcc };
