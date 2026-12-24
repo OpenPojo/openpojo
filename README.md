@@ -357,8 +357,10 @@ field in such a package: the validator logs a warning and skips it, and reading 
 --add-opens java.base/java.time=ALL-UNNAMED
 ```
 
-You only meet this when you validate JDK types themselves. Add `NoInaccessibleFieldsRule` to fail such a class
-instead of skipping its fields. To open a package for your tests, here or for the field types above:
+You only meet this when you validate JDK types themselves, or with OpenPojo and your classes on the module path: there
+a class's module has to open its package to OpenPojo's module, and the flag ends in `=com.openpojo` in place of
+`=ALL-UNNAMED`. Add `NoInaccessibleFieldsRule` to fail such a class instead of skipping its fields. To open a package
+for your tests, here or for the field types above:
 
 ```xml
 <plugin>
@@ -385,6 +387,8 @@ logs a single warning the first time, and if the JDK denies the write, the excep
 ```
 --enable-final-field-mutation=ALL-UNNAMED
 ```
+
+With OpenPojo on the module path, the flag names its module, `com.openpojo`, in place of `ALL-UNNAMED`.
 
 No JDK allows writing a `static final` field through reflection.
 

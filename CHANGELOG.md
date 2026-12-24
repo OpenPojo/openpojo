@@ -87,8 +87,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   that names a key shows its field, as `private java.lang.String com.example.Order.id`, without the accessors.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
-  field throw a `ReflectionException` naming the `--add-opens` flag that would open it. Add `NoInaccessibleFieldsRule` to
-  fail the class instead.
+  field throw a `ReflectionException` naming the `--add-opens` flag that would open it: to `ALL-UNNAMED` when OpenPojo
+  is on the class path, to its module `com.openpojo` when it is on the module path (#299). A tester that reads or
+  writes such a field fails with that exception. Add `NoInaccessibleFieldsRule` to fail the class instead.
 - **Validation fails when ASM is unusable** (#176). Testers need ASM to generate a subclass of an abstract class: the
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a
@@ -115,7 +116,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `ASMReadException` now too: it names the accessor and the field, quotes ASM, and ends with the other way out,
   validating without `withAccessorsCheckedByBytecode()`.
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
-  exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
+  exception names the flag that allows it: `--enable-final-field-mutation=ALL-UNNAMED` when OpenPojo is on the class
+  path, `--enable-final-field-mutation=com.openpojo` when it is on the module path (#299). For a `static final` field
+  it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
   records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
   component.
@@ -269,6 +272,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
   constructor, which the tester also leaves at their constructed values.
+  It needs every field of the class and of its own superclasses: one OpenPojo cannot reach, as in a module that does
+  not open the package, fails the class with the `--add-opens` flag to start the test JVM with (#299).
   A final field the constructor gives a new value in each instance, such as a random UUID or the next number of a
   sequence, counts as left out of `equals` when instances that differ in it are equal; when it keeps any two instances
   from being equal, the tester warns that it checks `equals` only against the instance itself, null and another type,
