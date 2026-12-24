@@ -54,6 +54,8 @@ public class DocsPagesTest {
   private static final Pattern CLASS_NAME = Pattern.compile("\\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\\b");
   private static final Pattern INCLUDE = Pattern.compile("--8<-- \"([^\":]+)(?::([\\w-]+))?\"");
   private static final Pattern SECTION = Pattern.compile("--8<-- \\[start:([\\w-]+)\\]");
+  private static final Pattern SVG = Pattern.compile("<svg\\b.*?</svg>", Pattern.DOTALL);
+  private static final Pattern SVG_ADDRESS = Pattern.compile("<\\w+\\b[^>]*?\\s((?:xlink:)?href)=\"([^\"]*)\"");
   /** Where the pages' includes are looked up, in the order of snippets' base_path in mkdocs.yml. */
   private static final Path[] SAMPLES = {Paths.get("src", "test", "java", "com", "example"),
       Paths.get("src", "test", "java17", "com", "example"), Paths.get(".")};
@@ -166,6 +168,32 @@ public class DocsPagesTest {
         if (!page.contains("`" + pojoClass.getClazz().getSimpleName() + "`"))
           missing.add(pojoClass.getClazz().getSimpleName());
     Assert.assertTrue("not in reference/rules-and-testers.md: " + missing, missing.isEmpty());
+  }
+
+  /**
+   * An address inside a drawing a page holds as {@code <svg>} is written as {@code xlink:href}. The theme's instant
+   * navigation sets {@code href} on every element that has one, an SVG element's cannot be set, and so a page with
+   * one is never shown when a reader follows a link to it.
+   */
+  @Test
+  public void addressesInsideAnSvgAreXlinkHref() throws IOException {
+    List<String> plain = new ArrayList<String>();
+    int addresses = 0;
+    try (Stream<Path> pages = Files.walk(PAGES)) {
+      for (Path page : pages.filter(path -> path.toString().endsWith(".md")).collect(Collectors.toList())) {
+        Matcher svg = SVG.matcher(read(page));
+        while (svg.find()) {
+          Matcher address = SVG_ADDRESS.matcher(svg.group());
+          while (address.find()) {
+            addresses++;
+            if (address.group(1).equals("href"))
+              plain.add(PAGES.relativize(page) + ": " + address.group(2));
+          }
+        }
+      }
+    }
+    Assert.assertTrue("too few addresses found inside an <svg>: " + addresses, addresses > 3);
+    Assert.assertTrue("href inside an <svg>, write xlink:href: " + plain, plain.isEmpty());
   }
 
   /**

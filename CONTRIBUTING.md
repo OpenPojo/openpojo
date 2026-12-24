@@ -59,6 +59,9 @@ a reference (`reference/`). Readers come with a task or a failing test, not to r
 - Draw diagrams in Mermaid. `DocsPagesTest` fails when a diagram names a class that is not in `src/main/java`, when a
   heading of `troubleshooting.md` quotes a message that is no longer there (`…` stands for any text), and when
   `reference/rules-and-testers.md` leaves out a public rule, tester or filter.
+- In a drawing a page holds as `<svg>`, write a link's address as `xlink:href`, not `href`. The theme sets `href` on
+  every element of a page it loads, an SVG element's cannot be set, and the page is then never shown when a reader
+  follows a link to it. `DocsPagesTest` fails on a plain `href` there.
 - Don't type Java into a page. Put it in a test in `src/test/java/com/example`, or `src/test/java17/com/example` for
   records and sealed types, between `// --8<-- [start:name]` and `// --8<-- [end:name]`, and include it with
   `--8<-- "File.java:name"`. That way CI compiles and runs every sample. `DocsPagesTest` also fails when an include

@@ -36,7 +36,7 @@ hide:
 <text x="327" y="380">1 TEST</text>
 </g>
 <rect class="op-drawing__scan" x="150" y="30" width="354" height="1.5" aria-hidden="true"/>
-<a class="op-part op-part--1" href="how-it-works/reflection/" aria-label="1, Reflection: PojoClassFactory">
+<a class="op-part op-part--1" xlink:href="how-it-works/reflection/" aria-label="1, Reflection: PojoClassFactory">
 <path class="op-part__shape" d="M202 259H452L426 322H228Z"/>
 <path class="op-part__leader" d="M215 290L141 318"/>
 <circle class="op-part__balloon" cx="130" cy="318" r="11"/>
@@ -44,7 +44,7 @@ hide:
 <text class="op-part__name" x="112" y="314" text-anchor="end">REFLECTION</text>
 <text class="op-part__class" x="112" y="330" text-anchor="end">PojoClassFactory</text>
 </a>
-<a class="op-part op-part--2" href="how-it-works/identity/" aria-label="2, Identity: BusinessIdentity">
+<a class="op-part op-part--2" xlink:href="how-it-works/identity/" aria-label="2, Identity: BusinessIdentity">
 <g transform="translate(0 -24)"><path class="op-part__shape" d="M234 219H420L406 259H248Z"/></g>
 <path class="op-part__leader" d="M413 215L499 236"/>
 <circle class="op-part__balloon" cx="510" cy="236" r="11"/>
@@ -52,7 +52,7 @@ hide:
 <text class="op-part__name" x="528" y="232">IDENTITY</text>
 <text class="op-part__class" x="528" y="248">BusinessIdentity</text>
 </a>
-<a class="op-part op-part--3" href="how-it-works/random-values/" aria-label="3, Random values: RandomFactory">
+<a class="op-part op-part--3" xlink:href="how-it-works/random-values/" aria-label="3, Random values: RandomFactory">
 <g transform="translate(0 -48)"><path class="op-part__shape" d="M265 179H389L375 219H279Z"/></g>
 <path class="op-part__leader" d="M272 151L141 122"/>
 <circle class="op-part__balloon" cx="130" cy="122" r="11"/>
@@ -60,7 +60,7 @@ hide:
 <text class="op-part__name" x="112" y="118" text-anchor="end">RANDOM VALUES</text>
 <text class="op-part__class" x="112" y="134" text-anchor="end">RandomFactory</text>
 </a>
-<a class="op-part op-part--4" href="how-it-works/validation/" aria-label="4, Validation: ValidatorBuilder">
+<a class="op-part op-part--4" xlink:href="how-it-works/validation/" aria-label="4, Validation: ValidatorBuilder">
 <g transform="translate(0 -72)"><path class="op-part__shape" d="M296 139H358L342 179H312Z"/></g>
 <path class="op-part__leader" d="M350 87L499 58"/>
 <circle class="op-part__balloon" cx="510" cy="58" r="11"/>
