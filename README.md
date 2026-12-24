@@ -357,8 +357,10 @@ field in such a package: the validator logs a warning and skips it, and reading 
 --add-opens java.base/java.time=ALL-UNNAMED
 ```
 
-You only meet this when you validate JDK types themselves. Add `NoInaccessibleFieldsRule` to fail such a class
-instead of skipping its fields. To open a package for your tests, here or for the field types above:
+You only meet this when you validate JDK types themselves, or with OpenPojo and your classes on the module path: there
+a class's module has to open its package to OpenPojo's module, and the flag ends in `=com.openpojo` in place of
+`=ALL-UNNAMED`. Add `NoInaccessibleFieldsRule` to fail such a class instead of skipping its fields. To open a package
+for your tests, here or for the field types above:
 
 ```xml
 <plugin>

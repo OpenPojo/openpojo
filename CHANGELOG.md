@@ -88,8 +88,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
   a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
   field throw a `ReflectionException` naming the `--add-opens` flag that would open it: to `ALL-UNNAMED` when OpenPojo
-  is on the class path, to its module `com.openpojo` when it is on the module path (#299). Add
-  `NoInaccessibleFieldsRule` to fail the class instead.
+  is on the class path, to its module `com.openpojo` when it is on the module path (#299). A tester that reads or
+  writes such a field fails with that exception. Add `NoInaccessibleFieldsRule` to fail the class instead.
 - **Validation fails when ASM is unusable** (#176). Testers need ASM to generate a subclass of an abstract class: the
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a

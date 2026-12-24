@@ -134,6 +134,7 @@ As a warning: a field OpenPojo can't reach was skipped, most often a JDK class's
 
 As a failure: a tester needs a field of a class whose module doesn't open its package to OpenPojo. Start the test JVM
 with the flag the message names.
+[Your classes on the module path](guides/newer-jdks.md#your-classes-on-the-module-path).
 
 ### `--enable-final-field-mutation`
 
