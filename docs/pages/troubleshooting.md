@@ -31,10 +31,10 @@ Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcr
 
 ### `Cannot open […] with ASM […]`
 
-ASM could not read an abstract class it has to subclass, or, with `withAccessorsCheckedByBytecode()`, a class whose
-accessors it has to read. `Unsupported class file`: the ASM on the classpath is older than the class file;
+With `withAccessorsCheckedByBytecode()`, ASM could not read a class whose accessors it has to read.
+`Unsupported class file`: the ASM on the classpath is older than the class file;
 [use a newer ASM 9](guides/newer-jdks.md#asm-for-newer-class-files). `No class file found`: the class was made at run
-time; [add a generator](tutorial/extending.md#your-types) for it.
+time; validate it without `withAccessorsCheckedByBytecode()`.
 
 ### `Package […] is not valid`
 

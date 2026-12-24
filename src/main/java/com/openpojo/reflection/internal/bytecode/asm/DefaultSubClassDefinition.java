@@ -19,7 +19,6 @@
 package com.openpojo.reflection.internal.bytecode.asm;
 
 import com.openpojo.reflection.java.Java;
-import org.objectweb.asm.ClassReader;
 
 /**
  * @author oshoukry
@@ -27,10 +26,9 @@ import org.objectweb.asm.ClassReader;
 public class DefaultSubClassDefinition implements SubClassDefinition {
   private static final String OUTSIDE_JAVA_PREFIX = "com.openpojo.generated.";
   private final String generatedClassName;
-  private final ClassReader classReader;
 
   public DefaultSubClassDefinition(Class<?> parentClass) {
-    this(parentClass, generatedClassNameFor(parentClass));
+    this(generatedClassNameFor(parentClass));
   }
 
   /**
@@ -43,13 +41,8 @@ public class DefaultSubClassDefinition implements SubClassDefinition {
     return RuntimePackage.isJdkOnly(name) ? OUTSIDE_JAVA_PREFIX + name : name;
   }
 
-  public DefaultSubClassDefinition(Class<?> parentClass, String subClassName) {
+  public DefaultSubClassDefinition(String subClassName) {
     this.generatedClassName = subClassName;
-    this.classReader = ClassReaderFactory.getClassReader(parentClass);
-  }
-
-  public ClassReader getClassReader() {
-    return classReader;
   }
 
   public String getGeneratedClassNameAsJDKPath() {

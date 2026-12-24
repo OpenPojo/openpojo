@@ -101,15 +101,18 @@ Never for `static final` fields.
 
 ## ASM for newer class files
 
-ASM reads class files up to the Java release it was made for. An older one, often brought in by another dependency,
-cannot open a newer abstract class, and the testers that need a subclass of it fail:
+An abstract class is tested with any ASM 9: its subclass is generated without reading its class file. Only
+`ValidatorBuilder.withAccessorsCheckedByBytecode()` reads class files, those of the classes whose accessors it checks.
+ASM reads class files up to the Java release it was made for, and an older one, often brought in by another
+dependency, cannot open a newer class:
 
 ```text
-Cannot open [class com.example.Shape] with ASM [9.0]: java.lang.IllegalArgumentException: Unsupported class file
-major version 65. Put an ASM 9 that reads this class file on the test classpath
+Cannot read the bytecode of [com.example.Shape.getName] to tell whether it is the getter of field [name]: Cannot open
+[class com.example.Shape] with ASM [9.0]: java.lang.IllegalArgumentException: Unsupported class file major version 65.
+Put an ASM 9 that reads this class file on the test classpath, or validate without withAccessorsCheckedByBytecode()
 ```
 
-Put an ASM on the test classpath that is at least as new as the JDK your tests run on:
+Put an ASM on the test classpath that is at least as new as the Java release your classes are compiled for:
 
 | Class files of | Major version | ASM |
 |---|---|---|
@@ -127,5 +130,4 @@ Put an ASM on the test classpath that is at least as new as the JDK your tests r
 | Java 27 | 71 | 9.10 |
 | Java 28 | 72 | 9.11 |
 
-Your own classes have the class files of the release you compile for. An abstract JDK class that a field or
-constructor takes, such as `TimerTask`, has the JDK's.
+The JDK's own class files are not read, so the JDK your tests run on does not matter here.

@@ -18,65 +18,69 @@
 
 package com.openpojo.reflection.internal.bytecode.asm;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.openpojo.log.Logger;
-import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.internal.bytecode.asm.method.MethodHandler;
 import com.openpojo.reflection.internal.bytecode.asm.method.MethodHandlerFactory;
-import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Type;
 
 import static org.objectweb.asm.Opcodes.*;
 
-class SubClassCreator extends ClassVisitor {
+/**
+ * Writes the subclass of a class. What it needs to know of the class it asks reflection, so the class file is not
+ * read: a class file newer than the ASM on the classpath reads, or a class that has none, makes no difference.
+ */
+final class SubClassCreator {
+  /**
+   * Java 8's, which every JVM OpenPojo runs on loads, whatever release the class it extends was compiled for.
+   */
+  private static final int CLASS_VERSION = V1_8;
+  private static final String CONSTRUCTOR = "<init>";
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(SubClassCreator.class);
   private final ClassWriter cw;
   private final SubClassPlan plan;
-  private String className;
-  private int classVersion;
-  private final String generateWithName;
+  private final String parentInternalName;
+  private final String generatedClassName;
 
-  SubClassCreator(ClassWriter cw, String generateWithName, SubClassPlan plan) {
-    super(ASM9);
-    this.cw = cw;
-    this.generateWithName = generateWithName;
+  private SubClassCreator(String generatedClassName, SubClassPlan plan) {
+    this.cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+    this.generatedClassName = generatedClassName;
     this.plan = plan;
+    this.parentInternalName = Type.getInternalName(plan.getParentClass());
   }
 
   /**
-   * Called when a class is visited. This is the method called first
+   * @param generatedClassName the internal name the subclass is given.
+   * @param plan             what the subclass holds.
+   * @return the class file of the subclass.
    */
-  @Override
-  public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
-    LOGGER.debug("Visiting class: " + name);
-    this.className = name;
-    this.classVersion = version;
-    LOGGER.debug("Class Major Version: " + version);
-    cw.visit(version, ACC_PUBLIC + ACC_SUPER, generateWithName, null, name, null);
+  static byte[] bytesOf(String generatedClassName, SubClassPlan plan) {
+    return new SubClassCreator(generatedClassName, plan).create();
+  }
 
-    LOGGER.debug("Super class: " + superName);
-    LOGGER.debug("Generating new Class with name:" + generateWithName);
-    super.visit(version, access, name, signature, superName, interfaces);
+  private byte[] create() {
+    cw.visit(CLASS_VERSION, ACC_PUBLIC + ACC_SUPER, generatedClassName, null, parentInternalName, null);
+    copyConstructors();
+    implementAbstractMethods();
+    cw.visitEnd();
+    return cw.toByteArray();
   }
 
   /**
-   * Copies the constructors the subclass can call.
+   * Copies the constructors the subclass can call, each as a public one that passes its arguments on.
    */
-  @Override
-  public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
-    LOGGER.debug("Method: " + name + " access:" + access + " desc:" + desc + " signature:" + signature + " exceptions:" +
-        Arrays.toString(exceptions));
-    if (name.equals("<init>") && plan.isCallable(access))
-      generate(cw.visitMethod(ACC_PUBLIC, name, desc, signature, exceptions), name, desc, desc, signature,
-          exceptions);
-    return super.visitMethod(access, name, desc, signature, exceptions);
+  private void copyConstructors() {
+    for (Constructor<?> constructor : plan.getCallableConstructors()) {
+      String desc = Type.getConstructorDescriptor(constructor);
+      String[] exceptions = internalNames(constructor.getExceptionTypes());
+      generate(cw.visitMethod(ACC_PUBLIC, CONSTRUCTOR, desc, plan.getSignatureOf(constructor), exceptions),
+          CONSTRUCTOR, desc, desc, exceptions);
+    }
   }
 
   /**
@@ -84,8 +88,7 @@ class SubClassCreator extends ClassVisitor {
    * subclass declares no type variables, and its body already returns the class a variable is bound to. It returns
    * the same value on every call to the same instance.
    */
-  @Override
-  public void visitEnd() {
+  private void implementAbstractMethods() {
     Set<String> implemented = new HashSet<String>();
     for (Method method : plan.getAbstractMethods()) {
       String desc = Type.getMethodDescriptor(method);
@@ -95,17 +98,15 @@ class SubClassCreator extends ClassVisitor {
       String bodyDesc = Type.getMethodDescriptor(Type.getType(returnType), Type.getArgumentTypes(method));
       String[] exceptions = internalNames(method.getExceptionTypes());
       MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, method.getName(), desc, null, exceptions);
-      generate(new StableStubValue(mv, cw, generateWithName, "openpojo$value" + implemented.size(), bodyDesc,
-          classVersion), method.getName(), desc, bodyDesc, null, exceptions);
+      generate(new StableStubValue(mv, cw, generatedClassName, "openpojo$value" + implemented.size(), bodyDesc),
+          method.getName(), desc, bodyDesc, exceptions);
     }
-    super.visitEnd();
   }
 
-  private void generate(MethodVisitor mv, String name, String desc, String bodyDesc, String signature,
-                        String[] exceptions) {
+  private void generate(MethodVisitor mv, String name, String desc, String bodyDesc, String[] exceptions) {
     String returnTypeClass = Type.getReturnType(bodyDesc).getClassName();
     MethodHandler handler = MethodHandlerFactory.getInstance().getHandler(name + desc, name, returnTypeClass);
-    handler.generateMethod(mv, className, generateWithName, ACC_PUBLIC, name, bodyDesc, signature, exceptions);
+    handler.generateMethod(mv, parentInternalName, generatedClassName, ACC_PUBLIC, name, bodyDesc, null, exceptions);
   }
 
   private static String[] internalNames(Class<?>[] types) {

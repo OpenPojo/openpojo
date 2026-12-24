@@ -23,19 +23,21 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * Dumps a class compiled for Java 5, whose class files have no stack map frames:
+ * Dumps a class with the class file version given, as compiled for that Java release: one for Java 5 or older has no
+ * stack map frames.
  *
  * <pre>
- * public abstract class AnAbstractJava5Class {
+ * public abstract class AnAbstractClass {
  *   public abstract Object value();
  *   public abstract int count();
  * }
  * </pre>
  */
-public class AnAbstractJava5ClassDumper implements Opcodes {
-  public static byte[] dump(String className) {
+public class AnAbstractClassDumper implements Opcodes {
+  public static byte[] dump(String className, int classVersion) {
     ClassWriter cw = new ClassWriter(0);
-    cw.visit(V1_5, ACC_PUBLIC + ACC_SUPER + ACC_ABSTRACT, className.replace('.', '/'), null, "java/lang/Object", null);
+    cw.visit(classVersion, ACC_PUBLIC + ACC_SUPER + ACC_ABSTRACT, className.replace('.', '/'), null, "java/lang/Object",
+        null);
 
     MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
     mv.visitCode();

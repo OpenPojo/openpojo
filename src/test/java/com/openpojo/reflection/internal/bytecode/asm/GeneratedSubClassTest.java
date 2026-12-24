@@ -18,17 +18,27 @@
 
 package com.openpojo.reflection.internal.bytecode.asm;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
+import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeoutException;
 
 import com.openpojo.random.RandomFactory;
+import com.openpojo.reflection.PojoMethod;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.bytecode.ByteCodeFactory;
 import com.openpojo.reflection.internal.bytecode.asm.sample.AbstractClassWithVariousAbstractMethods;
-import com.openpojo.reflection.internal.bytecode.asm.sample.AnAbstractJava5ClassDumper;
+import com.openpojo.reflection.internal.bytecode.asm.sample.AnAbstractClassDumper;
 import com.openpojo.reflection.internal.bytecode.asm.sample.inheritance.AGreeter;
 import com.openpojo.reflection.internal.bytecode.asm.sample.inheritance.ANamed;
 import com.openpojo.reflection.internal.bytecode.asm.sample.inheritance.AnAbstractExtendingAHiddenMethod;
@@ -46,10 +56,15 @@ import com.openpojo.reflection.internal.bytecode.asm.sample.inheritance.AnAbstra
 import com.openpojo.reflection.internal.bytecode.asm.sample.inheritance.other.AChildOfBothDeclarations;
 import com.openpojo.reflection.internal.bytecode.asm.sample.inheritance.other.AnAbstractWithAHiddenMethod;
 import org.junit.Test;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.Assert.fail;
@@ -302,17 +317,231 @@ public class GeneratedSubClassTest {
   }
 
   @Test
-  public void keepsTheValueOfAMethodOfAClassCompiledForJava5() throws Exception {
-    String className = AnAbstractJava5ClassDumper.class.getPackage().getName() + ".AnAbstractJava5Class";
-    Class<?> java5Class = new BytesClassLoader(className, AnAbstractJava5ClassDumper.dump(className))
+  public void extendsAClassCompiledBeforeJava5() throws Exception {
+    String className = AnAbstractClassDumper.class.getPackage().getName() + ".AnAbstractJava4Class";
+    Class<?> java4Class = new BytesClassLoader(className, AnAbstractClassDumper.dump(className, Opcodes.V1_4))
         .loadClass(className);
 
-    Object instance = RandomFactory.getRandomValue(java5Class);
+    Object instance = RandomFactory.getRandomValue(java4Class);
 
-    Method value = java5Class.getMethod("value");
-    Method count = java5Class.getMethod("count");
+    Method value = java4Class.getMethod("value");
     assertThat(value.invoke(instance), sameInstance(value.invoke(instance)));
-    assertThat(count.invoke(instance), is(count.invoke(instance)));
+  }
+
+  @Test
+  public void extendsAClassThatHasNoClassFile() throws Exception {
+    String className = AnAbstractClassDumper.class.getPackage().getName() + ".AnAbstractClassDefinedAtRunTime";
+    Class<?> definedAtRunTime = new BytesClassLoader(className, AnAbstractClassDumper.dump(className, Opcodes.V1_5))
+        .loadClass(className);
+    assertThat(definedAtRunTime.getResourceAsStream("/" + className.replace('.', '/') + ".class"), nullValue());
+
+    assertThat(RandomFactory.getRandomValue(definedAtRunTime), instanceOf(definedAtRunTime));
+  }
+
+  @Test
+  public void aCopiedConstructorDeclaresTheExceptionsOfTheOneItCopies() throws Exception {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AnAbstractWithAThrowingConstructor.class);
+
+    assertThat(subClass.getConstructor(String.class).getExceptionTypes(),
+        is(new Class<?>[] { IOException.class, TimeoutException.class }));
+  }
+
+  public abstract static class AnAbstractWithAThrowingConstructor {
+    public AnAbstractWithAThrowingConstructor(String name) throws IOException, TimeoutException {
+    }
+  }
+
+  @Test
+  public void aCopiedConstructorKeepsItsGenericParameterTypes() throws Exception {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AnAbstractWithGenericParameters.class);
+
+    Type[] genericTypes = subClass.getConstructor(Object.class, List.class, Map.class).getGenericParameterTypes();
+
+    assertThat(genericTypes[0], is((Type) Object.class));
+    assertThat(genericTypes[1].toString(), is("java.util.List<java.lang.Object>"));
+    assertThat(genericTypes[2].toString(), is("java.util.Map<java.lang.String, java.util.List<java.lang.Integer>>"));
+  }
+
+  @Test
+  public void thePlanHoldsTheSignatureOfEachConstructorItCopies() throws Exception {
+    Class<?> parent = AnAbstractWithGenericParameters.class;
+    SubClassPlan plan = SubClassPlan.of(parent,
+        SubClassDefiner.forParent(parent, parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX));
+
+    assertThat(plan.getSignatureOf(parent.getConstructor(Object.class, List.class, Map.class)),
+        is("(Ljava/lang/Object;Ljava/util/List<Ljava/lang/Object;>;"
+            + "Ljava/util/Map<Ljava/lang/String;Ljava/util/List<Ljava/lang/Integer;>;>;)V"));
+  }
+
+  @Test
+  public void anInstanceOfTheSubclassItselfGetsArgumentsOfTheGenericTypes() {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AnAbstractWithGenericParameters.class);
+
+    AnAbstractWithGenericParameters<?> instance = (AnAbstractWithGenericParameters<?>)
+        InstanceFactory.getMostCompleteInstance(PojoClassFactory.getPojoClass(subClass));
+
+    assertThat(instance.many.isEmpty(), is(false));
+    assertThat(instance.counts.isEmpty(), is(false));
+    Map.Entry<String, List<Integer>> entry = instance.counts.entrySet().iterator().next();
+    assertThat(entry.getKey(), instanceOf(String.class));
+    assertThat(entry.getValue().isEmpty(), is(false));
+    assertThat(entry.getValue().get(0), instanceOf(Integer.class));
+  }
+
+  @Test
+  public void anInstanceOfTheSubclassOfAnInnerClassGetsArgumentsOfTheGenericTypes() {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AnAbstractInnerWithGenericParameters.class);
+
+    AnAbstractInnerWithGenericParameters instance = (AnAbstractInnerWithGenericParameters)
+        InstanceFactory.getMostCompleteInstance(PojoClassFactory.getPojoClass(subClass));
+
+    assertThat(instance.names.isEmpty(), is(false));
+    assertThat((Object) instance.names.get(0), instanceOf(String.class));
+  }
+
+  public abstract class AnAbstractInnerWithGenericParameters {
+    final List<String> names;
+
+    public AnAbstractInnerWithGenericParameters(List<String> names) {
+      this.names = names;
+    }
+  }
+
+  public abstract static class AnAbstractWithGenericParameters<T> {
+    final List<T> many;
+    final Map<String, List<Integer>> counts;
+
+    public AnAbstractWithGenericParameters(T one, List<T> many, Map<String, List<Integer>> counts) {
+      this.many = many;
+      this.counts = counts;
+    }
+  }
+
+  @Test
+  public void refusesAClassWhoseConstructorNamesAGenericTypeThatIsMissing() throws Exception {
+    assertRefusedForTheMissingType("AnAbstractWithAMissingTypeArgument", "Lcom/example/Missing;");
+  }
+
+  @Test
+  public void refusesAClassWhoseConstructorNamesAMissingTypeAsTheBoundOfAWildcard() throws Exception {
+    assertRefusedForTheMissingType("AnAbstractWithAMissingWildcardBound", "+Lcom/example/Missing;");
+  }
+
+  private static void assertRefusedForTheMissingType(String simpleName, String typeArgument) throws Exception {
+    String className = AnAbstractClassDumper.class.getPackage().getName() + "." + simpleName;
+    Class<?> sample = new BytesClassLoader(className, anAbstractClassTakingAListOf(typeArgument, className))
+        .loadClass(className);
+
+    try {
+      ByteCodeFactory.getSubClass(sample);
+    } catch (ReflectionException expected) {
+      assertThat(expected.getMessage(), is("Cannot generate a subclass of [" + className + "]: constructor [public "
+          + className + "(java.util.List)] names [com.example.Missing], which is not on the test classpath. Put it"
+          + " there, or leave it out of validation with FilterNonConcrete if it is the class under test, or register a"
+          + " RandomGenerator for it with RandomFactory.addRandomGenerator if it is the type of a field or argument."));
+      return;
+    }
+    fail("A subclass was generated although the generic types of a constructor cannot be read");
+  }
+
+  /**
+   * An abstract class with a no-argument constructor and one that takes a List of the type argument, which names a
+   * class no loader has.
+   */
+  private static byte[] anAbstractClassTakingAListOf(String typeArgument, String className) {
+    ClassWriter cw = new ClassWriter(0);
+    cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC + Opcodes.ACC_SUPER + Opcodes.ACC_ABSTRACT,
+        className.replace('.', '/'), null, "java/lang/Object", null);
+    callsObjectsConstructor(cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null), 1);
+    callsObjectsConstructor(cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/List;)V",
+        "(Ljava/util/List<" + typeArgument + ">;)V", null), 2);
+    cw.visitEnd();
+    return cw.toByteArray();
+  }
+
+  private static void callsObjectsConstructor(MethodVisitor mv, int locals) {
+    mv.visitCode();
+    mv.visitVarInsn(Opcodes.ALOAD, 0);
+    mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+    mv.visitInsn(Opcodes.RETURN);
+    mv.visitMaxs(1, locals);
+    mv.visitEnd();
+  }
+
+  @Test
+  public void aSyntheticConstructorIsNotCopied() {
+    assertThat("The compiler added no synthetic constructor to the sample", hasASyntheticConstructor(
+        AnAbstractWithASyntheticConstructor.class), is(true));
+
+    Constructor<?>[] copied = ByteCodeFactory.getSubClass(AnAbstractWithASyntheticConstructor.class)
+        .getDeclaredConstructors();
+
+    assertThat(copied.length, is(1));
+    assertThat(copied[0].getParameterTypes(), is(new Class<?>[] { int.class }));
+  }
+
+  private static boolean hasASyntheticConstructor(Class<?> type) {
+    for (Constructor<?> constructor : type.getDeclaredConstructors())
+      if (constructor.isSynthetic())
+        return true;
+    return false;
+  }
+
+  /**
+   * Compiled for Java 8, the anonymous subclass reaches the private constructor through a synthetic one the
+   * compiler adds.
+   */
+  public abstract static class AnAbstractWithASyntheticConstructor {
+    private AnAbstractWithASyntheticConstructor(String name) {
+    }
+
+    public AnAbstractWithASyntheticConstructor(int count) {
+    }
+
+    static AnAbstractWithASyntheticConstructor throughThePrivateConstructor() {
+      return new AnAbstractWithASyntheticConstructor("a name") {
+      };
+    }
+  }
+
+  @Test
+  public void itsConstructorsAreListedInTheOrderOfTheClassItExtends() {
+    Class<?> subClass = ByteCodeFactory.getSubClass(AnAbstractWithConstructorsOfOneLength.class);
+
+    List<Class<?>> taken = new ArrayList<Class<?>>();
+    for (PojoMethod constructor : PojoClassFactory.getPojoClass(subClass).getPojoConstructors())
+      taken.add(constructor.getParameterTypes()[0]);
+
+    assertThat(taken, is(Arrays.<Class<?>>asList(Integer.class, String.class, BigDecimal.class,
+        AnAbstractWithConstructorsOfOneLength.class)));
+  }
+
+  @Test
+  public void aRandomInstanceIsMadeThroughTheFirstListedConstructor() {
+    AnAbstractWithConstructorsOfOneLength instance =
+        RandomFactory.getRandomValue(AnAbstractWithConstructorsOfOneLength.class);
+
+    assertThat(instance.madeThrough, is("Integer"));
+  }
+
+  public abstract static class AnAbstractWithConstructorsOfOneLength {
+    final String madeThrough;
+
+    public AnAbstractWithConstructorsOfOneLength(AnAbstractWithConstructorsOfOneLength other) {
+      madeThrough = "its own class";
+    }
+
+    public AnAbstractWithConstructorsOfOneLength(String text) {
+      madeThrough = "String";
+    }
+
+    public AnAbstractWithConstructorsOfOneLength(BigDecimal number) {
+      madeThrough = "BigDecimal";
+    }
+
+    public AnAbstractWithConstructorsOfOneLength(Integer number) {
+      madeThrough = "Integer";
+    }
   }
 
   @Test
@@ -343,7 +572,7 @@ public class GeneratedSubClassTest {
   }
 
   /**
-   * Defines one class from its bytes and serves them as its class file, which the subclass generator reads.
+   * Defines one class from its bytes, as code that makes classes at run time does: the class has no class file.
    */
   private static final class BytesClassLoader extends ClassLoader {
     private final String className;
@@ -360,13 +589,6 @@ public class GeneratedSubClassTest {
       if (!name.equals(className))
         throw new ClassNotFoundException(name);
       return defineClass(name, bytes, 0, bytes.length);
-    }
-
-    @Override
-    public InputStream getResourceAsStream(String name) {
-      if (name.equals(className.replace('.', '/') + ".class"))
-        return new ByteArrayInputStream(bytes);
-      return super.getResourceAsStream(name);
     }
   }
 
