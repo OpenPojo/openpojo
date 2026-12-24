@@ -431,7 +431,7 @@ body {
 /* The section's pages: a ruled block like the title block, headed by the name on the open tab */
 @media screen and (min-width: 76.25em) {
   .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested {
-    margin: 0 .8rem 0 0;
+    margin: 0 .6rem 0 .2rem;
     border: 1px solid var(--op-line);
     background: var(--md-default-bg-color--light);
   }
