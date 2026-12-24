@@ -425,6 +425,186 @@ body {
   box-shadow: inset 2px 0 0 var(--op-cyan);
 }
 
+/* Two lists, two jobs, so they are drawn differently. On the left, the pages of the section whose tab is open; on
+   the right, the sections of the page that is open. Narrower windows keep both in the drawer, as the theme has it. */
+
+/* The section's pages: a ruled block like the title block, headed by the name on the open tab */
+@media screen and (min-width: 76.25em) {
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested {
+    margin: 0 .6rem 0 .2rem;
+    border: 1px solid var(--op-line);
+    background: var(--md-default-bg-color--light);
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__link {
+    display: block;
+    margin: 0;
+    padding: .45rem .8rem .5rem;
+    border-bottom: 1px solid var(--op-line);
+    background: var(--op-tint);
+    color: var(--op-ink);
+    font-family: var(--op-font-display);
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__link::before {
+    content: "Section";
+    display: block;
+    color: var(--op-ink-2);
+    font-family: var(--md-code-font-family);
+    font-size: .5rem;
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: .14em;
+  }
+
+  /* A section with no page of its own: its name is a label, not a switch */
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > label.md-nav__link {
+    pointer-events: none;
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__link .md-nav__icon,
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__container > label {
+    display: none;
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__container > a {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    background: none;
+    box-shadow: none;
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__container > a:hover,
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav__container >
+  a.md-nav__link--active {
+    color: var(--op-cyan);
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--nested > .md-nav {
+    margin: 0;
+    padding: .3rem 0;
+  }
+
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav > .md-nav__list > .md-nav__item > .md-nav__link {
+    margin: 0;
+    padding: .38rem .8rem;
+  }
+
+  /* The page that is open: a filled row */
+  .md-sidebar--primary .md-nav--lifted .md-nav .md-nav__item .md-nav__link--active {
+    background: var(--op-tint);
+    box-shadow: inset 2px 0 0 var(--op-cyan);
+  }
+}
+
+/* The page's sections: a rule with one lettered mark a section, the letter its heading carries on the page */
+@media screen and (min-width: 60em) {
+  /* Its label is a chip, like the "Dwg" of the path above the title. It scrolls away with a long list */
+  .md-sidebar--secondary .md-nav__title {
+    position: static;
+    width: fit-content;
+    margin: 0 0 .7rem .25rem;
+    padding: .05rem .4rem;
+    border: 1px solid var(--op-line);
+    background: none;
+    font-size: .52rem;
+    font-weight: 500;
+    line-height: 1.7;
+    letter-spacing: .14em;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list {
+    position: relative;
+    margin: 0 0 0 .55rem;
+    padding: .25rem 0;
+    border-left: 1px solid var(--op-line);
+    counter-reset: op-toc;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list::before,
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list::after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    width: 9px;
+    height: 1px;
+    background: var(--op-cyan);
+  }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list::before { top: 0; }
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list::after { bottom: 0; }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list > .md-nav__item {
+    counter-increment: op-toc;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary .md-nav__link {
+    margin: 0;
+    padding: .24rem .4rem .24rem .7rem;
+    color: var(--op-ink-2);
+    font-size: .68rem;
+    line-height: 1.35;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list > .md-nav__item > .md-nav__link {
+    align-items: baseline;
+    gap: .5rem;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list > .md-nav__item > .md-nav__link::before {
+    content: counter(op-toc, upper-alpha);
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 .15rem;
+    border: 1px solid var(--op-line);
+    color: var(--op-ink-2);
+    font-family: var(--md-code-font-family);
+    font-size: .5rem;
+    font-weight: 500;
+    line-height: 1;
+    box-sizing: border-box;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary .md-nav__list .md-nav__list .md-nav__link {
+    padding-left: 2.25rem;
+    font-size: .64rem;
+  }
+
+  .md-sidebar--secondary .md-nav--secondary .md-nav__link:not(.md-nav__link--active):hover {
+    color: var(--op-ink);
+  }
+
+  .md-sidebar--secondary .md-nav--secondary .md-nav__link--active {
+    box-shadow: none;
+    color: var(--op-cyan);
+  }
+
+  /* The section being read: its letter is outlined while one of its parts is open, filled when it is open itself */
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list > .md-nav__item:has(.md-nav__link--active) >
+  .md-nav__link::before {
+    border-color: var(--op-cyan);
+    color: var(--op-cyan);
+  }
+
+  .md-sidebar--secondary .md-nav--secondary > .md-nav__list > .md-nav__item:has(.md-nav__link--active) >
+  .md-nav__link--active::before {
+    border-color: var(--op-cyan);
+    background: var(--op-cyan);
+    color: var(--op-canvas);
+  }
+}
+
 /* ---------------------------------------------------------------------------------------------------------------
    Buttons: square, hairline, lettered like a label
    --------------------------------------------------------------------------------------------------------------- */

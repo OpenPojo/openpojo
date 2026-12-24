@@ -39,9 +39,8 @@ All of them: [changelog](../reference/changelog.md). `AttributeHelper.registerFi
 
 ## Abstract classes
 
-Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. Add `org.ow2.asm:asm` 9.x,
-[new enough for the JDK your tests run on](newer-jdks.md#asm-for-newer-class-files) (9.5 for JDK 21, 9.8 for JDK 25),
-or leave them out:
+Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. Add `org.ow2.asm:asm` 9.x, any release of it, or leave them
+out:
 
 ```java
 --8<-- "UpgradingTest.java:concrete"

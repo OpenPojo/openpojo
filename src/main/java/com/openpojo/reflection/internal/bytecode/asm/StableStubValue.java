@@ -41,7 +41,6 @@ final class StableStubValue extends MethodVisitor {
   private final String generatedClassName;
   private final String fieldName;
   private final Object[] locals;
-  private final boolean writesFrames;
   private boolean fieldDeclared;
 
   /**
@@ -50,16 +49,14 @@ final class StableStubValue extends MethodVisitor {
    * @param generatedClassName the internal name of the generated class.
    * @param fieldName          a name no other field of the generated class has.
    * @param desc               the method's descriptor.
-   * @param classVersion       the generated class's version; stack map frames are written from Java 6 on.
    */
   StableStubValue(MethodVisitor methodVisitor, ClassVisitor classVisitor, String generatedClassName, String fieldName,
-                  String desc, int classVersion) {
+                  String desc) {
     super(ASM9, methodVisitor);
     this.classVisitor = classVisitor;
     this.generatedClassName = generatedClassName;
     this.fieldName = fieldName;
     this.locals = localsOnEntry(generatedClassName, desc);
-    this.writesFrames = (classVersion & 0xFFFF) >= V1_6;
   }
 
   /**
@@ -106,9 +103,11 @@ final class StableStubValue extends MethodVisitor {
     fieldDeclared = true;
   }
 
+  /**
+   * The generated class has Java 8's class file version, which needs a stack map frame where two paths meet.
+   */
   private void frame(Object... stack) {
-    if (writesFrames)
-      super.visitFrame(F_FULL, locals.length, locals, stack.length, stack);
+    super.visitFrame(F_FULL, locals.length, locals, stack.length, stack);
   }
 
   /**

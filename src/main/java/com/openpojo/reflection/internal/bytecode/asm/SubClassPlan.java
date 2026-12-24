@@ -22,14 +22,16 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.openpojo.reflection.exception.ReflectionException;
-import org.objectweb.asm.Opcodes;
 
 /**
- * What a generated subclass of a class holds: the abstract methods it implements and the constructors it copies. A
- * class no subclass can extend is refused, with a message that says why and what to do instead.
+ * What a generated subclass of a class holds: the abstract methods it implements and the constructors it copies, each
+ * with its generic signature. A class no subclass can extend is refused, with a message that says why and what to do
+ * instead.
  */
 final class SubClassPlan {
   private static final String HOW_TO_SKIP_IT = "leave it out of validation with FilterNonConcrete if it is the class"
@@ -39,11 +41,14 @@ final class SubClassPlan {
   private final Class<?> parentClass;
   private final List<Method> abstractMethods;
   private final boolean inParentPackage;
+  private final List<Constructor<?>> callableConstructors;
+  private final Map<Constructor<?>, String> signatures = new HashMap<Constructor<?>, String>();
 
   private SubClassPlan(Class<?> parentClass, List<Method> abstractMethods, boolean inParentPackage) {
     this.parentClass = parentClass;
     this.abstractMethods = abstractMethods;
     this.inParentPackage = inParentPackage;
+    this.callableConstructors = callableConstructors();
   }
 
   /**
@@ -58,6 +63,7 @@ final class SubClassPlan {
     plan.refuseIfUnimplementable();
     plan.refuseIfItNeedsThePackage(definer.whyOutsideParentPackage());
     plan.refuseIfNoConstructorIsCallable();
+    plan.writeSignaturesOrRefuseAMissingType();
     return plan;
   }
 
@@ -74,13 +80,36 @@ final class SubClassPlan {
   }
 
   /**
-   * @param access a constructor's access flags.
-   * @return true when the subclass can call that constructor.
+   * @return the constructors of the class that the subclass can call, in the order the JVM lists them.
    */
-  boolean isCallable(int access) {
-    if ((access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC)) != 0)
-      return false;
-    return inParentPackage || (access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) != 0;
+  List<Constructor<?>> getCallableConstructors() {
+    return callableConstructors;
+  }
+
+  /**
+   * @param constructor one of the constructors the subclass can call.
+   * @return the generic signature of its copy, null when the copy needs none.
+   */
+  String getSignatureOf(Constructor<?> constructor) {
+    return signatures.get(constructor);
+  }
+
+  private List<Constructor<?>> callableConstructors() {
+    List<Constructor<?>> callable = new ArrayList<Constructor<?>>();
+    for (Constructor<?> constructor : parentClass.getDeclaredConstructors())
+      if (isCallable(constructor))
+        callable.add(constructor);
+    return callable;
+  }
+
+  private boolean isCallable(Constructor<?> constructor) {
+    int modifiers = constructor.getModifiers();
+    return isCallableFromItsPackage(constructor)
+        && (inParentPackage || Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers));
+  }
+
+  private static boolean isCallableFromItsPackage(Constructor<?> constructor) {
+    return !constructor.isSynthetic() && !Modifier.isPrivate(constructor.getModifiers());
   }
 
   private void refuseIfUnimplementable() {
@@ -123,16 +152,23 @@ final class SubClassPlan {
           "Add one that is not private, or " + HOW_TO_SKIP_IT);
   }
 
+  private void writeSignaturesOrRefuseAMissingType() {
+    for (Constructor<?> constructor : callableConstructors)
+      try {
+        signatures.put(constructor, ConstructorSignature.of(constructor));
+      } catch (TypeNotPresentException missing) {
+        throw refusal("constructor [" + constructor + "] names [" + missing.typeName()
+            + "], which is not on the test classpath", "Put it there, or " + HOW_TO_SKIP_IT);
+      }
+  }
+
   private boolean hasCallableConstructor() {
-    for (Constructor<?> constructor : parentClass.getDeclaredConstructors())
-      if (isCallable(constructor.getModifiers() | (constructor.isSynthetic() ? Opcodes.ACC_SYNTHETIC : 0)))
-        return true;
-    return false;
+    return !callableConstructors.isEmpty();
   }
 
   private boolean hasConstructorCallableFromItsPackage() {
     for (Constructor<?> constructor : parentClass.getDeclaredConstructors())
-      if (!constructor.isSynthetic() && !Modifier.isPrivate(constructor.getModifiers()))
+      if (isCallableFromItsPackage(constructor))
         return true;
     return false;
   }
