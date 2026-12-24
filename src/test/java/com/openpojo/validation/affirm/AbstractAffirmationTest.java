@@ -205,7 +205,7 @@ public abstract class AbstractAffirmationTest {
       Assert.fail("Array mismatch should fail");
     } catch (AssertionError error) {
       String message = error.getMessage();
-      Assert.assertTrue(message.indexOf("2") < message.indexOf("3"));
+      Assert.assertTrue(message, message.matches(".*\\b2\\b.*\\b3\\b.*"));
     }
   }
 

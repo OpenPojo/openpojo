@@ -529,7 +529,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   broken one without testing the field. A getter or setter spelled with the dotted capital, as `getİd()`, is no longer
   found under those locales; it never was under any other.
 
-- Array mismatch messages now report what 0.9.1 printed (`expected <3> but was <2>` for `{1, 2}` against `{1, 3}`) (#315; thanks to lw-liuwang)
+- An array mismatch message gives the expected and the actual element the right way round. For `{1, 2}` expected
+  against `{1, 3}`, 0.9.1 printed `expected <3> but was <2>` (#315; thanks to lw-liuwang).
 
 ### Dependencies
 
