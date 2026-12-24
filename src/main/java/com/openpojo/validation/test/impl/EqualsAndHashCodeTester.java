@@ -757,8 +757,8 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
-   * The constructor most final fields are assigned from, so they can be varied through it; without any, the one with
-   * fewest parameters.
+   * The constructor most final fields are assigned from, so they can be varied through it; without any, the first
+   * the class lists.
    */
   private static PojoMethod chooseConstructor(final PojoClass pojoClass, final List<PojoField> fields,
                                               final ConstructorBindings bindings, final FieldSelector selector) {
@@ -777,15 +777,14 @@ public class EqualsAndHashCodeTester implements Tester {
       if (chosen != null)
         return chosen;
     }
-    PojoMethod fewestParameters = null;
+    PojoMethod firstListed = null;
     for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
       if (constructor.isSynthetic() || pojoClass.isAbstract() && constructor.isPrivate())
         continue;
-      if (fewestParameters == null
-          || constructor.getParameterTypes().length < fewestParameters.getParameterTypes().length)
-        fewestParameters = constructor;
+      if (firstListed == null)
+        firstListed = constructor;
     }
-    return fewestParameters;
+    return firstListed;
   }
 
   private static List<PojoField> instanceFieldsUpTheHierarchy(final PojoClass pojoClass) {

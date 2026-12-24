@@ -211,7 +211,7 @@ public interface PojoClass extends PojoElement, Accessible {
    * Get all PojoMethods defined in the class;
    *
    * @return the list of all methods defined in class, this includes constructors and synthetically added methods by the
-   * compiler.
+   * compiler. The constructors come first, in the order of {@link #getPojoConstructors()}.
    */
   List<PojoMethod> getPojoMethods();
 
@@ -227,7 +227,11 @@ public interface PojoClass extends PojoElement, Accessible {
   /**
    * Get all Constructors defined in the class.
    *
-   * @return the list of constructors.
+   * @return the list of constructors, in the same order on every JVM start. Those that do not take their own class
+   * or an array of it come before those that do, such as a copy constructor. Each group goes fewest parameters first,
+   * and those with the same number by the names of their parameter types as {@link Class#getName()} gives them:
+   * {@code java.lang.String} before {@code java.math.BigDecimal}, and an array, whose name begins with {@code [},
+   * before both.
    */
   List<PojoMethod> getPojoConstructors();
 

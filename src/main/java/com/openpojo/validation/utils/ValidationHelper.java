@@ -62,6 +62,8 @@ public final class ValidationHelper {
    * <br>
    * Example: if you have two constructors one with no parameters and one with some parameters
    * This method will invoke the one without parameters.
+   * A constructor that takes the class itself, such as a copy constructor, is used only when no other can be called:
+   * {@link InstanceFactory#getLeastCompleteInstance(PojoClass)} gives the order.
    *
    * @param pojoClass
    *     The class to instantiate.

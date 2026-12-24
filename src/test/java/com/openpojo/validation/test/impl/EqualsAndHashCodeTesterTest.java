@@ -54,6 +54,9 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ALockedComparing
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithACopyConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithACopyConstructorShorterThanTheOther;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithConstructorsOfOneLength;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractComparingAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
@@ -451,6 +454,32 @@ public class EqualsAndHashCodeTesterTest {
     CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("code"), ABusinessValueWithKeys.class);
     CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("region"), ABusinessValueWithKeys.class);
     CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester("note").strict(), ABusinessValueWithKeys.class);
+  }
+
+  @Test
+  public void makesEveryInstanceThroughTheFirstByParameterTypeNameOfTwoConstructorsOfOneLength() {
+    AValueWithConstructorsOfOneLength.reset();
+
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), AValueWithConstructorsOfOneLength.class);
+
+    assertThat(AValueWithConstructorsOfOneLength.madeBy().isEmpty(), equalTo(false));
+    assertThat(AValueWithConstructorsOfOneLength.madeBy().contains("(BigDecimal)"), equalTo(false));
+  }
+
+  @Test
+  public void passesAValueWithACopyConstructorBesideAnotherOfOneLength() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), AValueWithACopyConstructor.class);
+  }
+
+  @Test
+  public void makesEveryInstanceThroughAConstructorThatDoesNotTakeItsOwnClassThoughACopyConstructorIsShorter() {
+    AValueWithACopyConstructorShorterThanTheOther.reset();
+
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(),
+        AValueWithACopyConstructorShorterThanTheOther.class);
+
+    assertThat(AValueWithACopyConstructorShorterThanTheOther.madeBy().isEmpty(), equalTo(false));
+    assertThat(AValueWithACopyConstructorShorterThanTheOther.madeBy().contains("copy"), equalTo(false));
   }
 
   @Test

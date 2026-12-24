@@ -92,8 +92,9 @@ public class JdkTypesTest {
   }
 
   /**
-   * The JVM lists File's one-argument constructors in an order that can change from one run to the next. Built
-   * through File(URI), a File refused the random http URI it got (#232), so a generator makes it instead.
+   * A File was built through whichever of its one-argument constructors the JVM listed first, an order that can
+   * change from one run to the next. Through File(URI) it refused the random http URI it got (#232), so a generator
+   * makes it instead.
    */
   @Test
   public void aFileIsMadeByAGeneratorNotThroughOneOfItsConstructors() {
