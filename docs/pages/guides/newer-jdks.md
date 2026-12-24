@@ -81,6 +81,9 @@ OpenPojo's testers never write final fields. Your own `PojoField.set` on one doe
 --enable-final-field-mutation=ALL-UNNAMED
 ```
 
+With OpenPojo on the module path, name its module in place of `ALL-UNNAMED`: `com.openpojo`. The exception names the
+flag for your setup.
+
 Never for `static final` fields.
 
 ## ASM for newer class files

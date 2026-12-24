@@ -116,7 +116,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `ASMReadException` now too: it names the accessor and the field, quotes ASM, and ends with the other way out,
   validating without `withAccessorsCheckedByBytecode()`.
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
-  exception names `--enable-final-field-mutation=ALL-UNNAMED`; for a `static final` field it says no JDK allows it.
+  exception names the flag that allows it: `--enable-final-field-mutation=ALL-UNNAMED` when OpenPojo is on the class
+  path, `--enable-final-field-mutation=com.openpojo` when it is on the module path (#299). For a `static final` field
+  it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
   records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
   component.

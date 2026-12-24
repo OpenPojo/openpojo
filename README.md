@@ -386,6 +386,8 @@ logs a single warning the first time, and if the JDK denies the write, the excep
 --enable-final-field-mutation=ALL-UNNAMED
 ```
 
+With OpenPojo on the module path, the flag names its module, `com.openpojo`, in place of `ALL-UNNAMED`.
+
 No JDK allows writing a `static final` field through reflection.
 
 For more examples and the tutorials see the [Wiki](https://github.com/OpenPojo/openpojo/wiki). To build OpenPojo or

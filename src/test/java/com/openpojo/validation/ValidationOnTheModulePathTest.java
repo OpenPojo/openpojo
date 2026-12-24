@@ -49,7 +49,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * Validates the {@code shop} module's {@code Item}, whose setter and {@code hashCode} are wrong, and its {@code Price},
  * which has no defect and only final fields, in a JVM of its own three ways: on the class path; on the module path, as
  * the module {@code shop} beside OpenPojo as the module {@code com.openpojo}, with the package exported and not
- * opened; and there again with the package opened to OpenPojo.
+ * opened; and there again with the package opened to OpenPojo. From Java 26 it runs the opened module twice more in
+ * a JVM that denies writes to final fields: without, and with, the flag that allows OpenPojo to write them.
  */
 public class ValidationOnTheModulePathTest {
   private static final int TIMEOUT_MINUTES = 2;
@@ -57,6 +58,8 @@ public class ValidationOnTheModulePathTest {
   private static final String PRICE = ShopModule.MODEL_PACKAGE + ".Price";
   private static final String ADD_OPENS = ShopModule.NAME + "/" + ShopModule.MODEL_PACKAGE + "="
       + OpenPojoJar.MODULE_NAME;
+  private static final String DENY_FINAL_FIELD_WRITES = "--illegal-final-field-mutation=deny";
+  private static final String ALLOW_OPENPOJO_TO_WRITE = "--enable-final-field-mutation=" + OpenPojoJar.MODULE_NAME;
 
   @ClassRule
   public static final TemporaryFolder FOLDER = new TemporaryFolder();
@@ -64,6 +67,8 @@ public class ValidationOnTheModulePathTest {
   private static Map<String, String> onTheClassPath;
   private static Map<String, String> notOpened;
   private static Map<String, String> opened;
+  private static Map<String, String> finalFieldWritesDenied;
+  private static Map<String, String> openPojoAllowedToWrite;
 
   @BeforeClass
   public static void validateTheShopThreeWays() throws Exception {
@@ -77,6 +82,12 @@ public class ValidationOnTheModulePathTest {
     onTheClassPath = run("-cp", System.getProperty("java.class.path"), ShopModule.MAIN_CLASS);
     notOpened = run("--module-path", modulePath, "--add-modules", addModules, "-m", main);
     opened = run("--module-path", modulePath, "--add-modules", addModules, "--add-opens", ADD_OPENS, "-m", main);
+    if (theJvmCanDenyFinalFieldWrites()) {
+      finalFieldWritesDenied = run("--module-path", modulePath, "--add-modules", addModules, "--add-opens", ADD_OPENS,
+          DENY_FINAL_FIELD_WRITES, "-m", main);
+      openPojoAllowedToWrite = run("--module-path", modulePath, "--add-modules", addModules, "--add-opens", ADD_OPENS,
+          DENY_FINAL_FIELD_WRITES, ALLOW_OPENPOJO_TO_WRITE, "-m", main);
+    }
   }
 
   @Test
@@ -159,6 +170,25 @@ public class ValidationOnTheModulePathTest {
 
     assertThat(report, containsString(cannotReach(ITEM + ".name")));
     assertThat(report, containsString(cannotReach(ITEM + ".note")));
+  }
+
+  @Test
+  public void whereTheJvmDeniesFinalFieldWritesTheFailureNamesTheFlagThatAllowsOpenPojoToWrite() {
+    Assume.assumeTrue("Denying final field writes needs Java 26.", theJvmCanDenyFinalFieldWrites());
+
+    assertThat(finalFieldWritesDenied.get(Main.FINAL_FIELD_WRITE),
+        containsString("start the test JVM with [" + ALLOW_OPENPOJO_TO_WRITE + "]"));
+  }
+
+  @Test
+  public void withTheFlagTheFailureNamesOpenPojoWritesTheFinalField() {
+    Assume.assumeTrue("Denying final field writes needs Java 26.", theJvmCanDenyFinalFieldWrites());
+
+    Assert.assertEquals(Main.WRITTEN, openPojoAllowedToWrite.get(Main.FINAL_FIELD_WRITE));
+  }
+
+  private static boolean theJvmCanDenyFinalFieldWrites() {
+    return JavaRuntime.featureVersion() >= 26;
   }
 
   private static String cannotReach(String field) {

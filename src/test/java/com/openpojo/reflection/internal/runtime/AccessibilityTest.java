@@ -18,12 +18,16 @@
 
 package com.openpojo.reflection.internal.runtime;
 
+import java.lang.reflect.Field;
 import java.time.LocalDate;
 
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
+
+import static org.hamcrest.CoreMatchers.endsWith;
+import static org.hamcrest.MatcherAssert.assertThat;
 
 public class AccessibilityTest {
 
@@ -41,5 +45,26 @@ public class AccessibilityTest {
   public void forAClassInANamedModuleTheFlagOpensThePackageToThatModule() {
     Assert.assertEquals("--add-opens java.base/java.time=java.sql",
         Accessibility.addOpensFlag(LocalDate.class, java.sql.Date.class));
+  }
+
+  @Test
+  public void onTheClassPathTheFinalFieldMessageAllowsEveryUnnamedModuleToWrite() throws Exception {
+    assertThat(Accessibility.finalFieldWriteMessage(finalField()),
+        endsWith("start the test JVM with [--enable-final-field-mutation=ALL-UNNAMED]."));
+  }
+
+  @Test
+  public void forAWriterInANamedModuleTheFinalFieldMessageAllowsThatModuleToWrite() throws Exception {
+    assertThat(Accessibility.finalFieldWriteMessage(finalField(), java.sql.Date.class),
+        endsWith("start the test JVM with [--enable-final-field-mutation=java.sql]."));
+  }
+
+  private static Field finalField() throws NoSuchFieldException {
+    return WithAFinalField.class.getDeclaredField("value");
+  }
+
+  @SuppressWarnings("unused")
+  private static class WithAFinalField {
+    private final String value = "initial";
   }
 }
