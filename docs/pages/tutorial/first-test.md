@@ -36,13 +36,14 @@ A copy-and-paste slip:
 
 ```text
 Setter test failed, non equal value for field=[... Address.city ...]
-  (random values from -Dopenpojo.random.seed=-8960357551480358941) expected:<BAkkAO> but was:<null>
+  (random values from ValidatorBuilder.withSeed(-8960357551480358941L)) expected:<BAkkAO> but was:<null>
 ```
 
-The seed repeats the run:
+Each `ValidatorBuilder` makes a seed for its validators. Build the validator with the one the failure names to repeat
+the run:
 
-```bash
-mvn test -Dopenpojo.random.seed=-8960357551480358941
+```java
+--8<-- "tutorial/ReadingFailuresTest.java:seed"
 ```
 
 ??? info "Go deeper: every problem at once"
@@ -56,13 +57,7 @@ mvn test -Dopenpojo.random.seed=-8960357551480358941
     com.example.tutorial.mistakes.Money
       - Getter returned non equal value for field=[... Money.amount ...] built through argument [0] of constructor [...]
 
-    Random values from ValidatorBuilder.withSeed(42).
-    ```
-
-    Pin one validator's seed while you debug:
-
-    ```java
-    --8<-- "tutorial/ReadingFailuresTest.java:seed"
+    Random values from ValidatorBuilder.withSeed(42L).
     ```
 
     Why a seed repeats a run: [Validation, inside](../how-it-works/validation.md).

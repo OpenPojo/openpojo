@@ -167,20 +167,25 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   class whose package is out of reach. The message says what to do, such as the `--add-opens` or `--add-reads` flag to
   use, or how to leave the class out. 0.9.1
   generated a subclass that failed at its first call, or none at all.
-- **Random values can be repeated with a seed** (#178). Every random value comes from one source, `RandomSource`,
-  seeded from `-Dopenpojo.random.seed=<seed>` or, when that is not set, generated. The seed is logged once per JVM at
-  INFO as the flag that repeats it, or printed to standard error when the active logger does not show INFO (as with
-  `java.util.logging` or Log4j 2 left at their defaults), and the failure messages of `GetterTester`, `SetterTester`,
-  `BusinessIdentityTester`, `ToStringTester` and `SerializableTester` end with it. Any other failure while testers
-  run, such as an exception the class under test throws or a failure of your own tester, carries it as a suppressed
-  exception, printed with the stack trace. The validator restarts the source before each tester from the seed and the
-  name of the class it tests, and OpenPojo's testers also do so when you call them directly, such as
-  `new GetterTester().run(pojoClass)`, so a tester gets the same values on a class whichever tests or testers ran before
-  it (#203). A tester of your own called directly calls `RandomSource.reseed(pojoClass.getClazz())` first. Validating
-  the same class twice in one JVM, or calling a tester on it twice, uses the same values, so a loop that ran a tester
-  again to try other values tries the same ones; validate with `ValidatorBuilder.withSeed(seed)` for a few seeds
-  instead. A seed that is not a whole number fails the run.
-  0.9.1 seeded 14 separate sources from the clock and never reported them.
+- **Random values can be repeated with a seed** (#178, #298). Every random value comes from one source,
+  `RandomSource`. Each validator draws from a seed of its own: the one given to `ValidatorBuilder.withSeed(seed)`, or
+  one its builder makes. The failure messages of `GetterTester`, `SetterTester`, `BusinessIdentityTester`,
+  `ToStringTester` and `SerializableTester` end with it, as `(random values from ValidatorBuilder.withSeed(42L))`, and
+  so does the report of a run. Any other failure while testers run, such as an exception the class under test throws
+  or a failure of your own tester, carries it as a suppressed exception, printed with the stack trace. The testers of
+  a validator built with that seed draw the same values again, on any thread and whichever tests ran before it. The
+  validator restarts the source before each tester from its seed and the name of the class it tests, and OpenPojo's
+  testers also do so when you call them directly, such as `new GetterTester().run(pojoClass)`, from a seed of the
+  thread that calls them, which their own failure messages name the same way (#203); any other failure, such as an
+  exception the class under test throws, carries the seed only in a validator. A tester of your own called directly
+  calls `RandomSource.reseed(pojoClass.getClazz())` first. Validating the same class twice with one validator, or
+  calling a tester on it twice on one thread, uses the same values, so a loop that ran a tester again to try other
+  values tries the same ones; start from a new `ValidatorBuilder.create()` for each try (a builder makes one seed, for
+  every validator it builds), or give `withSeed` a few seeds of your own, instead. There is no seed for the whole JVM:
+  values drawn outside a validator, such as your own calls to `RandomFactory`, come from a source of the thread's own
+  that nothing repeats, and so do values drawn on another thread than the one that runs the validator. A validator
+  also logs its seed at DEBUG each time it starts, under the logger `com.openpojo.validation.Validator`, for a run
+  that hangs before it can fail. 0.9.1 seeded 14 separate sources from the clock and never reported them.
 - **Generated values no longer vary with the JVM or the clock** (#178). Among several registered generators for an
   interface, the one used is picked by class name order rather than hash order, and a random `ZoneId` or
   `TimeZone` is picked from the zone IDs in name order (JDK 27 returns `TimeZone.getAvailableIDs()` in another order in
@@ -218,9 +223,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   can use, and of the new `ASMReadException`, which means ASM could not open a class. Its static methods
   `asmNotLoadedException(..)` and `asmReadException(..)` make them, and `ASMNotLoadedException.getInstance` also
   takes a cause.
-- `RandomSource` (#178): the seed (`getSeed()`, `getRerunFlag()`), the current thread's source (`getRandom()`) for your
-  own `RandomGenerator`s, and `reseed(key)` to restart it, or `reseed(Class)` to restart it where a tester starts on
-  that class (#203).
+- `RandomSource` (#178, #298): the seed of the validator running on the thread, or else of the thread itself
+  (`getSeed()`), the source to draw from (`getRandom()`) in your own `RandomGenerator`s, and `reseed(key)` to restart
+  it, or `reseed(Class)` to restart it where a tester starts on that class (#203).
 - **`PojoClassFactory.getPojoClasses`, `getPojoClassesRecursively` and `enumerateClassesByExtendingType` take any
   number of filters** (#114), as `Validator.validate` and `validateRecursively` do: a class is listed only when every
   filter includes it. With none, or a null array, they list every class, and a null filter is skipped. They replace
@@ -233,11 +238,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - `ValidatorBuilder.stopAtFirstViolation()` (#179): fail with the first violation and run nothing after it, as 0.9.1
   did, instead of reporting every violation of the run.
 - `ValidatorBuilder.withRandomGenerator(..)`, `withFieldPrefix(..)` and `withSeed(..)` (#180): configuration for one
-  validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator`,
-  `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed`, which stay as they were (the prefix registry is
-  deprecated, see below). Two validators with different generators, prefixes or seeds run in one JVM, in any order,
-  without affecting each other. OpenPojo's static entry points, such as `RandomFactory`, find the configuration of
-  the validator that is running.
+  validator, applied while it runs and before the JVM-wide `RandomFactory.addRandomGenerator` and
+  `AttributeHelper.registerFieldPrefix`, which stay as they were (the prefix registry is deprecated, see below). Two
+  validators with different generators, prefixes or seeds run in one JVM, in any order, without affecting each other.
+  OpenPojo's static entry points, such as `RandomFactory`, find the configuration of the validator that is running.
+  A validator run inside another, from a rule or a tester, uses the seed and configuration of the one already running
+  in place of its own, and logs a warning (#298).
 - `ValidatorBuilder.withGetterPrefix(..)` and `withSetterPrefix(..)` (#60, #122, #54): accessor prefixes for one
   validator, one per call, tried in the order added and before `get`/`is` and `set`, which are still tried, as is the
   bare name after them; a `get`/`is`/`set` method a prefixed one beats is not tested. `withGetterPrefix("has")` makes
@@ -574,7 +580,8 @@ runs on Java 8 (#171).
    `withAccessorsCheckedByBytecode()` to pass over it (this needs ASM 9), or leave the field out with
    `new GetterTester("size")` or `new SetterTester("name")`.
 8. **Running a tester again for other values**: a test that runs a tester on the same class several times to try more
-   random values now gets the same values each time (#203). Loop over seeds instead, with
+   random values now gets the same values each time (#203). Start from a new `ValidatorBuilder.create()` for each
+   try instead, or loop over seeds with
    `ValidatorBuilder.create().with(tester).withSeed(seed).build().validate(pojoClass)`.
 9. **Seeing the class path scan**: `JavaClassPathClassLoader` logs each jar it reads, and each entry it skips, at DEBUG
    instead of INFO and WARN (#129). To see them, set the logger

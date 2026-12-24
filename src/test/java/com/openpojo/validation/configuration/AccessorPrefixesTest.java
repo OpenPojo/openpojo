@@ -56,7 +56,6 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractH
 import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractWitherAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.LombokWithers;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ThreeGettersOfOneFlag;
-import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.Tester;
@@ -320,9 +319,8 @@ public class AccessorPrefixesTest {
 
   @Test
   public void aNullOrEmptyAccessorPrefixIsIgnored() {
-    Assert.assertTrue(ValidatorBuilder.create().with(new GetterMustExistRule())
-        .withGetterPrefix(null).withGetterPrefix("").withSetterPrefix(null).withSetterPrefix("")
-        .build() instanceof DefaultValidator);
+    Assert.assertSame(pojoClassBuiltBy(ValidatorBuilder.create()), pojoClassBuiltBy(ValidatorBuilder.create()
+        .withGetterPrefix(null).withGetterPrefix("").withSetterPrefix(null).withSetterPrefix("")));
   }
 
   private static ValidatorBuilder accessorRulesAndTesters() {

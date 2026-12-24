@@ -23,7 +23,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
@@ -45,6 +44,8 @@ import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 public class StopAtFirstViolationTest {
+  private static final long SEED = 42;
+  private static final String SEED_NAMED = "ValidatorBuilder.withSeed(42L)";
   private final List<String> ran = new ArrayList<String>();
 
   @Test
@@ -78,13 +79,14 @@ public class StopAtFirstViolationTest {
 
   @Test
   public void aTesterStopsAtItsFirstOffendingFieldAndNamesTheSeed() {
-    Validator validator = ValidatorBuilder.create().with(new GetterTester()).stopAtFirstViolation().build();
+    Validator validator = ValidatorBuilder.create().with(new GetterTester()).stopAtFirstViolation().withSeed(SEED)
+        .build();
     PojoClass pojoClass = PojoClassFactory.getPojoClass(TwoBrokenGetters.class);
 
     String message = failureOf(validator, pojoClass).getMessage();
 
     assertThat(message, containsString("field=[" + pojoClass.getPojoFields().get(0) + "]"));
-    assertThat(message, containsString("(random values from " + RandomSource.getRerunFlag() + ")"));
+    assertThat(message, containsString("(random values from " + SEED_NAMED + ")"));
     assertThat(message, not(containsString(pojoClass.getPojoFields().get(1).getName() + ",")));
   }
 
@@ -98,6 +100,7 @@ public class StopAtFirstViolationTest {
           }
         }, recordingTester("a later tester"))
         .stopAtFirstViolation()
+        .withSeed(SEED)
         .build();
 
     try {
@@ -105,7 +108,7 @@ public class StopAtFirstViolationTest {
       Assert.fail("The tester should have failed validation");
     } catch (IllegalStateException failure) {
       Assert.assertSame(thrown, failure);
-      Assert.assertEquals("Random values from " + RandomSource.getRerunFlag(), failure.getSuppressed()[0].getMessage());
+      Assert.assertEquals("Random values from " + SEED_NAMED, failure.getSuppressed()[0].getMessage());
     }
     Assert.assertEquals(Collections.<String>emptyList(), ran);
   }

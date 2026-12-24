@@ -299,7 +299,7 @@ public class PojoClassCacheTest {
   }
 
   private static ScopedConfiguration scopedPrefix(String prefix) {
-    return new ScopedConfiguration(Collections.<RandomGenerator>emptyList(), Collections.singletonList(prefix), null);
+    return new ScopedConfiguration(Collections.<RandomGenerator>emptyList(), Collections.singletonList(prefix), 0L);
   }
 
   private static void collectGarbage() {

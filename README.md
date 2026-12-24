@@ -125,14 +125,14 @@ The validator runs every rule and tester on every class, then fails once with ev
 3 violations in 2 classes; 1 skipped:
 com.example.Person
   - [PojoFieldImpl [field=private java.lang.String com.example.Person.name, ...]] is missing a getter
-  - Getter returned non equal value for field=[...] (random values from -Dopenpojo.random.seed=42)
+  - Getter returned non equal value for field=[...] (random values from ValidatorBuilder.withSeed(42L))
 com.example.Address
   - java.lang.IllegalStateException: street must not be blank
 
 Skipped:
   - com.example.Status: testers do not run on an interface or an enum.
 
-Random values from -Dopenpojo.random.seed=42.
+Random values from ValidatorBuilder.withSeed(42L).
 ```
 
 An exception thrown while validating is attached to the error as a suppressed exception, with its stack trace. A run
@@ -187,41 +187,51 @@ public class Person {
 
 ## Repeating random values
 
-The testers fill fields with random values, all drawn from one seed. OpenPojo reports the seed once per JVM, whether
-you supplied it or it was generated, on every run, passing or failing:
+The testers fill fields with random values. Each validator draws them from one seed: the one you give
+`ValidatorBuilder.withSeed`, or one its builder makes. A failure names the seed, whichever it is:
 
 ```
-Random values come from seed 4152776493 (generated); run with -Dopenpojo.random.seed=4152776493 to generate the same values again.
+Getter returned non equal value for field=[...] (random values from ValidatorBuilder.withSeed(4152776493L))
 ```
 
-Where that line appears depends on the logging on your test classpath:
+The failure messages of the testers that use random values end with it, the report of a run ends with it, and any
+other failure while testers run carries it as a suppressed exception.
 
-| Logging | Where the seed line appears |
-|---|---|
-| SLF4J with a binding that shows INFO, such as Logback, `slf4j-simple`, or Log4j 2 configured at INFO | Your log, at INFO, from `com.openpojo.random.RandomSource` |
-| SLF4J with no binding, or with INFO turned off | Standard error, starting `OpenPojo: ` |
-| Log4j 2 with no configuration (it shows only ERROR) | Standard error, starting `OpenPojo: ` |
-| Neither, so `java.util.logging` with its defaults (OpenPojo's INFO is `FINE` there) | Standard error, starting `OpenPojo: ` |
+Build the validator with that seed, and its testers draw the same values again, on any thread and whichever tests
+ran before:
 
-The failure messages of the testers that use random values also end with the seed, and any other failure while testers
-run carries it as a suppressed exception.
+```java
+Validator validator = ValidatorBuilder.create()
+    .with(new GetterTester(), new SetterTester())
+    .withSeed(4152776493L)
+    .build();
+```
 
-Pass that flag to the JVM that runs your tests, for example `mvn test -Dopenpojo.random.seed=4152776493`, and each
-class gets the same values again. The validator restarts the random source before each tester, from the seed and the
-name of the class it tests, and OpenPojo's testers also do so when you call them directly, such as
-`new GetterTester().run(pojoClass)`, so the values do not depend on which tests ran before. A tester of your own that
-you call directly calls `RandomSource.reseed(pojoClass.getClazz())` first to do the same. Running a tester again on a
-class in the same JVM therefore repeats its values; to try other values, validate with other seeds, such as
-`ValidatorBuilder.create().with(tester).withSeed(seed).build().validate(pojoClass)` for a few values of `seed`. A seed
-that is not a whole number fails the run instead of being ignored.
+The validator restarts the random source before each tester, from its seed and the name of the class it tests, so the
+values of a class do not depend on which classes it validated before. Validating a class again with the same validator
+therefore repeats its values, and so does another validator built by the same builder; to try other values, start from
+a new `ValidatorBuilder.create()`, or give `withSeed` a few values of your own. There is no seed for the whole JVM.
+
+A validator also logs its seed at DEBUG each time it starts, under the logger `com.openpojo.validation.Validator`, for
+a run that hangs or ends the JVM before it can fail.
+
+OpenPojo's testers called directly, such as `new GetterTester().run(pojoClass)`, draw from a seed of the thread that
+calls them, restart from it and the name of the class in the same way, and name it in their own failure messages:
+`ValidatorBuilder.create().with(new GetterTester()).withSeed(seed).build().validate(pojoClass)` repeats the values. A
+failure they do not report themselves, such as an exception the class under test throws, carries the seed only when a
+validator runs the tester. A tester of your own that you call directly calls
+`RandomSource.reseed(pojoClass.getClazz())` first to do the same.
 
 A `RandomGenerator` you register should draw from `RandomSource.getRandom()` for the seed to repeat its values too.
 
 The seed does not repeat:
 
-- Values drawn on a thread you start, unless it has the same name in every run.
-- Values you draw yourself with `RandomFactory` outside a validator: they depend on everything drawn before them on
-  that thread.
+- Values you draw yourself with `RandomFactory` outside a validator. Each thread draws them from a source of its own,
+  so two threads do not draw the same values, and no seed repeats them.
+- Values drawn on another thread than the one that runs the validator, such as those of a tester, a generator or a
+  class under test that hands its work to a thread pool.
+- Values a rule of your own draws. The source is restarted before each tester, not before the rules, and a rule's
+  failure does not name the seed.
 - The `toString()` and `hashCode()` of a generated `Object` or of a generated subclass of an abstract class, which are
   the JVM's identity hash codes.
 - Values after you change the registered generators, the class, or the OpenPojo version.
@@ -230,10 +240,10 @@ The seed does not repeat:
 
 ## Configuring one validator
 
-`RandomFactory.addRandomGenerator`, `AttributeHelper.registerFieldPrefix` and `-Dopenpojo.random.seed` configure the
-whole JVM: every later test sees them. `AttributeHelper.registerFieldPrefix` is deprecated and removed in 2.0; give
-field prefixes with `withFieldPrefix` instead. To configure one validator only, give it its own generators, field,
-getter or setter prefixes, seed or bytecode check of accessors when you build it:
+`RandomFactory.addRandomGenerator` and `AttributeHelper.registerFieldPrefix` configure the whole JVM: every later test
+sees them. `AttributeHelper.registerFieldPrefix` is deprecated and removed in 2.0; give field prefixes with
+`withFieldPrefix` instead. To configure one validator only, give it its own generators, field, getter or setter
+prefixes, seed or bytecode check of accessors when you build it:
 
 ```java
 Validator validator = ValidatorBuilder.create()
@@ -249,8 +259,9 @@ Validator validator = ValidatorBuilder.create()
 ```
 
 They apply while that validator runs, on the thread that runs it, and before the JVM-wide configuration, which they
-leave as it was. A failure names the seed as `ValidatorBuilder.withSeed(42)`. Two validators built differently run in
-one JVM, in any order, without affecting each other.
+leave as it was. A failure names the seed as `ValidatorBuilder.withSeed(42L)`. Two validators built differently run in
+one JVM, in any order, without affecting each other. A validator run inside another, from a rule or a tester, uses the
+seed and configuration of the one already running in place of its own, and logs a warning.
 
 - A validator with a field, getter or setter prefix, or the bytecode check, builds its own `PojoClass` for each class
   it validates, since accessors are found when a `PojoClass` is built. A `PojoClass` you pass it counts only for its

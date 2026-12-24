@@ -122,9 +122,10 @@ The method doesn't call `BusinessIdentity`. Use that tester only on `@BusinessKe
 
 ## Logs
 
-### `Random values come from seed`
+### `A validator was run while a validator was already running on this thread`
 
-Not an error. Pass the flag shown to repeat the run.
+A rule or tester ran a validator of its own. It ran with the seed, generators and prefixes of the outer one. Run it
+on its own instead.
 
 ### `OpenPojo cannot reach […]` and `the JDK refused to make it accessible`
 

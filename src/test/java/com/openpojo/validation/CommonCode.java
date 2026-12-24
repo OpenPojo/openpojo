@@ -73,7 +73,7 @@ public final class CommonCode {
 
   public static PojoField fieldCheckedByBytecode(Class<?> clazz, String fieldName) {
     ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
-        Collections.<String>emptyList(), null, true).enter();
+        Collections.<String>emptyList(), 0L, true).enter();
     try {
       return field(clazz, fieldName);
     } finally {
