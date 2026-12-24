@@ -54,7 +54,7 @@ public class DocsPagesTest {
   private static final Pattern CLASS_NAME = Pattern.compile("\\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\\b");
   private static final Pattern INCLUDE = Pattern.compile("--8<-- \"([^\":]+)(?::([\\w-]+))?\"");
   private static final Pattern SECTION = Pattern.compile("--8<-- \\[start:([\\w-]+)\\]");
-  private static final Pattern SVG = Pattern.compile("<svg\\b.*?</svg>", Pattern.DOTALL);
+  private static final Pattern SVG = Pattern.compile("<svg\\b.*?</svg>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
   private static final Pattern SVG_ADDRESS =
       Pattern.compile("[\\s\"']((?:xlink:)?href)\\s*=\\s*[\"']?([^\"'\\s>]*)", Pattern.CASE_INSENSITIVE);
   /** Where the pages' includes are looked up, in the order of snippets' base_path in mkdocs.yml. */
