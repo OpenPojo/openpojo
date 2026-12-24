@@ -143,8 +143,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   inner or anonymous class or of the class it is nested in, a call of any class handed the instance (or of a nested
   class handed it elsewhere in the class), and a field updater or `VarHandle` count as using every field, since their
   class files are not read. Without it, such an accessor is
-  taken and fails `GetterTester` or `SetterTester`, whose message points to this option. It reads bytecode with ASM:
-  building the validator fails without ASM 9.
+  taken and fails `GetterTester` or `SetterTester`. The failure points to this option only for a method named after
+  its field, `size()` or `size(..)` (#300). A `getX()`, `isX()` or `setX(..)` that fails, or one named with a getter
+  or setter prefix, gets no pointer to it: this option passes over a defective one as well, as a `setCity(..)` that
+  writes `street`, so the testers pass and only `SetterMustExistRule` reports the field, as missing a setter. It reads
+  bytecode with ASM: building the validator fails without ASM 9.
 - **`SetterTester` tests withers** (#201): a setter that returns another instance of its class without setting the
   value on its own, such as `name(..)` or `setName(..)` returning a copy with the new name, is checked on the instance
   it returns, and the instance it was called on must keep its value. 0.9.1 checked the instance it was called on, and
@@ -289,6 +292,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   the reason, such as an enum with one constant, a nested bean whose random values are all alike, or a new object
   whose `equals` is identity, such as an `AtomicLong` the constructor makes.
   It also varies the final fields a class inherits, such as one its constructor passes to `super(...)`.
+- **A setter that fails `SetterTester` is told what it did** (#300), from what the class's fields held before the
+  call and hold after it: `[setCity(..)] changed field [street] to the value instead`, or it changed no field the
+  class declares to the value, or it changed its own field to another value than the one it was given. A field that
+  already held the value before the call is not named.
 - `GetterTester` and `SetterTester` skip the fields named in their constructor, for example
   `new GetterTester("derived")`, on every class they run on (#66; thanks to Roberto Rios, #90). `new GetterTester()`
   is unchanged.
