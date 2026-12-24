@@ -174,7 +174,8 @@ public class DocsPagesTest {
   /**
    * An address inside a drawing a page holds as {@code <svg>} is written as {@code xlink:href}. The theme's instant
    * navigation sets {@code href} on every element that has one, an SVG element's cannot be set, and so a page with
-   * one is never shown when a reader follows a link to it.
+   * one is never shown when a reader follows a link to it. Zensical 0.1.7 does this (zensical/zensical#1276 on
+   * GitHub); once a release fixes it, {@code href} is right again and this test can go.
    */
   @Test
   public void addressesInsideAnSvgAreXlinkHref() throws IOException {

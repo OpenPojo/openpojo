@@ -61,7 +61,9 @@ a reference (`reference/`). Readers come with a task or a failing test, not to r
   `reference/rules-and-testers.md` leaves out a public rule, tester or filter.
 - In a drawing a page holds as `<svg>`, write a link's address as `xlink:href`, not `href`. The theme sets `href` on
   every element of a page it loads, an SVG element's cannot be set, and the page is then never shown when a reader
-  follows a link to it. `DocsPagesTest` fails on a plain `href` there.
+  follows a link to it. `DocsPagesTest` fails on a plain `href` there. The fault is Zensical 0.1.7's
+  ([zensical#1276](https://github.com/zensical/zensical/issues/1276)): once a release fixes it, `href` is right again
+  and the test can go.
 - Don't type Java into a page. Put it in a test in `src/test/java/com/example`, or `src/test/java17/com/example` for
   records and sealed types, between `// --8<-- [start:name]` and `// --8<-- [end:name]`, and include it with
   `--8<-- "File.java:name"`. That way CI compiles and runs every sample. `DocsPagesTest` also fails when an include
