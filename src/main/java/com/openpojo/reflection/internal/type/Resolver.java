@@ -18,7 +18,6 @@
 
 package com.openpojo.reflection.internal.type;
 
-import java.lang.reflect.Array;
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -34,18 +33,6 @@ public class Resolver {
   private static final TypeVariableResolver TYPE_VARIABLE_RESOLVER = new TypeVariableResolver();
   private static final GenericArrayTypeResolver GENERIC_ARRAY_TYPE_RESOLVER = new GenericArrayTypeResolver();
   private static final NoResolveTypeResolver NO_RESOLVE_TYPE_RESOLVER = new NoResolveTypeResolver();
-
-  public static Class<?> erase(Type type) {
-    if (type instanceof ParameterizedType)
-      return (Class<?>) ((ParameterizedType) type).getRawType();
-    if (type instanceof TypeVariable)
-      return erase(((TypeVariable<?>) type).getBounds()[0]);
-    if (type instanceof WildcardType)
-      return erase(WILDCARD_TYPE_RESOLVER.getParameterTypes((WildcardType) type)[0]);
-    if (type instanceof GenericArrayType)
-      return Array.newInstance(erase(((GenericArrayType) type).getGenericComponentType()), 0).getClass();
-    return (Class<?>) type;
-  }
 
   @SuppressWarnings("unchecked")
   public static Type resolve(Type type) {

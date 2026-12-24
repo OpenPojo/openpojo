@@ -62,13 +62,12 @@ public class EnumSetRandomGenerator extends BaseCollectionRandomGenerator {
     return getBasicInstance(type);
   }
 
-  @SuppressWarnings({ "rawtypes", "unchecked" })
   public Collection doGenerate(Parameterizable parameterizedType) {
     Helper.assertIsAssignableTo(parameterizedType.getType(), getTypes());
-    Class<?> elementType = Resolver.erase(parameterizedType.getParameterTypes().get(0));
+    Class elementType = (Class) Resolver.resolve(parameterizedType.getParameterTypes().get(0));
     if (!elementType.isEnum())
       return getBasicInstance(parameterizedType.getType());
-    return EnumSet.allOf((Class) elementType);
+    return EnumSet.allOf(elementType);
   }
 
   private EnumSetRandomGenerator() {

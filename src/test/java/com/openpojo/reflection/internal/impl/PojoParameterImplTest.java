@@ -61,6 +61,28 @@ public class PojoParameterImplTest {
     }
   }
 
+  @Test
+  public void getTypeReturnsTheClassOfABoundedTypeVariableOrAGenericArrayParameter() {
+    PojoClass bounded = PojoClassFactory.getPojoClass(ABoundedHolder.class);
+    Assert.assertEquals(Comparable.class, bounded.getPojoConstructors().get(0).getPojoParameters().get(0).getType());
+
+    PojoClass array = PojoClassFactory.getPojoClass(AnArrayHolder.class);
+    Assert.assertEquals(Object[].class, array.getPojoConstructors().get(0).getPojoParameters().get(0).getType());
+  }
+
+  @SuppressWarnings("unused")
+  public static class ABoundedHolder<T extends Comparable<T>> {
+    public ABoundedHolder(T value) {
+    }
+  }
+
+  @SuppressWarnings("unused")
+  public static class AnArrayHolder<T> {
+    @SafeVarargs
+    public AnArrayHolder(T... values) {
+    }
+  }
+
   @SuppressWarnings("unused")
   private class AClassWithParameterizedConstructors {
     public AClassWithParameterizedConstructors(List<? extends Collection> aWildType) {

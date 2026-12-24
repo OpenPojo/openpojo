@@ -41,7 +41,7 @@ public class GenericArrayTypeResolver implements TypeResolver<GenericArrayType> 
    * The only way is to _create_ an array then return the type of that instance.
    */
   private Type getArrayClassOfType(Type returnedType) {
-    return Array.newInstance(Resolver.erase(returnedType), 0).getClass();
+    return Array.newInstance((Class) Resolver.resolve(returnedType), 0).getClass();
   }
 
   public Type getEnclosingType(GenericArrayType type) {

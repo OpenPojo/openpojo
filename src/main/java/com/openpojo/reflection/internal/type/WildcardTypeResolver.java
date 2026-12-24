@@ -40,7 +40,7 @@ public class WildcardTypeResolver implements TypeResolver<WildcardType> {
 
     ensureAValidBoundaryExists(lowerBounds, upperBounds);
 
-    return Resolver.erase(getParameterTypes(wildcardType)[0]);
+    return Resolver.resolve(getParameterTypes(wildcardType)[0]);
   }
 
   public Type[] getParameterTypes(WildcardType wildcardType) {

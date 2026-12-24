@@ -31,7 +31,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * @author oshoukry
+ * @author Beehtrix
  */
 public class BoundedTypeVariablesTesterTest {
 
@@ -159,22 +159,26 @@ public class BoundedTypeVariablesTesterTest {
 
   @Test
   public void brokenGetterOnABoundedGenericFieldStillFails() {
+    AssertionError failure = null;
     try {
       run(new GetterTester(), BrokenGetter.class);
-      Assert.fail("Expected the broken getter to fail");
     } catch (AssertionError expected) {
-      // expected
+      failure = expected;
     }
+    Assert.assertNotNull("Expected the broken getter to fail", failure);
+    Assert.assertTrue(failure.getMessage(), failure.getMessage().contains("BrokenGetter"));
   }
 
   @Test
   public void brokenSetterOnABoundedGenericFieldStillFails() {
+    AssertionError failure = null;
     try {
       run(new SetterTester(), BrokenSetter.class);
-      Assert.fail("Expected the broken setter to fail");
     } catch (AssertionError expected) {
-      // expected
+      failure = expected;
     }
+    Assert.assertNotNull("Expected the broken setter to fail", failure);
+    Assert.assertTrue(failure.getMessage(), failure.getMessage().contains("BrokenSetter"));
   }
 
   private static void run(Tester tester, Class<?> type) {

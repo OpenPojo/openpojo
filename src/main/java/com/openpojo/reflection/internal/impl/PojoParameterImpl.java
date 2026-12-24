@@ -65,7 +65,7 @@ public class PojoParameterImpl implements PojoParameter {
   }
 
   public Class<?> getType() {
-    return Resolver.erase(type);
+    return (Class<?>) Resolver.resolve(type);
   }
 
   public boolean isParameterized() {

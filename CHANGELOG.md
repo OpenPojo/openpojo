@@ -420,7 +420,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `E extends Enum<E>`, a `List<T[]>` or a `Map<String, ? extends Collection<String>>` failed `GetterTester` and
   `SetterTester`, and a constructor taking `T` or `T...` could not be called. A type variable or wildcard now erases
   to its first bound's erasure, a generic array to an array of its erased component, and an `EnumSet` whose element
-  type erases to a non-enum gets a basic `EnumSet` value. The message names the field as before.
+  type erases to a non-enum gets a basic `EnumSet` value.
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
   com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1

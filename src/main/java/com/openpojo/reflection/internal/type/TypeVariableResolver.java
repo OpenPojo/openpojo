@@ -27,11 +27,11 @@ import java.lang.reflect.TypeVariable;
 public class TypeVariableResolver implements TypeResolver<TypeVariable> {
 
   public Type resolveType(TypeVariable type) {
-    return Resolver.erase(type.getBounds()[0]);
+    return Resolver.resolve(type.getBounds()[0]);
   }
 
   public Type getEnclosingType(TypeVariable type) {
-    return Resolver.erase(type.getBounds()[0]);
+    return Resolver.resolve(type.getBounds()[0]);
   }
 
   public Type[] getParameterTypes(TypeVariable type) {
