@@ -37,8 +37,8 @@ public class ReadingFailuresTest {
   public void aCopyPasteBugFails() {
     String message = Failures.of(validator, Address.class);
     System.out.println("tutorial/reading-failures: " + message);
-    Failures.assertContains(message, "Setter test failed, non equal value for field=",
-        "Address.city", "(random values from ValidatorBuilder.withSeed(");
+    Failures.assertContains(message, "Setter test failed, non equal value for field=", "Address.city",
+        ": [setCity(..)] changed ", "(random values from ValidatorBuilder.withSeed(");
   }
 
   @Test
@@ -68,7 +68,8 @@ public class ReadingFailuresTest {
         .withSeed(-8960357551480358941L) // the same values on every run, whatever ran before
         .build();
     // --8<-- [end:seed]
-    Failures.assertContains(Failures.of(validator, Address.class), "ValidatorBuilder.withSeed(-8960357551480358941L)");
+    Failures.assertContains(Failures.of(validator, Address.class), ": [setCity(..)] changed field [street] to the value"
+        + " instead (random values from ValidatorBuilder.withSeed(-8960357551480358941L))", "pYiDRf6");
   }
 
   private static Validator seeded(long seed) {

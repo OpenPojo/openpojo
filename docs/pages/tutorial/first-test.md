@@ -35,8 +35,9 @@ A copy-and-paste slip:
 ```
 
 ```text
-Setter test failed, non equal value for field=[... Address.city ...]
-  (random values from ValidatorBuilder.withSeed(-8960357551480358941L)) expected:<BAkkAO> but was:<null>
+Setter test failed, non equal value for field=[... Address.city ...]: [setCity(..)] changed field [street] to the
+  value instead (random values from ValidatorBuilder.withSeed(-8960357551480358941L))
+  expected:<pYiDRf6> but was:<null>
 ```
 
 Each `ValidatorBuilder` makes a seed for its validators. Build the validator with the one the failure names to repeat
@@ -53,7 +54,7 @@ the run:
     ```text
     2 violations in 2 classes:
     com.example.tutorial.mistakes.Address
-      - Setter test failed, non equal value for field=[... Address.city ...]
+      - Setter test failed, non equal value for field=[... Address.city ...]: [setCity(..)] changed field [street] ...
     com.example.tutorial.mistakes.Money
       - Getter returned non equal value for field=[... Money.amount ...] built through argument [0] of constructor [...]
 

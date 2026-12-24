@@ -173,16 +173,12 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
   }
 
   @Test
-  public void aGetXThatFailsPointsToTheBytecodeCheck() {
+  public void aGetXThatFailsHasNoHint() {
     try {
       new GetterTester().run(PojoClassFactory.getPojoClass(ItemsWithAGetSize.class));
     } catch (AssertionError failure) {
-      assertThat(failure.getMessage(), containsString("If [getSize()] is not the getter of field [size], validate with"
-          + " ValidatorBuilder.withAccessorsCheckedByBytecode()"));
-      assertThat(failure.getMessage(), containsString("leaves the field without one, which only GetterMustExistRule"
-          + " reports"));
-      assertThat(failure.getMessage(), containsString("withAccessorsCheckedByBytecode() (it needs ASM 9,"
-          + " org.ow2.asm:asm)"));
+      assertThat(failure.getMessage(), containsString("Getter returned non equal value for field=["));
+      assertThat(failure.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
       return;
     }
     Assert.fail(ItemsWithAGetSize.class + " passed GetterTester");
@@ -302,12 +298,11 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
   }
 
   @Test
-  public void aSetXThatFailsPointsToTheBytecodeCheck() {
+  public void aSetXThatFailsHasNoHint() {
     String message = setterTesterFailure(ValidatorBuilder.create(), ItemsWithASetSize.class);
 
-    assertThat(message, containsString("If [setSize(..)] is not the setter of field [size], validate with"
-        + " ValidatorBuilder.withAccessorsCheckedByBytecode()"));
-    assertThat(message, containsString("leaves the field without one, which only SetterMustExistRule reports"));
+    assertThat(message, containsString("Setter test failed, non equal value for field=["));
+    assertThat(message, not(containsString("withAccessorsCheckedByBytecode")));
   }
 
   @Test
@@ -315,7 +310,9 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
     String message = setterTesterFailure(ValidatorBuilder.create(), BareNameSetterIgnoresValue.class);
 
     assertThat(message, containsString("[name(..)] is named after the field, so it was taken as its setter: if it is"
-        + " not, add setName(..), or validate with ValidatorBuilder.withAccessorsCheckedByBytecode()"));
+        + " not, add setName(..), or validate with ValidatorBuilder.withAccessorsCheckedByBytecode() (it needs ASM 9,"
+        + " org.ow2.asm:asm), which passes over a setter that never writes its field; a setter it passes over leaves"
+        + " the field without one, which only SetterMustExistRule reports"));
   }
 
   @Test

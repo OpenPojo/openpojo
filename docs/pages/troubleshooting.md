@@ -15,7 +15,9 @@ constructor stored. Not a real getter? `withAccessorsCheckedByBytecode()`, or `n
 
 ### `Setter test failed, non equal value for field`
 
-The setter doesn't store its argument: look for a missing `this.` or a copy-paste slip.
+The setter doesn't store its argument: look for a missing `this.` or a copy-paste slip. The message says which other
+field changed to the value, if one did. Not a real setter? `withAccessorsCheckedByBytecode()`, or
+`new SetterTester("field")`.
 
 ### `] threw `
 
