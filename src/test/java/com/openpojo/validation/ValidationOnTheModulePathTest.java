@@ -46,8 +46,9 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
- * Validates the {@code shop} module's {@code Item}, whose setter and {@code hashCode} are wrong, and its {@code Price},
- * which has no defect and only final fields, in a JVM of its own three ways: on the class path; on the module path, as
+ * Validates the {@code shop} module's {@code Item}, whose setter and {@code hashCode} are wrong, its {@code Price},
+ * which has no defect and only final fields, and its {@code Brand}, which has no defect and only the field it inherits
+ * from {@code Named}, in a JVM of its own three ways: on the class path; on the module path, as
  * the module {@code shop} beside OpenPojo as the module {@code com.openpojo}, with the package exported and not
  * opened; and there again with the package opened to OpenPojo. From Java 26 it runs the opened module twice more in
  * a JVM that denies writes to final fields: without, and with, the flag that allows OpenPojo to write them.
@@ -56,6 +57,7 @@ public class ValidationOnTheModulePathTest {
   private static final int TIMEOUT_MINUTES = 2;
   private static final String ITEM = ShopModule.MODEL_PACKAGE + ".Item";
   private static final String PRICE = ShopModule.MODEL_PACKAGE + ".Price";
+  private static final String NAMED = ShopModule.MODEL_PACKAGE + ".Named";
   private static final String ADD_OPENS = ShopModule.NAME + "/" + ShopModule.MODEL_PACKAGE + "="
       + OpenPojoJar.MODULE_NAME;
   private static final String DENY_FINAL_FIELD_WRITES = "--illegal-final-field-mutation=deny";
@@ -129,6 +131,12 @@ public class ValidationOnTheModulePathTest {
   }
 
   @Test
+  public void whereTheFieldsAreReachedAClassWithOnlyAnInheritedFieldAndNoDefectPasses() {
+    for (Map<String, String> rows : Arrays.asList(onTheClassPath, opened))
+      Assert.assertEquals(Main.PASSED, rows.get(Main.EQUALS_OF_AN_INHERITED_FIELD));
+  }
+
+  @Test
   public void whereTheFieldsAreReachedTheTesterToldToSkipBothFieldsPasses() {
     for (Map<String, String> rows : Arrays.asList(onTheClassPath, opened))
       Assert.assertEquals(Main.PASSED, rows.get(Main.EQUALS_SKIPPING_BOTH));
@@ -148,6 +156,12 @@ public class ValidationOnTheModulePathTest {
   public void inAPackageNotOpenedTheEqualsAndHashCodeTesterFailsOnTheFinalFieldItCannotReach() {
     assertThat(notOpened.get(Main.EQUALS_OF_FINAL_FIELDS),
         containsString(cannotReach("private final java.lang.String " + PRICE + ".currency")));
+  }
+
+  @Test
+  public void inAPackageNotOpenedTheEqualsAndHashCodeTesterFailsOnTheInheritedFieldItCannotReach() {
+    assertThat(notOpened.get(Main.EQUALS_OF_AN_INHERITED_FIELD),
+        containsString(cannotReach("private java.lang.String " + NAMED + ".name")));
   }
 
   @Test

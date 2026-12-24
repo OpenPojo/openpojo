@@ -20,6 +20,7 @@ package com.openpojo.utils.modulepath.shop;
 
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.utils.modulepath.shop.model.Brand;
 import com.openpojo.utils.modulepath.shop.model.Item;
 import com.openpojo.utils.modulepath.shop.model.Price;
 import com.openpojo.validation.ValidatorBuilder;
@@ -28,9 +29,9 @@ import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.SetterTester;
 
 /**
- * The program of the {@code shop} module: validates {@link Item} four ways and {@link Price} one way, writes a final
- * field of a {@link Price}, and prints one line for each, so the JVM that started it can read what each said where it
- * ran.
+ * The program of the {@code shop} module: validates {@link Item} four ways, {@link Price} and {@link Brand} one way
+ * each, writes a final field of a {@link Price}, and prints one line for each, so the JVM that started it can read
+ * what each said where it ran.
  */
 public final class Main {
   public static final String ROW = "ROW ";
@@ -40,6 +41,7 @@ public final class Main {
   public static final String EQUALS_WITH_RULE = "EqualsAndHashCodeTester with NoInaccessibleFieldsRule";
   public static final String EQUALS_SKIPPING_BOTH = "EqualsAndHashCodeTester told to skip both fields";
   public static final String EQUALS_OF_FINAL_FIELDS = "EqualsAndHashCodeTester on final fields";
+  public static final String EQUALS_OF_AN_INHERITED_FIELD = "EqualsAndHashCodeTester on an inherited field";
   public static final String FINAL_FIELD_WRITE = "PojoField.set on a final field";
   public static final String PASSED = "PASSED";
   public static final String WRITTEN = "WRITTEN";
@@ -56,6 +58,7 @@ public final class Main {
         .with(new EqualsAndHashCodeTester()));
     row(EQUALS_SKIPPING_BOTH, Item.class, ValidatorBuilder.create().with(new EqualsAndHashCodeTester("name", "note")));
     row(EQUALS_OF_FINAL_FIELDS, Price.class, ValidatorBuilder.create().with(new EqualsAndHashCodeTester()));
+    row(EQUALS_OF_AN_INHERITED_FIELD, Brand.class, ValidatorBuilder.create().with(new EqualsAndHashCodeTester()));
     System.out.println(ROW + FINAL_FIELD_WRITE + SEPARATOR + writeTheCurrencyOfAPrice());
   }
 
