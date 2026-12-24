@@ -21,6 +21,7 @@ package com.openpojo.validation;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 import com.openpojo.random.RandomGenerator;
@@ -33,6 +34,11 @@ import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 
 /**
+ * Builds a {@link Validator} from rules, testers and a configuration of its own: random generators, accessor prefixes,
+ * the bytecode check of accessors and a seed. The configuration applies while the validator runs, on the thread that
+ * runs it. A validator run while another is already running on the thread, from a rule or a tester, uses the
+ * configuration of the one already running in place of its own, seed included, and logs a warning.
+ *
  * @author oshoukry
  */
 public class ValidatorBuilder {
@@ -47,7 +53,7 @@ public class ValidatorBuilder {
   private final Set<String> fieldPrefixes = new LinkedHashSet<String>();
   private final Set<String> getterPrefixes = new LinkedHashSet<String>();
   private final Set<String> setterPrefixes = new LinkedHashSet<String>();
-  private Long seed;
+  private long seed = new Random().nextLong();
   private boolean accessorsCheckedByBytecode;
 
   private ValidatorBuilder() {
@@ -207,8 +213,12 @@ public class ValidatorBuilder {
   }
 
   /**
-   * Draw the random values of the built validator from this seed instead of the JVM's, so its runs repeat whatever ran
-   * before them. A failure names it as {@code ValidatorBuilder.withSeed(<seed>)}. The JVM's seed is not affected.
+   * Draw the random values of the built validator from this seed, so its testers draw the same values on any thread,
+   * whatever ran before them. Without it, the validator draws from a seed its builder made when it was created, the
+   * same for every validator the builder builds. A failure names the seed of its validator as
+   * {@code ValidatorBuilder.withSeed(<seed>L)}, whether it was given here or made by the builder, and the validator
+   * logs it at DEBUG each time it starts, under the logger {@code com.openpojo.validation.Validator}, for a run that
+   * never gets to fail.
    *
    * @param seed
    *     the seed, such as one a failure named.
@@ -224,12 +234,9 @@ public class ValidatorBuilder {
       throw ValidationException.getInstance("You must add at least 1 Rule or Tester before building Validator");
     if (accessorsCheckedByBytecode)
       ASMRequirement.require(BYTECODE_CHECK_NEEDS_ASM, WITHOUT_THE_BYTECODE_CHECK);
-    Validator validator = new DefaultValidator(rules, testers, stopAtFirstViolation);
-    if (randomGenerators.isEmpty() && fieldPrefixes.isEmpty() && getterPrefixes.isEmpty() && setterPrefixes.isEmpty()
-        && seed == null && !accessorsCheckedByBytecode)
-      return validator;
-    return new ConfiguredValidator(validator, new ScopedConfiguration(randomGenerators, fieldPrefixes,
-        getterPrefixes, setterPrefixes, seed, accessorsCheckedByBytecode));
+    return new ConfiguredValidator(new DefaultValidator(rules, testers, stopAtFirstViolation),
+        new ScopedConfiguration(randomGenerators, fieldPrefixes, getterPrefixes, setterPrefixes, seed,
+            accessorsCheckedByBytecode));
   }
 
   static void requireASM(boolean asmLoaded, Version asmVersion, boolean asmIsASM9) {

@@ -46,8 +46,8 @@ Every field that can change has a setter.
 ### `GetterTester`
 Each getter returns its field's value.
 
-- **How** puts a random value in the field, then calls the getter. A final field gets its value through the
-  constructor.
+- **How** puts a random value in the field, then calls the getter; then again with a value that differs. A final
+  field gets its values through the constructor, on two instances.
 - **Leaves alone** fields with no getter.
 - **Option** `new GetterTester("cachedHash")` skips the fields you name.
 </div>
@@ -56,7 +56,7 @@ Each getter returns its field's value.
 ### `SetterTester`
 Each setter stores the value it's given.
 
-- **How** calls the setter with a random value, then reads the field.
+- **How** calls the setter with a random value, then reads the field; then again with a value that differs.
 - **Also** a fluent setter that returns `this` passes. A wither must return a copy holding the value and leave the
   original alone.
 - **Option** `new SetterTester("cachedHash")` skips the fields you name.
@@ -83,7 +83,8 @@ A getter is `getName()`, `isActive()` or a record-style `name()`. Add your own p
 `equals` and `hashCode` keep their contract.
 
 - **How** builds an instance, an equal copy, and one instance per field that differs in that field only.
-- **Fails** copies that aren't equal or hash differently, and a field that changes `hashCode` but not `equals`.
+- **Fails** copies that aren't equal or hash differently, a field that changes `hashCode` but not `equals`, and a
+  field OpenPojo can't reach.
 - **Leaves alone** classes that don't override `equals`.
 - **Option** `.strict()` also fails a field left out of `equals`. Named fields are exempt:
   `new EqualsAndHashCodeTester("id").strict()`.

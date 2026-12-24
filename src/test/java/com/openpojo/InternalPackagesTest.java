@@ -72,6 +72,7 @@ public class InternalPackagesTest {
       "validation.ValidatorBuilder uses reflection.internal.version.Version",
       "validation.ValidatorBuilder uses registry.internal.ScopedConfiguration",
       "validation.affirm.AffirmationFactory uses reflection.internal.facade.FacadeFactory",
+      "validation.internal.DefaultValidator uses reflection.internal.service.StrictPackageScan",
       "validation.rule.impl.NoInaccessibleFieldsRule uses reflection.internal.runtime.Accessibility",
       "validation.test.impl.AccessorHint uses reflection.internal.impl.AccessorSearch",
       "validation.test.impl.AccessorHint uses registry.internal.ScopedConfiguration",

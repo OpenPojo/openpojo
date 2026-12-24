@@ -25,13 +25,16 @@ sequenceDiagram
 
 ??? info "Go deeper: why a seed repeats a run"
 
-    Before each tester runs on a class, the random source is reseeded from the run's seed and the class name. A class
-    gets the same values whatever ran before it, so the seed in a failure reproduces it alone.
+    Before each tester runs on a class, the random source is reseeded from the validator's seed and the class name. A
+    class gets the same values whatever ran before it, on any thread, so the seed in a failure reproduces it alone.
+    For a run that hangs before it can fail, the validator logs its seed at DEBUG when it starts, under the logger
+    `com.openpojo.validation.Validator`.
 
 ??? info "Go deeper: what is skipped"
 
     - Interfaces and enums: rules run, testers don't.
     - Synthetic classes: skipped, with a warning.
-    - Fields the JDK won't open (JDK 16+): skipped with a warning, unless `NoInaccessibleFieldsRule` is added.
+    - Fields the JDK won't open (JDK 16+): skipped with a warning, unless `NoInaccessibleFieldsRule` is added. A
+      tester that needs such a field fails on it.
 
-    Each skip is logged, and listed with any failure.
+    Each skip is logged, and listed with any failure. A run in which nothing else was given fails.

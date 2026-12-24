@@ -30,13 +30,19 @@ import com.openpojo.reflection.internal.impl.sample.barename.notaccessors.ItemsW
 import com.openpojo.reflection.internal.impl.sample.bytecode.ItemsWithASetSize;
 import com.openpojo.reflection.internal.version.VersionFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
+import com.openpojo.utils.classfile.ClassFileVersionLoader;
 import org.junit.Assert;
 import org.junit.Test;
 import org.objectweb.asm.Opcodes;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.endsWith;
+import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.CoreMatchers.sameInstance;
+import static org.hamcrest.CoreMatchers.startsWith;
 import static org.junit.Assert.assertThat;
 
 public class FieldUsesTest {
@@ -143,19 +149,41 @@ public class FieldUsesTest {
 
   @Test
   public void aLinkageErrorThatDoesNotNameASMIsReportedAsItIs() {
-    ASMNotLoadedException failure = FieldUses.cannotLink("Cannot read: ",
-        new IncompatibleClassChangeError("Found interface X, but class was expected"));
+    LinkageError cannotLinkASM = new IncompatibleClassChangeError("Found interface X, but class was expected");
+
+    ASMNotLoadedException failure = FieldUses.cannotLink("Cannot read: ", cannotLinkASM);
 
     assertThat(failure.getMessage(), containsString("Found interface X, but class was expected"));
     assertThat(failure.getMessage(), not(containsString("out of the reach")));
+    assertThat(failure.getCause(), sameInstance((Throwable) cannotLinkASM));
   }
 
   @Test
   public void aLinkageErrorThatNamesASMIsReportedAsASMOutOfReach() {
-    ASMNotLoadedException failure = FieldUses.cannotLink("Cannot read: ",
-        new NoClassDefFoundError("org/objectweb/asm/ClassVisitor"));
+    LinkageError cannotLinkASM = new NoClassDefFoundError("org/objectweb/asm/ClassVisitor");
+
+    ASMNotLoadedException failure = FieldUses.cannotLink("Cannot read: ", cannotLinkASM);
 
     assertThat(failure.getMessage(), containsString("out of the reach of OpenPojo's class loader"));
+    assertThat(failure.getCause(), sameInstance((Throwable) cannotLinkASM));
+  }
+
+  @Test
+  public void aClassASMCannotOpenIsRefusedNamingTheAccessorTheFieldAndTheWayOut() throws Exception {
+    Class<?> newer = new ClassFileVersionLoader(99, MutableWithAWither.class).copyOf(MutableWithAWither.class);
+
+    try {
+      FieldUses.reads(field(newer, "name"), method(newer, "name"));
+    } catch (ASMReadException expected) {
+      assertThat(expected.getMessage(), startsWith("Cannot read the bytecode of [" + MutableWithAWither.class.getName()
+          + ".name] to tell whether it is the getter of field [name]: Cannot open [class "
+          + MutableWithAWither.class.getName() + "] with ASM ["));
+      assertThat(expected.getMessage(), endsWith(". Put an ASM 9 that reads this class file on the test classpath,"
+          + " or validate without withAccessorsCheckedByBytecode()"));
+      assertThat(expected.getCause(), instanceOf(ASMReadException.class));
+      return;
+    }
+    Assert.fail("A class ASM cannot open was read");
   }
 
   private static Field field(Class<?> clazz, String name) throws NoSuchFieldException {

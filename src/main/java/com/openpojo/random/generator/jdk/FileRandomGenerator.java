@@ -28,8 +28,8 @@ import com.openpojo.random.RandomSource;
 /**
  * Names a file by a random relative path, which need not exist, drawn from {@link RandomSource} so the seed repeats it.
  * <p>
- * A File is not built through one of its constructors: the JVM lists them in an order that can change from one run to
- * the next, and {@code File(URI)} refuses any URI that is not a {@code file:} URI.
+ * A File is not built through one of its constructors: {@code File(String)}, the first of them, would make a path of
+ * any random text, and {@code File(URI)} refuses any URI that is not a {@code file:} URI.
  *
  * @author oshoukry
  */

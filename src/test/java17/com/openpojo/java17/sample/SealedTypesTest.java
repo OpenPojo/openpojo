@@ -51,6 +51,7 @@ import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
@@ -144,6 +145,26 @@ public class SealedTypesTest {
       return;
     }
     Assert.fail("A sealed interface was made when no permitted subclass could be");
+  }
+
+  @Test
+  public void whenNoPermittedSubclassCanBeMadeAClassASMCouldNotOpenIsTheCauseToo() {
+    // The permitted subclasses are tried in a random order, so one run could have the truck first by chance.
+    for (int run = 0; run < 20; run++) {
+      try {
+        PermittedSubclasses.makeOne(AVehicle.class, new PermittedSubclasses.Maker() {
+          public Object make(Class<?> permittedSubclass) {
+            if (permittedSubclass == ATruck.class)
+              throw ASMReadException.getInstance("ASM cannot open it");
+            throw new IllegalStateException("cannot make " + permittedSubclass.getName());
+          }
+        });
+        Assert.fail("A sealed interface was made when no permitted subclass could be");
+      } catch (ReflectionException expected) {
+        Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof ASMReadException);
+        Assert.assertEquals(5, expected.getSuppressed().length);
+      }
+    }
   }
 
   @Test

@@ -26,7 +26,6 @@ import java.util.Set;
 
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.java.Java;
-import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * This is a facade that simplifies reading classes out of a JarFile.
@@ -55,7 +54,7 @@ public class FileSystemReader {
 
     for (final File entry : getEntries()) {
       final String className = fromJDKPathToJDKPackage(packageName) + Java.PACKAGE_DELIMITER + entry.getName();
-      final Class<?> classEntry = getAsClass(className);
+      final Type classEntry = getAsClass(className);
       if (classEntry != null) {
         types.add(classEntry);
       }
@@ -93,11 +92,11 @@ public class FileSystemReader {
     return directory.listFiles();
   }
 
-  private Class<?> getAsClass(final String entry) {
+  private Type getAsClass(final String entry) {
     if (Helper.isClass(entry)) {
       String className = Helper.getFQClassName(entry);
 
-      return ClassUtil.loadClass(className, false);
+      return Helper.loadClass(className);
     }
     return null;
   }

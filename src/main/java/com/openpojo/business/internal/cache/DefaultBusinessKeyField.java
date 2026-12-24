@@ -18,8 +18,10 @@
 
 package com.openpojo.business.internal.cache;
 
+import java.lang.reflect.Field;
+
 import com.openpojo.business.annotation.BusinessKey;
-import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.exception.ReflectionException;
 
 /**
  * @author oshoukry
@@ -29,14 +31,20 @@ public class DefaultBusinessKeyField implements BusinessKeyField {
   private final boolean isComposite;
   private final boolean isCaseSensitive;
   private final boolean isRequired;
-  private final PojoField pojoField;
+  private final Field field;
 
-  public DefaultBusinessKeyField(PojoField pojoField) {
-    this.pojoField = pojoField;
-    BusinessKey annotation = pojoField.getAnnotation(BusinessKey.class);
+  /**
+   * @param field
+   *     A field annotated with {@link BusinessKey}. It is made accessible here; what the JDK says when it refuses
+   *     comes out as it is.
+   */
+  public DefaultBusinessKeyField(Field field) {
+    this.field = field;
+    BusinessKey annotation = field.getAnnotation(BusinessKey.class);
     isComposite = annotation.composite();
     isCaseSensitive = annotation.caseSensitive();
     isRequired = annotation.required();
+    field.setAccessible(true);
   }
 
   public boolean isComposite() {
@@ -52,15 +60,19 @@ public class DefaultBusinessKeyField implements BusinessKeyField {
   }
 
   public Object get(Object instance) {
-    return pojoField.get(instance);
+    try {
+      return field.get(instance);
+    } catch (IllegalAccessException | IllegalArgumentException | NullPointerException refused) {
+      throw ReflectionException.getInstance(refused.getMessage(), refused);
+    }
   }
 
   public boolean isArray() {
-    return pojoField.isArray();
+    return field.getType().isArray();
   }
 
   public String toString() {
-    return String.format("DefaultBusinessKeyField [isRequired=%s, isComposite=%s, isCaseSensitive=%s, pojoField=%s]",
-        isRequired, isComposite, isCaseSensitive, pojoField);
+    return String.format("DefaultBusinessKeyField [isRequired=%s, isComposite=%s, isCaseSensitive=%s, field=%s]",
+        isRequired, isComposite, isCaseSensitive, field);
   }
 }

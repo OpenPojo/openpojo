@@ -67,6 +67,9 @@
 
   <properties>
     <asm.version>9.11.1</asm.version>
+    <!-- The oldest ASM OpenPojo accepts, which reads class files up to Java 16: on JDK 17+ it is copied to
+         target/old-asm for the tests that run OpenPojo with an ASM older than the class files (#296). -->
+    <asm.oldest.version>9.0</asm.oldest.version>
     <hamcrest.version>3.0</hamcrest.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -98,6 +101,7 @@
     <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
+    <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <extra-enforcer-rules.version>1.14.0</extra-enforcer-rules.version>
@@ -480,13 +484,40 @@
       </properties>
     </profile>
     <profile>
-      <!-- Record, sealed and hidden-class samples (src/test/java17) need release 17, so only JDK 17+ compiles them. -->
+      <!-- Record, sealed and hidden-class samples (src/test/java17) need release 17, so only JDK 17+ compiles them.
+           The tests there that run OpenPojo with an ASM older than their class files get that ASM copied. -->
       <id>java17-tests</id>
       <activation>
         <jdk>[17,)</jdk>
       </activation>
       <build>
         <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <version>${maven-dependency-plugin.version}</version>
+            <executions>
+              <execution>
+                <!-- Not a dependency: Maven keeps one version of an artifact, and the tests need this one beside the
+                     ASM OpenPojo is built with. -->
+                <id>old-asm</id>
+                <phase>generate-test-resources</phase>
+                <goals>
+                  <goal>copy</goal>
+                </goals>
+                <configuration>
+                  <artifactItems>
+                    <artifactItem>
+                      <groupId>org.ow2.asm</groupId>
+                      <artifactId>asm</artifactId>
+                      <version>${asm.oldest.version}</version>
+                    </artifactItem>
+                  </artifactItems>
+                  <outputDirectory>${project.build.directory}/old-asm</outputDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-compiler-plugin</artifactId>

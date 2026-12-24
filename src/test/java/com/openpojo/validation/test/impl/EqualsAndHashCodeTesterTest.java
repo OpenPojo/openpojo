@@ -41,6 +41,7 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ACircle;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AClampedCount;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AConstructorTakingAnUnmakeableSource;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ACountFromAStart;
+import com.openpojo.validation.test.impl.sampleclasses.equality.ACountThatStopsVaryingOnceCompared;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldLeftOutOfEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFieldWithOneValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AFinalFieldWithNoBinding;
@@ -53,6 +54,9 @@ import com.openpojo.validation.test.impl.sampleclasses.equality.ALockedComparing
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASequenceNumber;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AShape;
 import com.openpojo.validation.test.impl.sampleclasses.equality.ASkippedMutableArrayFromTheConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithACopyConstructor;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithACopyConstructorShorterThanTheOther;
+import com.openpojo.validation.test.impl.sampleclasses.equality.AValueWithConstructorsOfOneLength;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AcceptsOnlyTheFirstBoxOfEachValue;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractComparingAStringWithDoubleEquals;
 import com.openpojo.validation.test.impl.sampleclasses.equality.AnAbstractCounter;
@@ -101,6 +105,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -452,6 +457,32 @@ public class EqualsAndHashCodeTesterTest {
   }
 
   @Test
+  public void makesEveryInstanceThroughTheFirstByParameterTypeNameOfTwoConstructorsOfOneLength() {
+    AValueWithConstructorsOfOneLength.reset();
+
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), AValueWithConstructorsOfOneLength.class);
+
+    assertThat(AValueWithConstructorsOfOneLength.madeBy().isEmpty(), equalTo(false));
+    assertThat(AValueWithConstructorsOfOneLength.madeBy().contains("(BigDecimal)"), equalTo(false));
+  }
+
+  @Test
+  public void passesAValueWithACopyConstructorBesideAnotherOfOneLength() {
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(), AValueWithACopyConstructor.class);
+  }
+
+  @Test
+  public void makesEveryInstanceThroughAConstructorThatDoesNotTakeItsOwnClassThoughACopyConstructorIsShorter() {
+    AValueWithACopyConstructorShorterThanTheOther.reset();
+
+    CommonCode.shouldPassTesterValidation(new EqualsAndHashCodeTester(),
+        AValueWithACopyConstructorShorterThanTheOther.class);
+
+    assertThat(AValueWithACopyConstructorShorterThanTheOther.madeBy().isEmpty(), equalTo(false));
+    assertThat(AValueWithACopyConstructorShorterThanTheOther.madeBy().contains("copy"), equalTo(false));
+  }
+
+  @Test
   public void namesTheSeedInItsFailures() {
     assertThat(failureOf(new EqualsAndHashCodeTester(), EqualToNull.class), containsString("(random values from "));
   }
@@ -615,6 +646,15 @@ public class EqualsAndHashCodeTesterTest {
     assertThat(failureOf(new EqualsAndHashCodeTester().strict(), IgnoresItsArgument.class),
         containsString("could not vary field [count], so whether it takes part in equals() is not checked: the 20"
             + " other values tried for constructor argument 0 all left it unchanged"));
+  }
+
+  @Test
+  public void triesTwentyOtherArgumentsForAFieldTheConstructorStopsVarying() {
+    ACountThatStopsVaryingOnceCompared.startVarying();
+
+    new EqualsAndHashCodeTester().run(PojoClassFactory.getPojoClass(ACountThatStopsVaryingOnceCompared.class));
+
+    assertThat(ACountThatStopsVaryingOnceCompared.countOtherArgumentsTriedSinceTheFirstCompare(), equalTo(20));
   }
 
   @Test

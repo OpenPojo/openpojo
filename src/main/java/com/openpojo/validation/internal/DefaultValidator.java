@@ -24,7 +24,8 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
-import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.filters.FilterChain;
+import com.openpojo.reflection.internal.service.StrictPackageScan;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
@@ -34,6 +35,9 @@ import com.openpojo.validation.utils.ValidationHelper;
  * Runs the rules and testers on the classes asked for. Each {@code validate} method runs on its own and calls no other
  * public method of this class, so a subclass may override any of them, and call {@code super}, without the others
  * passing through its override or calling back into it.
+ * <br>
+ * A package and filters that select no class fail here, naming the package; a run that validates none of its classes
+ * fails in {@link ValidationHelper#runValidation(List, List, List, boolean)}.
  *
  * @author oshoukry
  */
@@ -69,18 +73,31 @@ public class DefaultValidator implements Validator {
   }
 
   public List<PojoClass> validate(String packageName, PojoClassFilter... filters) {
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClasses(packageName, filters);
+    List<PojoClass> pojoClasses = StrictPackageScan.of(packageName, filters);
+    if (pojoClasses.isEmpty())
+      throw ViolationReport.assertionError("No classes to validate in package [" + packageName + "]" + counted(filters)
+          + ".");
     run(pojoClasses);
     return pojoClasses;
   }
 
   public List<PojoClass> validateRecursively(String packageName, PojoClassFilter... filters) {
-    List<PojoClass> pojoClasses = PojoClassFactory.getPojoClassesRecursively(packageName, filters);
+    List<PojoClass> pojoClasses = StrictPackageScan.recursively(packageName, filters);
+    if (pojoClasses.isEmpty())
+      throw ViolationReport.assertionError("No classes to validate in package [" + packageName
+          + "] and its sub-packages" + counted(filters) + ".");
     run(pojoClasses);
     return pojoClasses;
   }
 
   private void run(List<PojoClass> pojoClasses) {
     ValidationHelper.runValidation(pojoClasses, this.rules, this.testers, stopAtFirstViolation);
+  }
+
+  private static String counted(PojoClassFilter[] filters) {
+    int applied = new FilterChain(filters).size();
+    if (applied == 0)
+      return "";
+    return " with " + applied + (applied == 1 ? " filter" : " filters");
   }
 }

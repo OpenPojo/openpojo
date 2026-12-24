@@ -6,7 +6,8 @@
 --8<-- "tutorial/WholePackageTest.java:test"
 ```
 
-New classes are tested the day they're added. The count catches a filter that drops too much.
+New classes are tested the day they're added. A run that selects no class fails on its own, so the count isn't
+needed for that: it catches a filter that drops some.
 
 ??? info "Go deeper: choose the classes"
 

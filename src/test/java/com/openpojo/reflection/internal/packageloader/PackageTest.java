@@ -18,7 +18,10 @@
 
 package com.openpojo.reflection.internal.packageloader;
 
+import java.util.List;
+
 import com.openpojo.random.RandomFactory;
+import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
@@ -39,6 +42,22 @@ public class PackageTest {
 
     javaPackage = new Package(this.getClass().getPackage().getName());
     Affirm.affirmTrue("Valid package evaluated to as invalid?!", javaPackage.isValid());
+  }
+
+  @Test
+  public void aPackageIsReadThroughOpenPojosClassLoaderWhenTheThreadHasNoContextClassLoader() {
+    String packageName = "com.openpojo.utils.dummypackage";
+    List<PojoClass> expected = PojoClassFactory.getPojoClasses(packageName);
+    Affirm.affirmFalse("No classes found in " + packageName, expected.isEmpty());
+
+    Thread thread = Thread.currentThread();
+    ClassLoader original = thread.getContextClassLoader();
+    thread.setContextClassLoader(null);
+    try {
+      Affirm.affirmEquals("Classes of " + packageName, expected, PojoClassFactory.getPojoClasses(packageName));
+    } finally {
+      thread.setContextClassLoader(original);
+    }
   }
 
   @Test

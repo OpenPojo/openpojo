@@ -80,22 +80,32 @@ public final class Accessibility {
 
   /**
    * @param member a field that could not be written.
-   * @return why a final field cannot be written and what to do about it.
+   * @return why a final field cannot be written and what to do about it: the flag it names allows the write to
+   * ALL-UNNAMED when OpenPojo is on the class path, to its module com.openpojo when it is on the module path.
    */
   public static String finalFieldWriteMessage(Member member) {
+    return finalFieldWriteMessage(member, Accessibility.class);
+  }
+
+  static String finalFieldWriteMessage(Member member, Class<?> writer) {
     if (Modifier.isStatic(member.getModifiers()))
       return "Cannot write [" + member + "]: no JDK allows writing a static final field through reflection.";
     return "Cannot write final field [" + member + "]: this JVM denies reflective writes to final fields (JEP 500)."
         + " Set the field through the constructor instead, or start the test JVM with"
-        + " [--enable-final-field-mutation=ALL-UNNAMED].";
+        + " [--enable-final-field-mutation=" + moduleOrAllUnnamed(writer) + "].";
   }
 
   /**
    * @param type a class.
-   * @return "--add-opens module/package=ALL-UNNAMED" for the type's package, or null on Java 8, for the unnamed module,
-   * or when the module cannot be read.
+   * @return the flag that opens the type's package to OpenPojo: "--add-opens module/package=ALL-UNNAMED" when OpenPojo
+   * is on the class path, "--add-opens module/package=com.openpojo" when it is on the module path; or null on Java 8,
+   * for the unnamed module, or when the module cannot be read.
    */
   public static String addOpensFlag(Class<?> type) {
+    return addOpensFlag(type, Accessibility.class);
+  }
+
+  static String addOpensFlag(Class<?> type, Class<?> openedTo) {
     if (type == null || JavaRuntime.featureVersion() < 9)
       return null;
     String moduleName = moduleName(type);
@@ -105,7 +115,12 @@ public final class Accessibility {
     int lastDot = className.lastIndexOf('.');
     if (lastDot < 0)
       return null;
-    return "--add-opens " + moduleName + "/" + className.substring(0, lastDot) + "=ALL-UNNAMED";
+    return "--add-opens " + moduleName + "/" + className.substring(0, lastDot) + "=" + moduleOrAllUnnamed(openedTo);
+  }
+
+  private static String moduleOrAllUnnamed(Class<?> type) {
+    String moduleName = moduleName(type);
+    return moduleName == null ? "ALL-UNNAMED" : moduleName;
   }
 
   private static String moduleName(Class<?> type) {

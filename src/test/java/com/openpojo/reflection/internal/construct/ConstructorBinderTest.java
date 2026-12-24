@@ -26,6 +26,7 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.sampleclasses.AChildHidingItsParentsName;
+import com.openpojo.reflection.construct.sampleclasses.AFinalFieldAssignedByConstructorsOfOneLength;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedCrosswise;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsAssignedFromConstructor;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsNotFromArguments;
@@ -33,6 +34,7 @@ import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWatchedForWrit
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithConstructorsRefusedForASM;
 import com.openpojo.reflection.construct.sampleclasses.FinalFieldsWithRejectingConstructor;
 import com.openpojo.reflection.construct.sampleclasses.RefusedForWantOfASM;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.registry.internal.ScopedConfiguration;
 import org.junit.BeforeClass;
@@ -115,7 +117,7 @@ public class ConstructorBinderTest {
   public void shouldNotBindADerivedFieldThatMatchesItsArgumentForTheFirstValuesTried() {
     PojoClass pojoClass = getPojoClass(FinalFieldsNotFromArguments.class);
     ScopedConfiguration previous = new ScopedConfiguration(
-        Collections.<RandomGenerator>singletonList(new DigitsFirstThenLetters(4)), Collections.<String>emptyList(), null)
+        Collections.<RandomGenerator>singletonList(new DigitsFirstThenLetters(4)), Collections.<String>emptyList(), 0L)
         .enter();
     try {
       ConstructorBindings bindings = ConstructorBinder.bindFinalFields(pojoClass);
@@ -135,6 +137,15 @@ public class ConstructorBinderTest {
   }
 
   @Test
+  public void shouldBindThroughTheFirstByParameterTypeNameOfTwoConstructorsOfOneLength() {
+    PojoClass pojoClass = getPojoClass(AFinalFieldAssignedByConstructorsOfOneLength.class);
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "value"));
+
+    assertThat("No binding for the field value", binding, notNullValue());
+    assertThat(binding.getConstructor().getParameterTypes(), is(new Class<?>[] { String.class }));
+  }
+
+  @Test
   public void shouldGenerateANonNullBoundArgument() {
     PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
     ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
@@ -151,6 +162,18 @@ public class ConstructorBinderTest {
     Object firstValue = first.get(binding.newInstance());
     assertThat(firstValue, notNullValue());
     assertThat(first.get(binding.newInstance()), not(firstValue));
+  }
+
+  @Test
+  public void shouldBuildAnInstanceFromTheArgumentsGiven() {
+    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
+    PojoField first = field(pojoClass, "first");
+    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
+
+    Object instance = binding.newInstance(new Object[] { "kept", "bound" });
+
+    assertThat(first.get(instance), is((Object) "bound"));
+    assertThat(field(pojoClass, "second").get(instance), is((Object) "kept"));
   }
 
   @Test
@@ -225,7 +248,7 @@ public class ConstructorBinderTest {
     try {
       bindings.get(field(pojoClass, fieldName));
     } catch (RuntimeException refused) {
-      assertThat(ASMNotLoadedException.findIn(refused), sameInstance(ASM_REFUSAL));
+      assertThat(ASMException.findIn(refused), sameInstance(ASM_REFUSAL));
       return;
     }
     throw new AssertionError("Expected the ASM refusal for field " + fieldName);

@@ -18,15 +18,11 @@
 
 package com.openpojo.reflection.internal.bytecode.asm;
 
-import org.objectweb.asm.ClassReader;
-
 /**
  * @author oshoukry
  */
 public interface SubClassDefinition {
   String GENERATED_CLASS_POSTFIX = "__Generated_OpenPojo";
-
-  ClassReader getClassReader();
 
   String getGeneratedClassNameAsJDKPath();
 

@@ -45,12 +45,14 @@ public class PojoClassImpl implements PojoClass {
 
   private final String name;
   private final Class<?> clazz;
+  private final Class<?> enclosingClass;
   private final List<PojoField> pojoFields;
   private final List<PojoMethod> pojoMethods;
 
   public PojoClassImpl(final Class<?> clazz, final List<PojoField> pojoFields, final List<PojoMethod> pojoMethods) {
     this.clazz = clazz;
     this.name = clazz.getName();
+    this.enclosingClass = clazz.getEnclosingClass();
     this.pojoFields = Collections.unmodifiableList(pojoFields);
     this.pojoMethods = Collections.unmodifiableList(pojoMethods);
   }
@@ -122,7 +124,7 @@ public class PojoClassImpl implements PojoClass {
 
   public PojoClass getEnclosingClass() {
     if (isNestedClass())
-      return PojoClassFactory.getPojoClass(clazz.getEnclosingClass());
+      return PojoClassFactory.getPojoClass(enclosingClass);
 
     return null;
   }
@@ -144,7 +146,7 @@ public class PojoClassImpl implements PojoClass {
   }
 
   public boolean isNestedClass() {
-    return clazz.getEnclosingClass() != null;
+    return enclosingClass != null;
   }
 
   public boolean isStatic() {

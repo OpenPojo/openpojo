@@ -43,9 +43,17 @@ public final class FacadeFactory {
     return PojoClassFactory.getPojoClass(getLoadedFacadeClass(facadeNames));
   }
 
+  /**
+   * The facades are OpenPojo's own classes, so they are loaded through OpenPojo's class loader: a thread's context
+   * class loader may not see OpenPojo, or may see another copy of it.
+   *
+   * @param facadeNames
+   *     The fully qualified class names of the possible facades.
+   * @return The first of them that loads.
+   */
   public static Class<?> getLoadedFacadeClass(final String[] facadeNames) {
     for (String facadeName : facadeNames) {
-      Class clazz = ClassUtil.loadClass(facadeName);
+      Class clazz = ClassUtil.loadClass(facadeName, true, FacadeFactory.class.getClassLoader());
       if (clazz != null)
         return clazz;
     }

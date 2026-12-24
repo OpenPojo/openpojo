@@ -25,15 +25,31 @@ import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.filters.FilterPackageInfo;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.internal.sample.DummyClass;
 import com.openpojo.validation.internal.sample.subpackage.AnotherDummyClass;
+import com.openpojo.validation.internal.subpackagesonly.model.MovedClass;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import org.junit.Assert;
 import org.junit.Test;
 
+import static org.hamcrest.Matchers.startsWith;
+
 public class DefaultValidatorTest {
+  private static final String SAMPLE = DummyClass.class.getPackage().getName();
+  private static final String SUB_PACKAGES_ONLY = "com.openpojo.validation.internal.subpackagesonly";
+  private static final String PACKAGE_INFO_ONLY = "com.openpojo.validation.internal.packageinfoonly";
+  private static final String NONE_VALIDATED_BUT_PACKAGE_INFO = "No classes were validated.\nSkipped:\n  - "
+      + PACKAGE_INFO_ONLY + ".package-info: a synthetic class, not validated; leave it out with "
+      + "FilterSyntheticClasses.";
+  private static final PojoClassFilter KEEPS_NOTHING = new PojoClassFilter() {
+    public boolean include(PojoClass pojoClass) {
+      return false;
+    }
+  };
 
   @Test
   public void rulesAndTestersAreTriggeredWhenValidation() {
@@ -114,6 +130,148 @@ public class DefaultValidatorTest {
 
     Assert.assertEquals(Arrays.asList(DummyClass.class.getName(), DummyClass.class.getName(),
         AnotherDummyClass.class.getName()), ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aPackageThatHoldsOnlySubPackagesFails() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SUB_PACKAGES_ONLY + "].",
+        () -> validator.validate(SUB_PACKAGES_ONLY));
+
+    Assert.assertEquals(Collections.singletonList(PojoClassFactory.getPojoClass(MovedClass.class)),
+        validator.validateRecursively(SUB_PACKAGES_ONLY));
+  }
+
+  @Test
+  public void aPackageNameWithATrailingDotFails() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SAMPLE + ".].", () -> validator.validate(SAMPLE + "."));
+  }
+
+  @Test
+  public void anEmptyPackageNameFails() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [].", () -> validator.validate(""));
+  }
+
+  /**
+   * Where the file system tells upper case from lower, the package is not there at all; where it does not, the
+   * package is found and none of its classes can be loaded under that name, which the run names them for (#294).
+   */
+  @Test
+  public void aPackageNameInTheWrongCaseFails() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+    String wrongCase = SAMPLE.replace(".sample", ".Sample");
+
+    try {
+      validator.validate(wrongCase);
+    } catch (ReflectionException expected) {
+      if (!expected.getMessage().equals("Package [" + wrongCase + "] is not valid"))
+        Assert.assertThat(expected.getMessage(),
+            startsWith("Package [" + wrongCase + "] has classes that cannot be loaded:\n  Class [" + wrongCase + "."));
+      return;
+    }
+    Assert.fail("a run that validated no class passed");
+  }
+
+  @Test
+  public void filtersThatKeepNothingFail() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] with 1 filter.",
+        () -> validator.validate(SAMPLE, KEEPS_NOTHING));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] with 2 filters.",
+        () -> validator.validate(SAMPLE, new FilterSpy(), KEEPS_NOTHING));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] and its sub-packages with 1 filter.",
+        () -> validator.validateRecursively(SAMPLE, KEEPS_NOTHING));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] and its sub-packages with 2 filters.",
+        () -> validator.validateRecursively(SAMPLE, new FilterSpy(), KEEPS_NOTHING));
+    Assert.assertEquals(Collections.emptyList(), ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aRecursiveRunOnAPackageWithNoClassBelowItFails() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SAMPLE + ".] and its sub-packages.",
+        () -> validator.validateRecursively(SAMPLE + "."));
+  }
+
+  @Test
+  public void aNullFilterArrayIsNoFilters() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SUB_PACKAGES_ONLY + "].",
+        () -> validator.validate(SUB_PACKAGES_ONLY, (PojoClassFilter[]) null));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + ".] and its sub-packages.",
+        () -> validator.validateRecursively(SAMPLE + ".", (PojoClassFilter[]) null));
+  }
+
+  @Test
+  public void theMessageCountsTheFiltersThatWereApplied() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes to validate in package [" + SUB_PACKAGES_ONLY + "].",
+        () -> validator.validate(SUB_PACKAGES_ONLY, (PojoClassFilter) null));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] with 1 filter.",
+        () -> validator.validate(SAMPLE, null, KEEPS_NOTHING, KEEPS_NOTHING));
+    assertNoClasses("No classes to validate in package [" + SAMPLE + "] and its sub-packages with 1 filter.",
+        () -> validator.validateRecursively(SAMPLE, null, KEEPS_NOTHING, KEEPS_NOTHING));
+  }
+
+  @Test
+  public void anEmptyListFails() {
+    DefaultValidator validator = new DefaultValidator(rules(new RuleSpy()), new ArrayList<Tester>());
+
+    assertNoClasses("No classes were validated.", () -> validator.validate(new ArrayList<PojoClass>()));
+  }
+
+  @Test
+  public void aPackageThatHoldsOnlyAPackageInfoFails() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validate(PACKAGE_INFO_ONLY));
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validateRecursively(PACKAGE_INFO_ONLY));
+    assertNoClasses("No classes to validate in package [" + PACKAGE_INFO_ONLY + "] with 1 filter.",
+        () -> validator.validate(PACKAGE_INFO_ONLY, new FilterPackageInfo()));
+    Assert.assertEquals(Collections.emptyList(), ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aSyntheticClassOnItsOwnFails() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+    PojoClass packageInfo = PojoClassFactory.getPojoClasses(PACKAGE_INFO_ONLY).get(0);
+
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validate(packageInfo));
+    assertNoClasses(NONE_VALIDATED_BUT_PACKAGE_INFO, () -> validator.validate(Collections.singletonList(packageInfo)));
+    Assert.assertEquals(Collections.emptyList(), ruleSpy.getInvocations());
+  }
+
+  @Test
+  public void aSyntheticClassBesideAnotherIsLeftOutOfTheRun() {
+    RuleSpy ruleSpy = new RuleSpy();
+    DefaultValidator validator = new DefaultValidator(rules(ruleSpy), new ArrayList<Tester>());
+    PojoClass packageInfo = PojoClassFactory.getPojoClasses(PACKAGE_INFO_ONLY).get(0);
+
+    validator.validate(Arrays.asList(packageInfo, PojoClassFactory.getPojoClass(DummyClass.class)));
+
+    Assert.assertEquals(Collections.singletonList(DummyClass.class.getName()), ruleSpy.getInvocations());
+  }
+
+  private static void assertNoClasses(String message, Runnable run) {
+    try {
+      run.run();
+    } catch (AssertionError noClasses) {
+      Assert.assertEquals(message, noClasses.getMessage());
+      return;
+    }
+    Assert.fail("a run that validated no class passed");
   }
 
   private void assertInvokedClasses(List<String> invocations, String... classNames) {

@@ -32,7 +32,6 @@ import com.openpojo.reflection.internal.bytecode.ByteCodeFactory;
 import com.openpojo.reflection.internal.construct.ArrayLengthBasedComparator;
 import com.openpojo.reflection.internal.construct.ConstructorArguments;
 import com.openpojo.reflection.internal.construct.GreaterThan;
-import com.openpojo.reflection.internal.construct.LessThan;
 import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.reflection.internal.type.Primitives;
@@ -64,6 +63,10 @@ public class InstanceFactory {
    * the no arg constructor.
    * If you want to pass null to a single/multiple parameter constructor, then create an array of the correct size
    * matching the parameters.
+   * Of several constructors the parameters fit, the first in the order of {@link PojoClass#getPojoConstructors()}
+   * that can be called is used. A parameter fits a constructor that takes its class or a supertype of it, and a null
+   * fits any that does not take a primitive there, so a String goes to a constructor that takes an Object when that
+   * one is listed before the one that takes a String.
    *
    * @param pojoClass
    *     The pojoClass to instantiate.
@@ -81,6 +84,7 @@ public class InstanceFactory {
 
   /**
    * This method returns a new instance using the constructor with the most parameters.
+   * Of several with the most, it is the first in the order of {@link PojoClass#getPojoConstructors()}.
    * The values for the constructor will come from RandomFactory.
    *
    * @param pojoClass
@@ -92,7 +96,18 @@ public class InstanceFactory {
   }
 
   /**
-   * This method returns a new instance using the constructor with the least parameters.
+   * Prefers no later constructor to an earlier one, so the first of the list that can be called is the one used.
+   */
+  private static final ArrayLengthBasedComparator FIRST_LISTED = new ArrayLengthBasedComparator() {
+    public boolean compare(final Class<?>[] leftHand, final Class<?>[] rightHand) {
+      return false;
+    }
+  };
+
+  /**
+   * This method returns a new instance using the first constructor in the order of
+   * {@link PojoClass#getPojoConstructors()} that can be called: the one with the least parameters among those that do
+   * not take the class itself, and one that takes it, such as a copy constructor, only when no other can be called.
    * The values for the constructor will come from RandomFactory.
    *
    * @param pojoClass
@@ -100,7 +115,7 @@ public class InstanceFactory {
    * @return a newly created instance of the class represented in the pojoClass.
    */
   public static Object getLeastCompleteInstance(final PojoClass pojoClass) {
-    return getInstanceByCriteria(pojoClass, new LessThan());
+    return getInstanceByCriteria(pojoClass, FIRST_LISTED);
   }
 
   private static boolean isSealedAbstractClass(final PojoClass pojoClass) {
@@ -133,7 +148,7 @@ public class InstanceFactory {
     final Class<?>[] parameterTypes = getTypes(parameters);
     PojoMethod refused = null;
     for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
-      if (!areEquivalentParameters(upCast(constructor.getParameterTypes()), parameterTypes))
+      if (!areEquivalentParameters(constructor.getParameterTypes(), parameterTypes))
         continue;
       if (constructor.isAccessible())
         return constructor;
@@ -155,25 +170,9 @@ public class InstanceFactory {
   }
 
   /**
-   * This method will upCast Native parameters to their equivalent Class-es.
-   *
-   * @param parameterTypes
-   *     The array of parameters needed to be upCast.
-   * @return An upcasted array of parameters (i.e. short -> Short, int -> Int, String doesn't change).
-   */
-  private static Class<?>[] upCast(final Class<?>[] parameterTypes) {
-    final Class<?>[] upCastedParameters = new Class[parameterTypes.length];
-
-    for (int idx = 0; idx < parameterTypes.length; idx++)
-      upCastedParameters[idx] = Primitives.getInstance().autoBox(parameterTypes[idx]);
-
-    return upCastedParameters;
-  }
-
-
-  /**
    * This method evaluates if the parameters are equivalent / compatible.
-   * Null values in the givenTypes are treated as compatible.
+   * A primitive expected type takes its wrapper (short takes Short, int takes Integer). Null values in the
+   * givenTypes are treated as compatible with any expected type that is not primitive.
    *
    * @param expectedTypes
    *     The expected types.
@@ -199,7 +198,9 @@ public class InstanceFactory {
   }
 
   private static boolean isAssignableFrom(final Class<?> expectedType, final Class<?> givenType) {
-    return givenType == null || expectedType.isAssignableFrom(givenType);
+    if (givenType == null)
+      return !expectedType.isPrimitive();
+    return Primitives.getInstance().autoBox(expectedType).isAssignableFrom(givenType);
   }
 
   private static Class<?>[] getTypes(final Object... parameters) {

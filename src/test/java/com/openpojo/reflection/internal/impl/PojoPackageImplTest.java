@@ -30,6 +30,7 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.impl.sample.annotation.AnotherAnnotation;
 import com.openpojo.reflection.internal.impl.sample.annotation.SomeAnnotation;
 import com.openpojo.registry.ServiceRegistrar;
+import com.openpojo.utils.dummypackage.Person;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Before;
@@ -62,6 +63,14 @@ public class PojoPackageImplTest {
         counter++;
     }
     Affirm.affirmEquals(String.format("classes added/removed to package=[%s]?", packageName), EXPECTED_CLASSES, counter);
+  }
+
+  @Test
+  public void shouldReturnThePackagesDirectlyUnderIt() {
+    final String dummyPackage = Person.class.getPackage().getName();
+    final List<PojoPackage> subPackages = PojoPackageFactory.getPojoPackage(dummyPackage).getPojoSubPackages();
+    Assert.assertEquals(1, subPackages.size());
+    Assert.assertEquals(dummyPackage + ".level2", subPackages.get(0).getName());
   }
 
   @Test

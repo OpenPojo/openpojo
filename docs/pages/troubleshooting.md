@@ -15,7 +15,9 @@ constructor stored. Not a real getter? `withAccessorsCheckedByBytecode()`, or `n
 
 ### `Setter test failed, non equal value for field`
 
-The setter doesn't store its argument: look for a missing `this.` or a copy-paste slip.
+The setter doesn't store its argument: look for a missing `this.` or a copy-paste slip. The message says which other
+field changed to the value, if one did. Not a real setter? `withAccessorsCheckedByBytecode()`, or
+`new SetterTester("field")`.
 
 ### `] threw `
 
@@ -29,9 +31,33 @@ A JDK type OpenPojo can't construct, such as `FileTime`. [Add a generator](guide
 
 Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcrete`.
 
+### `Cannot open […] with ASM […]`
+
+With `withAccessorsCheckedByBytecode()`, ASM could not read a class whose accessors it has to read.
+`Unsupported class file`: the ASM on the classpath is older than the class file;
+[use a newer ASM 9](guides/newer-jdks.md#asm-for-newer-class-files). `No class file found`: the class was made at run
+time; validate it without `withAccessorsCheckedByBytecode()`.
+
 ### `Package […] is not valid`
 
 No class of that package on the class path. Check the name.
+
+### `No classes to validate`
+
+The package has no class of its own, or the filters keep none. Check the name and the filters; `validateRecursively`
+covers sub-packages.
+
+### `No classes were validated`
+
+No rule or tester ran on any class: an empty list, only a `package-info`, or only interfaces and enums with testers
+and no rules. The message lists what was skipped. One class at a time? Add `FilterSyntheticClasses`.
+
+### `has classes that cannot be loaded` and `] cannot be loaded: `
+
+A type the class uses is missing at run time; the `NoClassDefFoundError` names it. Put its library on the class path.
+`wrong name` or `UnsupportedClassVersionError` instead: the file is not a class of that package, or needs a newer
+Java. Not a class this run is about? Validate `PojoClassFactory.getPojoClasses(..)`, which leaves it out with a
+warning, or a narrower package.
 
 ## equals and hashCode
 
@@ -73,6 +99,11 @@ Write both, or neither.
 
 Set at least one key of the composite group.
 
+### `NoClassDefFoundError` from `equals` or `hashCode`
+
+A field of the class, or of a parent, has a type that is missing at run time, so its `@BusinessKey` fields can't be
+read. Put that type's library on the class path.
+
 ### `No business Keys defined`
 
 Mark the identifying fields with `@BusinessKey`.
@@ -93,13 +124,19 @@ The method doesn't call `BusinessIdentity`. Use that tester only on `@BusinessKe
 
 ## Logs
 
-### `Random values come from seed`
+### `A validator was run while a validator was already running on this thread`
 
-Not an error. Pass the flag shown to repeat the run.
+A rule or tester ran a validator of its own. It ran with the seed, generators and prefixes of the outer one. Run it
+on its own instead.
 
 ### `OpenPojo cannot reach […]` and `the JDK refused to make it accessible`
 
-A JDK class's field was skipped. [Open it, or fail instead](guides/newer-jdks.md#testing-jdk-classes).
+As a warning: a field OpenPojo can't reach was skipped, most often a JDK class's.
+[Open it, or fail instead](guides/newer-jdks.md#testing-jdk-classes).
+
+As a failure: a tester needs a field of a class whose module doesn't open its package to OpenPojo. Start the test JVM
+with the flag the message names.
+[Your classes on the module path](guides/newer-jdks.md#your-classes-on-the-module-path).
 
 ### `--enable-final-field-mutation`
 

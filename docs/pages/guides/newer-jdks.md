@@ -1,12 +1,14 @@
 # Running on newer JDKs
 
-Your own classes need no JVM flags, on JDK 8 to 27. This page is for three messages:
+Your own classes need no JVM flags on the class path, on JDK 8 to 27. This page is for five messages:
 
 | You see | Go to |
 |---|---|
 | `OpenPojo cannot make a [...]` | [A type OpenPojo can't make](#a-type-openpojo-cant-make) |
 | A warning that a field was skipped, naming `--add-opens` | [Testing JDK classes](#testing-jdk-classes) |
+| A failure that `OpenPojo cannot reach` a field of your own class | [Your classes on the module path](#your-classes-on-the-module-path) |
 | A warning or error naming `--enable-final-field-mutation` | [Writing final fields](#writing-final-fields) |
+| `Cannot open [...] with ASM [...]` and `Unsupported class file` | [ASM for newer class files](#asm-for-newer-class-files) |
 
 ## A type OpenPojo can't make
 
@@ -71,6 +73,18 @@ To open them, pass the flag:
     }
     ```
 
+## Your classes on the module path
+
+With OpenPojo and your classes on the module path, OpenPojo reaches the private fields of a class only when the
+class's module opens its package to OpenPojo's module, `com.openpojo`. Where it doesn't, the testers that read or
+write a field fail, naming the flag that opens the package:
+
+```text
+--add-opens shop/shop.model=com.openpojo
+```
+
+`opens shop.model to com.openpojo;` in the module's `module-info.java` does the same.
+
 ## Writing final fields
 
 OpenPojo's testers never write final fields. Your own `PojoField.set` on one does: JDK 26 warns, later JDKs refuse
@@ -80,4 +94,40 @@ OpenPojo's testers never write final fields. Your own `PojoField.set` on one doe
 --enable-final-field-mutation=ALL-UNNAMED
 ```
 
+With OpenPojo on the module path, name its module in place of `ALL-UNNAMED`: `com.openpojo`. The exception names the
+flag for your setup.
+
 Never for `static final` fields.
+
+## ASM for newer class files
+
+An abstract class is tested with any ASM 9: its subclass is generated without reading its class file. Only
+`ValidatorBuilder.withAccessorsCheckedByBytecode()` reads class files, those of the classes whose accessors it checks.
+ASM reads class files up to the Java release it was made for, and an older one, often brought in by another
+dependency, cannot open a newer class:
+
+```text
+Cannot read the bytecode of [com.example.Shape.getName] to tell whether it is the getter of field [name]: Cannot open
+[class com.example.Shape] with ASM [9.0]: java.lang.IllegalArgumentException: Unsupported class file major version 65.
+Put an ASM 9 that reads this class file on the test classpath, or validate without withAccessorsCheckedByBytecode()
+```
+
+Put an ASM on the test classpath that is at least as new as the Java release your classes are compiled for:
+
+| Class files of | Major version | ASM |
+|---|---|---|
+| Java 16 and older | up to 60 | 9.0 |
+| Java 17 | 61 | 9.1 |
+| Java 18 | 62 | 9.2 |
+| Java 19 | 63 | 9.3 |
+| Java 20 | 64 | 9.4 |
+| Java 21 | 65 | 9.5 |
+| Java 22 | 66 | 9.6 |
+| Java 23 | 67 | 9.7 |
+| Java 24 | 68 | 9.7.1 |
+| Java 25 | 69 | 9.8 |
+| Java 26 | 70 | 9.9 |
+| Java 27 | 71 | 9.10 |
+| Java 28 | 72 | 9.11 |
+
+The JDK's own class files are not read, so the JDK your tests run on does not matter here.

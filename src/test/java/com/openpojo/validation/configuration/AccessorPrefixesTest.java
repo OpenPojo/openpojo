@@ -56,7 +56,6 @@ import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractH
 import com.openpojo.validation.configuration.sample.accessorprefixes.AnAbstractWitherAndASetter;
 import com.openpojo.validation.configuration.sample.accessorprefixes.LombokWithers;
 import com.openpojo.validation.configuration.sample.accessorprefixes.ThreeGettersOfOneFlag;
-import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.Tester;
@@ -89,26 +88,27 @@ public class AccessorPrefixesTest {
   }
 
   @Test
-  public void aGetterFoundThroughAPrefixIsTestedAndHintedAsAPrefixedGetter() {
+  public void aGetterFoundThroughAPrefixIsTestedAndHasNoHint() {
     try {
       ValidatorBuilder.create().with(new GetterTester()).withGetterPrefix("fetch").build()
           .validate(PojoClassFactory.getPojoClass(AFetchGetterOfAnotherField.class));
     } catch (AssertionError expected) {
       assertThat(expected.getMessage(), containsString("Getter returned non equal value for field"));
-      assertThat(expected.getMessage(), containsString("If [fetchName()] is not the getter of field [name]"));
+      assertThat(expected.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
       return;
     }
     Assert.fail("fetchName() returns nickname, so GetterTester should fail it");
   }
 
   @Test
-  public void aGetterNamedBothWithAPrefixAndAfterTheFieldIsHintedAsAPrefixedGetter() {
+  public void aGetterNamedBothWithAPrefixAndAfterTheFieldHasNoHintAsAPrefixedGetter() {
     String namedAfterTheField = "[hasName()] is named after the field";
 
     assertThat(getterFailure(ValidatorBuilder.create()), containsString(namedAfterTheField));
     String prefixed = getterFailure(ValidatorBuilder.create().withFieldPrefix("has").withGetterPrefix("has"));
-    assertThat(prefixed, containsString("If [hasName()] is not the getter of field [hasName]"));
+    assertThat(prefixed, containsString("Getter returned non equal value for field"));
     assertThat(prefixed, not(containsString(namedAfterTheField)));
+    assertThat(prefixed, not(containsString("withAccessorsCheckedByBytecode")));
   }
 
   @Test
@@ -150,13 +150,14 @@ public class AccessorPrefixesTest {
   }
 
   @Test
-  public void aSetterNamedBothWithAPrefixAndAfterTheFieldIsHintedAsAPrefixedSetter() {
+  public void aSetterNamedBothWithAPrefixAndAfterTheFieldHasNoHintAsAPrefixedSetter() {
     String namedAfterTheField = "[withName(..)] is named after the field";
 
     assertThat(setterFailure(ValidatorBuilder.create()), containsString(namedAfterTheField));
     String prefixed = setterFailure(ValidatorBuilder.create().withFieldPrefix("with").withSetterPrefix("with"));
-    assertThat(prefixed, containsString("If [withName(..)] is not the setter of field [withName]"));
+    assertThat(prefixed, containsString("Setter test failed, non equal value for field"));
     assertThat(prefixed, not(containsString(namedAfterTheField)));
+    assertThat(prefixed, not(containsString("withAccessorsCheckedByBytecode")));
   }
 
   @Test
@@ -222,15 +223,13 @@ public class AccessorPrefixesTest {
   }
 
   @Test
-  public void theHintForAFinalFieldsSetterSaysNoRuleReportsItMissing() {
+  public void aFinalFieldsSetterFoundThroughAPrefixHasNoHint() {
     try {
       withers().with(new SetterTester()).build()
           .validate(PojoClassFactory.getPojoClass(AFinalFieldWithAWithThatDropsIt.class));
     } catch (AssertionError expected) {
-      assertThat(expected.getMessage(), containsString("If [withName(..)] is not the setter of field [name]"));
-      assertThat(expected.getMessage(), containsString("leaves the field without one, which no rule reports for a"
-          + " final field"));
-      assertThat(expected.getMessage(), not(containsString("which only SetterMustExistRule reports")));
+      assertThat(expected.getMessage(), containsString("Setter test failed, non equal value for field"));
+      assertThat(expected.getMessage(), not(containsString("withAccessorsCheckedByBytecode")));
       return;
     }
     Assert.fail("withName(..) drops its value, so SetterTester should fail it");
@@ -320,9 +319,8 @@ public class AccessorPrefixesTest {
 
   @Test
   public void aNullOrEmptyAccessorPrefixIsIgnored() {
-    Assert.assertTrue(ValidatorBuilder.create().with(new GetterMustExistRule())
-        .withGetterPrefix(null).withGetterPrefix("").withSetterPrefix(null).withSetterPrefix("")
-        .build() instanceof DefaultValidator);
+    Assert.assertSame(pojoClassBuiltBy(ValidatorBuilder.create()), pojoClassBuiltBy(ValidatorBuilder.create()
+        .withGetterPrefix(null).withGetterPrefix("").withSetterPrefix(null).withSetterPrefix("")));
   }
 
   private static ValidatorBuilder accessorRulesAndTesters() {

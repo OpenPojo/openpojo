@@ -28,7 +28,7 @@ import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 
 /**
  * A sealed interface or abstract class (Java 17+) is made from one of its permitted subclasses, since the JVM loads no
@@ -100,14 +100,14 @@ public final class PermittedSubclasses {
   }
 
   /**
-   * The failure that ASM is unusable is the cause, if there is one, so validation says how to fix it; any other
-   * failure is suppressed.
+   * The failure that ASM is unusable, or could not open a class, is the cause, if there is one, so validation says
+   * how to fix it; any other failure is suppressed.
    */
   private static ReflectionException refusal(final Class<?> sealed, final List<Class<?>> permitted,
                                              final List<RuntimeException> failures) {
     RuntimeException cause = failures.isEmpty() ? null : failures.get(0);
     for (final RuntimeException failure : failures)
-      if (ASMNotLoadedException.findIn(failure) != null) {
+      if (ASMException.findIn(failure) != null) {
         cause = failure;
         break;
       }

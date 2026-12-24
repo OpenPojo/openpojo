@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,18 +16,19 @@
  * limitations under the License.
  */
 
-package com.openpojo.reflection.internal.construct;
+package com.openpojo.java17.oldasm;
 
 /**
- * @author oshoukry
+ * A concrete class with a field of a sealed type: a tester needs a value of one of its permitted subclasses.
  */
-public class LessThan extends ArrayLengthBasedComparator {
+public class ASealedKindHolder {
+  private ASealedKind kind;
 
-  @Override
-  public boolean compare(final Class<?>[] leftHand, final Class<?>[] rightHand) {
-    int leftHandLength = getLength(leftHand);
-    int rightHandLength = getLength(rightHand);
-    return leftHandLength < rightHandLength;
+  public ASealedKind getKind() {
+    return kind;
   }
 
+  public void setKind(ASealedKind kind) {
+    this.kind = kind;
+  }
 }

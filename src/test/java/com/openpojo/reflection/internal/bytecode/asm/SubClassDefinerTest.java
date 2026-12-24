@@ -143,6 +143,14 @@ public class SubClassDefinerTest {
   }
 
   @Test
+  public void theSubclassHasJava8sClassFileVersion() {
+    byte[] byteCode = subClassByteCode(SubClassDefiner.forParent(AnAbstractNamed.class,
+        AnAbstractNamed.class.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX), AnAbstractNamed.class);
+
+    assertThat((byteCode[6] << 8) | byteCode[7], is(52));
+  }
+
+  @Test
   public void aSubclassNamedOutsideItsParentsPackageGoesInAChildLoader() {
     SubClassDefiner definer = SubClassDefiner.forParent(AnAbstractNamed.class, "AClassInTheDefaultPackage");
 
@@ -334,10 +342,7 @@ public class SubClassDefinerTest {
 
   private static byte[] subClassByteCode(SubClassDefiner definer, Class<?> parent) {
     String name = parent.getName() + SubClassDefinition.GENERATED_CLASS_POSTFIX;
-    SubClassPlan plan = SubClassPlan.of(parent, definer);
-    ClassWriter classWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-    ClassReaderFactory.getClassReader(parent).accept(new SubClassCreator(classWriter, name.replace('.', '/'), plan), 0);
-    return classWriter.toByteArray();
+    return SubClassCreator.bytesOf(name.replace('.', '/'), SubClassPlan.of(parent, definer));
   }
 
   private static Object invoke(Object instance, String methodName) throws Exception {

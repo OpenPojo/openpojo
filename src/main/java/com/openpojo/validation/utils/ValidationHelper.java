@@ -28,7 +28,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.runtime.Accessibility;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.exception.ValidationException;
 import com.openpojo.validation.internal.DefaultValidator;
@@ -62,6 +62,8 @@ public final class ValidationHelper {
    * <br>
    * Example: if you have two constructors one with no parameters and one with some parameters
    * This method will invoke the one without parameters.
+   * A constructor that takes the class itself, such as a copy constructor, is used only when no other can be called:
+   * {@link InstanceFactory#getLeastCompleteInstance(PojoClass)} gives the order.
    *
    * @param pojoClass
    *     The class to instantiate.
@@ -87,7 +89,8 @@ public final class ValidationHelper {
   }
 
   /**
-   * Validate a class with every rule and tester, then fail with every violation and skip in one error.
+   * Validate a class with every rule and tester, then fail with every violation and skip in one error. A run in which
+   * no rule was evaluated and no tester ran fails too.
    *
    * @param pojoClass
    *     The class to validate.
@@ -101,7 +104,9 @@ public final class ValidationHelper {
   }
 
   /**
-   * Validate every class with every rule and tester, then fail with every violation and skip in one error.
+   * Validate every class with every rule and tester, then fail with every violation and skip in one error. A run in
+   * which no rule was evaluated and no tester ran on any class fails too: no classes, only classes that are skipped,
+   * or no rule and no tester.
    *
    * @param pojoClasses
    *     The classes to validate.
@@ -118,6 +123,7 @@ public final class ValidationHelper {
     for (PojoClass pojoClass : pojoClasses)
       validate(pojoClass, rules, testers, report);
     report.affirmNone();
+    report.affirmSomeValidated();
   }
 
   private static void validate(PojoClass pojoClass, List<Rule> rules, List<Tester> testers, ViolationReport report) {
@@ -143,6 +149,8 @@ public final class ValidationHelper {
     }
 
     final Violations violations = report.of(pojoClass);
+    if (!rules.isEmpty())
+      report.validated();
     for (final Rule rule : rules) {
       try {
         if (overridesOnlyTheMethodWithoutViolations(rule.getClass(), "evaluate"))
@@ -162,8 +170,10 @@ public final class ValidationHelper {
 
     if (testers.isEmpty())
       return;
+    report.validated();
     report.randomValuesUsed();
-    final Violations seeded = withTheSeed(violations);
+    final String seedNamed = ViolationReport.seedAsBuilderCall(RandomSource.getSeed());
+    final Violations seeded = withTheSeed(violations, seedNamed);
     for (final Tester tester : testers) {
       RandomSource.reseed(pojoClass.getClazz());
       try {
@@ -172,13 +182,13 @@ public final class ValidationHelper {
         else
           tester.run(pojoClass, seeded);
       } catch (Throwable failure) {
-        ASMNotLoadedException asmUnusable = ASMNotLoadedException.findIn(failure);
+        ASMException asmUnusable = ASMException.findIn(failure);
         if (asmUnusable != null && failure instanceof RuntimeException) {
           violations.add("Testers could not run on [" + pojoClass.getName() + "]. " + asmUnusable.getMessage()
               + ". To skip it instead, " + howToSkip(pojoClass));
           return;
         }
-        violations.add(withTheSeed(failure));
+        violations.add(withTheSeed(failure, seedNamed));
       }
     }
   }
@@ -198,18 +208,18 @@ public final class ValidationHelper {
   }
 
   /**
-   * Testers draw random values, so what they report names the seed, as the failures they throw do.
+   * Testers draw random values, so what they report names the seed, as the failures they throw do. The seed was read
+   * on the thread that runs the validator, so a tester that reports from a thread it started names it too.
    */
-  private static Violations withTheSeed(final Violations violations) {
+  private static Violations withTheSeed(final Violations violations, final String seedNamed) {
     return new Violations() {
       public void add(String message) {
-        String flag = RandomSource.getRerunFlag();
-        boolean namesTheSeed = String.valueOf(message).contains(flag);
-        violations.add(namesTheSeed ? message : message + " (random values from " + flag + ")");
+        boolean namesTheSeed = String.valueOf(message).contains(seedNamed);
+        violations.add(namesTheSeed ? message : message + " (random values from " + seedNamed + ")");
       }
 
       public void add(Throwable failure) {
-        violations.add(withTheSeed(failure));
+        violations.add(withTheSeed(failure, seedNamed));
       }
     };
   }
@@ -218,10 +228,9 @@ public final class ValidationHelper {
    * A failure whose message does not name the seed gets it as a suppressed note, which the stack trace prints, so an
    * exception from the class under test or a failure of your own tester can be repeated too.
    */
-  private static <T extends Throwable> T withTheSeed(T failure) {
-    String flag = RandomSource.getRerunFlag();
-    if (!String.valueOf(failure.getMessage()).contains(flag)) {
-      Throwable note = ValidationException.getInstance("Random values from " + flag);
+  private static <T extends Throwable> T withTheSeed(T failure, String seedNamed) {
+    if (!String.valueOf(failure.getMessage()).contains(seedNamed)) {
+      Throwable note = ValidationException.getInstance("Random values from " + seedNamed);
       note.setStackTrace(new StackTraceElement[0]);
       failure.addSuppressed(note);
     }
@@ -231,7 +240,7 @@ public final class ValidationHelper {
   private static String howToSkip(PojoClass pojoClass) {
     if (pojoClass.isAbstract())
       return "leave abstract classes out with FilterNonConcrete.";
-    return "register a RandomGenerator for that abstract type with RandomFactory.addRandomGenerator, or leave ["
+    return "register a RandomGenerator for that type with RandomFactory.addRandomGenerator, or leave ["
         + pojoClass.getName() + "] out of validation.";
   }
 

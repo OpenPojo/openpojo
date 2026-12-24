@@ -40,7 +40,7 @@ public final class JavaLogger extends Logger {
 
   static {
     final String className = "java.util.logging.Logger";
-    if (!ClassUtil.isClassLoaded(className)) {
+    if (ClassUtil.loadClass(className, true, JavaLogger.class.getClassLoader()) == null) {
       throw new RuntimeException(className + " - Not loaded");
     }
   }

@@ -24,7 +24,6 @@ import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -35,9 +34,7 @@ import java.util.Set;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
-import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
@@ -50,7 +47,7 @@ import com.openpojo.reflection.internal.construct.ConstructorBinding;
 import com.openpojo.reflection.internal.construct.ConstructorBindings;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.internal.type.Primitives;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.test.Tester;
 
@@ -74,6 +71,10 @@ import com.openpojo.validation.test.Tester;
  * It logs which fields take part in {@code equals}, and warns about a field it could not vary. {@link #strict()} also
  * fails on those, except for the fields named when it was constructed.
  * <br>
+ * It reads or writes every field of the class and of its own superclasses, the ones named when it was constructed
+ * included. So it fails on a field OpenPojo cannot reach, as in a module that does not open the package to OpenPojo,
+ * with the {@code --add-opens} flag that opens it.
+ * <br>
  * A final field the constructor gives a new value in each instance, such as a random UUID, makes the copy differ from
  * the baseline in it: when they are still equal, {@code equals} ignores the field; when they are not, no two instances
  * are equal, and the tester warns that it checked {@code equals} only against the instance itself, null and another
@@ -84,7 +85,6 @@ import com.openpojo.validation.test.Tester;
  * {@code AtomicLong}, is a field it could not vary.
  */
 public class EqualsAndHashCodeTester implements Tester {
-  private static final int ATTEMPTS_FOR_A_DIFFERENT_VALUE = 20;
   private final String[] fieldNamesToSkip;
   private final FieldSelector fieldSelector;
   private final boolean strict;
@@ -414,7 +414,7 @@ public class EqualsAndHashCodeTester implements Tester {
                                                   final Object second) {
     final List<PojoField> differing = new ArrayList<PojoField>();
     for (final PojoField field : fields)
-      if (!areEqual(field.get(first), field.get(second)))
+      if (!DifferentValues.areEqual(field.get(first), field.get(second)))
         differing.add(field);
     return differing;
   }
@@ -511,7 +511,7 @@ public class EqualsAndHashCodeTester implements Tester {
       for (final PojoField field : fields) {
         if (!selector.skips(field)) {
           if (!field.isFinal())
-            values.put(field, differentRandomValue(field, null));
+            values.put(field, DifferentValues.randomOtherThan(field, null));
         } else if (field.isFinal()) {
           final ConstructorBinding binding = bindingOfASkippedField(bindings, field);
           if (binding != null && binding.getConstructor().equals(constructor))
@@ -583,7 +583,7 @@ public class EqualsAndHashCodeTester implements Tester {
     Variation differingIn(final PojoField field, final Object baseline, final List<PojoField> comparable,
                           final List<PojoField> fields) {
       if (!field.isFinal()) {
-        final Object different = differentRandomValue(field, values.get(field));
+        final Object different = DifferentValues.randomOtherThan(field, values.get(field));
         if (different == null)
           return Variation.notVaried(noSecondValueOf(field.getType(), "the one it holds"));
         final Map<PojoField, Object> differentValues = new LinkedHashMap<PojoField, Object>(values);
@@ -612,7 +612,7 @@ public class EqualsAndHashCodeTester implements Tester {
     }
 
     /**
-     * Tries other values of the argument at index, up to {@link #ATTEMPTS_FOR_A_DIFFERENT_VALUE}, until the field
+     * Tries other values of the argument at index, up to {@link DifferentValues#ATTEMPTS}, until the field
      * differs from the baseline's, as when the constructor clamps the argument.
      *
      * @param others
@@ -622,8 +622,8 @@ public class EqualsAndHashCodeTester implements Tester {
                                       final List<PojoField> others, final List<PojoField> fields) {
       final PojoParameter parameter = constructor.getPojoParameters().get(index);
       final Object held = field.get(baseline);
-      for (int attempt = 0; attempt < ATTEMPTS_FOR_A_DIFFERENT_VALUE; attempt++) {
-        final Object different = differentRandomValue(parameter, arguments[index]);
+      for (int attempt = 0; attempt < DifferentValues.ATTEMPTS; attempt++) {
+        final Object different = DifferentValues.randomOtherThan(parameter, arguments[index]);
         if (different == null)
           return Variation.notVaried((others == null ? "" : "constructor argument " + index + " has ")
               + noSecondValueOf(parameter.getType(), "the argument"));
@@ -632,7 +632,7 @@ public class EqualsAndHashCodeTester implements Tester {
         final Variation variation = Variation.buildFrom(with(differentArguments, values));
         if (variation.reasonNotVaried != null)
           return variation;
-        if (!areEqual(field.get(variation.instance), held)) {
+        if (!DifferentValues.areEqual(field.get(variation.instance), held)) {
           if (others == null)
             return variation;
           final List<PojoField> alsoDiffering = fieldsThatDiffer(others, baseline, variation.instance);
@@ -643,7 +643,7 @@ public class EqualsAndHashCodeTester implements Tester {
               + describe(names(alsoDiffering, fields)));
         }
       }
-      return Variation.notVaried("the " + ATTEMPTS_FOR_A_DIFFERENT_VALUE + " other values tried for constructor"
+      return Variation.notVaried("the " + DifferentValues.ATTEMPTS + " other values tried for constructor"
           + " argument " + index + " all left it unchanged");
     }
 
@@ -749,44 +749,20 @@ public class EqualsAndHashCodeTester implements Tester {
   }
 
   /**
-   * @return a random value not equal to current, never null, or null when none was found.
-   */
-  private static Object differentRandomValue(final Parameterizable type, final Object current) {
-    for (int attempt = 0; attempt < ATTEMPTS_FOR_A_DIFFERENT_VALUE; attempt++) {
-      final Object candidate = RandomFactory.getRandomValue(type);
-      if (candidate != null && !areEqual(candidate, current))
-        return candidate;
-    }
-    return null;
-  }
-
-  /**
-   * Why {@link #differentRandomValue} found none: the type has one value, or its random values are all alike, as those
-   * of a bean whose fields are left null.
+   * Why {@link DifferentValues#randomOtherThan} found none: the type has one value, or its random values are all
+   * alike, as those of a bean whose fields are left null.
    */
   private static String noSecondValueOf(final Class<?> type, final String current) {
     if (type.isEnum() && type.getEnumConstants().length == 1)
       return "no second value of its type: [" + type.getName() + "] has one constant";
-    return "no second value of its type: none of the " + ATTEMPTS_FOR_A_DIFFERENT_VALUE + " random values made for ["
+    return "no second value of its type: none of the " + DifferentValues.ATTEMPTS + " random values made for ["
         + type.getName() + "] differed from " + current + "; a RandomGenerator registered for that type can make"
         + " different ones";
   }
 
-  static boolean areEqual(final Object first, final Object second) {
-    if (first == second)
-      return true;
-    if (first == null || second == null)
-      return false;
-    try {
-      return Arrays.deepEquals(new Object[] { first }, new Object[] { second });
-    } catch (RuntimeException e) {
-      return false;
-    }
-  }
-
   /**
-   * The constructor most final fields are assigned from, so they can be varied through it; without any, the one with
-   * fewest parameters.
+   * The constructor most final fields are assigned from, so they can be varied through it; without any, the first
+   * the class lists.
    */
   private static PojoMethod chooseConstructor(final PojoClass pojoClass, final List<PojoField> fields,
                                               final ConstructorBindings bindings, final FieldSelector selector) {
@@ -805,22 +781,21 @@ public class EqualsAndHashCodeTester implements Tester {
       if (chosen != null)
         return chosen;
     }
-    PojoMethod fewestParameters = null;
+    PojoMethod firstListed = null;
     for (final PojoMethod constructor : pojoClass.getPojoConstructors()) {
       if (constructor.isSynthetic() || pojoClass.isAbstract() && constructor.isPrivate())
         continue;
-      if (fewestParameters == null
-          || constructor.getParameterTypes().length < fewestParameters.getParameterTypes().length)
-        fewestParameters = constructor;
+      if (firstListed == null)
+        firstListed = constructor;
     }
-    return fewestParameters;
+    return firstListed;
   }
 
   private static List<PojoField> instanceFieldsUpTheHierarchy(final PojoClass pojoClass) {
     final List<PojoField> fields = new ArrayList<PojoField>();
     for (PojoClass current = pojoClass; isOutsideTheJdk(current); current = current.getSuperClass())
       for (final PojoField field : current.getPojoFields())
-        if (!field.isStatic() && !field.isSynthetic() && field.isAccessible())
+        if (!field.isStatic() && !field.isSynthetic())
           fields.add(field);
     return fields;
   }
@@ -846,7 +821,7 @@ public class EqualsAndHashCodeTester implements Tester {
     try {
       return bindings.get(field);
     } catch (RuntimeException refusal) {
-      if (ASMNotLoadedException.findIn(refusal) == null)
+      if (ASMException.findIn(refusal) == null)
         throw refusal;
       return null;
     }

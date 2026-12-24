@@ -77,7 +77,7 @@ public class AttributeHelperTest {
 
   private static List<String> variationsWithValidatorPrefix(Field field, String prefix) {
     ScopedConfiguration previous = new ScopedConfiguration(Collections.<RandomGenerator>emptyList(),
-        Collections.singletonList(prefix), null).enter();
+        Collections.singletonList(prefix), 0L).enter();
     try {
       return AttributeHelper.getFieldNameVariations(field);
     } finally {

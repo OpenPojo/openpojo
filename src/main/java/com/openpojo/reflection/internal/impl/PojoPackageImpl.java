@@ -31,6 +31,8 @@ import com.openpojo.reflection.PojoPackage;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.packageloader.Package;
+import com.openpojo.reflection.internal.packageloader.UnloadableClass;
+import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
 import com.openpojo.reflection.java.Java;
 import com.openpojo.reflection.java.load.ClassUtil;
 
@@ -75,10 +77,24 @@ class PojoPackageImpl implements PojoPackage {
   }
 
   public List<PojoClass> getPojoClasses(final PojoClassFilter filter) {
+    final UnloadableClasses unloadable = new UnloadableClasses();
+    final List<PojoClass> pojoClasses = getPojoClasses(filter, unloadable);
+    unloadable.warnOfEach(packageName);
+    return pojoClasses;
+  }
+
+  /**
+   * @param filter
+   *     Filter to apply while enumerating, null for none.
+   * @param unloadable
+   *     Where a class of this package that cannot be loaded is noted, for the caller to warn of or to fail with.
+   * @return the classes of this package that can be loaded and that the filter includes.
+   */
+  List<PojoClass> getPojoClasses(final PojoClassFilter filter, final UnloadableClasses unloadable) {
     List<PojoClass> pojoClasses = new LinkedList<PojoClass>();
 
     for (Type type : jdkPackage.getTypes()) {
-      PojoClass pojoClass = PojoClassFactory.getPojoClass((Class<?>) type);
+      PojoClass pojoClass = pojoClassOf(type, unloadable);
       if (pojoClass != null && (filter == null || filter.include(pojoClass))) {
         pojoClasses.add(pojoClass);
       }
@@ -87,8 +103,33 @@ class PojoPackageImpl implements PojoPackage {
     return pojoClasses;
   }
 
+  /**
+   * @return the PojoClass of a type the scan found, or null for one that cannot be loaded, which is noted. A class
+   * that has no PojoClass for another reason ends the scan with that failure.
+   */
+  private static PojoClass pojoClassOf(final Type type, final UnloadableClasses unloadable) {
+    if (type instanceof UnloadableClass) {
+      final UnloadableClass unloadableClass = (UnloadableClass) type;
+      unloadable.add(unloadableClass.getClassName(), unloadableClass.getFailure());
+      return null;
+    }
+    final Class<?> clazz = (Class<?>) type;
+    try {
+      return PojoClassFactory.getPojoClass(clazz);
+    } catch (ReflectionException failure) {
+      if (!(failure.getCause() instanceof LinkageError))
+        throw failure;
+      unloadable.add(clazz.getName(), failure);
+      return null;
+    }
+  }
+
   public List<PojoPackage> getPojoSubPackages() {
-    List<PojoPackage> pojoPackages = new LinkedList<PojoPackage>();
+    return new LinkedList<PojoPackage>(subPackages());
+  }
+
+  List<PojoPackageImpl> subPackages() {
+    List<PojoPackageImpl> pojoPackages = new LinkedList<PojoPackageImpl>();
     for (Package entry : jdkPackage.getSubPackages()) {
       pojoPackages.add(new PojoPackageImpl(entry.getPackageName()));
     }

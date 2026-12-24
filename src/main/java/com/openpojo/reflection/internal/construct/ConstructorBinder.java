@@ -37,7 +37,7 @@ import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.internal.type.Primitives;
-import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
+import com.openpojo.reflection.java.bytecode.asm.ASMException;
 
 /**
  * Finds which constructor argument each final instance field is assigned from, without writing to any final field.
@@ -96,7 +96,7 @@ public final class ConstructorBinder {
       try {
         bindThroughConstructor(pojoClass, constructor, unbound, bindings);
       } catch (RuntimeException e) {
-        if (ASMNotLoadedException.findIn(e) == null)
+        if (ASMException.findIn(e) == null)
           throw e;
         recordRefusalForFieldsItCouldBind(e, constructor, unbound, asmRefusals);
       }
@@ -139,7 +139,7 @@ public final class ConstructorBinder {
       baselineArguments = ConstructorArguments.random(pojoClass, constructor);
       baselineValues = readFields(unbound, InstanceFactory.getInstance(pojoClass, baselineArguments));
     } catch (RuntimeException e) {
-      if (ASMNotLoadedException.findIn(e) != null)
+      if (ASMException.findIn(e) != null)
         throw e;
       LOGGER.debug("Skipping constructor [{0}] for binding final fields, it failed with random arguments [{1}]",
           constructor, String.valueOf(e));

@@ -127,6 +127,35 @@ public class RandomInstanceFromInterfaceRandomGeneratorTest {
     Affirm.affirmTrue("Void method not found!!", voidMethodInvoked);
   }
 
+  @Test
+  public void shouldReturnAProxyWhenTheThreadHasNoContextClassLoader() {
+    Affirm.affirmNotNull("Generated proxy getName() returned null", proxyGeneratedUnder(null).getName());
+  }
+
+  @Test
+  public void shouldReturnAProxyWhenTheContextClassLoaderCannotSeeTheInterface() {
+    ClassLoader seesOnlyTheJdk = ClassLoader.getSystemClassLoader().getParent();
+    Affirm.affirmNotNull("Generated proxy getName() returned null", proxyGeneratedUnder(seesOnlyTheJdk).getName());
+  }
+
+  @Test
+  public void shouldReturnAProxyForAnInterfaceOfTheJdk() {
+    Runnable runnable = proxyGenerator.doGenerate(Runnable.class);
+    Affirm.affirmNotNull("Interface instance not generated", runnable);
+    runnable.run();
+  }
+
+  private ASimpleInterface proxyGeneratedUnder(ClassLoader contextClassLoader) {
+    Thread thread = Thread.currentThread();
+    ClassLoader original = thread.getContextClassLoader();
+    thread.setContextClassLoader(contextClassLoader);
+    try {
+      return proxyGenerator.doGenerate(ASimpleInterface.class);
+    } finally {
+      thread.setContextClassLoader(original);
+    }
+  }
+
   @Test(expected = ReflectionException.class)
   public void shouldFailAbstractClass() {
     proxyGenerator.doGenerate(AnAbstractClass.class);
