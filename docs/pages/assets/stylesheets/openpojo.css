@@ -478,6 +478,7 @@ body {
     color: inherit;
     font: inherit;
     letter-spacing: inherit;
+    background: none;
     box-shadow: none;
   }
 
