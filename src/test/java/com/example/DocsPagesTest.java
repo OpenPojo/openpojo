@@ -55,7 +55,8 @@ public class DocsPagesTest {
   private static final Pattern INCLUDE = Pattern.compile("--8<-- \"([^\":]+)(?::([\\w-]+))?\"");
   private static final Pattern SECTION = Pattern.compile("--8<-- \\[start:([\\w-]+)\\]");
   private static final Pattern SVG = Pattern.compile("<svg\\b.*?</svg>", Pattern.DOTALL);
-  private static final Pattern SVG_ADDRESS = Pattern.compile("<\\w+\\b[^>]*?\\s((?:xlink:)?href)=\"([^\"]*)\"");
+  private static final Pattern SVG_ADDRESS =
+      Pattern.compile("[\\s\"']((?:xlink:)?href)\\s*=\\s*[\"']?([^\"'\\s>]*)", Pattern.CASE_INSENSITIVE);
   /** Where the pages' includes are looked up, in the order of snippets' base_path in mkdocs.yml. */
   private static final Path[] SAMPLES = {Paths.get("src", "test", "java", "com", "example"),
       Paths.get("src", "test", "java17", "com", "example"), Paths.get(".")};
@@ -186,7 +187,7 @@ public class DocsPagesTest {
           Matcher address = SVG_ADDRESS.matcher(svg.group());
           while (address.find()) {
             addresses++;
-            if (address.group(1).equals("href"))
+            if (address.group(1).equalsIgnoreCase("href"))
               plain.add(PAGES.relativize(page) + ": " + address.group(2));
           }
         }
