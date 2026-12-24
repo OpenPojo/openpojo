@@ -19,10 +19,11 @@
 package com.openpojo.random.generator.time;
 
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.TimeZone;
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.XMLGregorianCalendar;
@@ -53,7 +54,8 @@ public class XMLGregorianCalendarRandomGenerator implements RandomGenerator {
   }
 
   static XMLGregorianCalendar fromEpochMillis(final long epochMillis) {
-    ZonedDateTime dateTime = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault());
+    int offsetMinutes = TimeZone.getDefault().getOffset(epochMillis) / 60_000;
+    OffsetDateTime dateTime = Instant.ofEpochMilli(epochMillis).atOffset(ZoneOffset.ofTotalSeconds(offsetMinutes * 60));
     int year = dateTime.getYear();
     int month = dateTime.getMonthValue();
     int day = dateTime.getDayOfMonth();
@@ -74,7 +76,7 @@ public class XMLGregorianCalendarRandomGenerator implements RandomGenerator {
           dateTime.getMinute(),
           dateTime.getSecond(),
           dateTime.getNano() / 1_000_000,
-          dateTime.getOffset().getTotalSeconds() / 60);
+          offsetMinutes);
     } catch (DatatypeConfigurationException e) {
       throw RandomGeneratorException.getInstance(e.getMessage(), e);
     }

@@ -18,10 +18,13 @@
 
 package com.openpojo.random.generator.time;
 
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TimeZone;
 import javax.xml.datatype.XMLGregorianCalendar;
 
 import com.openpojo.random.RandomGenerator;
@@ -76,8 +79,11 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
   public void shouldMapYearZeroToNegativeOneAndClampLeapDay() {
     ZoneId zone = ZoneId.systemDefault();
 
-    ZonedDateTime juneYearZero = ZonedDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, zone);
-    XMLGregorianCalendar mapped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(juneYearZero.toInstant().toEpochMilli());
+    long approxEpoch = OffsetDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, ZoneOffset.UTC).toInstant().toEpochMilli();
+    int offsetMinutes = TimeZone.getDefault().getOffset(approxEpoch) / 60_000;
+    OffsetDateTime juneYearZero = OffsetDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, ZoneOffset.ofTotalSeconds(offsetMinutes * 60));
+    long juneEpoch = juneYearZero.toInstant().toEpochMilli();
+    XMLGregorianCalendar mapped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(juneEpoch);
     Assert.assertEquals(-1, mapped.getYear());
     Assert.assertEquals(6, mapped.getMonth());
     Assert.assertEquals(15, mapped.getDay());
@@ -85,7 +91,7 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
     Assert.assertEquals(20, mapped.getMinute());
     Assert.assertEquals(30, mapped.getSecond());
     Assert.assertEquals(123, mapped.getMillisecond());
-    Assert.assertEquals(juneYearZero.getOffset().getTotalSeconds() / 60, mapped.getTimezone());
+    Assert.assertEquals(offsetMinutes, mapped.getTimezone());
     mapped.hashCode();
     Assert.assertTrue(mapped.equals(mapped.clone()));
 
@@ -122,6 +128,41 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
       XMLGregorianCalendar value = XMLGregorianCalendarRandomGenerator.fromEpochMillis(epoch);
       value.hashCode();
       Assert.assertTrue(value.equals(value.clone()));
+    }
+  }
+
+  @Test
+  public void shouldHandleNonUtcTimeZoneIncludingAsiaManila() {
+    TimeZone previous = TimeZone.getDefault();
+    TimeZone.setDefault(TimeZone.getTimeZone("Asia/Manila"));
+    try {
+      XMLGregorianCalendar epoch = XMLGregorianCalendarRandomGenerator.fromEpochMillis(0L);
+      Assert.assertEquals(480, epoch.getTimezone());
+      Assert.assertEquals(1970, epoch.getYear());
+      Assert.assertEquals(1, epoch.getMonth());
+      Assert.assertEquals(1, epoch.getDay());
+      Assert.assertEquals(8, epoch.getHour());
+      Assert.assertEquals(0, epoch.getMinute());
+      Assert.assertEquals(0, epoch.getSecond());
+      Assert.assertEquals(0, epoch.getMillisecond());
+      epoch.hashCode();
+      Assert.assertTrue(epoch.equals(epoch.clone()));
+
+      for (long oldEpoch : new long[] { Long.MIN_VALUE, -50_000_000_000_000L }) {
+        XMLGregorianCalendar oldValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(oldEpoch);
+        Assert.assertEquals(480, oldValue.getTimezone());
+        oldValue.hashCode();
+        Assert.assertTrue(oldValue.equals(oldValue.clone()));
+      }
+
+      RandomGenerator generator = getRandomGenerator();
+      for (int i = 0; i < 10_000; i++) {
+        XMLGregorianCalendar value = (XMLGregorianCalendar) generator.doGenerate(XMLGregorianCalendar.class);
+        value.hashCode();
+        Assert.assertTrue(value.equals(value.clone()));
+      }
+    } finally {
+      TimeZone.setDefault(previous);
     }
   }
 }
