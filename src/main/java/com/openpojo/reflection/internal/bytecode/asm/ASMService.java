@@ -24,8 +24,6 @@ import java.util.Map;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.exception.ReflectionException;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassWriter;
 
 public class ASMService {
   private static final ClassValue<Map<String, Class<?>>> GENERATED_SUB_CLASSES = new ClassValue<Map<String, Class<?>>>() {
@@ -73,21 +71,11 @@ public class ASMService {
     SubClassDefiner definer = SubClassDefiner.forParent(clazz, subClassDefinition.getGeneratedClassName());
     SubClassPlan plan = SubClassPlan.of(clazz, definer);
     try {
-      return definer.define(subClassDefinition.getGeneratedClassName(), getSubClassByteCode(subClassDefinition, plan));
+      return definer.define(subClassDefinition.getGeneratedClassName(),
+          SubClassCreator.bytesOf(subClassDefinition.getGeneratedClassNameAsJDKPath(), plan));
     } catch (Throwable throwable) {
       throw ReflectionException.getInstance("Failed to create subclass for class: " + clazz, throwable);
     }
-  }
-
-  private byte[] getSubClassByteCode(SubClassDefinition subClassDefinition, SubClassPlan plan) {
-
-    ClassReader classReader = subClassDefinition.getClassReader();
-    ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-
-    classReader.accept(new SubClassCreator(cw, subClassDefinition.getGeneratedClassNameAsJDKPath(), plan), 0);
-
-    cw.visitEnd();
-    return cw.toByteArray();
   }
 
   private static class Instance {

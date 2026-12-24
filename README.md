@@ -25,16 +25,17 @@ OpenPojo has no required dependencies. Add these to your test classpath when you
 
 | You want | Add |
 |---|---|
-| Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.x (9.0 or later; tested with 9.11.1), new enough for the JDK your tests run on: see the table below. Without it, testers on an abstract class fail; leave abstract classes out with `FilterNonConcrete` if you don't want them tested |
-| `ValidatorBuilder.withAccessorsCheckedByBytecode()` | `org.ow2.asm:asm` 9.x, as above. Without it, building the validator fails |
+| Abstract classes validated through a generated subclass | `org.ow2.asm:asm` 9.x (9.0 or later; tested with 9.11.1). Without it, testers on an abstract class fail; leave abstract classes out with `FilterNonConcrete` if you don't want them tested |
+| `ValidatorBuilder.withAccessorsCheckedByBytecode()` | `org.ow2.asm:asm` 9.x, new enough for the Java release your classes are compiled for: see the table below. Without it, building the validator fails |
 | OpenPojo's log output in your logging setup | SLF4J 2.x, or Log4j 2 (`log4j-api`); otherwise it logs through `java.util.logging` |
 | Failures reported through your test framework's asserts | TestNG or JUnit 4, found in that order; otherwise a plain `AssertionError` |
 
-ASM reads class files up to the Java release it was made for. An older ASM 9, which often arrives through another
-dependency, cannot open a newer abstract class, and validation fails with
-`Cannot open [...] with ASM [...]: ... Unsupported class file major version ...`. Use at least the ASM for the JDK
-your tests run on: your own classes have the class files of the release you compile for, and an abstract JDK class
-that a field or constructor takes, such as `TimerTask`, has the JDK's.
+The subclass of an abstract class is generated without reading its class file, so any ASM 9 will do for it.
+`withAccessorsCheckedByBytecode()` reads the class files of the classes whose accessors it checks, and ASM reads class
+files up to the Java release it was made for. An older ASM 9, which often arrives through another dependency, cannot
+open a newer class, and that validation fails with
+`Cannot open [...] with ASM [...]: ... Unsupported class file major version ...`. Use at least the ASM for the Java
+release your classes are compiled for; the JDK's own class files are not read.
 
 | Class files of | Java 16 and older | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

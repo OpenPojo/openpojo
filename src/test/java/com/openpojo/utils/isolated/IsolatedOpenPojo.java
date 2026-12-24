@@ -74,6 +74,22 @@ public final class IsolatedOpenPojo {
    */
   public static Throwable validate(ClassLoader isolated, String className, String testerClassName,
                                    String... fieldsToSkip) throws Exception {
+    return validate(isolated, false, className, testerClassName, fieldsToSkip);
+  }
+
+  /**
+   * Validates the class with one tester, both loaded by the isolated loader, by a validator that checks accessors by
+   * bytecode.
+   *
+   * @return what the validation threw, or null when the class passed.
+   */
+  public static Throwable validateWithAccessorsCheckedByBytecode(ClassLoader isolated, String className,
+                                                                 String testerClassName) throws Exception {
+    return validate(isolated, true, className, testerClassName);
+  }
+
+  private static Throwable validate(ClassLoader isolated, boolean accessorsCheckedByBytecode, String className,
+                                    String testerClassName, String... fieldsToSkip) throws Exception {
     Class<?> testerType = isolated.loadClass("com.openpojo.validation.test.Tester");
     Object testers = Array.newInstance(testerType, 1);
     Array.set(testers, 0, newTester(isolated.loadClass(testerClassName), fieldsToSkip));
@@ -81,6 +97,8 @@ public final class IsolatedOpenPojo {
     Class<?> builderType = isolated.loadClass("com.openpojo.validation.ValidatorBuilder");
     Object builder = builderType.getMethod("create").invoke(null);
     builder = builderType.getMethod("with", testers.getClass()).invoke(builder, testers);
+    if (accessorsCheckedByBytecode)
+      builder = builderType.getMethod("withAccessorsCheckedByBytecode").invoke(builder);
     Object validator = builderType.getMethod("build").invoke(builder);
 
     Class<?> pojoClassType = isolated.loadClass("com.openpojo.reflection.PojoClass");

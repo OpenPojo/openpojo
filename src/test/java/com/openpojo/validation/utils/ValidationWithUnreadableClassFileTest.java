@@ -20,16 +20,14 @@ package com.openpojo.validation.utils;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import com.openpojo.utils.classfile.ClassFileVersionLoader;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
+import com.openpojo.validation.utils.sample.ABrokenAbstractPerson;
 import com.openpojo.validation.utils.sample.ABrokenValueWithAnAbstractArgument;
-import com.openpojo.validation.utils.sample.ANamedValueWithASkippedAbstractField;
-import com.openpojo.validation.utils.sample.ANamedWithAnAbstractConvenienceArgument;
 import com.openpojo.validation.utils.sample.APersonHolder;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import com.openpojo.validation.utils.sample.AnAddress;
@@ -38,80 +36,99 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * Validates classes whose abstract type ASM cannot open, because its class file says it is of a Java release newer
- * than any ASM reads: the way a project meets an ASM older than its class files. A check that needs the generated
- * subclass fails, as it does without ASM, instead of being passed over.
+ * than any ASM reads, or because it has none: the way a project meets an ASM older than its class files, or a class
+ * defined at run time. The subclass of an abstract class is generated without reading its class file, so those classes
+ * are tested. Only the check of accessors by bytecode reads class files, and fails on one ASM cannot open.
  */
 public class ValidationWithUnreadableClassFileTest {
   private static final int NEWER_THAN_ASM_READS = 99;
-  private static final String CANNOT_OPEN = "Cannot open [class " + AnAbstractPerson.class.getName() + "] with ASM [";
-  private static final String WHAT_ASM_SAID = "java.lang.IllegalArgumentException: Unsupported class file ";
+  private static final String BROKEN_HASH_CODE = "hashCode() changed with field [name], which equals() ignores";
 
   @Test
-  public void aBrokenValueFailsWhenItsFinalFieldsCannotBeVaried() throws Exception {
-    String message = failureOf(ABrokenValueWithAnAbstractArgument.class, new EqualsAndHashCodeTester());
-
-    assertThat(message, containsString("Testers could not run on [" + ABrokenValueWithAnAbstractArgument.class.getName()
-        + "]. " + CANNOT_OPEN));
-    assertThat(message, containsString(WHAT_ASM_SAID));
-    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
-    assertThat(message, not(containsString("FilterNonConcrete")));
-  }
-
-  @Test
-  public void theBrokenValueFailsOnItsHashCodeWhenASMOpensTheClassFile() throws Exception {
-    Throwable failure = validate(52, ABrokenValueWithAnAbstractArgument.class, new EqualsAndHashCodeTester());
-
-    Assert.assertNotNull("The broken value passed", failure);
-    assertThat(failure.getMessage(), containsString("hashCode() changed with field [name], which equals() ignores"));
-  }
-
-  @Test
-  public void anAbstractClassFailsSuggestingFilterNonConcrete() throws Exception {
-    String message = failureOf(AnAbstractPerson.class, new GetterTester(), new SetterTester());
-
-    assertThat(message, containsString("Testers could not run on [" + AnAbstractPerson.class.getName() + "]. "
-        + CANNOT_OPEN));
-    assertThat(message, containsString(WHAT_ASM_SAID));
-    assertThat(message, containsString("FilterNonConcrete"));
-  }
-
-  @Test
-  public void anAbstractClassWithoutAClassFileFailsNamingIt() throws Exception {
-    Throwable failure = validate(ClassFileVersionLoader.NO_CLASS_FILE, AnAbstractPerson.class, new GetterTester());
+  public void aBrokenValueFailsOnItsHashCodeWhenASMCannotOpenItsAbstractArgument() throws Exception {
+    Throwable failure = validate(NEWER_THAN_ASM_READS, ABrokenValueWithAnAbstractArgument.class,
+        new EqualsAndHashCodeTester());
 
     Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
-    assertThat(failure.getMessage(), containsString("Testers could not run on [" + AnAbstractPerson.class.getName()
-        + "]. " + CANNOT_OPEN));
-    assertThat(failure.getMessage(), containsString("]: java.io.IOException: No class file found. To skip it instead,"
-        + " leave abstract classes out with FilterNonConcrete."));
+    assertThat(failure.getMessage(), containsString(BROKEN_HASH_CODE));
   }
 
   @Test
-  public void aRandomValueOfAnAbstractClassASMCannotOpenIsRefusedWithAnASMReadException() throws Exception {
+  public void aBrokenValueFailsOnItsHashCodeWhenItsAbstractArgumentHasNoClassFile() throws Exception {
+    Throwable failure = validate(ClassFileVersionLoader.NO_CLASS_FILE, ABrokenValueWithAnAbstractArgument.class,
+        new EqualsAndHashCodeTester());
+
+    Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
+    assertThat(failure.getMessage(), containsString(BROKEN_HASH_CODE));
+  }
+
+  @Test
+  public void anAbstractClassIsTestedWhenASMCannotOpenItsClassFile() throws Exception {
+    Throwable failure = validate(NEWER_THAN_ASM_READS, AnAbstractPerson.class, new GetterTester(), new SetterTester());
+
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
+  @Test
+  public void anAbstractClassWithoutAClassFileIsTested() throws Exception {
+    Throwable failure = validate(ClassFileVersionLoader.NO_CLASS_FILE, AnAbstractPerson.class, new GetterTester(),
+        new SetterTester());
+
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
+  }
+
+  @Test
+  public void aBrokenAbstractClassFailsOnItsGetterWhenASMCannotOpenItsClassFile() throws Exception {
+    assertFailsOnItsGetter(NEWER_THAN_ASM_READS);
+  }
+
+  @Test
+  public void aBrokenAbstractClassWithoutAClassFileFailsOnItsGetter() throws Exception {
+    assertFailsOnItsGetter(ClassFileVersionLoader.NO_CLASS_FILE);
+  }
+
+  private static void assertFailsOnItsGetter(int classFileVersion) throws Exception {
+    Class<?> copy = new ClassFileVersionLoader(classFileVersion, ABrokenAbstractPerson.class)
+        .copyOf(ABrokenAbstractPerson.class);
+
+    try {
+      ValidatorBuilder.create().with(new GetterTester()).withSeed(42L).build()
+          .validate(PojoClassFactory.getPojoClass(copy));
+    } catch (AssertionError expected) {
+      assertThat(expected.getMessage(), containsString("Getter returned non equal value for field=["));
+      assertThat(expected.getMessage(), containsString(ABrokenAbstractPerson.class.getName()));
+      return;
+    }
+    Assert.fail("An abstract class whose getter returns another value passed GetterTester");
+  }
+
+  @Test
+  public void aRandomValueOfAnAbstractClassASMCannotOpenIsMade() throws Exception {
     Class<?> copy = new ClassFileVersionLoader(NEWER_THAN_ASM_READS, AnAbstractPerson.class)
         .copyOf(AnAbstractPerson.class);
 
-    try {
-      RandomFactory.getRandomValue(copy);
-    } catch (ASMReadException expected) {
-      assertThat(expected.getMessage(), containsString(CANNOT_OPEN));
-      return;
-    }
-    Assert.fail("A subclass was generated for a class ASM cannot open");
+    assertThat(RandomFactory.getRandomValue(copy), instanceOf(copy));
   }
 
   @Test
-  public void aConcreteClassWithAnAbstractFieldFailsSuggestingARandomGenerator() throws Exception {
-    String message = failureOf(APersonHolder.class, new GetterTester(), new SetterTester());
+  public void aRandomValueOfAnAbstractClassWithoutAClassFileIsMade() throws Exception {
+    Class<?> copy = new ClassFileVersionLoader(ClassFileVersionLoader.NO_CLASS_FILE, AnAbstractPerson.class)
+        .copyOf(AnAbstractPerson.class);
 
-    assertThat(message, containsString("Testers could not run on [" + APersonHolder.class.getName() + "]. "
-        + CANNOT_OPEN));
-    assertThat(message, containsString("RandomFactory.addRandomGenerator"));
+    assertThat(RandomFactory.getRandomValue(copy), instanceOf(copy));
+  }
+
+  @Test
+  public void aConcreteClassWithAnAbstractFieldIsTested() throws Exception {
+    Throwable failure = validate(NEWER_THAN_ASM_READS, APersonHolder.class, new GetterTester(), new SetterTester());
+
+    Assert.assertNull("Expected the class to pass, got " + failure, failure);
   }
 
   @Test
@@ -133,28 +150,6 @@ public class ValidationWithUnreadableClassFileTest {
       return;
     }
     Assert.fail("A field type whose bytecode cannot be read passed the bytecode check");
-  }
-
-  @Test
-  public void aFinalFieldBoundThroughAnotherConstructorIsTested() throws Exception {
-    Throwable failure = validate(NEWER_THAN_ASM_READS, ANamedWithAnAbstractConvenienceArgument.class,
-        new GetterTester());
-
-    Assert.assertNull("Expected the class to pass, got " + failure, failure);
-  }
-
-  @Test
-  public void aFinalFieldTheEqualsTesterSkipsDoesNotNeedTheClassFile() throws Exception {
-    Throwable failure = validate(NEWER_THAN_ASM_READS, ANamedValueWithASkippedAbstractField.class,
-        new EqualsAndHashCodeTester("person"));
-
-    Assert.assertNull("Expected the class to pass, got " + failure, failure);
-  }
-
-  private static String failureOf(Class<?> template, Tester... testers) throws Exception {
-    Throwable failure = validate(NEWER_THAN_ASM_READS, template, testers);
-    Assert.assertTrue("Expected an AssertionError, got " + failure, failure instanceof AssertionError);
-    return failure.getMessage();
   }
 
   /**

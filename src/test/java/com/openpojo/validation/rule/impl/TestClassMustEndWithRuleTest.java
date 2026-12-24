@@ -51,7 +51,7 @@ public class TestClassMustEndWithRuleTest {
   @Test(expected = AssertionError.class)
   public void shouldFailValidation() {
     Class<?> aBadTestClass = ASMService.getInstance().createSubclassFor(this.getClass(),
-        new DefaultSubClassDefinition(this.getClass(), "ABadClassName"));
+        new DefaultSubClassDefinition("ABadClassName"));
     PojoClass aBadTestClassPojo = PojoClassFactory.getPojoClass(aBadTestClass);
     testClassMustEndWithRule.evaluate(aBadTestClassPojo);
   }
@@ -59,7 +59,7 @@ public class TestClassMustEndWithRuleTest {
   @Test(expected = AssertionError.class)
   public void aClassThatHasTestNotAsStartOrEndShouldFailValidation() {
     Class<?> aBadTestClass = ASMService.getInstance().createSubclassFor(this.getClass(),
-        new DefaultSubClassDefinition(this.getClass(), getUniqueClassName("ABadTestClassName")));
+        new DefaultSubClassDefinition(getUniqueClassName("ABadTestClassName")));
     PojoClass aBadTestClassPojo = PojoClassFactory.getPojoClass(aBadTestClass);
     testClassMustEndWithRule.evaluate(aBadTestClassPojo);
   }
@@ -67,7 +67,7 @@ public class TestClassMustEndWithRuleTest {
   @Test
   public void givenAClassThatEndsWithTestCaseShouldPass() {
     Class<?> testClass = ASMService.getInstance().createSubclassFor(this.getClass(),
-        new DefaultSubClassDefinition(this.getClass(), "AClassTestCase"));
+        new DefaultSubClassDefinition("AClassTestCase"));
     PojoClass aBadTestClassPojo = PojoClassFactory.getPojoClass(testClass);
     testClassMustEndWithRule.evaluate(aBadTestClassPojo);
   }
@@ -75,7 +75,7 @@ public class TestClassMustEndWithRuleTest {
   @Test(expected = AssertionError.class)
   public void aClassThatHasTestSuiteButDoesntEndWithTestCaseShouldFailValidation() {
     Class<?> testClass = ASMService.getInstance().createSubclassFor(this.getClass(),
-        new DefaultSubClassDefinition(this.getClass(), "AClassTestCaseAndSomethingElse"));
+        new DefaultSubClassDefinition("AClassTestCaseAndSomethingElse"));
     PojoClass aBadTestClassPojo = PojoClassFactory.getPojoClass(testClass);
     testClassMustEndWithRule.evaluate(aBadTestClassPojo);
   }
@@ -104,7 +104,7 @@ public class TestClassMustEndWithRuleTest {
   public void aTestNGClassThatDoesntEndWithTestShouldFail() {
     final Class<ATestNGClassEndsWithTest> parentClass = ATestNGClassEndsWithTest.class;
     Class<?> aBadTestClass = ASMService.getInstance().createSubclassFor(parentClass,
-        new DefaultSubClassDefinition(parentClass, getUniqueClassName("ABadTestClassName")));
+        new DefaultSubClassDefinition(getUniqueClassName("ABadTestClassName")));
     PojoClass aBadTestClassPojo = PojoClassFactory.getPojoClass(aBadTestClass);
     testClassMustEndWithRule.evaluate(aBadTestClassPojo);
   }
