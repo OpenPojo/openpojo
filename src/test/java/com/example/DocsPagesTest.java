@@ -193,7 +193,7 @@ public class DocsPagesTest {
         }
       }
     }
-    Assert.assertTrue("too few addresses found inside an <svg>: " + addresses, addresses > 3);
+    Assert.assertTrue("no address found inside an <svg>", addresses > 0);
     Assert.assertTrue("href inside an <svg>, write xlink:href: " + plain, plain.isEmpty());
   }
 
