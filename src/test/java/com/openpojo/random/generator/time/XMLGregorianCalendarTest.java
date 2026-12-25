@@ -19,9 +19,7 @@
 package com.openpojo.random.generator.time;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TimeZone;
@@ -77,12 +75,7 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
 
   @Test
   public void shouldMapYearZeroToNegativeOneAndClampLeapDay() {
-    ZoneId zone = ZoneId.systemDefault();
-
-    long approxEpoch = OffsetDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, ZoneOffset.UTC).toInstant().toEpochMilli();
-    int offsetMinutes = TimeZone.getDefault().getOffset(approxEpoch) / 60_000;
-    OffsetDateTime juneYearZero = OffsetDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, ZoneOffset.ofTotalSeconds(offsetMinutes * 60));
-    long juneEpoch = juneYearZero.toInstant().toEpochMilli();
+    long juneEpoch = epochMillisInDefaultZone(OffsetDateTime.of(0, 6, 15, 10, 20, 30, 123_000_000, ZoneOffset.UTC));
     XMLGregorianCalendar mapped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(juneEpoch);
     Assert.assertEquals(-1, mapped.getYear());
     Assert.assertEquals(6, mapped.getMonth());
@@ -91,12 +84,12 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
     Assert.assertEquals(20, mapped.getMinute());
     Assert.assertEquals(30, mapped.getSecond());
     Assert.assertEquals(123, mapped.getMillisecond());
-    Assert.assertEquals(offsetMinutes, mapped.getTimezone());
+    Assert.assertEquals(TimeZone.getDefault().getOffset(juneEpoch) / 60_000, mapped.getTimezone());
     mapped.hashCode();
     Assert.assertTrue(mapped.equals(mapped.clone()));
 
-    ZonedDateTime leapDayYearZero = ZonedDateTime.of(0, 2, 29, 12, 0, 0, 0, zone);
-    XMLGregorianCalendar clamped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(leapDayYearZero.toInstant().toEpochMilli());
+    long leapDayYearZero = epochMillisInDefaultZone(OffsetDateTime.of(0, 2, 29, 12, 0, 0, 0, ZoneOffset.UTC));
+    XMLGregorianCalendar clamped = XMLGregorianCalendarRandomGenerator.fromEpochMillis(leapDayYearZero);
     Assert.assertEquals(-1, clamped.getYear());
     Assert.assertEquals(2, clamped.getMonth());
     Assert.assertEquals(28, clamped.getDay());
@@ -106,18 +99,16 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
 
   @Test
   public void shouldPreserveValidLeapDaysAndBoundaryEpochs() {
-    ZoneId zone = ZoneId.systemDefault();
-
-    ZonedDateTime bceLeap = ZonedDateTime.of(-4, 2, 29, 8, 15, 0, 0, zone);
-    XMLGregorianCalendar bceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(bceLeap.toInstant().toEpochMilli());
+    long bceLeap = epochMillisInDefaultZone(OffsetDateTime.of(-4, 2, 29, 8, 15, 0, 0, ZoneOffset.UTC));
+    XMLGregorianCalendar bceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(bceLeap);
     Assert.assertEquals(-4, bceValue.getYear());
     Assert.assertEquals(2, bceValue.getMonth());
     Assert.assertEquals(29, bceValue.getDay());
     bceValue.hashCode();
     Assert.assertTrue(bceValue.equals(bceValue.clone()));
 
-    ZonedDateTime ceLeap = ZonedDateTime.of(2024, 2, 29, 8, 15, 0, 0, zone);
-    XMLGregorianCalendar ceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(ceLeap.toInstant().toEpochMilli());
+    long ceLeap = epochMillisInDefaultZone(OffsetDateTime.of(2024, 2, 29, 8, 15, 0, 0, ZoneOffset.UTC));
+    XMLGregorianCalendar ceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(ceLeap);
     Assert.assertEquals(2024, ceValue.getYear());
     Assert.assertEquals(2, ceValue.getMonth());
     Assert.assertEquals(29, ceValue.getDay());
@@ -164,5 +155,14 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
     } finally {
       TimeZone.setDefault(previous);
     }
+  }
+
+  /**
+   * The epoch at which the default time zone reads the given local date and time, by the offset the generator uses:
+   * {@link TimeZone#getOffset(long)}, not the local mean time java.time's zones use for old dates.
+   */
+  private static long epochMillisInDefaultZone(OffsetDateTime localAsUtc) {
+    int offsetMinutes = TimeZone.getDefault().getOffset(localAsUtc.toInstant().toEpochMilli()) / 60_000;
+    return localAsUtc.withOffsetSameLocal(ZoneOffset.ofTotalSeconds(offsetMinutes * 60)).toInstant().toEpochMilli();
   }
 }
