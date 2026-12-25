@@ -414,6 +414,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
 ### Fixed
 
+- `XMLGregorianCalendarRandomGenerator` builds values using proleptic Gregorian dates (`Instant` / `OffsetDateTime`)
+  and `TimeZone.getDefault().getOffset(epochMillis)` across the full timestamp range (both negative BCE and positive
+  CE years), mapping year `0` to `-1` and clamping `0-02-29` to `-1-02-28`, so generated values always answer
+  `hashCode()` and `equals()` in every time zone (#331; thanks to M7MEDpro).
 - A field whose generic type holds a bounded type variable, a bounded wildcard or a generic array no longer fails
   every tester with a `ClassCastException` or "Failed to create parameters to pass to constructor" (#318). OpenPojo cast
   the resolved `Type` straight to `Class`, so a `Set<T>` with `T extends Comparable<T>`, an `EnumSet<E>` with
