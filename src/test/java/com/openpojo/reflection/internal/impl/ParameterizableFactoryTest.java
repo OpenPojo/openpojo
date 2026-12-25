@@ -27,7 +27,6 @@ import java.lang.reflect.WildcardType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -38,9 +37,7 @@ import org.junit.Test;
 public class ParameterizableFactoryTest {
 
   public static class Bounded<T extends Number, R extends Comparable<R>> {
-    private Set<R> set;
     private List<T[]> arrays;
-    private List<List<String>[]> genericArrays;
     private Map<String, ? extends Collection<String>> map;
   }
 
