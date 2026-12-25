@@ -98,6 +98,25 @@ public class XMLGregorianCalendarTest extends AbstractGeneratorTest {
   }
 
   @Test
+  public void shouldClampOnlyTheLeapDayOfYearZero() {
+    long februaryDay = epochMillisInDefaultZone(OffsetDateTime.of(0, 2, 15, 12, 0, 0, 0, ZoneOffset.UTC));
+    XMLGregorianCalendar inFebruary = XMLGregorianCalendarRandomGenerator.fromEpochMillis(februaryDay);
+    Assert.assertEquals(-1, inFebruary.getYear());
+    Assert.assertEquals(2, inFebruary.getMonth());
+    Assert.assertEquals(15, inFebruary.getDay());
+    inFebruary.hashCode();
+    Assert.assertTrue(inFebruary.equals(inFebruary.clone()));
+
+    long twentyNinthOfMarch = epochMillisInDefaultZone(OffsetDateTime.of(0, 3, 29, 12, 0, 0, 0, ZoneOffset.UTC));
+    XMLGregorianCalendar inMarch = XMLGregorianCalendarRandomGenerator.fromEpochMillis(twentyNinthOfMarch);
+    Assert.assertEquals(-1, inMarch.getYear());
+    Assert.assertEquals(3, inMarch.getMonth());
+    Assert.assertEquals(29, inMarch.getDay());
+    inMarch.hashCode();
+    Assert.assertTrue(inMarch.equals(inMarch.clone()));
+  }
+
+  @Test
   public void shouldPreserveValidLeapDaysAndBoundaryEpochs() {
     long bceLeap = epochMillisInDefaultZone(OffsetDateTime.of(-4, 2, 29, 8, 15, 0, 0, ZoneOffset.UTC));
     XMLGregorianCalendar bceValue = XMLGregorianCalendarRandomGenerator.fromEpochMillis(bceLeap);
