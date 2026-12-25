@@ -26,10 +26,6 @@ import java.lang.reflect.Type;
  */
 public class ParameterizedTypeResolver implements TypeResolver<ParameterizedType> {
 
-  public Type getEnclosingType(ParameterizedType type) {
-    return type.getRawType();
-  }
-
   public Type resolveType(ParameterizedType type) {
     return type.getRawType();
   }

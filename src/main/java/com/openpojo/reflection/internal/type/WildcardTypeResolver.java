@@ -29,10 +29,6 @@ import com.openpojo.reflection.exception.ReflectionException;
  */
 public class WildcardTypeResolver implements TypeResolver<WildcardType> {
 
-  public Type getEnclosingType(WildcardType type) {
-    return resolveType(type);
-  }
-
   public Type resolveType(WildcardType wildcardType) {
 
     Type[] lowerBounds = wildcardType.getLowerBounds();

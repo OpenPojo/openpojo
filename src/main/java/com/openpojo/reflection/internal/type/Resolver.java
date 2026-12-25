@@ -40,11 +40,6 @@ public class Resolver {
   }
 
   @SuppressWarnings("unchecked")
-  public static Type getEnclosingType(Type type) {
-    return getTypeResolver(type).getEnclosingType(type);
-  }
-
-  @SuppressWarnings("unchecked")
   public static Type[] getParameterTypes(Type type) {
     return getTypeResolver(type).getParameterTypes(type);
   }

@@ -79,14 +79,12 @@ public class ResolverTest {
     TypeVariable<?> comparableBound = Bounded.class.getTypeParameters()[1];
     TypeVariableResolver typeVariableResolver = new TypeVariableResolver();
     Assert.assertEquals(Comparable.class, typeVariableResolver.resolveType(comparableBound));
-    Assert.assertEquals(Comparable.class, typeVariableResolver.getEnclosingType(comparableBound));
     Assert.assertEquals(Comparable.class, Resolver.resolve(comparableBound));
 
     WildcardType wildcard = (WildcardType) ((ParameterizedType) genericTypeOf("map")).getActualTypeArguments()[1];
     WildcardTypeResolver wildcardTypeResolver = new WildcardTypeResolver();
     Assert.assertEquals(Collection.class, wildcardTypeResolver.resolveType(wildcard));
-    Assert.assertEquals(Collection.class, wildcardTypeResolver.getEnclosingType(wildcard));
-    Assert.assertEquals(Collection.class, Resolver.getEnclosingType(wildcard));
+    Assert.assertEquals(Collection.class, Resolver.resolve(wildcard));
 
     GenericArrayType genericArray =
         (GenericArrayType) ((ParameterizedType) genericTypeOf("arrays")).getActualTypeArguments()[0];

@@ -30,10 +30,6 @@ public class TypeVariableResolver implements TypeResolver<TypeVariable> {
     return Resolver.resolve(type.getBounds()[0]);
   }
 
-  public Type getEnclosingType(TypeVariable type) {
-    return Resolver.resolve(type.getBounds()[0]);
-  }
-
   public Type[] getParameterTypes(TypeVariable type) {
     return type.getBounds();
   }

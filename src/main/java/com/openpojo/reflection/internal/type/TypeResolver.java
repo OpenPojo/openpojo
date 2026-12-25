@@ -27,7 +27,5 @@ public interface TypeResolver<T extends Type> {
 
   Type resolveType(T type);
 
-  Type getEnclosingType(T type);
-
   Type[] getParameterTypes(T type);
 }

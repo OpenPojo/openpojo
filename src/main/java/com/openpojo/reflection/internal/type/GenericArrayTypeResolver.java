@@ -44,12 +44,6 @@ public class GenericArrayTypeResolver implements TypeResolver<GenericArrayType> 
     return Array.newInstance((Class) Resolver.resolve(returnedType), 0).getClass();
   }
 
-  public Type getEnclosingType(GenericArrayType type) {
-    throw new UnsupportedOperationException(
-        "getEnclosingType(" + type + ")"
-            + " - This operation is Not Supported, if you ran into this please report this issue @ http://openpojo.com");
-  }
-
   public Type[] getParameterTypes(GenericArrayType type) {
     throw new UnsupportedOperationException(
         "getParameterTypes(" + type + ")"
