@@ -18,7 +18,10 @@
 
 package com.openpojo.random.map;
 
+import java.lang.reflect.Type;
+import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import com.openpojo.random.ParameterizableRandomGenerator;
@@ -26,6 +29,9 @@ import com.openpojo.random.internal.util.SomeEnum;
 import com.openpojo.random.map.support.EnumType1;
 import com.openpojo.random.map.support.SimpleType2;
 import com.openpojo.random.map.util.BaseMapRandomGeneratorTest;
+import com.openpojo.reflection.Parameterizable;
+import org.junit.Assert;
+import org.junit.Test;
 
 /**
  * @author oshoukry
@@ -60,6 +66,34 @@ public class EnumMapRandomGeneratorTest extends BaseMapRandomGeneratorTest {
   @Override
   protected Class<?> getGenericType2() {
     return SimpleType2.class;
+  }
+
+  public static class BoundedEnumKey<K extends Enum<K>> {
+  }
+
+  @Test
+  @SuppressWarnings("rawtypes")
+  public void fallsBackToABasicEnumMapWhenTheKeyTypeResolvesToANonEnum() {
+    final Type enumBound = BoundedEnumKey.class.getTypeParameters()[0];
+    Parameterizable parameterizable = new Parameterizable() {
+      public Class<?> getType() {
+        return EnumMap.class;
+      }
+
+      public boolean isParameterized() {
+        return true;
+      }
+
+      public List<Type> getParameterTypes() {
+        return Arrays.<Type>asList(enumBound, String.class);
+      }
+    };
+
+    Map generated = getInstance().doGenerate(parameterizable);
+    Assert.assertTrue(generated instanceof EnumMap);
+    Assert.assertFalse(generated.isEmpty());
+    for (Object key : generated.keySet())
+      Assert.assertEquals(SomeEnum.class, ((Enum) key).getDeclaringClass());
   }
 
 }

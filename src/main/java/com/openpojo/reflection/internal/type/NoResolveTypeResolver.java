@@ -25,10 +25,6 @@ import java.lang.reflect.Type;
  */
 public class NoResolveTypeResolver implements TypeResolver<Type> {
 
-  public Type getEnclosingType(Type type) {
-    return type;
-  }
-
   public Type resolveType(Type type) {
     return type;
   }

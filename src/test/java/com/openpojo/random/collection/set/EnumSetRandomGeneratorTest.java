@@ -18,14 +18,20 @@
 
 package com.openpojo.random.collection.set;
 
+import java.lang.reflect.Type;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 
 import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.collection.support.EnumType;
 import com.openpojo.random.collection.util.BaseCollectionRandomGeneratorTest;
 import com.openpojo.random.internal.util.SomeEnum;
+import com.openpojo.reflection.Parameterizable;
 import com.openpojo.reflection.java.load.ClassUtil;
+import org.junit.Assert;
+import org.junit.Test;
 
 /**
  * @author oshoukry
@@ -61,5 +67,31 @@ public class EnumSetRandomGeneratorTest extends BaseCollectionRandomGeneratorTes
   @Override
   protected Class<?> getGenericType() {
     return EnumType.class;
+  }
+
+  public static class BoundedEnum<E extends Enum<E>> {
+  }
+
+  @Test
+  @SuppressWarnings({ "rawtypes", "unchecked" })
+  public void fallsBackToABasicEnumSetWhenTheElementTypeResolvesToANonEnum() {
+    final Type enumBound = BoundedEnum.class.getTypeParameters()[0];
+    Parameterizable parameterizable = new Parameterizable() {
+      public Class<?> getType() {
+        return EnumSet.class;
+      }
+
+      public boolean isParameterized() {
+        return true;
+      }
+
+      public List<Type> getParameterTypes() {
+        return Collections.singletonList(enumBound);
+      }
+    };
+
+    Collection generated = EnumSetRandomGenerator.getInstance().doGenerate(parameterizable);
+    Assert.assertTrue(generated instanceof EnumSet);
+    Assert.assertFalse(generated.isEmpty());
   }
 }

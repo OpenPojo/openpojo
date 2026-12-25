@@ -48,17 +48,6 @@ public class GenericArrayTypeResolverTest {
   }
 
   @Test
-  public void throwsUnsupportedExceptionForGetEnclosingType() {
-    try {
-      genericArrayTypeResolver.getEnclosingType(createGenericArrayTypeFor(int.class));
-      Assert.fail("Expected exception not thrown");
-    } catch (UnsupportedOperationException uoe) {
-      Assert.assertThat(uoe.getMessage(),
-          endsWith(") - This operation is Not Supported, if you ran into this please report this issue @ http://openpojo.com"));
-    }
-  }
-
-  @Test
   public void throwsUnsupportedExceptionForGetParameterTypes() {
     try {
       genericArrayTypeResolver.getParameterTypes(createGenericArrayTypeFor(int.class));

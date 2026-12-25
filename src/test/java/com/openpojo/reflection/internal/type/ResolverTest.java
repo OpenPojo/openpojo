@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2010-2026 Osman Shoukry
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied.
+ *
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.openpojo.reflection.internal.type;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+/**
+ * @author Beehtrix
+ */
+public class ResolverTest {
+
+  public static class Bounded<T extends Number, R extends Comparable<R>> {
+    private Set<R> set;
+    private List<T[]> arrays;
+    private List<List<String>[]> genericArrays;
+    private Map<String, ? extends Collection<String>> map;
+    private List<? super Integer> lower;
+  }
+
+  @Test
+  public void resolveOfParameterizedTypeReturnsItsRawType() throws Exception {
+    Type setType = genericTypeOf("set");
+    Assert.assertTrue(setType instanceof ParameterizedType);
+    Assert.assertEquals(Set.class, Resolver.resolve(setType));
+  }
+
+  @Test
+  public void resolveOfWildcardReturnsTheRawTypeOfItsFirstBound() throws Exception {
+    Type lowerBound = ((ParameterizedType) genericTypeOf("lower")).getActualTypeArguments()[0];
+    Assert.assertTrue(lowerBound instanceof WildcardType);
+    Assert.assertEquals(Integer.class, Resolver.resolve(lowerBound));
+
+    Type upperBound = ((ParameterizedType) genericTypeOf("map")).getActualTypeArguments()[1];
+    Assert.assertTrue(upperBound instanceof WildcardType);
+    Assert.assertEquals(Collection.class, Resolver.resolve(upperBound));
+  }
+
+  @Test
+  public void resolveOfGenericArrayReturnsAnArrayOfTheResolvedComponent() throws Exception {
+    Type boundedArray = ((ParameterizedType) genericTypeOf("arrays")).getActualTypeArguments()[0];
+    Assert.assertTrue(boundedArray instanceof GenericArrayType);
+    Assert.assertEquals(Number[].class, Resolver.resolve(boundedArray));
+
+    Type parameterizedArray = ((ParameterizedType) genericTypeOf("genericArrays")).getActualTypeArguments()[0];
+    Assert.assertTrue(parameterizedArray instanceof GenericArrayType);
+    Assert.assertEquals(List[].class, Resolver.resolve(parameterizedArray));
+  }
+
+  @Test
+  public void resolversReturnClassesForTypeVariablesWildcardsAndGenericArrays() throws Exception {
+    TypeVariable<?> comparableBound = Bounded.class.getTypeParameters()[1];
+    TypeVariableResolver typeVariableResolver = new TypeVariableResolver();
+    Assert.assertEquals(Comparable.class, typeVariableResolver.resolveType(comparableBound));
+    Assert.assertEquals(Comparable.class, Resolver.resolve(comparableBound));
+
+    WildcardType wildcard = (WildcardType) ((ParameterizedType) genericTypeOf("map")).getActualTypeArguments()[1];
+    WildcardTypeResolver wildcardTypeResolver = new WildcardTypeResolver();
+    Assert.assertEquals(Collection.class, wildcardTypeResolver.resolveType(wildcard));
+    Assert.assertEquals(Collection.class, Resolver.resolve(wildcard));
+
+    GenericArrayType genericArray =
+        (GenericArrayType) ((ParameterizedType) genericTypeOf("arrays")).getActualTypeArguments()[0];
+    Assert.assertEquals(Number[].class, new GenericArrayTypeResolver().resolveType(genericArray));
+  }
+
+  private static Type genericTypeOf(String fieldName) throws Exception {
+    Field field = Bounded.class.getDeclaredField(fieldName);
+    return field.getGenericType();
+  }
+}

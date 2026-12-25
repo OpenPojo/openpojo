@@ -29,6 +29,7 @@ import com.openpojo.random.internal.util.SerializableComparableObject;
 import com.openpojo.random.internal.util.SomeEnum;
 import com.openpojo.random.map.util.BaseMapRandomGenerator;
 import com.openpojo.reflection.Parameterizable;
+import com.openpojo.reflection.internal.type.Resolver;
 
 /**
  * @author oshoukry
@@ -56,7 +57,9 @@ public class EnumMapRandomGenerator extends BaseMapRandomGenerator {
   public Map doGenerate(Parameterizable parameterizedType) {
     Helper.assertIsAssignableTo(parameterizedType.getType(), getTypes());
 
-    Class<?> type = (Class<?>) parameterizedType.getParameterTypes().get(0);
+    Class<?> type = (Class<?>) Resolver.resolve(parameterizedType.getParameterTypes().get(0));
+    if (!type.isEnum())
+      return getBasicInstance(parameterizedType.getType());
     EnumMap returnedMap = new EnumMap(type);
     return MapHelper.buildMap(returnedMap, parameterizedType.getParameterTypes().get(0),
         parameterizedType.getParameterTypes().get(1));
