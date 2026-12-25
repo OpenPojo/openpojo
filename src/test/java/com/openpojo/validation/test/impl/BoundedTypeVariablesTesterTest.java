@@ -19,6 +19,7 @@
 package com.openpojo.validation.test.impl;
 
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +69,18 @@ public class BoundedTypeVariablesTesterTest {
 
     public void setTags(EnumSet<E> tags) {
       this.tags = tags;
+    }
+  }
+
+  public static class EnumMapHolder<K extends Enum<K>> {
+    private EnumMap<K, String> entries;
+
+    public EnumMap<K, String> getEntries() {
+      return entries;
+    }
+
+    public void setEntries(EnumMap<K, String> entries) {
+      this.entries = entries;
     }
   }
 
@@ -145,7 +158,8 @@ public class BoundedTypeVariablesTesterTest {
 
   @Test
   public void gettersAndSettersPassOnBoundedTypeVariablesWildcardsAndGenericArrays() {
-    for (Class<?> type : new Class<?>[] { Plain.class, Range.class, Tags.class, Grid.class, Index.class }) {
+    for (Class<?> type : new Class<?>[] { Plain.class, Range.class, Tags.class, EnumMapHolder.class, Grid.class,
+        Index.class }) {
       run(new GetterTester(), type);
       run(new SetterTester(), type);
     }

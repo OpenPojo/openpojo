@@ -417,10 +417,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - A field whose generic type holds a bounded type variable, a bounded wildcard or a generic array no longer fails
   every tester with a `ClassCastException` or "Failed to create parameters to pass to constructor" (#318). OpenPojo cast
   the resolved `Type` straight to `Class`, so a `Set<T>` with `T extends Comparable<T>`, an `EnumSet<E>` with
-  `E extends Enum<E>`, a `List<T[]>` or a `Map<String, ? extends Collection<String>>` failed `GetterTester` and
-  `SetterTester`, and a constructor taking `T` or `T...` could not be called. A type variable or wildcard now erases
-  to its first bound's erasure, a generic array to an array of its erased component, and an `EnumSet` whose element
-  type erases to a non-enum gets a basic `EnumSet` value.
+  `E extends Enum<E>`, an `EnumMap<K, V>` with `K extends Enum<K>`, a `List<T[]>` or a
+  `Map<String, ? extends Collection<String>>` failed `GetterTester` and `SetterTester`, and a constructor taking `T`
+  or `T...` could not be called. A type variable or wildcard now erases to its first bound's erasure, a generic array
+  to an array of its erased component, and an `EnumSet` or `EnumMap` whose element or key type erases to a non-enum
+  gets a basic value. Sorted collections of a `Comparable`-bounded type, such as `TreeSet<T>`, still fail.
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
   com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1

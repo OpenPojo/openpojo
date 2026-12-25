@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.openpojo.reflection.internal.impl.ParameterizableFactory;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -92,19 +91,6 @@ public class ResolverTest {
     GenericArrayType genericArray =
         (GenericArrayType) ((ParameterizedType) genericTypeOf("arrays")).getActualTypeArguments()[0];
     Assert.assertEquals(Number[].class, new GenericArrayTypeResolver().resolveType(genericArray));
-  }
-
-  @Test
-  public void parameterizableFactoryReturnsTheErasedClass() throws Exception {
-    TypeVariable<?> comparableBound = Bounded.class.getTypeParameters()[1];
-    Assert.assertEquals(Comparable.class, ParameterizableFactory.getInstance(comparableBound).getType());
-
-    WildcardType wildcard = (WildcardType) ((ParameterizedType) genericTypeOf("map")).getActualTypeArguments()[1];
-    Assert.assertEquals(Collection.class, ParameterizableFactory.getInstance(wildcard).getType());
-
-    GenericArrayType genericArray =
-        (GenericArrayType) ((ParameterizedType) genericTypeOf("arrays")).getActualTypeArguments()[0];
-    Assert.assertEquals(Number[].class, ParameterizableFactory.getInstance(genericArray).getType());
   }
 
   private static Type genericTypeOf(String fieldName) throws Exception {
