@@ -20,7 +20,7 @@ package com.openpojo.business;
 
 import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.business.identity.IdentityHandler;
-import com.openpojo.business.identity.impl.DefaultIdentityHandler;
+import com.openpojo.business.internal.identity.DefaultIdentityHandler;
 import com.openpojo.business.internal.utils.BusinessIdentityUtils;
 import com.openpojo.business.internal.utils.OnePassIdentity;
 

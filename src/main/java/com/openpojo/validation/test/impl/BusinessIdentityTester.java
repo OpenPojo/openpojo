@@ -23,10 +23,10 @@ import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.reflection.construct.InstanceFactory;
+import com.openpojo.validation.internal.Affirm;
+import com.openpojo.validation.internal.utils.IdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.IdentityHandlerStub;
-import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This rules ensures that object.equals(Object) and object.hashCode() are dispatching their calls to BusinessIdentity.
@@ -41,8 +41,8 @@ public final class BusinessIdentityTester implements Tester {
 
   public void run(final PojoClass pojoClass) {
     RandomSource.reseed(pojoClass.getClazz());
-    Object instance1 = ValidationHelper.getMostCompleteInstance(pojoClass);
-    Object instance2 = ValidationHelper.getMostCompleteInstance(pojoClass);
+    Object instance1 = InstanceFactory.getMostCompleteInstance(pojoClass);
+    Object instance2 = InstanceFactory.getMostCompleteInstance(pojoClass);
 
     IdentityHandlerStub identityHandlerStub = new IdentityHandlerStub(instance1, instance2);
     IdentityFactory.registerIdentityHandler(identityHandlerStub);

@@ -34,7 +34,7 @@ import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
 import com.openpojo.registry.internal.ScopedConfiguration;
 
-import static com.openpojo.reflection.utils.AttributeHelper.getFieldNameVariations;
+import static com.openpojo.reflection.internal.utils.AttributeHelper.getFieldNameVariations;
 
 /**
  * Finds a field's getter and setter among the methods named after it: the getter or setter prefixes of the validator

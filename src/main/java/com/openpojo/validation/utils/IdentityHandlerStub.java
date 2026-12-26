@@ -18,8 +18,6 @@
 
 package com.openpojo.validation.utils;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import com.openpojo.business.identity.IdentityHandler;
 
@@ -30,62 +28,52 @@ import com.openpojo.business.identity.IdentityHandler;
  */
 @Deprecated
 public class IdentityHandlerStub implements IdentityHandler {
-  private Boolean areEqualReturn;
-  private Integer hashCodeReturn;
+  private final com.openpojo.validation.internal.utils.IdentityHandlerStub stub;
 
-  private String toStringReturn;
-
-  private List<Object> instances = new ArrayList<Object>();
   public IdentityHandlerStub(Object ... instances) {
-    if (instances != null)
-      for (Object instance : instances)
-      if (instance != null)
-        this.instances.add(instance);
+    stub = new com.openpojo.validation.internal.utils.IdentityHandlerStub(instances);
   }
 
   public boolean handlerFor(final Object object) {
-    for (Object instance : instances)
-      if (object == instance)
-        return true;
-    return false;
+    return stub.handlerFor(object);
   }
 
   public void validate(final Object object) {
   }
 
   public void setAreEqualReturn(final Boolean areEqualReturn) {
-    this.areEqualReturn = areEqualReturn;
+    stub.setAreEqualReturn(areEqualReturn);
   }
 
   public Boolean getAreEqualReturn() {
-    return areEqualReturn;
+    return stub.getAreEqualReturn();
   }
 
   public boolean areEqual(final Object first, final Object second) {
-    return areEqualReturn;
+    return stub.areEqual(first, second);
   }
 
   public void setHashCodeReturn(final Integer hashCodeReturn) {
-    this.hashCodeReturn = hashCodeReturn;
+    stub.setHashCodeReturn(hashCodeReturn);
   }
 
   public Integer getHashCodeReturn() {
-    return hashCodeReturn;
+    return stub.getHashCodeReturn();
   }
 
   public int generateHashCode(final Object object) {
-    return hashCodeReturn;
+    return stub.generateHashCode(object);
   }
 
   public void setToStringReturn(String toStringReturn) {
-    this.toStringReturn = toStringReturn;
+    stub.setToStringReturn(toStringReturn);
   }
 
   public String getToStringReturn() {
-    return toStringReturn;
+    return stub.getToStringReturn();
   }
 
   public String toString(final Object object) {
-    return toStringReturn;
+    return stub.toString(object);
   }
 }

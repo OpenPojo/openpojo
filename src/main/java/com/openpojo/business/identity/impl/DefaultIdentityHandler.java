@@ -28,6 +28,7 @@ import com.openpojo.business.identity.IdentityHandler;
 @Deprecated
 public final class DefaultIdentityHandler implements IdentityHandler {
   private static final IdentityHandler INSTANCE = new DefaultIdentityHandler();
+  private final IdentityHandler builtIn = com.openpojo.business.internal.identity.DefaultIdentityHandler.getInstance();
 
   private DefaultIdentityHandler() {
   }
@@ -37,19 +38,19 @@ public final class DefaultIdentityHandler implements IdentityHandler {
   }
 
   public boolean areEqual(final Object first, final Object second) {
-    return DefaultIdentityEvaluator.getInstance().areEqual(first, second);
+    return builtIn.areEqual(first, second);
   }
 
   public int generateHashCode(final Object object) {
-    return DefaultHashCodeGenerator.getInstance().doGenerate(object);
+    return builtIn.generateHashCode(object);
   }
 
   public String toString(Object object) {
-    return DefaultStringanizer.getInstance().toString(object);
+    return builtIn.toString(object);
   }
 
   public void validate(final Object object) {
-    DefaultBusinessValidator.getInstance().validate(object);
+    builtIn.validate(object);
   }
 
   public boolean handlerFor(final Object object) {

@@ -19,14 +19,7 @@
 package com.openpojo.reflection.utils;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.CopyOnWriteArraySet;
-
-import com.openpojo.reflection.internal.cache.PojoCache;
-import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**
  * This Class is responsible for normalizing field names to attribute names. The reason for this is some companies have
@@ -39,8 +32,6 @@ import com.openpojo.registry.internal.ScopedConfiguration;
 @Deprecated
 public class AttributeHelper {
 
-  private static Set<String> fieldPrefixes = new CopyOnWriteArraySet<String>();
-
   /**
    * If your fields are prefixed with some pre-defined string register them here. You can register more than one
    * prefix. Registering or unregistering one clears the cached PojoClasses, so they are built again with the change.
@@ -52,10 +43,7 @@ public class AttributeHelper {
    */
   @Deprecated
   public static void registerFieldPrefix(final String prefix) {
-    // don't allow null, empty or duplicate prefixes.
-    if (prefix != null && prefix.length() > 0 && fieldPrefixes.add(prefix)) {
-      PojoCache.clear();
-    }
+    com.openpojo.reflection.internal.utils.AttributeHelper.registerFieldPrefix(prefix);
   }
 
   /**
@@ -68,8 +56,7 @@ public class AttributeHelper {
    */
   @Deprecated
   public static void unregisterFieldPrefix(final String prefix) {
-    if (fieldPrefixes.remove(prefix))
-      PojoCache.clear();
+    com.openpojo.reflection.internal.utils.AttributeHelper.unregisterFieldPrefix(prefix);
   }
 
   /**
@@ -80,10 +67,7 @@ public class AttributeHelper {
    */
   @Deprecated
   public static void clearRegistry() {
-    if (!fieldPrefixes.isEmpty()) {
-      fieldPrefixes.clear();
-      PojoCache.clear();
-    }
+    com.openpojo.reflection.internal.utils.AttributeHelper.clearRegistry();
   }
 
   /**
@@ -99,51 +83,7 @@ public class AttributeHelper {
    * @return its name variations: one, or two when a prefix is stripped, the second without it.
    */
   public static List<String> getFieldNameVariations(final Field field) {
-    List<String> fieldNameVariations = new ArrayList<String>();
-    fieldNameVariations.add(formattedFieldName(field.getName()));
-    String withoutPrefix = formattedFieldName(stripPrefix(field.getName()));
-    if (!fieldNameVariations.contains(withoutPrefix))
-      fieldNameVariations.add(withoutPrefix);
-    return fieldNameVariations;
-  }
-
-  private static String stripPrefix(final String fieldName) {
-    List<String> prefixes = new ArrayList<String>();
-    ScopedConfiguration scope = ScopedConfiguration.current();
-    if (scope != null)
-      prefixes.addAll(scope.getFieldPrefixes());
-    prefixes.addAll(fieldPrefixes);
-    for (String prefix : prefixes) {
-      if (fieldName.equals(prefix))
-        return fieldName;
-      if (fieldName.startsWith(prefix)) {
-        return fieldName.substring(prefix.length(), fieldName.length());
-      }
-    }
-    return fieldName;
-  }
-
-  /**
-   * Properly formatted field name, this will change the first letter to upper case only if the second letter isn't
-   * upper.
-   *
-   * @param fieldName
-   *     The field to proper case.
-   * @return Formatted field name.
-   */
-  private static String formattedFieldName(final String fieldName) {
-    if (isSecondLetterUpperCase(fieldName)) {
-      return fieldName;
-    }
-    return camelCase(fieldName);
-  }
-
-  private static boolean isSecondLetterUpperCase(String fieldName) {
-    return fieldName.length() > 1 && Character.isUpperCase(Character.codePointAt(fieldName, 1));
-  }
-
-  private static String camelCase(String fieldName) {
-    return fieldName.substring(0, 1).toUpperCase(Locale.ROOT) + fieldName.substring(1, fieldName.length());
+    return com.openpojo.reflection.internal.utils.AttributeHelper.getFieldNameVariations(field);
   }
 
   private AttributeHelper() {

@@ -23,7 +23,7 @@ import java.util.Arrays;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.load.ClassUtil;
+import com.openpojo.reflection.internal.runtime.ClassUtil;
 
 /**
  * This factory is responsible for looking up usable implementations of facade when multiple are possible.

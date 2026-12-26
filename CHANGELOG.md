@@ -357,6 +357,11 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `reflection.java.load.ClassUtil`, `reflection.java.Java` | the JDK, as with `Class.forName`, and the text itself |
   | `reflection.coverage`, that is `CoverageDetector`, the four detectors, `PojoCoverageFilterService` and its factory; `reflection.adapt.PojoClassAdapter` | nothing yet: a register for coverage tools is planned for 1.x |
 
+  OpenPojo's own rules, testers and identity code no longer call `ValidationHelper`, `Affirm`, `IdentityHandlerStub`,
+  `DefaultIdentityHandler`, `AttributeHelper`, `ClassUtil`, `MessageFormatter` or the `Java` constants: each of those
+  passes its calls on to the code OpenPojo uses. So `DefaultIdentityHandler.getInstance()` answers as the built-in
+  handler does but is no longer the instance `IdentityFactory.getIdentityHandler(..)` returns.
+
 ### Removed
 
 - **Log4j 1 support**: `com.openpojo.log.impl.Log4JLogger` is gone (#160). Log4j 1.x has been end of life since 2015.

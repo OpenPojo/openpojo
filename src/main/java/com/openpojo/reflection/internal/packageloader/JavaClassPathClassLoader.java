@@ -28,7 +28,7 @@ import java.util.Set;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 
 /**
  * Lists the classes OpenPojo can find without a class loader resource: the jars on the class path and, for the default

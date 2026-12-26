@@ -21,7 +21,7 @@ package com.openpojo.business.identity;
 import java.util.LinkedList;
 
 import com.openpojo.business.exception.BusinessException;
-import com.openpojo.business.identity.impl.DefaultIdentityHandler;
+import com.openpojo.business.internal.identity.DefaultIdentityHandler;
 
 /**
  * This is the Default factory that holds the default {@link IdentityHandler}. <br>

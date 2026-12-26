@@ -79,12 +79,14 @@ public class StructuralTest {
       ,com.openpojo.reflection.internal.construct.ConstructorArguments.class
       ,com.openpojo.reflection.internal.utils.ObjectToString.class
       ,com.openpojo.reflection.utils.AttributeHelper.class
+      ,com.openpojo.reflection.internal.utils.AttributeHelper.class
       ,com.openpojo.reflection.internal.utils.ToStringHelper.class
       ,com.openpojo.reflection.internal.facade.FacadeFactory.class
       ,com.openpojo.random.internal.util.Helper.class
       ,com.openpojo.random.internal.NamedTypes.class
       ,com.openpojo.random.internal.thread.GeneratedRandomValues.class
       ,com.openpojo.log.utils.MessageFormatter.class
+      ,com.openpojo.log.internal.MessageFormatter.class
       ,com.openpojo.business.identity.IdentityFactory.class
       ,com.openpojo.business.internal.utils.BusinessIdentityUtils.class
       ,com.openpojo.business.internal.utils.BusinessPojoHelper.class
@@ -96,6 +98,7 @@ public class StructuralTest {
       ,com.openpojo.reflection.internal.type.Resolver.class
       ,com.openpojo.reflection.internal.bytecode.ByteCodeFactory.class
       ,com.openpojo.reflection.java.load.ClassUtil.class
+      ,com.openpojo.reflection.internal.runtime.ClassUtil.class
       ,com.openpojo.reflection.internal.version.VersionParser.class
       ,com.openpojo.reflection.internal.version.VersionFactory.class
       ,com.openpojo.random.internal.util.MapHelper.class
@@ -106,6 +109,7 @@ public class StructuralTest {
       ,com.openpojo.reflection.internal.packageloader.Helper.class
       ,com.openpojo.random.internal.util.ReflectionHelper.class
       ,com.openpojo.validation.affirm.Affirm.class
+      ,com.openpojo.validation.internal.Affirm.class
       ,com.openpojo.reflection.internal.runtime.Accessibility.class
       ,com.openpojo.reflection.internal.runtime.ContextClassLoader.class
       ,com.openpojo.reflection.internal.runtime.JavaRuntime.class

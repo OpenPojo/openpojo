@@ -7,3 +7,5 @@
 #
 # An entry needs a reason a reviewer can judge, such as "runs only on JDK 8, and PIT runs on JDK 21" or "the change PIT
 # makes here does not change what the method returns". One that names nothing in the build fails the run.
+com.openpojo.validation.internal.DefaultValidator#overridesOnlyTheMethodWithoutViolations: its catch of NoSuchMethodException cannot be reached, because every Rule and every Tester has both of the methods it looks up
+com.openpojo.validation.internal.Affirm#fail: the one call it makes always throws, so its line never counts as run

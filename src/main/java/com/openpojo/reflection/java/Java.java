@@ -18,8 +18,6 @@
 
 package com.openpojo.reflection.java;
 
-import java.io.File;
-
 /**
  * @author oshoukry
  * @deprecated Constants of OpenPojo's own, not part of the API from 2.0. Use the text itself, such as {@code "."}.
@@ -27,10 +25,10 @@ import java.io.File;
  */
 @Deprecated
 public interface Java {
-  char PACKAGE_DELIMITER = '.';
-  char PATH_DELIMITER = '/';
-  char JAR_FILE_PATH_SEPARATOR = '!';
-  String CLASS_EXTENSION = ".class";
-  String PACKAGE_INFO = "package-info";
-  String CLASSPATH_DELIMITER = File.pathSeparator;
+  char PACKAGE_DELIMITER = com.openpojo.reflection.internal.runtime.Java.PACKAGE_DELIMITER;
+  char PATH_DELIMITER = com.openpojo.reflection.internal.runtime.Java.PATH_DELIMITER;
+  char JAR_FILE_PATH_SEPARATOR = com.openpojo.reflection.internal.runtime.Java.JAR_FILE_PATH_SEPARATOR;
+  String CLASS_EXTENSION = com.openpojo.reflection.internal.runtime.Java.CLASS_EXTENSION;
+  String PACKAGE_INFO = com.openpojo.reflection.internal.runtime.Java.PACKAGE_INFO;
+  String CLASSPATH_DELIMITER = com.openpojo.reflection.internal.runtime.Java.CLASSPATH_DELIMITER;
 }

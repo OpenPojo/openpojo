@@ -23,7 +23,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.openpojo.reflection.internal.runtime.ContextClassLoader;
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 
 /**
  * @author oshoukry

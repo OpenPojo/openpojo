@@ -24,13 +24,13 @@ import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoParameter;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.construct.ConstructorBinder;
 import com.openpojo.reflection.internal.construct.ConstructorBinding;
 import com.openpojo.reflection.internal.construct.ConstructorBindings;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.internal.utils.SameInstanceIdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.ValidationHelper;
 
 import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString;
 
@@ -63,7 +63,7 @@ public class GetterTester implements Tester {
 
   public void run(final PojoClass pojoClass, final Violations violations) {
     RandomSource.reseed(pojoClass.getClazz());
-    final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
+    final Object classInstance = InstanceFactory.getLeastCompleteInstance(pojoClass);
     ConstructorBindings constructorBindings = null;
 
     for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {

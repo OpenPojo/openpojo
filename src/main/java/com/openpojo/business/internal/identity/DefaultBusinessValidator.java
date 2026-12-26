@@ -16,12 +16,11 @@
  * limitations under the License.
  */
 
-package com.openpojo.business.identity.impl;
+package com.openpojo.business.internal.identity;
 
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.exception.BusinessException;
 import com.openpojo.business.internal.cache.BusinessKeyField;
-import com.openpojo.business.internal.identity.BusinessValidator;
 import com.openpojo.business.internal.utils.BusinessPojoHelper;
 
 /**

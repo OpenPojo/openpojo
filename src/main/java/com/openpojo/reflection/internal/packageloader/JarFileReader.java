@@ -33,7 +33,7 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 
 import static com.openpojo.reflection.internal.packageloader.Helper.getFQClassName;
 import static com.openpojo.reflection.internal.packageloader.Helper.isClass;

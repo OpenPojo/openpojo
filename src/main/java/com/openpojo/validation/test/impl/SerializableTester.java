@@ -32,12 +32,12 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.reflection.java.bytecode.asm.ASMException;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.Affirm;
 import com.openpojo.validation.internal.utils.CloseableHelper;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This tester ensures that you are able to serialize and deserialize objects without any errors.
@@ -94,7 +94,7 @@ public class SerializableTester implements Tester {
 
   private Object getMostCompleteInstance(PojoClass pojoClass) {
     try {
-      return ValidationHelper.getMostCompleteInstance(pojoClass);
+      return InstanceFactory.getMostCompleteInstance(pojoClass);
     } catch (RuntimeException e) {
       if (ASMException.findIn(e) != null)
         throw e;

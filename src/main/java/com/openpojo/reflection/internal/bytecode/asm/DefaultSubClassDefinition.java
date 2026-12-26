@@ -18,7 +18,8 @@
 
 package com.openpojo.reflection.internal.bytecode.asm;
 
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
+
 
 /**
  * @author oshoukry

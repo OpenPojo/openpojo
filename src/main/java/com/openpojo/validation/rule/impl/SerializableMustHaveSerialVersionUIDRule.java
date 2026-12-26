@@ -22,8 +22,8 @@ import java.io.Serializable;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.Violations;
+import com.openpojo.validation.internal.Affirm;
 import com.openpojo.validation.rule.Rule;
 
 /**

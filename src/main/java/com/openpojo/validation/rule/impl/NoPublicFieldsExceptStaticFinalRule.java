@@ -22,7 +22,6 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
-import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This rule ensures that no fields declared with public visibility unless they
@@ -38,7 +37,7 @@ public final class NoPublicFieldsExceptStaticFinalRule implements Rule {
 
   public void evaluate(final PojoClass pojoClass, final Violations violations) {
     for (PojoField fieldEntry : pojoClass.getPojoFields()) {
-      if (fieldEntry.isPublic() && !ValidationHelper.isStaticFinal(fieldEntry)) {
+      if (fieldEntry.isPublic() && !(fieldEntry.isStatic() && fieldEntry.isFinal())) {
         violations.add(String.format("Non 'static final' Public fields=[%s] not allowed", fieldEntry));
       }
     }
