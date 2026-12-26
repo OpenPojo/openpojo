@@ -23,7 +23,6 @@ import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 
-import com.openpojo.log.internal.MessageFormatter;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
@@ -74,7 +73,7 @@ public class NoFieldShadowingRule implements Rule {
     for (final PojoField childPojoField : childPojoFields) {
       if (!childPojoField.isSynthetic() && !isSerializable(childPojoField, pojoClass) && !inSkipList(childPojoField)
           && contains(childPojoField.getName(), parentPojoFields))
-        violations.add(MessageFormatter.format("Field=[{0}] shadows field with the same name in parent class=[{1}]",
+        violations.add(String.format("Field=[%s] shadows field with the same name in parent class=[%s]",
             childPojoField, parentPojoFields));
     }
 

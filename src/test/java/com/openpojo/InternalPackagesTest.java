@@ -74,7 +74,6 @@ public class InternalPackagesTest {
       "validation.affirm.AffirmationFactory uses reflection.internal.facade.FacadeFactory",
       "validation.internal.DefaultValidator uses reflection.internal.runtime.Accessibility",
       "validation.internal.DefaultValidator uses reflection.internal.service.StrictPackageScan",
-      "validation.rule.impl.NoFieldShadowingRule uses log.internal.MessageFormatter",
       "validation.rule.impl.NoInaccessibleFieldsRule uses reflection.internal.runtime.Accessibility",
       "validation.rule.impl.TestClassMustBeProperlyNamedRule uses reflection.internal.runtime.ClassUtil",
       "validation.test.impl.AccessorHint uses reflection.internal.impl.AccessorSearch",
