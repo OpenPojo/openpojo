@@ -87,6 +87,14 @@ public class ValidationHelperTest {
   }
 
   @Test
+  public void makesAnInstanceThroughTheFullestOrTheBarestConstructor() {
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(TwoConstructors.class);
+
+    Assert.assertEquals("fullest", ((TwoConstructors) ValidationHelper.getMostCompleteInstance(pojoClass)).madeBy);
+    Assert.assertEquals("barest", ((TwoConstructors) ValidationHelper.getBasicInstance(pojoClass)).madeBy);
+  }
+
+  @Test
   public void aRunOnNoClassesFails() {
     assertNoneValidated("No classes were validated.", new ArrayList<PojoClass>(), rules(new CountingRule()),
         testers(new CountingTester()));
@@ -266,5 +274,17 @@ public class ValidationHelperTest {
 
     @SuppressWarnings("unused")
     private final int finalAndNotStatic = 0;
+  }
+
+  public static class TwoConstructors {
+    private final String madeBy;
+
+    public TwoConstructors() {
+      madeBy = "barest";
+    }
+
+    public TwoConstructors(int size) {
+      madeBy = "fullest";
+    }
   }
 }
