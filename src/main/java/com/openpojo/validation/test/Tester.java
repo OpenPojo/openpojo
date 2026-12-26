@@ -35,7 +35,7 @@ import com.openpojo.validation.Violations;
 public interface Tester {
   /**
    * This method starts the test, and has no return value.
-   * Every test should perform its own "Affirm"ions and fail accordingly.
+   * Every test should make its own assertions and fail accordingly.
    *
    * @param pojoClass
    *     The PojoClass being tested.
