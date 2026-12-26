@@ -425,7 +425,13 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `Map<String, ? extends Collection<String>>` failed `GetterTester` and `SetterTester`, and a constructor taking `T`
   or `T...` could not be called. A type variable or wildcard now erases to its first bound's erasure, a generic array
   to an array of its erased component, and an `EnumSet` or `EnumMap` whose element or key type erases to a non-enum
-  gets a basic value. Sorted collections of a `Comparable`-bounded type, such as `TreeSet<T>`, still fail (#398).
+  gets a basic value.
+- A sorted collection of `Comparable`, or a sorted map keyed by it, no longer fails `GetterTester` and `SetterTester`
+  with a `ClassCastException` on most runs (#398). Each element was generated as a registered type picked anew, so a
+  `TreeSet<Comparable>` got a `Long` and a `Year` and could not compare them. Now one type is picked for the whole
+  collection. This covers `SortedSet`, `NavigableSet`, `TreeSet`, `ConcurrentSkipListSet`, `PriorityQueue`,
+  `PriorityBlockingQueue`, `SortedMap`, `NavigableMap` and `TreeMap`, and element types that erase to `Comparable`,
+  such as `T extends Comparable<T>`.
 - An exception thrown by the class under test, such as a setter or constructor that rejects its argument, is reported
   with the method or constructor that threw it, what it threw and its root cause (#198), as in `[public void
   com.example.Pojo.setName(java.lang.String)] threw java.lang.IllegalArgumentException: name must not be empty`. 0.9.1

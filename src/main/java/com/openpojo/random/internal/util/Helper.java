@@ -18,9 +18,14 @@
 
 package com.openpojo.random.internal.util;
 
+import java.lang.reflect.Type;
 import java.util.Collection;
 
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.exception.RandomGeneratorException;
+import com.openpojo.random.internal.service.RandomGeneratorAdapter;
+import com.openpojo.reflection.internal.impl.ParameterizableFactory;
+import com.openpojo.registry.internal.ScopedConfiguration;
 
 /**
  * @author oshoukry
@@ -33,6 +38,20 @@ public class Helper {
         return;
     }
     throw RandomGeneratorException.getInstance("Invalid type requested [" + type + "]");
+  }
+
+  /**
+   * A type with no generator of its own, such as Comparable, is generated as one of the registered types assignable to
+   * it, picked anew for each value. A sorted collection compares its elements, so they must all be of one type.
+   *
+   * @return the registered type to generate every value of the given type as, or the given type when it isn't generated
+   * as another one.
+   */
+  public static Type settleOnRegisteredType(Type type) {
+    Class<?> erasedType = ParameterizableFactory.getInstance(type).getType();
+    RandomGenerator generator =
+        ScopedConfiguration.currentRandomGeneratorService().getRandomGeneratorByType(erasedType);
+    return generator instanceof RandomGeneratorAdapter ? ((RandomGeneratorAdapter) generator).getToType() : type;
   }
 
   private Helper() {
