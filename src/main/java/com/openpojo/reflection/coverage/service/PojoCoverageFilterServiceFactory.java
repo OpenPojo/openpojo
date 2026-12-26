@@ -29,7 +29,9 @@ import com.openpojo.reflection.internal.coverage.DefaultPojoCoverageFilterServic
 
 /**
  * @author oshoukry
+ * @deprecated There is no replacement yet: a register for coverage tools is planned for 1.x. Removed in 2.0.
  */
+@Deprecated
 public class PojoCoverageFilterServiceFactory {
   private static final CoverageDetector[] KNOWN_COVERAGE_DETECTORS = new CoverageDetector[] {
       Clover3.getInstance(),

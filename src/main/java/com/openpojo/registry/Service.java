@@ -23,7 +23,9 @@ package com.openpojo.registry;
  * use.
  *
  * @author oshoukry
+ * @deprecated Never finished, and not part of the API from 2.0. Removed in 2.0.
  */
+@Deprecated
 public interface Service {
 
   /**

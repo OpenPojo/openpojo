@@ -37,7 +37,11 @@ import static com.openpojo.random.internal.util.ReflectionHelper.invokeMethod;
  * The random generation period is within +/- 100 years of the start of 2000 UTC, not of now, so the seed repeats it.
  *
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class ZonedDateTimeRandomGenerator implements RandomGenerator {
 
   private static final String TYPE = "java.time.ZonedDateTime";

@@ -33,7 +33,10 @@ import java.util.ArrayList;
  * This utility class is used by the logger to format log messages.
  *
  * @author oshoukry
+ * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing
+ *     replaces it before then, and it works as before until 2.0. Removed in 2.0.
  */
+@Deprecated
 public final class MessageFormatter {
   private static final FieldPosition POSITION = new FieldPosition(0);
   private static final int BUFFER_FACTOR = 8;

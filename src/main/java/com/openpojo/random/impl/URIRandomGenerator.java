@@ -30,7 +30,11 @@ import com.openpojo.random.exception.RandomGeneratorException;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class URIRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { URI.class };
   private String uriPrefix = "http://randomuri.openpojo.com/";

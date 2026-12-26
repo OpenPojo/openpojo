@@ -24,7 +24,11 @@ import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * This class wraps the Log4J underlying layer.
+ *
+ * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing
+ *     replaces it before then, and it works as before until 2.0. Removed in 2.0.
  */
+@Deprecated
 public final class Log4J2Logger extends Logger {
 
   private final org.apache.logging.log4j.Logger logger;

@@ -37,6 +37,10 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 All of them: [changelog](../reference/changelog.md). `AttributeHelper.registerFieldPrefix` is deprecated: use
 `ValidatorBuilder.withFieldPrefix(..)`.
 
+`AttributeHelper`, `Log4J2Logger` and `SLF4JLogger` are themselves deprecated in 1.0.0, with the other types that 2.0
+removes. They work until 2.0, and javac warns where your code names one. The changelog's "Deprecated" section lists
+every one of them with what to use instead.
+
 ## Abstract classes
 
 Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. Add `org.ow2.asm:asm` 9.x, any release of it, or leave them

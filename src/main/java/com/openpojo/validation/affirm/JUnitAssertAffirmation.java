@@ -26,7 +26,10 @@ import static org.junit.Assert.*;
 
 /**
  * @author oshoukry
+ * @deprecated In a test, use your test framework's own assertions; in a rule or tester, report through
+ *     {@code Violations.add(..)}. Removed in 2.0.
  */
+@Deprecated
 public class JUnitAssertAffirmation extends AbstractAffirmation implements Affirmation {
   static {
     if (ClassUtil.loadClass("org.junit.Assert", true, JUnitAssertAffirmation.class.getClassLoader()) == null)

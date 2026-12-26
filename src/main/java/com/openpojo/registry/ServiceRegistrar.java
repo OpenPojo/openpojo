@@ -63,7 +63,12 @@ import com.openpojo.reflection.service.PojoClassLookupService;
 
 /**
  * @author oshoukry
+ * @deprecated Give a validator its generators with {@code ValidatorBuilder.withRandomGenerator(..)}, or register one
+ *     for the JVM with {@code RandomFactory.addRandomGenerator(..)}, and get a {@code PojoClass} from
+ *     {@code PojoClassFactory}. The coverage filter has no replacement yet: a register for coverage tools is planned
+ *     for 1.x. Removed in 2.0.
  */
+@Deprecated
 public class ServiceRegistrar {
   private PojoCoverageFilterService pojoCoverageFilterService;
   private RandomGeneratorService randomGeneratorService;

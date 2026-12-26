@@ -32,7 +32,10 @@ import com.openpojo.validation.test.Tester;
  * tasks performed by various validation tasks.
  *
  * @author oshoukry
+ * @deprecated Not part of the API from 2.0. Build a validator with {@code ValidatorBuilder} and make instances with
+ *     {@code InstanceFactory}. Removed in 2.0.
  */
+@Deprecated
 public final class ValidationHelper {
 
   /**

@@ -339,6 +339,23 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   registered prefix applies to every later test in the JVM; give it to the validator that needs it with
   `ValidatorBuilder.withFieldPrefix(..)` instead. They work as before until 2.0: a registered prefix is still tried,
   after a validator's own, and registering or unregistering one still clears the `PojoClass` cache.
+- **Types that were never meant as API are deprecated, and removed in 2.0** (#301). They work as before until then,
+  and javac warns where your code names one. From 2.0 the API is the validator and its builder, the rules and testers,
+  business identity, `RandomGenerator`, `RandomFactory`, `RandomSource`, `InstanceFactory`, `PojoClassFactory` and its
+  filters, `PojoClass` and the types it hands out, and the exceptions. The names on the left are below `com.openpojo`:
+
+  | Deprecated | Use instead |
+  |---|---|
+  | `validation.utils.ValidationHelper` | `ValidatorBuilder`, and `InstanceFactory` to make instances |
+  | `validation.affirm`, that is `Affirm` and the affirmation types | in a test, your test framework's own assertions; in a rule or tester, `Violations.add(..)` |
+  | `validation.utils.IdentityHandlerStub`, `business.identity.impl.DefaultIdentityHandler` | your own `IdentityHandler`, registered with `IdentityFactory.registerIdentityHandler(..)` |
+  | `registry.ServiceRegistrar`, `registry.Service`, `random.service.RandomGeneratorService`, `reflection.service.PojoClassLookupService` | `ValidatorBuilder.withRandomGenerator(..)` or `RandomFactory.addRandomGenerator(..)`; `PojoClassFactory`. Reading the registered types or the default generator has no replacement yet |
+  | the built-in generators in `random.awt`, `random.collection`, `random.generator`, `random.impl` and `random.map`, with `BaseCollectionRandomGenerator` and `BaseMapRandomGenerator` | `RandomFactory.getRandomValue(type)`; for a type of your own, a `RandomGenerator` |
+  | `random.ParameterizableRandomGenerator` | nothing yet: a generator for a generic type keeps implementing it |
+  | `log`, that is `Logger`, `LoggerFactory`, `MessageFormatter`, `JavaLogger`, `SLF4JLogger` and `Log4J2Logger` | nothing before 2.0, which logs through the JDK's own logging |
+  | `reflection.utils.AttributeHelper`, now the whole class | `ValidatorBuilder.withFieldPrefix(..)` |
+  | `reflection.java.load.ClassUtil`, `reflection.java.Java` | the JDK, as with `Class.forName`, and the text itself |
+  | `reflection.coverage`, that is `CoverageDetector`, the four detectors, `PojoCoverageFilterService` and its factory; `reflection.adapt.PojoClassAdapter` | nothing yet: a register for coverage tools is planned for 1.x |
 
 ### Removed
 
@@ -350,12 +367,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | Moved | Use instead |
   |---|---|
   | `validation.impl.DefaultValidator` | `ValidatorBuilder`. In place of a subclass, implement `Validator` and pass its calls on to the one the builder returns |
-  | `validation.utils.CloseableHelper`, `SameInstanceIdentityHandlerStub`, `ToStringHelper` | your own; `ValidationHelper` and `IdentityHandlerStub` stay |
+  | `validation.utils.CloseableHelper`, `SameInstanceIdentityHandlerStub`, `ToStringHelper` | your own; `ValidationHelper` and `IdentityHandlerStub` stay, deprecated |
   | `reflection.impl.PojoClassImpl`, `PojoMethodImpl`, `PojoParameterImpl`, `PojoFieldFactory`, `PojoMethodFactory`, `PojoPackageFactory`, `PojoParameterFactory`, `ParameterizableFactory` | `PojoClassFactory`, and the `PojoClass` it returns |
-  | `reflection.cache.PojoCache`, `reflection.service.impl.DefaultPojoClassLookupService` | `PojoClassFactory.getPojoClass(Class<?>)`; for a class by name, `getPojoClass(ClassUtil.loadClass(name))` |
+  | `reflection.cache.PojoCache`, `reflection.service.impl.DefaultPojoClassLookupService` | `PojoClassFactory.getPojoClass(Class<?>)`; for a class by name, `getPojoClass(Class.forName(name))` |
   | `reflection.java.packageloader`, with its `env`, `impl`, `reader` and `utils` packages | `PojoClassFactory.getPojoClasses` and `getPojoClassesRecursively` |
   | `reflection.java.bytecode.ByteCodeFactory`; everything in `reflection.java.bytecode.asm` except `ASMNotLoadedException`, with its `method` and `method.impl` packages | `InstanceFactory`, which generates the subclass an abstract class needs |
-  | `reflection.construct.utils`, `reflection.facade.FacadeFactory`, `reflection.java.type` and `reflection.java.version`, with their `impl` packages, `reflection.utils.ObjectToString` and `ToStringHelper` | your own; `AttributeHelper` stays |
+  | `reflection.construct.utils`, `reflection.facade.FacadeFactory`, `reflection.java.type` and `reflection.java.version`, with their `impl` packages, `reflection.utils.ObjectToString` and `ToStringHelper` | your own; `AttributeHelper` stays, deprecated |
   | `reflection.adapt.impl`, `reflection.coverage.service.impl` | the detectors in `reflection.coverage.impl`, and `PojoCoverageFilterServiceFactory` |
   | `random.service.impl.DefaultRandomGeneratorService`, `RandomGeneratorAdapter`; `random.dynamic`; `random.thread.GeneratedRandomValues` | `RandomFactory` |
   | `random.util`, `random.collection.util.CollectionHelper`, `random.map.util.MapHelper`, `random.generator.time.util.ReflectionHelper` | your own |
@@ -364,9 +381,9 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 - **`com.openpojo.cache`**, that is `CacheStorage`, `CacheStorageFactory` and their two implementations, is gone (#208).
   `BusinessIdentity` was its only user in OpenPojo and no longer needs it.
 - **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
-  `AttributeHelper.getFieldNameVariations(Field)`, whose last entry is what `getAttributeName` returned. For a field
-  named exactly as a registered prefix, it holds the field's own name where `getAttributeName` threw a
-  `ReflectionException`.
+  `AttributeHelper.getFieldNameVariations(Field)`, which works until 2.0 removes the class (see "Deprecated") and
+  whose last entry is what `getAttributeName` returned. For a field named exactly as a registered prefix, it holds
+  the field's own name where `getAttributeName` threw a `ReflectionException`.
 - **`PojoClassFactory.getPojoClasses(String, PojoClassFilter)`, `getPojoClassesRecursively(String, PojoClassFilter)`
   and `enumerateClassesByExtendingType(String, Class<?>, PojoClassFilter)`** are replaced by methods taking
   `PojoClassFilter...` (#114). Code that passes one filter compiles unchanged, and so does a bare `null`, which javac
@@ -703,3 +720,6 @@ runs on Java 8 (#171).
     one used throws on random values, as a `Money(String)` that parses its argument does, the class fails on every
     run: leave it out of the run, and register a `RandomGenerator` for it where it is the type of a field or a
     constructor argument.
+16. **Deprecated types**: javac warns where your code names a type that 1.0.0 deprecates, such as `Affirm`,
+    `ValidationHelper`, `ServiceRegistrar` or one of the built-in generators (#301). Nothing breaks until 2.0, which
+    removes them; "Deprecated" above says what to use instead of each.

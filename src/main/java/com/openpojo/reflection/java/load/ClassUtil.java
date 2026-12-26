@@ -22,7 +22,10 @@ import com.openpojo.reflection.internal.runtime.ContextClassLoader;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo's own class loading, not part of the API from 2.0. Load a class with the JDK, as with
+ *     {@code Class.forName}. Removed in 2.0.
  */
+@Deprecated
 public class ClassUtil {
 
   public static boolean isClassLoaded(String className) {

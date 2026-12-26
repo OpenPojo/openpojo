@@ -27,7 +27,10 @@ import com.openpojo.reflection.Parameterizable;
 
 /**
  * @author oshoukry
+ * @deprecated A base class of OpenPojo's own generators, not part of the API from 2.0. For a type of your own,
+ *     implement {@code RandomGenerator}. Removed in 2.0.
  */
+@Deprecated
 public abstract class BaseMapRandomGenerator implements ParameterizableRandomGenerator {
 
   @SuppressWarnings("unchecked")

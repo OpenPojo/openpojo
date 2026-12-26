@@ -26,7 +26,11 @@ import static org.slf4j.LoggerFactory.getLogger;
 
 /**
  * This class wraps the SLF4J underlying layer.
+ *
+ * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing
+ *     replaces it before then, and it works as before until 2.0. Removed in 2.0.
  */
+@Deprecated
 public final class SLF4JLogger extends Logger {
 
   private final org.slf4j.Logger logger;

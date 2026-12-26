@@ -33,7 +33,10 @@ import com.openpojo.registry.internal.ScopedConfiguration;
  * policies that require all member variables start with "m" or "its" or any of the hungarian notation prefixes.
  *
  * @author oshoukry
+ * @deprecated The names OpenPojo tries for a field's accessors are its own business from 2.0. Give a validator its
+ *     field prefixes with {@code ValidatorBuilder.withFieldPrefix(..)}. Removed in 2.0.
  */
+@Deprecated
 public class AttributeHelper {
 
   private static Set<String> fieldPrefixes = new CopyOnWriteArraySet<String>();

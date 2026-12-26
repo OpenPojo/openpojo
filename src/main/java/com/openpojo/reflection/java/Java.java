@@ -22,7 +22,10 @@ import java.io.File;
 
 /**
  * @author oshoukry
+ * @deprecated Constants of OpenPojo's own, not part of the API from 2.0. Use the text itself, such as {@code "."}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public interface Java {
   char PACKAGE_DELIMITER = '.';
   char PATH_DELIMITER = '/';

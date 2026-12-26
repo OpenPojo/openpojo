@@ -22,7 +22,10 @@ import com.openpojo.business.identity.IdentityHandler;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo's own handler, not part of the API from 2.0. For identity of your own, implement
+ *     {@code IdentityHandler} and register it with {@code IdentityFactory.registerIdentityHandler(..)}. Removed in 2.0.
  */
+@Deprecated
 public final class DefaultIdentityHandler implements IdentityHandler {
   private static final IdentityHandler INSTANCE = new DefaultIdentityHandler();
 

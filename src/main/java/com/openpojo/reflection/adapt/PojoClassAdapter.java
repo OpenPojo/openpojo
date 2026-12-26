@@ -24,7 +24,9 @@ import com.openpojo.reflection.PojoClass;
  * This interface defines the contract used for PojoClass adaptation.
  *
  * @author oshoukry
+ * @deprecated There is no replacement yet: a register for coverage tools is planned for 1.x. Removed in 2.0.
  */
+@Deprecated
 public interface PojoClassAdapter {
   PojoClass adapt(final PojoClass pojoClass);
 }

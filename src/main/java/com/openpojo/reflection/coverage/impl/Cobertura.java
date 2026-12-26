@@ -24,7 +24,9 @@ import com.openpojo.reflection.internal.adapt.CoberturaPojoClassAdapter;
 
 /**
  * @author oshoukry
+ * @deprecated There is no replacement yet: a register for coverage tools is planned for 1.x. Removed in 2.0.
  */
+@Deprecated
 public class Cobertura extends AbstractCoverageDetector {
   private static final Cobertura INSTANCE = new Cobertura();
 
