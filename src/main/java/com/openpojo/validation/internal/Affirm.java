@@ -36,7 +36,6 @@ import com.openpojo.validation.affirm.AffirmationFactory;
  *
  * @author oshoukry
  */
-@SuppressWarnings("deprecation")
 public class Affirm {
 
   private static Affirmation getAffirmation() {
