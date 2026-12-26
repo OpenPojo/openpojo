@@ -21,7 +21,7 @@ package com.openpojo.reflection.java.load;
 /**
  * @author oshoukry
  * @deprecated OpenPojo's own class loading, not part of the API from 2.0. Load a class with the JDK, as with
- *     {@code Class.forName}. Removed in 2.0.
+ *     {@code Class.forName}, which throws for a class it cannot load where this returns null. Removed in 2.0.
  */
 @Deprecated
 public class ClassUtil {

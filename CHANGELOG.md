@@ -354,7 +354,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `random.ParameterizableRandomGenerator` | nothing yet: a generator for a generic type keeps implementing it |
   | `log`, that is `Logger`, `LoggerFactory`, `MessageFormatter`, `JavaLogger`, `SLF4JLogger` and `Log4J2Logger` | nothing before 2.0, which logs through the JDK's own logging |
   | `reflection.utils.AttributeHelper`, now the whole class | `ValidatorBuilder.withFieldPrefix(..)` |
-  | `reflection.java.load.ClassUtil`, `reflection.java.Java` | the JDK, as with `Class.forName`, and the text itself |
+  | `reflection.java.load.ClassUtil`, `reflection.java.Java` | the JDK, as with `Class.forName`, which throws for a class it cannot load where `loadClass` returns null; the text itself |
   | `reflection.coverage`, that is `CoverageDetector`, the four detectors, `PojoCoverageFilterService` and its factory; `reflection.adapt.PojoClassAdapter` | nothing yet: a register for coverage tools is planned for 1.x |
 
   OpenPojo's own rules, testers and identity code no longer call `ValidationHelper`, `Affirm`, `IdentityHandlerStub`,
