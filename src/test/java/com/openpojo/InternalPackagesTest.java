@@ -72,6 +72,7 @@ public class InternalPackagesTest {
       "validation.ValidatorBuilder uses reflection.internal.version.Version",
       "validation.ValidatorBuilder uses registry.internal.ScopedConfiguration",
       "validation.affirm.AffirmationFactory uses reflection.internal.facade.FacadeFactory",
+      "validation.internal.DefaultValidator uses reflection.internal.runtime.Accessibility",
       "validation.internal.DefaultValidator uses reflection.internal.service.StrictPackageScan",
       "validation.rule.impl.NoInaccessibleFieldsRule uses reflection.internal.runtime.Accessibility",
       "validation.test.impl.AccessorHint uses reflection.internal.impl.AccessorSearch",
@@ -88,8 +89,7 @@ public class InternalPackagesTest {
       "validation.test.impl.GetterTester uses reflection.internal.construct.ConstructorBinding",
       "validation.test.impl.GetterTester uses reflection.internal.construct.ConstructorBindings",
       "validation.test.impl.SerializableTester uses reflection.internal.runtime.JavaRuntime",
-      "validation.test.impl.ToStringTester uses reflection.internal.runtime.JavaTypes",
-      "validation.utils.ValidationHelper uses reflection.internal.runtime.Accessibility"
+      "validation.test.impl.ToStringTester uses reflection.internal.runtime.JavaTypes"
   );
 
   /**

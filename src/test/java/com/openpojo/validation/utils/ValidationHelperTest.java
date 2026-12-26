@@ -32,6 +32,7 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
@@ -113,7 +114,7 @@ public class ValidationHelperTest {
     CountingRule rule = new CountingRule();
     CountingTester tester = new CountingTester();
 
-    ValidationHelper.runValidation(classes(Tester.class, AnEnum.class), rules(rule), testers(tester), false);
+    new DefaultValidator(rules(rule), testers(tester)).validate(classes(Tester.class, AnEnum.class));
 
     Assert.assertEquals(2, rule.evaluations);
     Assert.assertEquals(0, tester.runs);
@@ -124,8 +125,8 @@ public class ValidationHelperTest {
     CountingRule rule = new CountingRule();
     CountingTester tester = new CountingTester();
 
-    ValidationHelper.runValidation(classes(StaticFinalData.class), rules(rule), new ArrayList<Tester>(), false);
-    ValidationHelper.runValidation(classes(StaticFinalData.class), new ArrayList<Rule>(), testers(tester), false);
+    new DefaultValidator(rules(rule), new ArrayList<Tester>()).validate(classes(StaticFinalData.class));
+    new DefaultValidator(new ArrayList<Rule>(), testers(tester)).validate(classes(StaticFinalData.class));
     ValidationHelper.runValidation(PojoClassFactory.getPojoClass(StaticFinalData.class), rules(rule),
         new ArrayList<Tester>());
 
@@ -137,8 +138,8 @@ public class ValidationHelperTest {
   public void oneValidatedClassIsEnoughBesideClassesThatWereSkipped() {
     CountingTester tester = new CountingTester();
 
-    ValidationHelper.runValidation(classes(Tester.class, StaticFinalData.class, AnEnum.class), new ArrayList<Rule>(),
-        testers(tester), false);
+    new DefaultValidator(new ArrayList<Rule>(), testers(tester))
+        .validate(classes(Tester.class, StaticFinalData.class, AnEnum.class));
 
     Assert.assertEquals(1, tester.runs);
   }
@@ -213,7 +214,7 @@ public class ValidationHelperTest {
   private static void assertNoneValidated(String message, List<PojoClass> pojoClasses, List<Rule> rules,
                                           List<Tester> testers) {
     try {
-      ValidationHelper.runValidation(pojoClasses, rules, testers, false);
+      new DefaultValidator(rules, testers).validate(pojoClasses);
     } catch (AssertionError noneValidated) {
       Assert.assertEquals(message, noneValidated.getMessage());
       return;
