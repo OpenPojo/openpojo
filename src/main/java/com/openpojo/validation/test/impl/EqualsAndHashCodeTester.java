@@ -84,7 +84,7 @@ import com.openpojo.validation.test.Tester;
  * A final field the constructor gives a new object whose {@code equals} is identity, such as a lock or an
  * {@code AtomicLong}, is a field it could not vary.
  */
-public class EqualsAndHashCodeTester implements Tester {
+public final class EqualsAndHashCodeTester implements Tester {
   private final String[] fieldNamesToSkip;
   private final FieldSelector fieldSelector;
   private final boolean strict;

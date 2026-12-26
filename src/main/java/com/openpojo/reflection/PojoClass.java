@@ -324,10 +324,13 @@ public interface PojoClass extends PojoElement, Accessible {
   String toString(Object instance);
 
   /**
-   * This method returns the location from which this class was loaded.
-   * Note: Do not use, still in experimental mode.
+   * This method returns the location from which this class was loaded: the URI of its class file as text, such as
+   * {@code file:///project/target/classes/com/example/Person.class}, or
+   * {@code file:///libs/example.jar!/com/example/Person.class} for a class in a jar.
    *
-   * @return String of the PATH of where this class was loaded from.
+   * @return The URI of this class's class file, as a String.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     when the class has no class loader to ask, as a JDK class such as {@code String} does not.
    */
   String getSourcePath();
 

@@ -242,7 +242,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   the abstract parent of `ASMNotLoadedException`, which stays a `RuntimeException` and means there is no ASM OpenPojo
   can use, and of the new `ASMReadException`, which means ASM could not open a class. Its static methods
   `asmNotLoadedException(..)` and `asmReadException(..)` make them, and `ASMNotLoadedException.getInstance` also
-  takes a cause.
+  takes a cause. `ASMNotLoadedException` declares `serialVersionUID = 1L`, as the other exceptions do (#301); 0.9.1
+  declared none, so one that 0.9.1 serialized is not read back.
 - `RandomSource` (#178, #298): the seed of the validator running on the thread, or else of the thread itself
   (`getSeed()`), the source to draw from (`getRandom()`) in your own `RandomGenerator`s, and `reseed(key)` to restart
   it, or `reseed(Class)` to restart it where a tester starts on that class (#203).
@@ -278,7 +279,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   included, by building equal instances and instances that differ in one field. A final field is varied through the
   constructor argument it is assigned from, never by writing it. It logs which fields take part in `equals`;
   `strict()` also fails on a field left out of `equals` or one it could not vary, except fields named in its
-  constructor, which the tester also leaves at their constructed values.
+  constructor, which the tester also leaves at their constructed values. The class is final (#301).
   It needs every field of the class and of its own superclasses: one OpenPojo cannot reach, as in a module that does
   not open the package, fails the class with the `--add-opens` flag to start the test JVM with (#299).
   A final field the constructor gives a new value in each instance, such as a random UUID or the next number of a
@@ -313,7 +314,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   the fields of a JDK superclass can not be reached without `--add-opens`: stop at your own topmost class with the type,
   or keep only the fields you can reach with the filter `PojoField::isAccessible`.
 - `PojoField.isAccessible()`, and `PojoMethod.isAccessible()` for methods and constructors (#194).
-- `NoInaccessibleFieldsRule`.
+- `NoInaccessibleFieldsRule`, a final class (#301).
+- `PojoClass.getSourcePath()` and `PojoMethod.getGenericParameterTypes()` are no longer marked "Do not use, still in
+  experimental mode" (#301). Their Javadoc says what they return: the URI of the class file as text, and the JDK's own
+  answer, which for a constructor can be shorter than `getParameterTypes()`.
 - Random generators for `LocalDate`, `LocalDateTime`, `LocalTime`, `OffsetDateTime`, `OffsetTime`, `Duration`, `Period`,
   `Year`, `YearMonth`, `MonthDay` and `ZoneOffset`, built through their public factory methods, and for `JobStateReason`.
 - Random generators for JDK types with no public constructor, or abstract ones, so fields of these types need no
