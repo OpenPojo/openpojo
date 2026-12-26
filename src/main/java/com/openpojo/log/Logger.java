@@ -20,7 +20,6 @@ package com.openpojo.log;
 
 import com.openpojo.log.internal.MessageFormatter;
 
-
 /**
  * The main logger interface that all code should use to communicate log messages. See java.text.MessageFormat <br>
  * For example:

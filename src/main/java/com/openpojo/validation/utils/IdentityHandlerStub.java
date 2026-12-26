@@ -18,7 +18,6 @@
 
 package com.openpojo.validation.utils;
 
-
 import com.openpojo.business.identity.IdentityHandler;
 
 /**
