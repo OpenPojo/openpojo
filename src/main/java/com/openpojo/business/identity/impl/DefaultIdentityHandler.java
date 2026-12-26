@@ -27,30 +27,32 @@ import com.openpojo.business.identity.IdentityHandler;
  */
 @Deprecated
 public final class DefaultIdentityHandler implements IdentityHandler {
-  private static final IdentityHandler INSTANCE = new DefaultIdentityHandler();
-  private final IdentityHandler builtIn = com.openpojo.business.internal.identity.DefaultIdentityHandler.getInstance();
 
   private DefaultIdentityHandler() {
   }
 
+  /**
+   * @return the handler OpenPojo registers with {@code IdentityFactory} for every object no other handler takes, so
+   *     unregistering it, registering it again or comparing it with the one the factory returns works as it did.
+   */
   public static IdentityHandler getInstance() {
-    return INSTANCE;
+    return com.openpojo.business.internal.identity.DefaultIdentityHandler.getInstance();
   }
 
   public boolean areEqual(final Object first, final Object second) {
-    return builtIn.areEqual(first, second);
+    return getInstance().areEqual(first, second);
   }
 
   public int generateHashCode(final Object object) {
-    return builtIn.generateHashCode(object);
+    return getInstance().generateHashCode(object);
   }
 
   public String toString(Object object) {
-    return builtIn.toString(object);
+    return getInstance().toString(object);
   }
 
   public void validate(final Object object) {
-    builtIn.validate(object);
+    getInstance().validate(object);
   }
 
   public boolean handlerFor(final Object object) {

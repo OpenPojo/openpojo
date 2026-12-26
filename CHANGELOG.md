@@ -359,8 +359,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
 
   OpenPojo's own rules, testers and identity code no longer call `ValidationHelper`, `Affirm`, `IdentityHandlerStub`,
   `DefaultIdentityHandler`, `AttributeHelper`, `ClassUtil`, `MessageFormatter` or the `Java` constants: each of those
-  passes its calls on to the code OpenPojo uses. So `DefaultIdentityHandler.getInstance()` answers as the built-in
-  handler does but is no longer the instance `IdentityFactory.getIdentityHandler(..)` returns.
+  passes its calls on to the code OpenPojo uses. `DefaultIdentityHandler.getInstance()` still returns the handler
+  `IdentityFactory` holds, whose class is now an internal one.
 
 ### Removed
 

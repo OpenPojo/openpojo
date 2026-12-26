@@ -21,6 +21,7 @@ package com.openpojo.business.identity.impl;
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.business.exception.BusinessException;
+import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.business.identity.IdentityHandler;
 import org.junit.Assert;
 import org.junit.Test;
@@ -33,9 +34,9 @@ public class DefaultIdentityHandlerTest {
   private final IdentityHandler handler = DefaultIdentityHandler.getInstance();
 
   @Test
-  public void isOneInstanceOfItsOwnClass() {
+  public void isTheHandlerIdentityFactoryHolds() {
+    Assert.assertSame(IdentityFactory.getIdentityHandler(new Object()), handler);
     Assert.assertSame(handler, DefaultIdentityHandler.getInstance());
-    Assert.assertEquals(DefaultIdentityHandler.class, handler.getClass());
   }
 
   @Test
