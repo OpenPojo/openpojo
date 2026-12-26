@@ -9,4 +9,9 @@
 # makes here does not change what the method returns". One that names nothing in the build fails the run.
 com.openpojo.validation.internal.DefaultValidator#overridesOnlyTheMethodWithoutViolations: its catch of NoSuchMethodException cannot be reached, because every Rule and every Tester has both of the methods it looks up
 com.openpojo.validation.internal.Affirm#fail: the one call it makes always throws, so its line never counts as run
-com.openpojo.business.identity.impl.DefaultIdentityHandler: no instance of it can exist, since its constructor is private and getInstance() hands out the built-in handler, so its instance methods cannot be called
+com.openpojo.business.identity.impl.DefaultIdentityHandler#<init>: no instance of the class can exist, since getInstance() hands out the built-in handler
+com.openpojo.business.identity.impl.DefaultIdentityHandler#areEqual: no instance of the class can exist, since getInstance() hands out the built-in handler
+com.openpojo.business.identity.impl.DefaultIdentityHandler#generateHashCode: no instance of the class can exist, since getInstance() hands out the built-in handler
+com.openpojo.business.identity.impl.DefaultIdentityHandler#toString: no instance of the class can exist, since getInstance() hands out the built-in handler
+com.openpojo.business.identity.impl.DefaultIdentityHandler#validate: no instance of the class can exist, since getInstance() hands out the built-in handler
+com.openpojo.business.identity.impl.DefaultIdentityHandler#handlerFor: no instance of the class can exist, since getInstance() hands out the built-in handler
