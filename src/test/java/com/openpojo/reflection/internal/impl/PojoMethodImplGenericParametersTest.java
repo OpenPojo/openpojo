@@ -32,6 +32,7 @@ import com.openpojo.reflection.internal.impl.sample.classes.AClassWithGenericPar
 import com.openpojo.reflection.internal.impl.sample.classes.AClassWithGenericParameterMethod;
 import com.openpojo.reflection.internal.impl.sample.classes.AClassWithNestedClass;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
@@ -132,5 +133,19 @@ public class PojoMethodImplGenericParametersTest {
     PojoClass pojoclass = PojoClassFactory.getPojoClass(AClassWithNestedClass.NestedClassWithOneGenericParamConstructor.class);
     Object instance = RandomFactory.getRandomValue(pojoclass.getClazz());
     Affirm.affirmEquals("Should be same type", pojoclass.getClazz(), instance.getClass());
+  }
+
+  @Test
+  public void anInnerClassConstructorHasFewerGenericParameterTypesThanParameterTypes() {
+    PojoMethod constructor = PojoClassFactory.getPojoClass(AnInnerClass.class).getPojoConstructors().get(0);
+
+    Assert.assertEquals(2, constructor.getParameterTypes().length);
+    Assert.assertEquals(1, constructor.getGenericParameterTypes().length);
+  }
+
+  @SuppressWarnings("unused")
+  class AnInnerClass {
+    AnInnerClass(List<String> names) {
+    }
   }
 }

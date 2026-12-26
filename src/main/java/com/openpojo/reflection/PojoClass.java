@@ -330,7 +330,8 @@ public interface PojoClass extends PojoElement, Accessible {
    *
    * @return The URI of this class's class file, as a String.
    * @throws com.openpojo.reflection.exception.ReflectionException
-   *     when the class has no class loader to ask, as a JDK class such as {@code String} does not.
+   *     when the class file cannot be located: a JDK class such as {@code String} has no class loader to ask, and a
+   *     class made at run time, such as a proxy, has no class file.
    */
   String getSourcePath();
 
