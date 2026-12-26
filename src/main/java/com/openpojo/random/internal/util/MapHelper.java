@@ -20,6 +20,7 @@ package com.openpojo.random.internal.util;
 
 import java.lang.reflect.Type;
 import java.util.Map;
+import java.util.SortedMap;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
@@ -41,10 +42,11 @@ public class MapHelper {
       return map;
 
     int counter = RandomSource.getRandom().nextInt(MAX_RANDOM_ELEMENTS) + 1;
+    Type keyType = map instanceof SortedMap ? Helper.settleOnRegisteredType(key) : key;
     map.clear();
 
     while (counter-- > 0) {
-      Object nextKey = RandomFactory.getRandomValue(ParameterizableFactory.getInstance(key));
+      Object nextKey = RandomFactory.getRandomValue(ParameterizableFactory.getInstance(keyType));
       Object nextValue = RandomFactory.getRandomValue(ParameterizableFactory.getInstance(value));
       map.put(nextKey, nextValue);
     }

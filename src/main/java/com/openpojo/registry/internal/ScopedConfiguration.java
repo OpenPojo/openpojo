@@ -151,6 +151,17 @@ public final class ScopedConfiguration {
   }
 
   /**
+   * @return the generators of the validator running on this thread, over the defaults; the defaults when none runs or
+   * it has none of its own.
+   */
+  public static RandomGeneratorService currentRandomGeneratorService() {
+    final ScopedConfiguration current = CURRENT.get();
+    if (current != null && current.randomGeneratorService != null)
+      return current.randomGeneratorService;
+    return ServiceRegistrar.getInstance().getRandomGeneratorService();
+  }
+
+  /**
    * @return the field prefixes to try before the registered ones.
    */
   public List<String> getFieldPrefixes() {

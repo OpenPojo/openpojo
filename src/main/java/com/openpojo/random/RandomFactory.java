@@ -118,10 +118,7 @@ public class RandomFactory {
   }
 
   private static RandomGeneratorService getRandomGeneratorService() {
-    ScopedConfiguration scope = ScopedConfiguration.current();
-    if (scope != null && scope.getRandomGeneratorService() != null)
-      return scope.getRandomGeneratorService();
-    return ServiceRegistrar.getInstance().getRandomGeneratorService();
+    return ScopedConfiguration.currentRandomGeneratorService();
   }
 
   private RandomFactory() {

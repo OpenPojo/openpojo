@@ -20,6 +20,9 @@ package com.openpojo.random.internal.util;
 
 import java.lang.reflect.Type;
 import java.util.Collection;
+import java.util.PriorityQueue;
+import java.util.SortedSet;
+import java.util.concurrent.PriorityBlockingQueue;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
@@ -42,12 +45,18 @@ public class CollectionHelper {
 
     int counter = RandomSource.getRandom().nextInt(MAX_RANDOM_ELEMENTS) + 1;
 
+    Type elementType = isSorted(collection) ? Helper.settleOnRegisteredType(type) : type;
     collection.clear();
     while (counter-- > 0) {
-      Object nextEntry = RandomFactory.getRandomValue(ParameterizableFactory.getInstance(type));
+      Object nextEntry = RandomFactory.getRandomValue(ParameterizableFactory.getInstance(elementType));
       collection.add(nextEntry);
     }
     return collection;
+  }
+
+  private static boolean isSorted(Collection collection) {
+    return collection instanceof SortedSet || collection instanceof PriorityQueue
+        || collection instanceof PriorityBlockingQueue;
   }
 
   private CollectionHelper() {

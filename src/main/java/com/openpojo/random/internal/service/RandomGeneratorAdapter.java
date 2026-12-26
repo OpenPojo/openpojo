@@ -45,6 +45,13 @@ public final class RandomGeneratorAdapter implements RandomGenerator, Parameteri
     LOGGER.debug("Mapping [{0}] to [{1}] for generator [{2}]", fromType, toType, adaptedRandomGenerator);
   }
 
+  /**
+   * @return the registered type that values are generated as.
+   */
+  public Class<?> getToType() {
+    return toType;
+  }
+
   public Collection<Class<?>> getTypes() {
     throw RandomGeneratorException.getInstance(MessageFormatter.format("Illegal use of RandomGeneratorAdapter([{0}] to [{1}]",
         fromType, toType));
