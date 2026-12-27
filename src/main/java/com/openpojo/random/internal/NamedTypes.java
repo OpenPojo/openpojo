@@ -24,7 +24,7 @@ import java.util.List;
 
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.impl.PojoClassFactory;
-import com.openpojo.reflection.java.load.ClassUtil;
+import com.openpojo.reflection.internal.runtime.ClassUtil;
 
 /**
  * Finds and creates the types a random generator knows by name only, since the running platform may not have them.

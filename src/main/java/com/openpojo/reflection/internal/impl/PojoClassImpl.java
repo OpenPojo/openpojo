@@ -33,8 +33,8 @@ import com.openpojo.reflection.PojoPackage;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.packageloader.URLToFileSystemAdapter;
+import com.openpojo.reflection.internal.runtime.Java;
 import com.openpojo.reflection.internal.utils.ToStringHelper;
-import com.openpojo.reflection.java.Java;
 
 /**
  * This class is the default implementation for the PojoClass Interface, created through the PojoClassFactory.

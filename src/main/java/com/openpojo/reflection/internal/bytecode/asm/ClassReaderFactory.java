@@ -22,7 +22,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import org.objectweb.asm.ClassReader;
 

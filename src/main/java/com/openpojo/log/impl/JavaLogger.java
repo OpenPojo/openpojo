@@ -33,7 +33,11 @@ import com.openpojo.reflection.java.load.ClassUtil;
  * - Warn = Level.WARNING<br>
  * - Error = Level.SEVERE<br>
  * - Fatal = Level.SEVERE<br>
+ *
+ * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing
+ *     replaces it before then, and it works as before until 2.0. Removed in 2.0.
  */
+@Deprecated
 public final class JavaLogger extends Logger {
 
   private final java.util.logging.Logger logger;

@@ -33,7 +33,7 @@ import com.openpojo.validation.rule.Rule;
  *
  * @author oshoukry
  */
-public class NoInaccessibleFieldsRule implements Rule {
+public final class NoInaccessibleFieldsRule implements Rule {
 
   public void evaluate(final PojoClass pojoClass) {
     Violations.evaluate(this, pojoClass);

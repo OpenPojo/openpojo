@@ -25,7 +25,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.openpojo.reflection.exception.ReflectionException;
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 
 /**
  * This is a facade that simplifies reading classes out of a JarFile.

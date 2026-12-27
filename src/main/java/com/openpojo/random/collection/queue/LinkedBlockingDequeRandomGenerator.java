@@ -27,7 +27,11 @@ import com.openpojo.random.internal.util.Helper;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class LinkedBlockingDequeRandomGenerator extends BaseCollectionRandomGenerator {
   private static final String TYPE = "java.util.concurrent.LinkedBlockingDeque";
   private static final LinkedBlockingDequeRandomGenerator INSTANCE = new LinkedBlockingDequeRandomGenerator();

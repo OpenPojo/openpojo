@@ -30,7 +30,11 @@ import com.openpojo.reflection.Parameterizable;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class DelayQueueRandomGenerator extends BaseCollectionRandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { DelayQueue.class };
   private static final DelayQueueRandomGenerator INSTANCE = new DelayQueueRandomGenerator();

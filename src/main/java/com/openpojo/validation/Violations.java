@@ -43,8 +43,8 @@ public interface Violations {
   void add(String message);
 
   /**
-   * Report a failure you caught, such as the {@link AssertionError} of an {@code Affirm} call, keeping its type and
-   * stack trace.
+   * Report a failure you caught, such as the {@link AssertionError} of an assertion, keeping its type and stack
+   * trace.
    *
    * @param failure
    *     the failure.

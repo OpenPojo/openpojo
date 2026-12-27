@@ -30,12 +30,11 @@ import java.util.Collection;
  * In a nutshell all Affirmations must include a message describing the Affirm being performed.
  *
  * @author oshoukry
+ * @deprecated In a test, use your test framework's own assertions; in a rule or tester, report through
+ *     {@code Violations.add(..)}. Removed in 2.0.
  */
+@Deprecated
 public class Affirm {
-
-  private static Affirmation getAffirmation() {
-    return AffirmationFactory.getInstance().getAffirmation();
-  }
 
   /**
    * Fail with a message.
@@ -44,7 +43,7 @@ public class Affirm {
    *     The message describing the failure.
    */
   public static void fail(final String message) {
-    getAffirmation().fail(message);
+    com.openpojo.validation.internal.Affirm.fail(message);
   }
 
   /**
@@ -56,42 +55,31 @@ public class Affirm {
    *     The condition being affirmed.
    */
   public static void affirmTrue(final String message, final boolean condition) {
-    getAffirmation().affirmTrue(message, condition);
+    com.openpojo.validation.internal.Affirm.affirmTrue(message, condition);
   }
 
   public static void affirmFalse(final String message, final boolean condition) {
-    getAffirmation().affirmFalse(message, condition);
+    com.openpojo.validation.internal.Affirm.affirmFalse(message, condition);
   }
 
   public static void affirmNotNull(final String message, final Object object) {
-    getAffirmation().affirmNotNull(message, object);
+    com.openpojo.validation.internal.Affirm.affirmNotNull(message, object);
   }
 
   public static void affirmNull(final String message, final Object object) {
-    getAffirmation().affirmNull(message, object);
+    com.openpojo.validation.internal.Affirm.affirmNull(message, object);
   }
 
   public static void affirmEquals(final String message, final Object first, final Object second) {
-    getAffirmation().affirmEquals(message, first, second);
+    com.openpojo.validation.internal.Affirm.affirmEquals(message, first, second);
   }
 
   public static void affirmSame(final String message, final Object first, final Object second) {
-    getAffirmation().affirmSame(message, first, second);
+    com.openpojo.validation.internal.Affirm.affirmSame(message, first, second);
   }
 
   public static void affirmContains(final String message, final Object expected, final Collection<?> collection) {
-    for (Object entry : collection) {
-      if (expected == null) {
-        if (entry == null) {
-          return;
-        }
-      } else {
-        if (expected.equals(entry)) {
-          return;
-        }
-      }
-    }
-    fail(message + ":expected value [" + expected + "] not found");
+    com.openpojo.validation.internal.Affirm.affirmContains(message, expected, collection);
   }
 
   private Affirm() {

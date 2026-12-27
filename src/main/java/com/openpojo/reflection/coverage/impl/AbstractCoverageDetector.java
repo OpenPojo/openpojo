@@ -25,7 +25,9 @@ import com.openpojo.reflection.java.load.ClassUtil;
 
 /**
  * @author oshoukry
+ * @deprecated There is no replacement yet: a register for coverage tools is planned for 1.x. Removed in 2.0.
  */
+@Deprecated
 public abstract class AbstractCoverageDetector implements CoverageDetector {
 
   public abstract String getName();

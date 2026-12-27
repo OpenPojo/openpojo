@@ -18,12 +18,14 @@
 
 package com.openpojo.validation.rule.impl;
 
+import java.lang.reflect.Modifier;
 import java.time.LocalDate;
 
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.sampleclasses.NoStaticExceptFinalDoesClass;
+import org.junit.Assert;
 import org.junit.Test;
 
 public class NoInaccessibleFieldsRuleTest {
@@ -40,5 +42,10 @@ public class NoInaccessibleFieldsRuleTest {
       CommonCode.shouldPassRuleValidation(rule, new Class<?>[] { LocalDate.class });
     else
       CommonCode.shouldFailRuleValidation(rule, new Class<?>[] { LocalDate.class });
+  }
+
+  @Test
+  public void cannotBeExtended() {
+    Assert.assertTrue(Modifier.isFinal(NoInaccessibleFieldsRule.class.getModifiers()));
   }
 }

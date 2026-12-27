@@ -24,7 +24,9 @@ import com.openpojo.reflection.filters.FilterCloverClasses;
 
 /**
  * @author oshoukry
+ * @deprecated There is no replacement yet: a register for coverage tools is planned for 1.x. Removed in 2.0.
  */
+@Deprecated
 public class Clover3 extends AbstractCoverageDetector {
   private static final Clover3 INSTANCE = new Clover3();
 

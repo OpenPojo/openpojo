@@ -78,4 +78,10 @@ public class ClassUtilTest {
       thread.setContextClassLoader(original);
     }
   }
+
+  @Test
+  public void loadsAClassWithoutInitializingIt() {
+    Assert.assertEquals(ClassUtilTest.class, ClassUtil.loadClass(ClassUtilTest.class.getName(), false));
+    Assert.assertNull(ClassUtil.loadClass(ClassUtilTest.class.getName() + "NonExistentClass", false));
+  }
 }

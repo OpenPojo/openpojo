@@ -28,7 +28,10 @@ import com.openpojo.registry.Service;
  * This service holds a registry for RandomGenerators.
  *
  * @author oshoukry
+ * @deprecated Use {@code RandomFactory}, and {@code ValidatorBuilder.withRandomGenerator(..)} for one validator.
+ *     Reading the registered types or the default generator has no replacement yet. Removed in 2.0.
  */
+@Deprecated
 public interface RandomGeneratorService extends Service {
 
   /**

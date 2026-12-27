@@ -19,8 +19,8 @@
 package com.openpojo.business.internal.utils;
 
 import com.openpojo.business.identity.IdentityHandler;
-import com.openpojo.business.identity.impl.DefaultIdentityHandler;
 import com.openpojo.business.internal.cache.BusinessKeyField;
+import com.openpojo.business.internal.identity.DefaultIdentityHandler;
 
 /**
  * What the built-in {@link DefaultIdentityHandler} does in two steps, validate and then hash or compare, done in one

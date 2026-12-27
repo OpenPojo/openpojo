@@ -24,8 +24,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.internal.impl.AccessorSearch;
 import com.openpojo.registry.internal.ScopedConfiguration;
-import com.openpojo.validation.affirm.Affirm;
-import com.openpojo.validation.utils.ValidationHelper;
+import com.openpojo.validation.internal.Affirm;
 
 /**
  * What GetterTester and SetterTester add to the failure of an accessor named after its field, as size() beside size.
@@ -50,7 +49,7 @@ enum AccessorHint {
     }
 
     String whoReportsAFieldWithoutOne(PojoField fieldEntry) {
-      return ValidationHelper.isStaticFinal(fieldEntry)
+      return fieldEntry.isStatic() && fieldEntry.isFinal()
           ? "which no rule reports for a static final field"
           : "which only GetterMustExistRule reports";
     }

@@ -22,7 +22,6 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
-import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This rule ensures that all Fields have a getter associated with them.
@@ -38,7 +37,7 @@ public class GetterMustExistRule implements Rule {
 
   public void evaluate(final PojoClass pojoClass, final Violations violations) {
     for (PojoField fieldEntry : pojoClass.getPojoFields()) {
-      if (!ValidationHelper.isStaticFinal(fieldEntry) && !fieldEntry.hasGetter() && !fieldEntry.isSynthetic()) {
+      if (!(fieldEntry.isStatic() && fieldEntry.isFinal()) && !fieldEntry.hasGetter() && !fieldEntry.isSynthetic()) {
         violations.add(String.format("[%s] is missing a getter", fieldEntry));
       }
     }

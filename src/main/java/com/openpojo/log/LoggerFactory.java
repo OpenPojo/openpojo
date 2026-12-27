@@ -32,7 +32,11 @@ import com.openpojo.reflection.internal.runtime.Accessibility;
  * 1. org.slf4j.Logger. <br>
  * 2. org.apache.logging.log4j.Logger. <br>
  * 3. java.util.logging.Logger.
+ *
+ * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing
+ *     replaces it before then, and it works as before until 2.0. Removed in 2.0.
  */
+@Deprecated
 public final class LoggerFactory {
   public static final String[] SUPPORTED_LOGGERS = new String[] {
       "com.openpojo.log.impl.SLF4JLogger",

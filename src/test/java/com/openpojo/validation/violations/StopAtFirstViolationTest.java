@@ -28,11 +28,11 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.DefaultValidator;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.GetterTester;
-import com.openpojo.validation.utils.ValidationHelper;
 import com.openpojo.validation.violations.sample.AGoodPojo;
 import com.openpojo.validation.violations.sample.ThreeMissingGetters;
 import com.openpojo.validation.violations.sample.TwoBrokenGetters;
@@ -114,12 +114,12 @@ public class StopAtFirstViolationTest {
   }
 
   @Test
-  public void validationHelperStopsAtTheFirstViolationWhenAsked() {
+  public void aValidatorMadeDirectlyStopsAtTheFirstViolationWhenAsked() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(ThreeMissingGetters.class);
 
     try {
-      ValidationHelper.runValidation(Collections.singletonList(pojoClass),
-          Collections.<Rule>singletonList(new GetterMustExistRule()), Collections.<Tester>emptyList(), true);
+      new DefaultValidator(Collections.<Rule>singletonList(new GetterMustExistRule()),
+          Collections.<Tester>emptyList(), true).validate(Collections.singletonList(pojoClass));
       Assert.fail("The rule should have failed validation");
     } catch (AssertionError failure) {
       Assert.assertEquals(String.format("[%s] is missing a getter", pojoClass.getPojoFields().get(0)),
@@ -128,12 +128,12 @@ public class StopAtFirstViolationTest {
   }
 
   @Test
-  public void validationHelperCollectsEveryViolationOtherwise() {
+  public void aValidatorMadeDirectlyCollectsEveryViolationOtherwise() {
     PojoClass pojoClass = PojoClassFactory.getPojoClass(ThreeMissingGetters.class);
 
     try {
-      ValidationHelper.runValidation(Collections.singletonList(pojoClass),
-          Collections.<Rule>singletonList(new GetterMustExistRule()), Collections.<Tester>emptyList(), false);
+      new DefaultValidator(Collections.<Rule>singletonList(new GetterMustExistRule()),
+          Collections.<Tester>emptyList(), false).validate(Collections.singletonList(pojoClass));
       Assert.fail("The rule should have failed validation");
     } catch (AssertionError failure) {
       assertThat(failure.getMessage(), containsString("3 violations in 1 class:"));

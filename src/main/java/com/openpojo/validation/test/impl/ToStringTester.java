@@ -24,9 +24,9 @@ import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.Affirm;
+import com.openpojo.validation.internal.utils.IdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.IdentityHandlerStub;
 
 /**
  * @author oshoukry

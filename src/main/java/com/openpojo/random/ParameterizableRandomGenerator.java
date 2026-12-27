@@ -24,7 +24,10 @@ import com.openpojo.reflection.Parameterizable;
  * This interface handles parameterizable types.
  *
  * @author oshoukry
+ * @deprecated There is no replacement yet: until there is one, a generator for a generic type keeps implementing this.
+ *     Removed in 2.0.
  */
+@Deprecated
 public interface ParameterizableRandomGenerator extends RandomGenerator {
 
   /**

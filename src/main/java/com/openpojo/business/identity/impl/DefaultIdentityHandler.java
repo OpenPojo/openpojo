@@ -22,31 +22,37 @@ import com.openpojo.business.identity.IdentityHandler;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo's own handler, not part of the API from 2.0. For identity of your own, implement
+ *     {@code IdentityHandler} and register it with {@code IdentityFactory.registerIdentityHandler(..)}. Removed in 2.0.
  */
+@Deprecated
 public final class DefaultIdentityHandler implements IdentityHandler {
-  private static final IdentityHandler INSTANCE = new DefaultIdentityHandler();
 
   private DefaultIdentityHandler() {
   }
 
+  /**
+   * @return the handler OpenPojo registers with {@code IdentityFactory} for every object no other handler takes, so
+   *     unregistering it, registering it again or comparing it with the one the factory returns works as it did.
+   */
   public static IdentityHandler getInstance() {
-    return INSTANCE;
+    return com.openpojo.business.internal.identity.DefaultIdentityHandler.getInstance();
   }
 
   public boolean areEqual(final Object first, final Object second) {
-    return DefaultIdentityEvaluator.getInstance().areEqual(first, second);
+    return getInstance().areEqual(first, second);
   }
 
   public int generateHashCode(final Object object) {
-    return DefaultHashCodeGenerator.getInstance().doGenerate(object);
+    return getInstance().generateHashCode(object);
   }
 
   public String toString(Object object) {
-    return DefaultStringanizer.getInstance().toString(object);
+    return getInstance().toString(object);
   }
 
   public void validate(final Object object) {
-    DefaultBusinessValidator.getInstance().validate(object);
+    getInstance().validate(object);
   }
 
   public boolean handlerFor(final Object object) {

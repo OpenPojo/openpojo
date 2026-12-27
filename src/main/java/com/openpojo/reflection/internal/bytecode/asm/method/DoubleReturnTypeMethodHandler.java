@@ -18,7 +18,8 @@
 
 package com.openpojo.reflection.internal.bytecode.asm.method;
 
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
+
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 

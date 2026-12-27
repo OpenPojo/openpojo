@@ -38,4 +38,26 @@ public class NoPrimitivesRuleTest {
     CommonCode.shouldFailRuleValidation(rule, failClasses);
   }
 
+  @Test
+  public void onlyAStaticFinalPrimitiveIsLeftAlone() {
+    CommonCode.shouldPassRuleValidation(rule, new Class<?>[] { AStaticFinalPrimitive.class });
+    CommonCode.shouldFailRuleValidation(rule, new Class<?>[] { AStaticPrimitive.class });
+    CommonCode.shouldFailRuleValidation(rule, new Class<?>[] { AFinalPrimitive.class });
+  }
+
+  @SuppressWarnings("unused")
+  private static class AStaticFinalPrimitive {
+    private static final int LIMIT = 1;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AStaticPrimitive {
+    private static int count;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AFinalPrimitive {
+    private final int size = 1;
+  }
+
 }

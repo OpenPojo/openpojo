@@ -20,7 +20,7 @@ package com.openpojo.reflection.filters;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 
 /**
  * This filter will exclude any "package-info" interface entries.

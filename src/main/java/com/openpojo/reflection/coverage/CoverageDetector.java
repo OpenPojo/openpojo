@@ -23,7 +23,9 @@ import com.openpojo.reflection.adapt.PojoClassAdapter;
 
 /**
  * @author oshoukry
+ * @deprecated There is no replacement yet: a register for coverage tools is planned for 1.x. Removed in 2.0.
  */
+@Deprecated
 public interface CoverageDetector {
 
   String getName();

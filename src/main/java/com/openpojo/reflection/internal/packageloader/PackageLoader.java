@@ -29,10 +29,10 @@ import com.openpojo.business.BusinessIdentity;
 import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.log.utils.MessageFormatter;
+import com.openpojo.log.internal.MessageFormatter;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.internal.runtime.ContextClassLoader;
-import com.openpojo.reflection.java.Java;
+import com.openpojo.reflection.internal.runtime.Java;
 
 /**
  * @author oshoukry

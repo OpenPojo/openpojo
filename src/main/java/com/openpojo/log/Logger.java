@@ -18,7 +18,7 @@
 
 package com.openpojo.log;
 
-import com.openpojo.log.utils.MessageFormatter;
+import com.openpojo.log.internal.MessageFormatter;
 
 /**
  * The main logger interface that all code should use to communicate log messages. See java.text.MessageFormat <br>
@@ -34,7 +34,11 @@ import com.openpojo.log.utils.MessageFormatter;
  * <pre>
  *      MyClass: INFO - This is my test message for 12/01/2009.
  * </pre>
+ *
+ * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing
+ *     replaces it before then, and it works as before until 2.0. Removed in 2.0.
  */
+@Deprecated
 public abstract class Logger {
 
   /**

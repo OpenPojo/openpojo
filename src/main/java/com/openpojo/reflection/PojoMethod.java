@@ -75,8 +75,12 @@ public interface PojoMethod extends PojoElement, Accessible {
   Class<?>[] getParameterTypes();
 
   /**
-   * Get the method generic parameter types
-   * Note: Do not use, still in experimental mode.
+   * Get the method generic parameter types, as the JDK's {@code getGenericParameterTypes()} gives them for this method
+   * or constructor.
+   * <br>
+   * For a constructor the JDK can leave out a parameter the compiler added, such as the enclosing instance an inner
+   * class takes or the name and ordinal of an enum constant, so the array can be shorter than
+   * {@link #getParameterTypes()}.
    *
    * @return An array of generic parameter types.
    */

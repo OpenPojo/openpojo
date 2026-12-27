@@ -28,7 +28,9 @@ import com.openpojo.registry.Service;
  * A Service to lookup java classes.
  *
  * @author oshoukry
+ * @deprecated Get a {@code PojoClass} from {@code PojoClassFactory}. Removed in 2.0.
  */
+@Deprecated
 public interface PojoClassLookupService extends Service {
 
   List<PojoClass> enumerateClassesByExtendingType(final String packageName, final Class<?> type, final PojoClassFilter

@@ -25,6 +25,7 @@ package com.openpojo.reflection.java.bytecode.asm;
  * @author oshoukry
  */
 public class ASMNotLoadedException extends ASMException {
+  private static final long serialVersionUID = 1L;
 
   private ASMNotLoadedException() {
     this("ASM 9.x (org.ow2.asm:asm) is required, see https://asm.ow2.io/");

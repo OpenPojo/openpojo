@@ -28,29 +28,29 @@ import com.openpojo.random.collection.CollectionRandomGenerator;
 import com.openpojo.random.collection.list.*;
 import com.openpojo.random.collection.queue.*;
 import com.openpojo.random.collection.set.*;
-import com.openpojo.random.generator.jdk.BufferRandomGenerator;
-import com.openpojo.random.generator.jdk.CharsetRandomGenerator;
-import com.openpojo.random.generator.jdk.ClockRandomGenerator;
-import com.openpojo.random.generator.jdk.CurrencyRandomGenerator;
-import com.openpojo.random.generator.jdk.FileRandomGenerator;
-import com.openpojo.random.generator.jdk.FormatRandomGenerator;
-import com.openpojo.random.generator.jdk.InetAddressRandomGenerator;
-import com.openpojo.random.generator.jdk.MathContextRandomGenerator;
-import com.openpojo.random.generator.jdk.OptionalRandomGenerator;
-import com.openpojo.random.generator.jdk.PatternRandomGenerator;
-import com.openpojo.random.generator.jdk.StreamRandomGenerator;
-import com.openpojo.random.generator.print.JobStateReasonRandomGenerator;
 import com.openpojo.random.generator.security.CredentialsRandomGenerator;
 import com.openpojo.random.generator.security.EncryptionKeyRandomGenerator;
 import com.openpojo.random.generator.security.KerberosTimeRandomGenerator;
 import com.openpojo.random.generator.security.PrincipalNameRandomGenerator;
 import com.openpojo.random.generator.time.InstantRandomGenerator;
-import com.openpojo.random.generator.time.JavaTimeRandomGenerator;
 import com.openpojo.random.generator.time.TimeZoneRandomGenerator;
 import com.openpojo.random.generator.time.XMLGregorianCalendarRandomGenerator;
 import com.openpojo.random.generator.time.ZoneIdRandomGenerator;
 import com.openpojo.random.generator.time.ZonedDateTimeRandomGenerator;
 import com.openpojo.random.impl.*;
+import com.openpojo.random.internal.generator.jdk.BufferRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.CharsetRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.ClockRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.CurrencyRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.FileRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.FormatRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.InetAddressRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.MathContextRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.OptionalRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.PatternRandomGenerator;
+import com.openpojo.random.internal.generator.jdk.StreamRandomGenerator;
+import com.openpojo.random.internal.generator.print.JobStateReasonRandomGenerator;
+import com.openpojo.random.internal.generator.time.JavaTimeRandomGenerator;
 import com.openpojo.random.internal.service.DefaultRandomGeneratorService;
 import com.openpojo.random.map.*;
 import com.openpojo.random.service.RandomGeneratorService;
@@ -63,7 +63,12 @@ import com.openpojo.reflection.service.PojoClassLookupService;
 
 /**
  * @author oshoukry
+ * @deprecated Give a validator its generators with {@code ValidatorBuilder.withRandomGenerator(..)}, or register one
+ *     for the JVM with {@code RandomFactory.addRandomGenerator(..)}, and get a {@code PojoClass} from
+ *     {@code PojoClassFactory}. The coverage filter has no replacement yet: a register for coverage tools is planned
+ *     for 1.x. Removed in 2.0.
  */
+@Deprecated
 public class ServiceRegistrar {
   private PojoCoverageFilterService pojoCoverageFilterService;
   private RandomGeneratorService randomGeneratorService;

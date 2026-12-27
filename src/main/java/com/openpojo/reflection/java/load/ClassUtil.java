@@ -18,32 +18,29 @@
 
 package com.openpojo.reflection.java.load;
 
-import com.openpojo.reflection.internal.runtime.ContextClassLoader;
-
 /**
  * @author oshoukry
+ * @deprecated OpenPojo's own class loading, not part of the API from 2.0. Load a class with the JDK:
+ *     {@code Class.forName(name, true, Thread.currentThread().getContextClassLoader())} loads as
+ *     {@code loadClass(name)} does, and throws for a class it cannot load where this returns null. Removed in 2.0.
  */
+@Deprecated
 public class ClassUtil {
 
   public static boolean isClassLoaded(String className) {
-    return loadClass(className) != null;
+    return com.openpojo.reflection.internal.runtime.ClassUtil.isClassLoaded(className);
   }
 
   public static Class<?> loadClass(String className) {
-    return loadClass(className, true);
+    return com.openpojo.reflection.internal.runtime.ClassUtil.loadClass(className);
   }
 
   public static Class<?> loadClass(String className, boolean initialize) {
-    return loadClass(className, initialize, ContextClassLoader.get());
+    return com.openpojo.reflection.internal.runtime.ClassUtil.loadClass(className, initialize);
   }
 
   public static Class<?> loadClass(String className, boolean initialize, ClassLoader classloader) {
-    try {
-      return Class.forName(className, initialize, classloader);
-    } catch (LinkageError | ClassNotFoundException ignored) {
-      // LinkageError: the class depends on another that wasn't found; ClassNotFoundException: no such class found.
-    }
-    return null;
+    return com.openpojo.reflection.internal.runtime.ClassUtil.loadClass(className, initialize, classloader);
   }
 
   private ClassUtil() {

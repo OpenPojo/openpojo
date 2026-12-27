@@ -18,6 +18,7 @@
 
 package com.openpojo.reflection.java.bytecode.asm;
 
+import java.io.ObjectStreamClass;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -52,5 +53,10 @@ public class ASMNotLoadedExceptionTest {
   @Test
   public void isAnASMException() {
     Assert.assertTrue(ASMException.class.isAssignableFrom(ASMNotLoadedException.class));
+  }
+
+  @Test
+  public void declaresItsSerialVersion() {
+    Assert.assertEquals(1L, ObjectStreamClass.lookup(ASMNotLoadedException.class).getSerialVersionUID());
   }
 }

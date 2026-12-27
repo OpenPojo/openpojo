@@ -26,12 +26,12 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.validation.Violations;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.Affirm;
 import com.openpojo.validation.internal.utils.SameInstanceIdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.ValidationHelper;
 
 import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString;
 
@@ -70,7 +70,7 @@ public class SetterTester implements Tester {
 
   public void run(final PojoClass pojoClass, final Violations violations) {
     RandomSource.reseed(pojoClass.getClazz());
-    final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
+    final Object classInstance = InstanceFactory.getLeastCompleteInstance(pojoClass);
     for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (fieldEntry.hasSetter()) {
         final Object value = RandomFactory.getRandomValue(fieldEntry);

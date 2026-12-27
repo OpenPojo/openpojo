@@ -25,7 +25,7 @@ import java.util.Collection;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoMethod;
-import com.openpojo.reflection.java.load.ClassUtil;
+import com.openpojo.reflection.internal.runtime.ClassUtil;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
 

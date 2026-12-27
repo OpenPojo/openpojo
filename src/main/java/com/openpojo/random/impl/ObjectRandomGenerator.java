@@ -27,7 +27,11 @@ import com.openpojo.random.RandomGenerator;
  * This is the random generator responsible for generating Object instances.
  *
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class ObjectRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { Object.class };
 

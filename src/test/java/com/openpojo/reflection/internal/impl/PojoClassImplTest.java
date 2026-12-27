@@ -19,7 +19,10 @@
 package com.openpojo.reflection.internal.impl;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -471,5 +474,31 @@ public class PojoClassImplTest {
 
   private static PojoClass getPojoClassImplForClass(final Class<?> clazz) {
     return PojoClassFactory.getPojoClass(clazz);
+  }
+
+  @Test
+  public void aJdkClassHasNoSourcePath() {
+    assertNoSourcePath(getPojoClassImplForClass(String.class));
+  }
+
+  @Test
+  public void aClassMadeAtRunTimeHasNoSourcePath() {
+    Object proxy = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { Runnable.class },
+        new InvocationHandler() {
+          public Object invoke(Object target, Method method, Object[] args) {
+            return null;
+          }
+        });
+
+    assertNoSourcePath(getPojoClassImplForClass(proxy.getClass()));
+  }
+
+  private static void assertNoSourcePath(PojoClass pojoClass) {
+    try {
+      pojoClass.getSourcePath();
+    } catch (ReflectionException noClassFile) {
+      return;
+    }
+    Assert.fail("[" + pojoClass.getName() + "] has no class file to locate");
   }
 }

@@ -22,10 +22,10 @@ import com.openpojo.business.annotation.BusinessKey;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.validation.Violations;
-import com.openpojo.validation.affirm.Affirm;
+import com.openpojo.validation.internal.Affirm;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This Rule ensures that all Fields are initialized to null.<br>
@@ -41,7 +41,7 @@ public class DefaultValuesNullTester implements Tester {
 
   public void run(final PojoClass pojoClass, final Violations violations) {
     RandomSource.reseed(pojoClass.getClazz());
-    final Object classInstance = ValidationHelper.getBasicInstance(pojoClass);
+    final Object classInstance = InstanceFactory.getLeastCompleteInstance(pojoClass);
 
     for (final PojoField fieldEntry : pojoClass.getPojoFields()) {
       if (!fieldEntry.isPrimitive() && !fieldEntry.isFinal() && fieldEntry.getAnnotation(BusinessKey.class) == null) {

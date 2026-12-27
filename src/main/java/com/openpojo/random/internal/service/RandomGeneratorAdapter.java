@@ -22,7 +22,7 @@ import java.util.Collection;
 
 import com.openpojo.log.Logger;
 import com.openpojo.log.LoggerFactory;
-import com.openpojo.log.utils.MessageFormatter;
+import com.openpojo.log.internal.MessageFormatter;
 import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.exception.RandomGeneratorException;

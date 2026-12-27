@@ -21,9 +21,9 @@ package com.openpojo.reflection.internal.bytecode.asm;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.packageloader.JarFileReader;
+import com.openpojo.reflection.internal.runtime.ClassUtil;
 import com.openpojo.reflection.internal.version.Version;
 import com.openpojo.reflection.internal.version.VersionFactory;
-import com.openpojo.reflection.java.load.ClassUtil;
 
 import static com.openpojo.reflection.internal.version.VersionFactory.getImplementationVersion;
 

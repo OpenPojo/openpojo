@@ -24,7 +24,7 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
-import com.openpojo.log.utils.MessageFormatter;
+import com.openpojo.log.internal.MessageFormatter;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoPackage;
@@ -33,8 +33,8 @@ import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.packageloader.Package;
 import com.openpojo.reflection.internal.packageloader.UnloadableClass;
 import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
-import com.openpojo.reflection.java.Java;
-import com.openpojo.reflection.java.load.ClassUtil;
+import com.openpojo.reflection.internal.runtime.ClassUtil;
+import com.openpojo.reflection.internal.runtime.Java;
 
 /**
  * This class represents the abstraction of a JAVA Package as PojoPackageImpl.

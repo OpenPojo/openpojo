@@ -18,6 +18,7 @@
 
 package com.openpojo.validation.test.impl;
 
+import java.lang.reflect.Modifier;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -711,5 +712,10 @@ public class EqualsAndHashCodeTesterTest {
       if (event.getMessage().contains(text))
         return event;
     throw new AssertionError("No log event containing [" + text + "] in " + events);
+  }
+
+  @Test
+  public void cannotBeExtended() {
+    Assert.assertTrue(Modifier.isFinal(EqualsAndHashCodeTester.class.getModifiers()));
   }
 }

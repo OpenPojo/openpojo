@@ -22,7 +22,6 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.validation.Violations;
 import com.openpojo.validation.rule.Rule;
-import com.openpojo.validation.utils.ValidationHelper;
 
 /**
  * This Rule ensures that you aren't using any primitive type fields.
@@ -38,7 +37,7 @@ public class NoPrimitivesRule implements Rule {
 
   public void evaluate(final PojoClass pojoClass, final Violations violations) {
     for (PojoField fieldEntry : pojoClass.getPojoFields()) {
-      if (fieldEntry.isPrimitive() && !ValidationHelper.isStaticFinal(fieldEntry)) {
+      if (fieldEntry.isPrimitive() && !(fieldEntry.isStatic() && fieldEntry.isFinal())) {
         violations.add(String.format(
             "Primitive fields (byte, short, int, long, float, double, boolean, char) not allowed [%s]", fieldEntry));
       }

@@ -29,7 +29,11 @@ import com.openpojo.random.internal.util.SomeRole;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class RoleListRandomGenerator implements RandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { RoleList.class };
   private static final RoleListRandomGenerator INSTANCE = new RoleListRandomGenerator();

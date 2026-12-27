@@ -34,7 +34,11 @@ import com.openpojo.reflection.internal.type.Resolver;
 
 /**
  * @author oshoukry
+ * @deprecated OpenPojo registers its built-in generators itself, and they are not part of the API from 2.0. Get a value
+ *     with {@code RandomFactory.getRandomValue(type)}; for a type of your own, implement {@code RandomGenerator}.
+ *     Removed in 2.0.
  */
+@Deprecated
 public class EnumSetRandomGenerator extends BaseCollectionRandomGenerator {
   private static final Class<?>[] TYPES = new Class<?>[] { EnumSet.class };
   private static final EnumSetRandomGenerator INSTANCE = new EnumSetRandomGenerator();
