@@ -7,7 +7,8 @@ All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
 ([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is still compiled for Java 8, and every pull request is tested
-on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
+on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from here on is in the
+[compatibility statement](https://openpojo.com/1.0/reference/compatibility/).
 
 ### Behaviour changes
 
@@ -323,7 +324,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `OptionalDouble`, `Currency`, `Pattern`, `InetAddress` and its IPv4 and IPv6 subclasses, `InetSocketAddress`, the
   `java.nio` buffers, `Charset`, `Clock` (a fixed clock), `InputStream`, `OutputStream`, `Reader` and `Writer` (in
   memory), `NumberFormat` and `DateFormat` (in the root locale, dates in UTC), `DateTimeFormatter`, `MathContext` and
-  `Void`. Each draws from `RandomSource`, so a seed repeats it on any machine. A `CharSequence` is still always a
+  `Void`. Each draws from `RandomSource`, so a seed repeats it on the same JDK. A `CharSequence` is still always a
   `String`.
 - A random generator for `java.io.File` (#232): a random relative path, which need not exist, drawn from
   `RandomSource`. 0.9.1 built a `File` through whichever one-argument constructor the JVM listed first, and that order
