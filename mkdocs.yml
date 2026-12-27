@@ -35,6 +35,7 @@ nav:
       - reference/cheat-sheet.md
       - reference/rules-and-testers.md
       - reference/api.md
+      - reference/compatibility.md
       - reference/changelog.md
 
 theme:

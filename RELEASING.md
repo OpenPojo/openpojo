@@ -145,8 +145,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 
 - **A minor**, 1.1.0: every step above.
 - **A patch from master**, 1.0.1 while master builds 1.1.0, when its Unreleased section has nothing under Behaviour
-  changes, Added, Deprecated or Removed: every step above. The Unreleased section is dated as 1.0.1, a new
-  `## Unreleased (1.1.0)` opens and the pom stays. The site replaces openpojo.com/1.0/.
+  changes, Added, Deprecated or Removed, and no fix that makes a rule or tester stricter: every step above. The
+  Unreleased section is dated as 1.0.1, a new `## Unreleased (1.1.0)` opens and the pom stays. The site replaces
+  openpojo.com/1.0/.
 - **A patch to an older minor**, 1.0.1 after 1.1.0. Name the branch, its newest release so far and the newest final
   release overall; the commands below use them with `V`, the patch you are releasing:
 
@@ -172,13 +173,14 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
     -DnewVersion=$(echo $Z | awk -F. '{print $1 "." $2 "." $3 + 1 "-SNAPSHOT"}')
   ```
 
-  No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks.
-  Fix it through pull requests into the branch, which CI runs. Date its CHANGELOG there and move the install
-  snippets in `docs/pages` on (step 1.1's `git grep`): its site is built from the tag. There is no dry run:
-  the environment starts one only from master, and CI runs on pushes to master only, so run CI on the branch's tip
-  and tag the commit that run checked once it is green. Docs has no manual run, so check that it passed on the last
-  pull request merged into the branch (`gh pr checks` with its number). Note the tip first, so an older run can't
-  stand in for it:
+  No ruleset covers `release-*` branches, so nothing but you keeps pushes off them or waits for green checks. Fix it
+  through pull requests into the branch, which CI runs. What a patch from master may not hold stays out of it too:
+  anything for Behaviour changes, Added, Deprecated or Removed, and a fix that makes a rule or tester stricter. Date its
+  CHANGELOG there and move the install snippets in `docs/pages` on (step 1.1's `git grep`): its site is built from the
+  tag. There is no dry run: the environment starts one only from master, and CI runs on pushes to master only, so run CI
+  on the branch's tip and tag the commit that run checked once it is green. Docs has no manual run, so check that it
+  passed on the last pull request merged into the branch (`gh pr checks` with its number). Note the tip first, so an
+  older run can't stand in for it:
 
   ```bash
   T= && git fetch origin && T=$(git rev-parse --verify -q "origin/${B:?}") && gh workflow run ci.yml --ref "$B"

@@ -20,14 +20,26 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
 - `./mvnw verify -Papi-check` fails on a change to the public API that breaks code compiled or written against the last
   release, as it does on every pull request. A new class passes, and so does a new method, except an abstract one on a
   public interface or abstract class: give it a default instead, as `Rule` and `Tester` do. A break made on purpose
-  needs an `<exclude>` in the `api-check` profile of `pom.xml` and an entry under "Removed" in the CHANGELOG. Packages
-  named `internal`, or inside one, are left out; see [Internal packages](README.md#internal-packages).
+  waits for a major release, and needs an `<exclude>` in the `api-check` profile of `pom.xml` and an entry under
+  "Removed" in the CHANGELOG; see [Changing the public API](#changing-the-public-api). Packages named `internal`, or
+  inside one, are left out; see [Internal packages](README.md#internal-packages).
 - `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes, opens its report and fails
   when the lines you changed score under 98%, as the Mutation testing check on a pull request does (see below). It needs
   `python3`, and JDK 21 for the same numbers as the check.
 - `./mvnw verify -Dsurefire.moduleArgs=` on JDK 17 or later runs the tests without the `--add-opens` flags, and
   `./mvnw verify -Dsurefire.extraArgs=--illegal-final-field-mutation=deny` on JDK 26 or later denies reflective
   final-field writes, as two kinds of CI leg do (see below).
+
+## Changing the public API
+
+From 1.0.0 on, API that a release has shipped is removed in two steps. First deprecate it, in a minor or major release,
+never in a patch: add `@Deprecated`, a Javadoc `@deprecated` note that names what to use instead (or says nothing
+replaces it yet and what is planned) and the major release that removes it, and an entry under "Deprecated" in the
+CHANGELOG. It keeps working as before until then. Then remove it in that major release and not earlier, with an
+`<exclude>` in the `api-check` profile, an entry under "Removed" in the CHANGELOG and a step in the upgrade guide. API
+that no release has shipped can be changed or removed directly.
+
+What users are promised between releases is in [Compatibility](docs/pages/reference/compatibility.md).
 
 ## Documentation
 
