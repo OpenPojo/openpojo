@@ -47,7 +47,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * What a run of rules and testers does with the classes it is given.
  */
 public class DefaultValidatorRunTest {
-  private static final String ASM_REFUSAL = "Cannot generate a subclass of [some.AbstractClass]: ASM is not on the classpath";
+  private static final String ASM_REFUSAL =
+      "Cannot generate a subclass of [some.AbstractClass]: ASM is not on the classpath";
 
   @Before
   public void setup() {

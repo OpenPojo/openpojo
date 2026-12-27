@@ -114,8 +114,8 @@ public class DefaultValidator implements Validator {
   private static void runOn(PojoClass pojoClass, List<Rule> rules, List<Tester> testers, ViolationReport report) {
     final Logger logger = LoggerFactory.getLogger(DefaultValidator.class);
     if (pojoClass.isSynthetic()) {
-      logger.warn("Attempt to validate synthetic class=[{0}] ignored, consider using FilterSyntheticClasses filter when " +
-          "calling PojoClassFactory", pojoClass.getClazz());
+      logger.warn("Attempt to validate synthetic class=[{0}] ignored, consider using FilterSyntheticClasses filter "
+          + "when calling PojoClassFactory", pojoClass.getClazz());
       report.skipped(pojoClass.getClazz().getName()
           + ": a synthetic class, not validated; leave it out with FilterSyntheticClasses.");
       return;
