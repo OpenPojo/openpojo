@@ -21,18 +21,29 @@ package com.openpojo.reflection.internal.packageloader;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLClassLoader;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
 
 /**
  * @author oshoukry
  */
 public class URLToFileSystemAdapterTest {
+
+  @Rule
+  public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
   private String pathSeperator = "/";
   private String rootPrefix = "/";
@@ -73,6 +84,31 @@ public class URLToFileSystemAdapterTest {
   @Test
   public void whenURLHasPercent20TurnToSpaces() {
     validateURLtoExpectedFilePath(rootPrefix + "WithOne Two Spaces", "file:///WithOne%20Two%20Spaces");
+  }
+
+  @Test
+  public void aScanFindsClassesInANonAsciiFolderAndPackage() throws Exception {
+    Path classes = temporaryFolder.newFolder("café+東京", "classes").toPath();
+    Path folder = Files.createDirectory(classes.resolve("élève"));
+    ClassWriter writer = new ClassWriter(0);
+    writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "élève/One", null, "java/lang/Object", null);
+    writer.visitEnd();
+    Files.write(folder.resolve("One.class"), writer.toByteArray());
+
+    ClassLoader original = Thread.currentThread().getContextClassLoader();
+    URL root = new URL(classes.toUri().toASCIIString());
+    try (URLClassLoader loader = new URLClassLoader(new URL[] { root }, original)) {
+      Thread.currentThread().setContextClassLoader(loader);
+      Assert.assertSame(loader.loadClass("élève.One"),
+          PojoClassFactory.getPojoClasses("élève").get(0).getClazz());
+    } finally {
+      Thread.currentThread().setContextClassLoader(original);
+    }
+  }
+
+  @Test
+  public void aPathIsDecodedOnlyOnceAndKeepsLiteralPlusSigns() {
+    validateURLtoExpectedFilePath(rootPrefix + "café+%20$", "file:///caf%C3%A9+%2520%24");
   }
 
   @Test
