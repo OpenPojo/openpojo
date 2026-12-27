@@ -340,9 +340,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   `ValidatorBuilder.withFieldPrefix(..)` instead. They work as before until 2.0: a registered prefix is still tried,
   after a validator's own, and registering or unregistering one still clears the `PojoClass` cache.
 - **Types that were never meant as API are deprecated, and removed in 2.0** (#301). They work as before until then,
-  and javac warns where your code names one. From 2.0 the API is the validator and its builder, the rules and testers,
-  business identity, `RandomGenerator`, `RandomFactory`, `RandomSource`, `InstanceFactory`, `PojoClassFactory` and its
-  filters, `PojoClass` and the types it hands out, and the exceptions. The names on the left are below `com.openpojo`:
+  but for one cast noted below, and javac warns where your code names one. A build that turns warnings into errors has
+  to move off them first, or add `@SuppressWarnings("deprecation")` where nothing replaces one yet; compiled for Java
+  8, javac also warns on the import, so write the full name in place of it there. From 2.0 the API is the validator
+  and its builder, the rules and testers, business identity, `RandomGenerator`, `RandomFactory`, `RandomSource`,
+  `InstanceFactory`, `PojoClassFactory` and its filters, `PojoClass` and the types it hands out, and the exceptions.
+  The names on the left are below `com.openpojo`:
 
   | Deprecated | Use instead |
   |---|---|
@@ -354,13 +357,14 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `random.ParameterizableRandomGenerator` | nothing yet: a generator for a generic type keeps implementing it |
   | `log`, that is `Logger`, `LoggerFactory`, `MessageFormatter`, `JavaLogger`, `SLF4JLogger` and `Log4J2Logger` | nothing before 2.0, which logs through the JDK's own logging |
   | `reflection.utils.AttributeHelper`, now the whole class | `ValidatorBuilder.withFieldPrefix(..)` |
-  | `reflection.java.load.ClassUtil`, `reflection.java.Java` | the JDK, as with `Class.forName`, which throws for a class it cannot load where `loadClass` returns null; the text itself |
+  | `reflection.java.load.ClassUtil`, `reflection.java.Java` | the JDK: `Class.forName(name, true, Thread.currentThread().getContextClassLoader())` loads as `loadClass(name)` does, and throws for a class it cannot load where that returns null; the text itself |
   | `reflection.coverage`, that is `CoverageDetector`, the four detectors, `PojoCoverageFilterService` and its factory; `reflection.adapt.PojoClassAdapter` | nothing yet: a register for coverage tools is planned for 1.x |
 
   OpenPojo's own rules, testers and identity code no longer call `ValidationHelper`, `Affirm`, `IdentityHandlerStub`,
   `DefaultIdentityHandler`, `AttributeHelper`, `ClassUtil`, `MessageFormatter` or the `Java` constants: each of those
   passes its calls on to the code OpenPojo uses. `DefaultIdentityHandler.getInstance()` still returns the handler
-  `IdentityFactory` holds, whose class is now an internal one.
+  `IdentityFactory` holds, whose class is now an internal one: code that casts it to `DefaultIdentityHandler`, or
+  tests it with `instanceof`, no longer finds that class.
 
 ### Removed
 
@@ -374,7 +378,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21.
   | `validation.impl.DefaultValidator` | `ValidatorBuilder`. In place of a subclass, implement `Validator` and pass its calls on to the one the builder returns |
   | `validation.utils.CloseableHelper`, `SameInstanceIdentityHandlerStub`, `ToStringHelper` | your own; `ValidationHelper` and `IdentityHandlerStub` stay, deprecated |
   | `reflection.impl.PojoClassImpl`, `PojoMethodImpl`, `PojoParameterImpl`, `PojoFieldFactory`, `PojoMethodFactory`, `PojoPackageFactory`, `PojoParameterFactory`, `ParameterizableFactory` | `PojoClassFactory`, and the `PojoClass` it returns |
-  | `reflection.cache.PojoCache`, `reflection.service.impl.DefaultPojoClassLookupService` | `PojoClassFactory.getPojoClass(Class<?>)`; for a class by name, `getPojoClass(Class.forName(name))` |
+  | `reflection.cache.PojoCache`, `reflection.service.impl.DefaultPojoClassLookupService` | `PojoClassFactory.getPojoClass(Class<?>)`; for a class by name, `getPojoClass(Class.forName(name, true, Thread.currentThread().getContextClassLoader()))` |
   | `reflection.java.packageloader`, with its `env`, `impl`, `reader` and `utils` packages | `PojoClassFactory.getPojoClasses` and `getPojoClassesRecursively` |
   | `reflection.java.bytecode.ByteCodeFactory`; everything in `reflection.java.bytecode.asm` except `ASMNotLoadedException`, with its `method` and `method.impl` packages | `InstanceFactory`, which generates the subclass an abstract class needs |
   | `reflection.construct.utils`, `reflection.facade.FacadeFactory`, `reflection.java.type` and `reflection.java.version`, with their `impl` packages, `reflection.utils.ObjectToString` and `ToStringHelper` | your own; `AttributeHelper` stays, deprecated |
@@ -726,5 +730,6 @@ runs on Java 8 (#171).
     run: leave it out of the run, and register a `RandomGenerator` for it where it is the type of a field or a
     constructor argument.
 16. **Deprecated types**: javac warns where your code names a type that 1.0.0 deprecates, such as `Affirm`,
-    `ValidationHelper`, `ServiceRegistrar` or one of the built-in generators (#301). Nothing breaks until 2.0, which
-    removes them; "Deprecated" above says what to use instead of each.
+    `ValidationHelper`, `ServiceRegistrar` or one of the built-in generators (#301). They keep working until 2.0, which
+    removes them; "Deprecated" above says what to use instead of each, and what a build that fails on warnings has to
+    do.

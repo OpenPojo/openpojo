@@ -39,7 +39,8 @@ All of them: [changelog](../reference/changelog.md). `AttributeHelper.registerFi
 
 `AttributeHelper`, `Log4J2Logger` and `SLF4JLogger` are themselves deprecated in 1.0.0, with the other types that 2.0
 removes. They work until 2.0, and javac warns where your code names one. The changelog's "Deprecated" section lists
-every one of them with what to use instead.
+every one of them with what to use instead. If your build fails on warnings, move off them first, or add
+`@SuppressWarnings("deprecation")` where nothing replaces one yet.
 
 ## Abstract classes
 
