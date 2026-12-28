@@ -184,7 +184,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   `ToStringTester` and `SerializableTester` end with it, as `(random values from ValidatorBuilder.withSeed(42L))`, and
   so does the report of a run. Any other failure while testers run, such as an exception the class under test throws
   or a failure of your own tester, carries it as a suppressed exception, printed with the stack trace. The testers of
-  a validator built with that seed draw the same values again, on any thread and whichever tests ran before it. The
+  a validator built with that seed draw the same values again on the same OpenPojo version and the same JDK, on any
+  thread and whichever tests ran before it. The
   validator restarts the source before each tester from its seed and the name of the class it tests, and OpenPojo's
   testers also do so when you call them directly, such as `new GetterTester().run(pojoClass)`, from a seed of the
   thread that calls them, which their own failure messages name the same way (#203); any other failure, such as an
@@ -204,7 +205,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   `SerializableComparableObject`s and the `hashCode()` and `toString()` of generated interface implementations are
   drawn from the seed. A random `ZonedDateTime`, and the `Instant` and other `java.time` values built from it, is
   within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
-  its deserialized copy.
+  its deserialized copy. A `GregorianCalendar`, which has no generator, still holds the time of the call.
 - **Among constructors with the same number of parameters, the same one is used on every JVM start, and a random value
   of a class is no longer made through a constructor that takes its own class when another can be called** (#297, #319).
   The JVM's order decided among those of one length before, and a copy constructor with the fewest parameters was the
@@ -218,8 +219,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
   given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
-  first failing class. A run with one violation fails with that violation unchanged, with the message and type 0.9.1
-  showed, and anything skipped attached as a suppressed note. The built-in rules, `GetterTester`, `SetterTester` and
+  first failing class. A run with one violation fails with that violation itself, of the type 0.9.1 threw, and
+  anything skipped attached as a suppressed note. The built-in rules, `GetterTester`, `SetterTester` and
   `DefaultValuesNullTester` report every offending field, also when called directly. An exception is kept as a
   suppressed exception of the report, with its stack trace; the same failure twice on one class, thrown from the same
   place, is reported once. A rule or tester called directly through `Violations.evaluate` or `Violations.run` reports
@@ -401,19 +402,22 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
 
 ### Performance
 
-- **Hashing a case-insensitive text key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode` looks
-  up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case copy of
-  the text. One call, for an object with one such key of 8 to 24 characters, with the one pass below (#288) as well:
+- **Hashing a case-insensitive `String` key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode`
+  looks up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case
+  copy of the text. One call, for an object with one such key of 8 to 24 characters, with the one pass below (#288)
+  as well:
 
   | Key | 0.9.1 | 1.0.0 | |
   |---|---|---|---|
   | Mixed-case English | 64-74 ns, 59 bytes | 30-39 ns, 0 bytes | about 2 times faster |
   | Lower-case English | 47-52 ns, 0 bytes | 30-35 ns, 0 bytes | about 1.5 times faster |
-  | Greek | 705-823 ns, 328 bytes | 37-41 ns, 0 bytes | about 19 times faster |
+  | Greek, capitals and small letters mixed, with `Σ` | 705-823 ns, 328 bytes | 37-41 ns, 0 bytes | about 19 times faster |
+  | Greek names | 125-126 ns, 49 bytes | 29 ns, 0 bytes | about 4 times faster |
 
   Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB. Text with
   characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy.
-- **`BusinessIdentity.getHashCode` and `areEqual` read each business key once and create no garbage** (#288). For an
+- **`BusinessIdentity.getHashCode` and `areEqual` read each business key once and create no garbage for the keys
+  measured below** (#288). For an
   object no registered `IdentityHandler` takes, they check each key as they hash or compare it. 0.9.1 checked every key
   first, then read them all again, and looked the handler up two or three times. One call, where a key is a mixed-case
   `@BusinessKey(caseSensitive = false)` text of 8 to 24 characters and the three-key class adds a case-sensitive text
@@ -428,7 +432,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   | `areEqual`, the first key differs, 1 key | 65-84 ns, 0 bytes | 28-34 ns, 0 bytes | about 2.4 times faster |
   | `areEqual`, the first key differs, 3 keys | 98-120 ns, 0 bytes | 52-67 ns, 0 bytes | about 1.8 times faster |
 
-  Measured as above. A key's own `equals` or `hashCode` can now run before what is missing has been found. The error
+  Measured as above. A primitive key is still boxed when it is read, as in 0.9.1: on JDK 21, 16 bytes for an `int`,
+  24 for a `long` or a `double`, where the JIT does not remove the box. An array of primitives and a case-insensitive
+  `Character` or `StringBuilder` key allocate too.
+  A key's own `equals` or `hashCode` can now run before what is missing has been found. The error
   is the same, unless that code fills the missing key in or throws: what it throws comes out as it is, where 0.9.1
   reported what was missing (#374). So an object that reaches itself through one of its keys gives a
   `StackOverflowError` also when a key after that one is missing. Each registered `IdentityHandler` is asked once per
@@ -583,6 +590,12 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   jar could not be opened, and found no classes, without a message, when its entries could not be listed. A jar the
   class loader cannot open either is not found by the scan: the warning above is the only sign that its classes were
   not checked.
+- A package scan finds classes when a folder or the package name contains non-ASCII characters (#312). The scan
+  used to look for one character per byte of the URL's UTF-8 escapes, so it looked in `cafÃ©` for `café`.
+  `PojoClass.getSourcePath()` gave `cafÃ©` too, for a class in such a folder or in a jar below one, and now names the
+  path as it is. A `%` in a class loader's URL that two hex digits do not follow, as in `50%off`, is kept, where
+  reading the URL threw a `NumberFormatException`. Escaped bytes that are not UTF-8, such as Latin-1's `%E9` for `é`,
+  are not guessed at: they are read as U+FFFD, the replacement character, where each used to be read as Latin-1.
 - Classes in a folder on a Windows network share are found when the class loader's URL names the server, as
   `file://server/share/classes/` does (#43, #247). The folder was looked up as `\\server@server\share\classes`, so the
   scan failed. `PojoClass.getSourcePath()` also works for a class in a jar on a share, where it threw "Relative path in
@@ -598,6 +611,14 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   found under those locales; it never was under any other.
 - An array mismatch message gives the expected and the actual element the right way round. For `{1, 2}` expected
   against `{1, 3}`, 0.9.1 printed `expected <3> but was <2>` (#315; thanks to lw-liuwang).
+- A tester no longer leaves an identity handler registered for the rest of the JVM (#311). `ToStringTester` left one
+  on every run, and `BusinessIdentityTester`, `GetterTester` and `SetterTester` one for every class they failed.
+  `GetterTester` and `SetterTester` run on several threads could also leave one when two threads tested with the same
+  instance, such as a `Boolean` or an enum constant, because each removed whichever handler took the value, not the
+  one it had registered. Every `BusinessIdentity` call asks the registered handlers one by one, so each handler left
+  behind slowed every later `equals`, `hashCode` and `toString` in that JVM, and kept the class it was registered for
+  from being unloaded. Measured on JDK 21 with 0.9.1, one `hashCode()` took 37 nanoseconds before any tester ran, 13
+  microseconds after 1,000 `ToStringTester` runs and 1.7 milliseconds after 100,000.
 
 ### Dependencies
 

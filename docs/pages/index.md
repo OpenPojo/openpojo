@@ -96,7 +96,7 @@ hide:
 </div>
 
 <p class="op-punchline"><span class="op-punchline__label">Note</span> Add a field and forget its setter:
-<span class="op-mark op-mark--pink">the test fails.</span> You never touch the test.</p>
+<span class="op-mark op-mark--pink">the test fails.</span> You didn't touch the test.</p>
 
 <div class="op-cards op-cards--home">
 <a class="op-card op-card--mint" href="tutorial/"><strong>Learn</strong><span>6 steps, 15 minutes.</span></a>

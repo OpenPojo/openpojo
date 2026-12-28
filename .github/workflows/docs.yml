@@ -32,6 +32,13 @@ jobs:
           distribution: corretto
           java-version: 21
           cache: maven
+          # A Maven cache of this job's own: docs/requirements.txt in the key makes it another key than CI's. Sharing
+          # CI's, this job finished first and saved a cache with only what Javadoc needs, and every CI leg then had to
+          # fetch the rest from Maven Central on each run, which now and then refuses with HTTP 429 (#307).
+          cache-dependency-path: |
+            pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+            docs/requirements.txt
 
       # Pinned by hash in docs/requirements.txt, into a virtual environment of the runner's own Python
       - name: Install the site's tools

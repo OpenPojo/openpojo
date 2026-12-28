@@ -41,14 +41,17 @@ public class ToStringTester implements Tester {
     identityHandlerStub.setToStringReturn(RandomFactory.getRandomValue(String.class));
 
     IdentityFactory.registerIdentityHandler(identityHandlerStub);
-
-    String toString = instance.toString();
-    if (pojoClass.isRecord() && !identityHandlerStub.getToStringReturn().equals(toString)) {
-      affirmRecordToString(pojoClass, instance, toString);
-      return;
+    try {
+      String toString = instance.toString();
+      if (pojoClass.isRecord() && !identityHandlerStub.getToStringReturn().equals(toString)) {
+        affirmRecordToString(pojoClass, instance, toString);
+        return;
+      }
+      Affirm.affirmEquals(SeededMessage.of("Expected string mismatch"), identityHandlerStub.getToStringReturn(),
+          toString);
+    } finally {
+      IdentityFactory.unregisterIdentityHandler(identityHandlerStub);
     }
-    Affirm.affirmEquals(SeededMessage.of("Expected string mismatch"), identityHandlerStub.getToStringReturn(),
-        toString);
   }
 
   /**
