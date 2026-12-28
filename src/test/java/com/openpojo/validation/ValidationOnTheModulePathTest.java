@@ -21,15 +21,11 @@ package com.openpojo.validation;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
-import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.utils.modulepath.JavaProgram;
 import com.openpojo.utils.modulepath.OpenPojoJar;
 import com.openpojo.utils.modulepath.ShopModule;
 import com.openpojo.utils.modulepath.shop.Main;
@@ -54,7 +50,6 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * a JVM that denies writes to final fields: without, and with, the flag that allows OpenPojo to write them.
  */
 public class ValidationOnTheModulePathTest {
-  private static final int TIMEOUT_MINUTES = 2;
   private static final String ITEM = ShopModule.MODEL_PACKAGE + ".Item";
   private static final String PRICE = ShopModule.MODEL_PACKAGE + ".Price";
   private static final String NAMED = ShopModule.MODEL_PACKAGE + ".Named";
@@ -219,29 +214,6 @@ public class ValidationOnTheModulePathTest {
    * @return what each row the program printed says, by the row's label.
    */
   private static Map<String, String> run(String... arguments) throws IOException, InterruptedException {
-    List<String> command = new ArrayList<String>();
-    command.add(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath());
-    command.addAll(Arrays.asList(arguments));
-
-    File log = FOLDER.newFile();
-    Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
-    if (!process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
-      process.destroyForcibly();
-      Assert.fail(command + " did not finish in " + TIMEOUT_MINUTES + " minutes:\n" + read(log));
-    }
-    String output = read(log);
-    Assert.assertEquals(command + " printed:\n" + output, 0, process.exitValue());
-
-    Map<String, String> rows = new LinkedHashMap<String, String>();
-    for (String line : output.split("\\r?\\n")) {
-      int separator = line.indexOf(Main.SEPARATOR);
-      if (line.startsWith(Main.ROW) && separator > 0)
-        rows.put(line.substring(Main.ROW.length(), separator), line.substring(separator + Main.SEPARATOR.length()));
-    }
-    return rows;
-  }
-
-  private static String read(File log) throws IOException {
-    return new String(Files.readAllBytes(log.toPath()), "UTF-8");
+    return JavaProgram.rows(JavaProgram.run(FOLDER.newFile(), arguments), Main.ROW, Main.SEPARATOR);
   }
 }

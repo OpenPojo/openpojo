@@ -44,7 +44,8 @@ public final class Package {
   }
 
   public boolean isValid() {
-    return getPackageLoaders().size() > 0 || JAVA_CLASSPATH_CLASS_LOADER.hasPackage(packageName);
+    return getPackageLoaders().size() > 0 || JAVA_CLASSPATH_CLASS_LOADER.hasPackage(packageName)
+        || ModuleClasses.ofTheBootLayer().hasPackage(packageName);
   }
 
   /**
@@ -60,6 +61,7 @@ public final class Package {
     }
 
     types.addAll(JAVA_CLASSPATH_CLASS_LOADER.getTypesInPackage(packageName));
+    types.addAll(ModuleClasses.ofTheBootLayer().getTypesInPackage(packageName));
     return types;
   }
 
@@ -72,6 +74,7 @@ public final class Package {
 
     Set<String> subPackagesFor = JAVA_CLASSPATH_CLASS_LOADER.getSubPackagesFor(packageName);
     subPackageNames.addAll(subPackagesFor);
+    subPackageNames.addAll(ModuleClasses.ofTheBootLayer().getSubPackagesFor(packageName));
 
     for (String packageName : subPackageNames) {
       subPackages.add(new Package(packageName));

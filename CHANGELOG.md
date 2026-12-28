@@ -614,6 +614,14 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   behind slowed every later `equals`, `hashCode` and `toString` in that JVM, and kept the class it was registered for
   from being unloaded. Measured on JDK 21 with 0.9.1, one `hashCode()` took 37 nanoseconds before any tester ran, 13
   microseconds after 1,000 `ToStringTester` runs and 1.7 milliseconds after 100,000.
+- A package run finds the classes of a module that has its test folder patched into it (#414). In a Maven build with a
+  `module-info.java`, Surefire runs the main code as a module and patches the test classes in. For a package that also
+  held a test class, `validate(package, ..)`, `validateRecursively(..)` and `PojoClassFactory.getPojoClasses(..)` then
+  saw the test folder's classes only, so a run could pass without checking the model. On Java 9 and later a package run
+  now also asks the JVM's modules for their classes. Such a run validates the model's classes together with the test
+  classes, as it does without a `module-info.java`; a filter leaves the tests out. A sub-package the build does not open
+  fails with the flag that opens it. A module jar without folder entries is found too, where the run failed with
+  `Package [..] is not valid`.
 
 ### Dependencies
 
