@@ -1,6 +1,6 @@
 # Upgrading from 0.9.1
 
-1. Change the version to `1.0.0`.
+1. Change the version to `1.0.0`. It needs Java 8 or later; 0.9.1 was compiled for Java 5.
 2. If you use ASM, move `org.ow2.asm:asm` to 9.x.
 3. Recompile, and run your tests.
 
@@ -9,7 +9,9 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | You see | Go to |
 |---|---|
 | Code that no longer compiles, or `NoSuchMethodError` | [Changed API](#changed-api) |
+| `module not found: openpojo`, `Module openpojo not found` or `Unknown module: openpojo` | [Module name](#module-name) |
 | A failure that says ASM is missing or too old | [Abstract classes](#abstract-classes) |
+| An abstract class fails that 0.9.1 passed | [Abstract classes](#abstract-classes) |
 | `Cannot open [...] with ASM [...]` | [ASM for newer class files](newer-jdks.md#asm-for-newer-class-files) |
 | A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
@@ -18,7 +20,10 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | `No classes to validate` or `No classes were validated` | [Runs that validated nothing](#runs-that-validated-nothing) |
 | `has classes that cannot be loaded` | [Classes that cannot be loaded](#classes-that-cannot-be-loaded) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
+| A test that expects `ReflectionException` gets `AssertionError` | [Several violations at once](#several-violations-at-once) |
+| A stored hash code no longer matches, or text no longer equals a number | [Business keys that ignore case](#business-keys-that-ignore-case) |
 | OpenPojo's log output moved or is missing | [Logging](#logging) |
+| A build that pins OpenPojo's signing key refuses the jar | [Verifying a download](verifying-a-download.md) |
 
 ## Changed API
 
@@ -33,6 +38,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | `DefaultRandomGeneratorService`, `random.dynamic` | `RandomFactory` |
 | `AttributeHelper.getAttributeName` | `AttributeHelper.getFieldNameVariations`; the last entry is the same name |
 | `Log4JLogger` | `Log4J2Logger` or `SLF4JLogger` |
+| `CacheStorage`, `CacheStorageFactory` | a `java.util.Map` of your own |
 
 All of them: [changelog](../reference/changelog.md). `AttributeHelper.registerFieldPrefix` is deprecated: use
 `ValidatorBuilder.withFieldPrefix(..)`.
@@ -42,10 +48,17 @@ removes. They work until 2.0, and javac warns where your code names one. The cha
 every one of them with what to use instead. If your build fails on warnings, move off them first, or add
 `@SuppressWarnings("deprecation")` where nothing replaces one yet.
 
+## Module name
+
+On the module path, OpenPojo's module is `com.openpojo`; 0.9.1's was `openpojo`, taken from the jar's name. Write
+`com.openpojo` in `requires openpojo;`, in `opens .. to openpojo;` and in a flag that ends in `=openpojo`. Until then
+the last two open nothing, and the run fails with `OpenPojo cannot make a [...]` or `OpenPojo cannot reach [...]`.
+
 ## Abstract classes
 
-Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. Add `org.ow2.asm:asm` 9.x, any release of it, or leave them
-out:
+Without ASM, 0.9.1 skipped them quietly; 1.0.0 fails. With an ASM newer than 7.1, such as 8 or 9, 0.9.1 skipped them
+too; with ASM 9 they are tested now, and can fail on what the testers find. Add `org.ow2.asm:asm` 9.x, any release of
+it, and fix what the testers find, or leave them out:
 
 ```java
 --8<-- "UpgradingTest.java:concrete"
@@ -59,7 +72,9 @@ The getter doesn't return what the constructor stored. Fix the getter.
 
 ## Methods named after a field
 
-`name()` and `name(..)` now count as accessors of `name`, as in records. If `size()` isn't your field's getter:
+`name()` and `name(..)` now count as accessors of `name`, as in records. `GetterMustExistRule` and
+`SetterMustExistRule` count them too: a class with only `name()` and `name(..)` passes both, where 0.9.1 said a getter
+and a setter were missing. If `size()` isn't your field's getter:
 
 ```java
 --8<-- "UpgradingTest.java:accessors"
@@ -105,11 +120,23 @@ them throw `NoClassDefFoundError`, where they compared without the parent's keys
 
 ## Several violations at once
 
-One failure now lists every problem. To stop at the first:
+One failure now lists every problem, as one `AssertionError`. A run with a single problem still throws that problem
+itself, a `ReflectionException` or a `BusinessException` for instance. So a test that expects such a type from a run
+with two or more problems gets an `AssertionError`. To stop at the first, and get it as it is:
 
 ```java
 --8<-- "UpgradingTest.java:first"
 ```
+
+## Business keys that ignore case
+
+The hash code of a `@BusinessKey(caseSensitive = false)` text changed where the text has one of 24 characters, among
+them `İ`, `ı`, `µ`, `ſ` and `ς`, or a `Σ` that ends a word. A default locale with case rules of its own has another set:
+in a Turkish or Azerbaijani one `I` changed and `İ` did not. Other text hashes as in 0.9.1. Equal keys now have equal
+hash codes, in every locale. If you stored hash codes, or sent them to another JVM, compute them again.
+
+A case-insensitive key that holds text equals only text now. `"5"` and the `Integer` 5, in a field of type `Object`,
+were equal when the text was asked and not when the number was; now they are not.
 
 ## Logging
 
