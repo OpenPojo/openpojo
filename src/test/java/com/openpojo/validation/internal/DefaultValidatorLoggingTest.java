@@ -59,6 +59,7 @@ public class DefaultValidatorLoggingTest {
   @After
   public void releaseTheValidatorsLog() {
     spyAppender.stopCaptureForLogger(DefaultValidator.class);
+    LoggerFactory.autoDetect();
   }
 
   @Test

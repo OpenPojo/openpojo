@@ -132,6 +132,7 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
           is(LogEvent.Priority.DEBUG));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 
@@ -155,6 +156,7 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
       assertThat(warnings, is(1));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 
@@ -294,6 +296,7 @@ public class PojoFieldAccessorsCheckedByBytecodeTest {
           is(LogEvent.Priority.DEBUG));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 

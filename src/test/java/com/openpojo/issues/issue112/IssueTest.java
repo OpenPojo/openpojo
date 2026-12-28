@@ -57,6 +57,7 @@ public class IssueTest {
   public void tearDown() {
     appender.stopCaptureForLogger(GetterTester.class);
     appender.stopCaptureForLogger(SetterTester.class);
+    LoggerFactory.autoDetect();
   }
 
   @Test

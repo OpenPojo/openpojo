@@ -345,6 +345,7 @@ public class AccessorPrefixesTest {
       throw new AssertionError("No log event for " + start);
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 

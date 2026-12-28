@@ -93,6 +93,7 @@ public class TesterSkipFieldsTest {
       assertThat("skip of field broken logged under " + testerClass.getName() + " in " + events, logged, is(true));
     } finally {
       spyAppender.stopCaptureForLogger(testerClass);
+      LoggerFactory.autoDetect();
     }
   }
 

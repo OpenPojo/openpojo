@@ -71,10 +71,10 @@ public class SerializableTesterTest {
 
   @Before
   public void setUp() throws Exception {
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
     testerClass = SerializableTester.class;
     serializableTester = new SerializableTester();
 
-    LoggerFactory.setActiveLogger(Log4J2Logger.class);
     spyAppender = new SpyAppender();
     spyAppender.startCaptureForLogger(testerClass);
   }
@@ -82,6 +82,7 @@ public class SerializableTesterTest {
   @After
   public void tearDown() {
     spyAppender.stopCaptureForLogger(testerClass);
+    LoggerFactory.autoDetect();
   }
 
   @Test

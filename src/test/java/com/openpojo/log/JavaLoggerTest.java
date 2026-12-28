@@ -50,7 +50,8 @@ public class JavaLoggerTest extends AbstractLoggerBase {
    */
   @After
   public void tearDown() {
-    java.util.logging.LogManager.getLogManager().reset();
+    LogHelper.resetLoggers();
+    LoggerFactory.autoDetect();
   }
 
   /**
