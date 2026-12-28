@@ -25,14 +25,17 @@ import com.openpojo.business.identity.IdentityHandler;
  * @author oshoukry
  */
 public class SameInstanceIdentityHandlerStub implements IdentityHandler {
-  private Object handlerForObject;
+  private final Object handlerForObject;
+
+  private SameInstanceIdentityHandlerStub(final Object handlerForObject) {
+    this.handlerForObject = handlerForObject;
+  }
 
   /**
    * @return the stub registered, for the caller to {@link #unregister()} once it is done with the value.
    */
   public static SameInstanceIdentityHandlerStub registerFor(Object value) {
-    final SameInstanceIdentityHandlerStub identityHandlerStub = new SameInstanceIdentityHandlerStub();
-    identityHandlerStub.setHandlerForObject(value);
+    final SameInstanceIdentityHandlerStub identityHandlerStub = new SameInstanceIdentityHandlerStub(value);
     IdentityFactory.registerIdentityHandler(identityHandlerStub);
     return identityHandlerStub;
   }
@@ -43,10 +46,6 @@ public class SameInstanceIdentityHandlerStub implements IdentityHandler {
    */
   public void unregister() {
     IdentityFactory.unregisterIdentityHandler(this);
-  }
-
-  private void setHandlerForObject(final Object handlerForObject) {
-    this.handlerForObject = handlerForObject;
   }
 
   public boolean areEqual(final Object first, final Object second) {
