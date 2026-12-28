@@ -52,11 +52,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # No Maven cache: what this job signs is built from what Maven Central serves this run, not from files another
+      # run left behind. A refused download fails the run before anything is uploaded; run it again.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: corretto
           java-version: 21
-          cache: maven
           server-id: central
           server-username-env-var: CENTRAL_USERNAME
           server-password-env-var: CENTRAL_PASSWORD
@@ -154,6 +155,11 @@ jobs:
           distribution: corretto
           java-version: 21
           cache: maven
+          # The Docs workflow's cache, not CI's: see docs.yml.
+          cache-dependency-path: |
+            pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+            docs/requirements.txt
 
       # Pinned by hash in docs/requirements.txt, into a virtual environment of the runner's own Python
       - name: Install the site's tools
