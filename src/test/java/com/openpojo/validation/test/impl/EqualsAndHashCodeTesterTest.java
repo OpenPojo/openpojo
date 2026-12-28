@@ -704,6 +704,7 @@ public class EqualsAndHashCodeTesterTest {
       return spyAppender.getEventsForLogger(EqualsAndHashCodeTester.class);
     } finally {
       spyAppender.stopCaptureForLogger(EqualsAndHashCodeTester.class);
+      LoggerFactory.autoDetect();
     }
   }
 

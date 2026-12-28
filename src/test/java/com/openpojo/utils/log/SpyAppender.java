@@ -29,6 +29,7 @@ import org.apache.logging.log4j.core.ErrorHandler;
 import org.apache.logging.log4j.core.Layout;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.LoggerConfig;
 
 /**
  * @author oshoukry
@@ -36,7 +37,7 @@ import org.apache.logging.log4j.core.config.Configuration;
 @SuppressWarnings("ReturnOfNull")
 public class SpyAppender implements Appender {
   private String name;
-  private Map<String, Level> priorLevels = new HashMap<String, Level>();
+  private Map<LoggerConfig, Level> priorLevels = new HashMap<LoggerConfig, Level>();
   private Map<String, List<LogEvent>> eventMap = new LinkedHashMap<String, List<LogEvent>>();
 
   public List<LogEvent> getEventsForLogger(Class<?> clazz) {
@@ -56,18 +57,26 @@ public class SpyAppender implements Appender {
     startCaptureForLogger(clazz.getName());
   }
 
+  /**
+   * A capture works on the logger configuration the name resolves to: the root's, unless one is configured for the
+   * logger or for a parent of it. The captures of one spy on the same logger configuration share its appender and its
+   * level: the level is read at the first start and put back at the first stop, in whatever order the captures are
+   * stopped, and that first stop ends them all.
+   */
   public void startCaptureForLogger(String loggerName) {
-    Configuration configuration = getConfiguration();
-    configuration.getLoggerConfig(loggerName).addAppender(this, Level.ALL, null);
-    configuration.getLoggerConfig(loggerName).setLevel(Level.ALL);
-
-    priorLevels.put(loggerName, getLogLevel(loggerName));
-    setLogLevel(loggerName, Level.ALL);
+    LoggerConfig loggerConfig = getConfiguration().getLoggerConfig(loggerName);
+    if (!priorLevels.containsKey(loggerConfig))
+      priorLevels.put(loggerConfig, loggerConfig.getLevel());
+    loggerConfig.addAppender(this, Level.ALL, null);
+    setLogLevel(loggerConfig, Level.ALL);
   }
 
   private Configuration getConfiguration() {
-    final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
-    return ctx.getConfiguration();
+    return getContext().getConfiguration();
+  }
+
+  private LoggerContext getContext() {
+    return (LoggerContext) LogManager.getContext(false);
   }
 
   public void stopCaptureForLogger(Class<?> clazz) {
@@ -75,19 +84,18 @@ public class SpyAppender implements Appender {
   }
 
   public void stopCaptureForLogger(String loggerName) {
-    Configuration configuration = getConfiguration();
-    configuration.getLoggerConfig(loggerName).removeAppender(this.getName());
-
-    final Level priorLevel = priorLevels.get(loggerName);
-    setLogLevel(loggerName, priorLevel);
+    LoggerConfig loggerConfig = getConfiguration().getLoggerConfig(loggerName);
+    loggerConfig.removeAppender(this.getName());
+    if (priorLevels.containsKey(loggerConfig))
+      setLogLevel(loggerConfig, priorLevels.remove(loggerConfig));
   }
 
-  private Level getLogLevel(String loggerName) {
-    return LogManager.getLogger(loggerName).getLevel();
-  }
-
-  private void setLogLevel(String loggerName, Level level) {
-    getConfiguration().getLoggerConfig(loggerName).setLevel(level);
+  /**
+   * A logger that is already made keeps the level it was made with until the context updates its loggers.
+   */
+  private void setLogLevel(LoggerConfig loggerConfig, Level level) {
+    loggerConfig.setLevel(level);
+    getContext().updateLoggers();
   }
 
   public void append(org.apache.logging.log4j.core.LogEvent event) {

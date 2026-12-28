@@ -39,6 +39,7 @@ public class Log4J2LoggerTest extends AbstractLoggerBase {
   private static final String LOGCATEGORY = Log4J2LoggerTest.class.getName();
   private static final int LOGLEVELS = 6; // TRACE, DEBUG, INFO, WARN, ERROR, FATAL
   MockAppenderLog4J2 mockAppenderLog4J2;
+  private Level rootLevelBeforeTheTest;
 
   @Override
   public String getCategory() {
@@ -59,8 +60,10 @@ public class Log4J2LoggerTest extends AbstractLoggerBase {
   public final void setUp() {
     mockAppenderLog4J2 = new MockAppenderLog4J2();
     Configuration configuration = getConfiguration();
+    rootLevelBeforeTheTest = configuration.getRootLogger().getLevel();
     configuration.getRootLogger().addAppender(mockAppenderLog4J2, Level.ALL, null);
     configuration.getRootLogger().setLevel(Level.ALL);
+    getContext().updateLoggers();
     LoggerFactory.setActiveLogger(Log4J2Logger.class);
   }
 
@@ -68,11 +71,17 @@ public class Log4J2LoggerTest extends AbstractLoggerBase {
   public final void tearDown() {
     Configuration configuration = getConfiguration();
     configuration.getRootLogger().removeAppender(mockAppenderLog4J2.getName());
+    configuration.getRootLogger().setLevel(rootLevelBeforeTheTest);
+    getContext().updateLoggers();
+    LoggerFactory.autoDetect();
   }
 
   private Configuration getConfiguration() {
-    final LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
-    return ctx.getConfiguration();
+    return getContext().getConfiguration();
+  }
+
+  private LoggerContext getContext() {
+    return (LoggerContext) LogManager.getContext(false);
   }
 
   @Test

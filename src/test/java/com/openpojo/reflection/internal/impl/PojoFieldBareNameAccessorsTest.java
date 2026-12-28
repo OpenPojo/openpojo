@@ -267,6 +267,7 @@ public class PojoFieldBareNameAccessorsTest {
       assertThat(rejectionsOf(events, "Getter=[isOpen]"), is(1));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 
@@ -358,6 +359,7 @@ public class PojoFieldBareNameAccessorsTest {
       assertThat(priorityOfRejection(events, "Getter=[getTags]"), is(LogEvent.Priority.WARN));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 
@@ -379,6 +381,7 @@ public class PojoFieldBareNameAccessorsTest {
       assertThat(priorityOfRejection(events, "Setter=[setLabel]"), is(LogEvent.Priority.WARN));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 

@@ -20,6 +20,7 @@ package com.openpojo.log;
 
 import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -38,6 +39,11 @@ public class LoggerFactoryTest {
   @Before
   public final void setUp() {
     LoggerFactory.setActiveLogger(defaultLoggerClass);
+  }
+
+  @After
+  public final void tearDown() {
+    LoggerFactory.autoDetect();
   }
 
   @Test

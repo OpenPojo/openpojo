@@ -35,6 +35,7 @@ import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
 import com.openpojo.validation.violations.sample.AnEnum;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -53,6 +54,11 @@ public class DefaultValidatorRunTest {
   @Before
   public void setup() {
     LoggerFactory.setActiveLogger(Log4J2Logger.class);
+  }
+
+  @After
+  public void tearDown() {
+    LoggerFactory.autoDetect();
   }
 
   @Test

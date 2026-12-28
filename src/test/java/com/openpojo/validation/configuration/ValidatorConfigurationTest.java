@@ -635,6 +635,7 @@ public class ValidatorConfigurationTest {
       return spyAppender.getEventsForLogger(Validator.class);
     } finally {
       spyAppender.stopCaptureForLogger(Validator.class);
+      LoggerFactory.autoDetect();
     }
   }
 

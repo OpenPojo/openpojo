@@ -26,6 +26,7 @@ import com.openpojo.utils.log.LogHelper;
 import com.openpojo.utils.log.MockAppender;
 import com.openpojo.utils.log.MockAppenderLog4J;
 import com.openpojo.validation.affirm.Affirm;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -42,6 +43,12 @@ public class SL4JLoggerTest extends AbstractLoggerBase {
   @Before
   public final void setUp() {
     LoggerFactory.setActiveLogger(SLF4JLogger.class);
+  }
+
+  @After
+  public final void tearDown() {
+    LogHelper.resetLoggers();
+    LoggerFactory.autoDetect();
   }
 
   @Override

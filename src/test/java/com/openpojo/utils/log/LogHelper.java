@@ -56,6 +56,7 @@ public final class LogHelper {
     Configuration configuration = ctx.getConfiguration();
     configuration.getRootLogger().addAppender(new MockAppenderLog4J2(), Level.ALL, null);
     configuration.getRootLogger().setLevel(Level.ALL);
+    ctx.updateLoggers();
   }
 
 
@@ -233,8 +234,16 @@ public final class LogHelper {
     }
   }
 
+  /**
+   * Puts java.util.logging and reload4j back as the JVM starts them: java.util.logging from its own configuration,
+   * reload4j from the log4j.properties of the tests.
+   */
   public static void resetLoggers() {
-    java.util.logging.LogManager.getLogManager().reset();
+    try {
+      java.util.logging.LogManager.getLogManager().readConfiguration();
+    } catch (IOException e) {
+      throw new IllegalStateException("The configuration of java.util.logging cannot be read again", e);
+    }
 
     BasicConfigurator.resetConfiguration();
     Properties props = new Properties();

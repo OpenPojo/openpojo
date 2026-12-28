@@ -90,6 +90,7 @@ public abstract class LoggingTesterTest {
   @After
   public void tearDown() {
     spyAppender.stopCaptureForLogger(tester.getClass());
+    LoggerFactory.autoDetect();
   }
 
 }

@@ -148,6 +148,7 @@ public class PojoFieldLombokAccessorNamesTest {
       assertThat(priorityOfRejection(events, "Getter=[getAField]"), is(LogEvent.Priority.WARN));
     } finally {
       spyAppender.stopCaptureForLogger(PojoMethodFactory.class);
+      LoggerFactory.autoDetect();
     }
   }
 
