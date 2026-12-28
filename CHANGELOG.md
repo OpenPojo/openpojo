@@ -645,6 +645,8 @@ runs on Java 8 (#171).
 - A pull request that adds or updates a dependency to a version with a known vulnerability of moderate severity or
   higher fails its dependency review check, the workflows pin every action to a commit SHA, and OpenSSF Scorecard
   reports on the repository's supply-chain security (#255).
+- CodeQL scans the Java sources and the workflows on every push to `master`, on every pull request and weekly, from a
+  workflow of this repository, so that a pull request from a fork is scanned too and can be merged (#407).
 - Releases are published to Maven Central through the Central Portal from a `openpojo-<version>` tag.
 - Each release's jars carry a build provenance attestation (#256): `gh attestation verify <jar> -R OpenPojo/openpojo`
   checks that a jar was built on GitHub by this repository's workflow. The release job runs only after a maintainer
