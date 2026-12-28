@@ -49,7 +49,7 @@ public class BusinessIdentityTesterTest {
    */
   @Test
   public void anEqualsThatAlwaysAnswersTrueFailsForEverySeed() {
-    assertFailsOnEverySeed(ABusinessPojoWhoseEqualsIsAlwaysTrue.class);
+    assertFailsOnEverySeed(ABusinessPojoWhoseEqualsIsAlwaysTrue.class, "not dispatching 'equals()' calls");
   }
 
   /**
@@ -58,15 +58,16 @@ public class BusinessIdentityTesterTest {
    */
   @Test
   public void aHashCodeThatKeepsItsFirstAnswerFailsForEverySeed() {
-    assertFailsOnEverySeed(ABusinessPojoThatKeepsItsFirstHashCode.class);
+    assertFailsOnEverySeed(ABusinessPojoThatKeepsItsFirstHashCode.class, "not dispatching 'hashCode()' calls");
   }
 
-  private static void assertFailsOnEverySeed(Class<?> clazz) {
+  private static void assertFailsOnEverySeed(Class<?> clazz, String failure) {
     final PojoClass pojoClass = PojoClassFactory.getPojoClass(clazz);
     for (long seed = 1; seed <= SEEDS; seed++) {
       try {
         ValidatorBuilder.create().with(new BusinessIdentityTester()).withSeed(seed).build().validate(pojoClass);
       } catch (AssertionError expected) {
+        Assert.assertTrue(expected.getMessage(), expected.getMessage().contains(failure));
         continue;
       }
       Assert.fail("BusinessIdentityTester passed " + clazz.getSimpleName() + " with seed " + seed);

@@ -55,7 +55,8 @@ public class IdentityHandlersAfterATesterRunTest {
 
   @Test
   public void toStringTesterLeavesNoHandlerWhenTheClassFails() throws Exception {
-    assertNoHandlerIsLeftByAFailingRun(new ToStringTester(), ToStringTester_NotDispatchingToBusinessIdentity.class);
+    assertNoHandlerIsLeftByAFailingRun(new ToStringTester(), ToStringTester_NotDispatchingToBusinessIdentity.class,
+        "Expected string mismatch");
   }
 
   @Test
@@ -69,24 +70,28 @@ public class IdentityHandlersAfterATesterRunTest {
    */
   @Test
   public void businessIdentityTesterLeavesNoHandlerWhenEqualsFails() throws Exception {
-    assertNoHandlerIsLeftByAFailingRun(new BusinessIdentityTester(), ABusinessPojoNotDispatchingHashCode.class);
+    assertNoHandlerIsLeftByAFailingRun(new BusinessIdentityTester(), ABusinessPojoNotDispatchingHashCode.class,
+        "not dispatching 'equals()' calls");
   }
 
   @Test
   public void businessIdentityTesterLeavesNoHandlerWhenHashCodeFails() throws Exception {
-    assertNoHandlerIsLeftByAFailingRun(new BusinessIdentityTester(), ABusinessPojoNotDispatchingEquals.class);
+    assertNoHandlerIsLeftByAFailingRun(new BusinessIdentityTester(), ABusinessPojoNotDispatchingEquals.class,
+        "not dispatching 'hashCode()' calls");
   }
 
   @Test
   public void getterTesterLeavesNoHandler() throws Exception {
     assertNoHandlerIsLeftByAPassingRun(new GetterTester(), Good_AGetterAndSetterClass.class);
-    assertNoHandlerIsLeftByAFailingRun(new GetterTester(), Bad_AGetterAndSetterClass.class);
+    assertNoHandlerIsLeftByAFailingRun(new GetterTester(), Bad_AGetterAndSetterClass.class,
+        "Getter returned non equal value");
   }
 
   @Test
   public void setterTesterLeavesNoHandler() throws Exception {
     assertNoHandlerIsLeftByAPassingRun(new SetterTester(), Good_AGetterAndSetterClass.class);
-    assertNoHandlerIsLeftByAFailingRun(new SetterTester(), Bad_AGetterAndSetterClass.class);
+    assertNoHandlerIsLeftByAFailingRun(new SetterTester(), Bad_AGetterAndSetterClass.class,
+        "Setter test failed");
   }
 
   /**
@@ -130,11 +135,13 @@ public class IdentityHandlersAfterATesterRunTest {
         + passes.getSimpleName(), before, registeredHandlers());
   }
 
-  private static void assertNoHandlerIsLeftByAFailingRun(Tester tester, Class<?> fails) throws Exception {
+  private static void assertNoHandlerIsLeftByAFailingRun(Tester tester, Class<?> fails, String failure)
+      throws Exception {
     final int before = registeredHandlers();
     try {
       tester.run(PojoClassFactory.getPojoClass(fails));
     } catch (AssertionError expected) {
+      Assert.assertTrue(expected.getMessage(), expected.getMessage().contains(failure));
       Assert.assertEquals("Identity handlers registered after " + tester.getClass().getSimpleName() + " failed "
           + fails.getSimpleName(), before, registeredHandlers());
       return;
