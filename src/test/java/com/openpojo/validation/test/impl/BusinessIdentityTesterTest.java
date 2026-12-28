@@ -32,9 +32,10 @@ import org.junit.Assert;
 import org.junit.Test;
 
 public class BusinessIdentityTesterTest {
+  private static final int SEEDS = 16;
+
   private Class<?>[] failClasses = new Class<?>[] { ABusinessPojoNotDispatchingHashCode.class, ABusinessPojoNotDispatchingEquals.class };
   private Class<?>[] passClasses = new Class<?>[] { ABusinessPojoDispatchingHashCodeAndEquals.class };
-  private static final int SEEDS = 16;
   private Tester test = new BusinessIdentityTester();
 
   @Test
