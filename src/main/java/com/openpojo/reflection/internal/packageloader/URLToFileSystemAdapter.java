@@ -23,6 +23,8 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.openpojo.reflection.exception.ReflectionException;
 
@@ -33,6 +35,7 @@ public class URLToFileSystemAdapter {
   private static final String FILE_URL_IN_JAR_URL = "file:";
   private static final String JAR_PROTOCOL = "jar";
   private static final String EMPTY_HOST = "//";
+  private static final Pattern ENCODED_BYTES = Pattern.compile("(?:%[0-9a-fA-F]{2})+");
 
   private final String protocol;
   private final String userInfo;
@@ -100,20 +103,17 @@ public class URLToFileSystemAdapter {
     return directory;
   }
 
+  /*
+   * One character can span several percent-encoded bytes. Let URI decode each run as UTF-8, leaving the rest of the
+   * path, including literal plus signs and a trailing percent sign, alone.
+   */
   private static String decodeString(String path) {
-
-    int pos = 0;
-    StringBuilder decodedString = new StringBuilder(path.length());
-    while (pos < path.length()) {
-      char ch = path.charAt(pos);
-      if (ch == '%' && pos + 2 < path.length()) {
-        String hexStr = path.substring(pos + 1, pos + 3);
-        pos += 2;
-        ch = (char) Integer.parseInt(hexStr, 16);
-      }
-      decodedString.append(ch);
-      pos++;
+    Matcher bytes = ENCODED_BYTES.matcher(path);
+    StringBuffer decoded = new StringBuffer();
+    while (bytes.find()) {
+      String text = URI.create(bytes.group()).getPath();
+      bytes.appendReplacement(decoded, Matcher.quoteReplacement(text));
     }
-    return decodedString.toString();
+    return bytes.appendTail(decoded).toString();
   }
 }

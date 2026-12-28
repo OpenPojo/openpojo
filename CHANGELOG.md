@@ -578,6 +578,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   jar could not be opened, and found no classes, without a message, when its entries could not be listed. A jar the
   class loader cannot open either is not found by the scan: the warning above is the only sign that its classes were
   not checked.
+- A package scan finds classes when a folder or the package name contains non-ASCII characters (#312). The scan
+  used to look for one character per byte of the URL's UTF-8 escapes, so it looked in `cafÃ©` for `café`.
 - Classes in a folder on a Windows network share are found when the class loader's URL names the server, as
   `file://server/share/classes/` does (#43, #247). The folder was looked up as `\\server@server\share\classes`, so the
   scan failed. `PojoClass.getSourcePath()` also works for a class in a jar on a share, where it threw "Relative path in
