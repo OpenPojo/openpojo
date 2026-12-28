@@ -20,6 +20,10 @@ package com.openpojo.random;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import com.openpojo.random.loop.Employee;
 import com.openpojo.random.loop.RandomEmployee;
@@ -30,6 +34,7 @@ import com.openpojo.random.sampleclasses.hierarchy.ClassExtendingClassImplementi
 import com.openpojo.random.sampleclasses.hierarchy.ClassImplementingSomeInterface;
 import com.openpojo.random.sampleclasses.hierarchy.SomeInterface;
 import com.openpojo.random.sampleclasses.hierarchy.SomeInterfaceRandomGenerator;
+import com.openpojo.registry.ServiceRegistrar;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Test;
@@ -47,7 +52,50 @@ public class RandomFactoryTest {
    * .
    */
   @Test
-  public void testAddRandomGenerator() {
+public void plainListAndMapGeneratorsAreUsedForParameterizedAndRawFields() {
+  CountingGenerator listGenerator = new CountingGenerator(List.class);
+  CountingGenerator mapGenerator = new CountingGenerator(Map.class);
+  try {
+    RandomFactory.addRandomGenerator(listGenerator);
+    RandomFactory.addRandomGenerator(mapGenerator);
+    Holder holder = RandomFactory.getRandomValue(Holder.class);
+    Assert.assertEquals(2, listGenerator.counter);
+    Assert.assertEquals(2, mapGenerator.counter);
+    Assert.assertTrue(holder.names instanceof LinkedList);
+    Assert.assertTrue(holder.everything instanceof LinkedList);
+    Assert.assertTrue(holder.scores instanceof TreeMap);
+    Assert.assertTrue(holder.everythingMap instanceof TreeMap);
+  } finally {
+    ServiceRegistrar.getInstance().initializeRandomGeneratorService();
+  }
+}
+
+public static class Holder {
+  public List<String> names;
+  public List everything;
+  public Map<String, Integer> scores;
+  public Map everythingMap;
+}
+
+private static class CountingGenerator implements RandomGenerator {
+  private final Class<?> type;
+  private int counter;
+  CountingGenerator(Class<?> type) {
+    this.type = type;
+  }
+  @Override
+  public Collection<Class<?>> getTypes() {
+    return Arrays.asList(new Class<?>[] {type});
+  }
+  @Override
+  public Object doGenerate(Class<?> type) {
+    counter++;
+    return type == List.class ? new LinkedList<>() : new TreeMap<>();
+  }
+}
+
+@Test
+public void testAddRandomGenerator() {
     RandomFactory.addRandomGenerator(new RandomGenerator() {
 
       public Object doGenerate(final Class<?> type) {
