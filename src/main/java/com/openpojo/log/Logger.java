@@ -25,14 +25,14 @@ import com.openpojo.log.internal.MessageFormatter;
  * For example:
  *
  * <pre>
- * Logger log = Logger.getLog(MyClass.class);
+ * Logger log = LoggerFactory.getLogger(MyClass.class);
  * log.info(&quot;This is my {0}, message for {1}.&quot;, &quot;test&quot;, new Date());
  * </pre>
  *
  * Would log something like:
  *
  * <pre>
- *      MyClass: INFO - This is my test message for 12/01/2009.
+ *      MyClass: INFO - This is my test, message for Tue Dec 01 00:00:00 UTC 2009.
  * </pre>
  *
  * @deprecated OpenPojo's logging is not part of the API from 2.0, which logs through the JDK's own logging. Nothing

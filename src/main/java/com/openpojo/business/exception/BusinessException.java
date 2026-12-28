@@ -19,10 +19,12 @@
 package com.openpojo.business.exception;
 
 /**
- * This exception is thrown whenever a business exception occurs, i.e. an exception when performing
- * an operation in the business validation, and identity management domains. <br>
- * This is the ONLY exception thrown out of the com.openpojo.business package.
- * It will wrap any other exceptions that may occur to turn them into RuntimeException.
+ * Thrown when an object breaks a rule of business identity: a required key is null, no key of a composite group is
+ * set, its class has no business key, null is given to getHashCode, or no registered identity handler takes the
+ * object. <br>
+ * It is not the only exception out of the com.openpojo.business package: what a key's own equals, hashCode or
+ * toString throws comes out as it is, and a field that cannot be reached gives the JDK's InaccessibleObjectException
+ * from getHashCode and areEqual, and a ReflectionException from toString.
  *
  * @author oshoukry
  */

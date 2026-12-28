@@ -184,7 +184,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   `ToStringTester` and `SerializableTester` end with it, as `(random values from ValidatorBuilder.withSeed(42L))`, and
   so does the report of a run. Any other failure while testers run, such as an exception the class under test throws
   or a failure of your own tester, carries it as a suppressed exception, printed with the stack trace. The testers of
-  a validator built with that seed draw the same values again, on any thread and whichever tests ran before it. The
+  a validator built with that seed draw the same values again on the same OpenPojo version and the same JDK, on any
+  thread and whichever tests ran before it. The
   validator restarts the source before each tester from its seed and the name of the class it tests, and OpenPojo's
   testers also do so when you call them directly, such as `new GetterTester().run(pojoClass)`, from a seed of the
   thread that calls them, which their own failure messages name the same way (#203); any other failure, such as an
@@ -204,7 +205,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   `SerializableComparableObject`s and the `hashCode()` and `toString()` of generated interface implementations are
   drawn from the seed. A random `ZonedDateTime`, and the `Instant` and other `java.time` values built from it, is
   within 100 years of the start of 2000 UTC instead of 100 years of now. A `SerializableComparableObject` now equals
-  its deserialized copy.
+  its deserialized copy. A `GregorianCalendar`, which has no generator, still holds the time of the call.
 - **Among constructors with the same number of parameters, the same one is used on every JVM start, and a random value
   of a class is no longer made through a constructor that takes its own class when another can be called** (#297, #319).
   The JVM's order decided among those of one length before, and a copy constructor with the fewest parameters was the
@@ -218,8 +219,8 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
   given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
-  first failing class. A run with one violation fails with that violation unchanged, with the message and type 0.9.1
-  showed, and anything skipped attached as a suppressed note. The built-in rules, `GetterTester`, `SetterTester` and
+  first failing class. A run with one violation fails with that violation itself, of the type 0.9.1 threw, and
+  anything skipped attached as a suppressed note. The built-in rules, `GetterTester`, `SetterTester` and
   `DefaultValuesNullTester` report every offending field, also when called directly. An exception is kept as a
   suppressed exception of the report, with its stack trace; the same failure twice on one class, thrown from the same
   place, is reported once. A rule or tester called directly through `Violations.evaluate` or `Violations.run` reports
@@ -401,19 +402,22 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
 
 ### Performance
 
-- **Hashing a case-insensitive text key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode` looks
-  up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case copy of
-  the text. One call, for an object with one such key of 8 to 24 characters, with the one pass below (#288) as well:
+- **Hashing a case-insensitive `String` key is faster and creates no garbage** (#281). `BusinessIdentity.getHashCode`
+  looks up each character of a `@BusinessKey(caseSensitive = false)` text in a table, where 0.9.1 built a lower-case
+  copy of the text. One call, for an object with one such key of 8 to 24 characters, with the one pass below (#288)
+  as well:
 
   | Key | 0.9.1 | 1.0.0 | |
   |---|---|---|---|
   | Mixed-case English | 64-74 ns, 59 bytes | 30-39 ns, 0 bytes | about 2 times faster |
   | Lower-case English | 47-52 ns, 0 bytes | 30-35 ns, 0 bytes | about 1.5 times faster |
-  | Greek | 705-823 ns, 328 bytes | 37-41 ns, 0 bytes | about 19 times faster |
+  | Greek, capitals and small letters mixed, with `Σ` | 705-823 ns, 328 bytes | 37-41 ns, 0 bytes | about 19 times faster |
+  | Greek names | 125-126 ns, 49 bytes | 29 ns, 0 bytes | about 4 times faster |
 
   Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB. Text with
   characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy.
-- **`BusinessIdentity.getHashCode` and `areEqual` read each business key once and create no garbage** (#288). For an
+- **`BusinessIdentity.getHashCode` and `areEqual` read each business key once and create no garbage for the keys
+  measured below** (#288). For an
   object no registered `IdentityHandler` takes, they check each key as they hash or compare it. 0.9.1 checked every key
   first, then read them all again, and looked the handler up two or three times. One call, where a key is a mixed-case
   `@BusinessKey(caseSensitive = false)` text of 8 to 24 characters and the three-key class adds a case-sensitive text
@@ -428,7 +432,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   | `areEqual`, the first key differs, 1 key | 65-84 ns, 0 bytes | 28-34 ns, 0 bytes | about 2.4 times faster |
   | `areEqual`, the first key differs, 3 keys | 98-120 ns, 0 bytes | 52-67 ns, 0 bytes | about 1.8 times faster |
 
-  Measured as above. A key's own `equals` or `hashCode` can now run before what is missing has been found. The error
+  Measured as above. A primitive key is still boxed when it is read, as in 0.9.1: on JDK 21, 16 bytes for an `int`,
+  24 for a `long` or a `double`, where the JIT does not remove the box. An array of primitives and a case-insensitive
+  `Character` or `StringBuilder` key allocate too.
+  A key's own `equals` or `hashCode` can now run before what is missing has been found. The error
   is the same, unless that code fills the missing key in or throws: what it throws comes out as it is, where 0.9.1
   reported what was missing (#374). So an object that reaches itself through one of its keys gives a
   `StackOverflowError` also when a key after that one is missing. Each registered `IdentityHandler` is asked once per

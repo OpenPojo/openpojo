@@ -304,7 +304,8 @@ public interface PojoClass extends PojoElement, Accessible {
   boolean isStatic();
 
   /**
-   * Copy all contents from one Instance represented by this PojoClass to another.
+   * Copy the fields this class declares that have both a getter and a setter from one instance to another, through
+   * those accessors. Other fields, inherited ones included, are left as they are.
    *
    * @param from
    *     The Instance to copy from.

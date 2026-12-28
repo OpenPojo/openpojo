@@ -59,9 +59,9 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 @Target(FIELD)
 public @interface BusinessKey {
   /**
-   * Set to true if the field is of type Character or CharSequence to ignore case when comparing.
+   * Set to false to ignore case when comparing a field of type Character or CharSequence.
    *
-   * @return returns the value for caseSensitive; defaults to true.
+   * @return true, the default, when case counts; false to ignore it.
    */
   boolean caseSensitive() default true;
 

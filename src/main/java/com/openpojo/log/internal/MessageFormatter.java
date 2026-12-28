@@ -64,8 +64,7 @@ public final class MessageFormatter {
    * in the array. (i.e. usingCurlyBrackets("this is a {0} message", "cool") returns "this is a cool message".) for
    * further notes on how the formatting actually works, see {@link java.text.MessageFormat} To Note: 1. Remember that
    * to get a single quote out again from "message" you need to double it. (i.e. "It''s great to be alive" and NOT
-   * "It's great to be alive"). 2: if you pass in a date object, it doesn't use the date.toString(), but formats it
-   * using short date version.
+   * "It's great to be alive"). 2: a date object prints as date.toString(), not in a short date form.
    *
    * @param message
    *     The message to replace its tokens with objects.

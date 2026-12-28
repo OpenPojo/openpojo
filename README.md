@@ -21,7 +21,8 @@ Gradle:
 testImplementation 'com.openpojo:openpojo:0.9.1'
 ```
 
-OpenPojo has no required dependencies. Add these to your test classpath when you need them:
+OpenPojo needs no other library. On a Java runtime cut down to `java.base`, it also needs the `java.logging` module,
+or SLF4J or Log4j 2. Add the libraries below to your test classpath when you need them:
 
 | You want | Add |
 |---|---|
@@ -125,7 +126,9 @@ ValidatorBuilder.create()
 
 - **What it checks:** an instance equals itself and not `null` or another type; two instances built from equal,
   but separate, constructor arguments and field values are equal both ways and share a hash code, which catches a
-  field compared with `==`; an unchanged instance keeps its hash code; an instance that differs in one field,
+  field compared with `==` on `String`, `Integer`, `Long`, `Double`, `BigDecimal`, `java.util.Date`, `List`, `Set` and
+  `Map`, among others, and not on types such as `LocalDate` or `UUID`; an unchanged instance keeps its hash code; an
+  instance that differs in one field,
   inherited fields included, is equal to the original both ways or neither; and a field `equals` ignores does not
   change the hash code.
 - **Immutable classes:** to vary a final field it changes the constructor argument the field is assigned from, even
@@ -163,8 +166,8 @@ Random values from ValidatorBuilder.withSeed(42L).
 ```
 
 An exception thrown while validating is attached to the error as a suppressed exception, with its stack trace. A run
-with one violation fails with that violation as it is, as before 1.0.0, with anything skipped attached as a suppressed
-note. What was skipped is also logged at WARN, so it shows on a passing run too.
+with one violation fails with that violation itself, of the type it had before 1.0.0, with anything skipped attached
+as a suppressed note. What was skipped is also logged at WARN, on a passing run too.
 
 To stop at the first violation instead, as OpenPojo did before 1.0.0, build the validator with
 `ValidatorBuilder.create().with(...).stopAtFirstViolation().build()`.
@@ -224,8 +227,8 @@ Getter returned non equal value for field=[...] (random values from ValidatorBui
 The failure messages of the testers that use random values end with it, the report of a run ends with it, and any
 other failure while testers run carries it as a suppressed exception.
 
-Build the validator with that seed, and its testers draw the same values again, on any thread and whichever tests
-ran before:
+Build the validator with that seed, and its testers draw the same values again on the same OpenPojo version and the
+same JDK, on any thread and whichever tests ran before:
 
 ```java
 Validator validator = ValidatorBuilder.create()
@@ -262,8 +265,13 @@ The seed does not repeat:
 - The `toString()` and `hashCode()` of a generated `Object` or of a generated subclass of an abstract class, which are
   the JVM's identity hash codes.
 - Values after you change the registered generators, the class, or the OpenPojo version.
-- The time zone of a random `ZoneId`, `TimeZone` or `ZonedDateTime` on another JDK version: it is picked from the JDK's
-  list of zones, which changes with its time zone data.
+- On another JDK version: a random `ZoneId`, `TimeZone`, `ZonedDateTime` or `Clock`, whose zone is picked from the
+  JDK's list of zones; the `java.time` values made from a random `ZonedDateTime` other than `Instant`, such as
+  `LocalDate`, `LocalTime`, `LocalDateTime`, `OffsetDateTime`, `OffsetTime` and `MonthDay`; and a random `Currency`,
+  picked from the JDK's list of currencies.
+- A random `Charset` on a Java runtime with other charsets: it is picked from those the runtime has.
+- A `GregorianCalendar`: OpenPojo has no generator for it and calls its constructor, which reads the clock and the
+  JVM's default time zone and locale.
 - The time zone and locale of a random `Calendar`, and the offset of a random `XMLGregorianCalendar`: they are the
   JVM's defaults.
 
@@ -290,7 +298,9 @@ Validator validator = ValidatorBuilder.create()
 They apply while that validator runs, on the thread that runs it, and before the JVM-wide configuration, which they
 leave as it was. A failure names the seed as `ValidatorBuilder.withSeed(42L)`. Two validators built differently run in
 one JVM, in any order, without affecting each other. A validator run inside another, from a rule or a tester, uses the
-seed and configuration of the one already running in place of its own, and logs a warning.
+seed and configuration of the one already running in place of its own, and logs a warning. For a `List<String>` or
+`Map<String, Integer>` field, a generator of yours for `List` or `Map` is asked only when it implements
+`ParameterizableRandomGenerator`.
 
 - A validator with a field, getter or setter prefix, or the bytecode check, builds its own `PojoClass` for each class
   it validates, since accessors are found when a `PojoClass` is built. A `PojoClass` you pass it counts only for its

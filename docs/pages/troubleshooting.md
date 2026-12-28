@@ -21,7 +21,9 @@ field changed to the value, if one did. Not a real setter? `withAccessorsChecked
 
 ### `] threw `
 
-Your code rejected a random value. [Add a generator](tutorial/extending.md#your-types) for that type.
+Your code rejected a random value. For the type of a field or of a constructor argument,
+[add a generator](tutorial/extending.md#your-types). For the class being validated itself, only `ToStringTester` and
+`SerializableTester` use a generator; the other testers call its constructor.
 
 ### `OpenPojo cannot make a […]` and `the JDK does not let it call any of its`
 
@@ -68,10 +70,13 @@ warning, or a narrower package.
 ### `is not equal to another`
 
 Equal values, unequal objects: a field compared with `==`, an array in a record, or a random id from the constructor.
+`==` is found on `String`, `Integer`, `Long`, `Double`, `BigDecimal`, `java.util.Date`, `List`, `Set` and `Map`, among
+others; on other types, such as `LocalDate` or `UUID`, it passes.
 
 ### `is not symmetric`
 
-`a.equals(b) != b.equals(a)`, usually `instanceof` across a hierarchy. Compare `getClass()`.
+`a.equals(b) != b.equals(a)` for two instances of the class. A subclass that breaks symmetry with its parent is not
+found: the tester compares instances of one class.
 
 ### `equal instances have different hashCode() values`
 
