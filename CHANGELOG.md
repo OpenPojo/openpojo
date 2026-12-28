@@ -580,6 +580,10 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   not checked.
 - A package scan finds classes when a folder or the package name contains non-ASCII characters (#312). The scan
   used to look for one character per byte of the URL's UTF-8 escapes, so it looked in `cafÃ©` for `café`.
+  `PojoClass.getSourcePath()` gave `cafÃ©` too, for a class in such a folder or in a jar below one, and now names the
+  path as it is. A `%` in a class loader's URL that two hex digits do not follow, as in `50%off`, is kept, where
+  reading the URL threw a `NumberFormatException`. Escaped bytes that are not UTF-8, such as Latin-1's `%E9` for `é`,
+  are not guessed at: they are read as U+FFFD, the replacement character, where each used to be read as Latin-1.
 - Classes in a folder on a Windows network share are found when the class loader's URL names the server, as
   `file://server/share/classes/` does (#43, #247). The folder was looked up as `\\server@server\share\classes`, so the
   scan failed. `PojoClass.getSourcePath()` also works for a class in a jar on a share, where it threw "Relative path in

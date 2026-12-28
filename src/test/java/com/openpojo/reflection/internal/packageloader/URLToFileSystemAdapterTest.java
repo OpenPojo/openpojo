@@ -19,17 +19,24 @@
 package com.openpojo.reflection.internal.packageloader;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Collections;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -88,15 +95,13 @@ public class URLToFileSystemAdapterTest {
 
   @Test
   public void aScanFindsClassesInANonAsciiFolderAndPackage() throws Exception {
+    assumeFoldersCanBeNamed("café+東京", "élève");
     Path classes = temporaryFolder.newFolder("café+東京", "classes").toPath();
     Path folder = Files.createDirectory(classes.resolve("élève"));
-    ClassWriter writer = new ClassWriter(0);
-    writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "élève/One", null, "java/lang/Object", null);
-    writer.visitEnd();
-    Files.write(folder.resolve("One.class"), writer.toByteArray());
+    Files.write(folder.resolve("One.class"), theClassOne());
 
     ClassLoader original = Thread.currentThread().getContextClassLoader();
-    URL root = new URL(classes.toUri().toASCIIString());
+    URL root = asTheClassPathNames(classes.toFile());
     try (URLClassLoader loader = new URLClassLoader(new URL[] { root }, original)) {
       Thread.currentThread().setContextClassLoader(loader);
       Assert.assertSame(loader.loadClass("élève.One"),
@@ -107,8 +112,64 @@ public class URLToFileSystemAdapterTest {
   }
 
   @Test
+  public void theSourcePathOfAClassInANonAsciiFolderKeepsItsCharacters() throws Exception {
+    assumeFoldersCanBeNamed("café+東京", "élève");
+    Path classes = temporaryFolder.newFolder("café+東京", "classes").toPath();
+    Files.write(Files.createDirectory(classes.resolve("élève")).resolve("One.class"), theClassOne());
+
+    try (URLClassLoader loader = new URLClassLoader(new URL[] { asTheClassPathNames(classes.toFile()) })) {
+      String sourcePath = PojoClassFactory.getPojoClass(loader.loadClass("élève.One")).getSourcePath();
+
+      Assert.assertTrue(sourcePath, sourcePath.endsWith("/café+東京/classes/élève/One.class"));
+    }
+  }
+
+  /**
+   * ASMDetector finds a jar this way, to read its manifest: from the source path of one of the jar's classes.
+   */
+  @Test
+  public void theSourcePathOfAClassInAJarBelowANonAsciiFolderLeadsBackToTheJar() throws Exception {
+    assumeFoldersCanBeNamed("café+東京");
+    File jar = new File(temporaryFolder.newFolder("café+東京"), "lib.jar");
+    try (JarOutputStream entries = new JarOutputStream(new FileOutputStream(jar))) {
+      entries.putNextEntry(new JarEntry("élève/One.class"));
+      entries.write(theClassOne());
+    }
+
+    try (URLClassLoader loader = new URLClassLoader(new URL[] { asTheClassPathNames(jar) })) {
+      String sourcePath = PojoClassFactory.getPojoClass(loader.loadClass("élève.One")).getSourcePath();
+
+      Assert.assertTrue(sourcePath, sourcePath.endsWith("/café+東京/lib.jar!/élève/One.class"));
+      JarFileReader jarFileReader = JarFileReader.getInstance(JarFileReader.getJarFileNameFromURLPath(sourcePath));
+      Assert.assertEquals(Collections.singleton("élève.One"), jarFileReader.getClassNames());
+    }
+  }
+
+  @Test
+  public void aClassInAJarBelowANonAsciiFolderKeepsItsCharacters() throws MalformedURLException {
+    URL url = new URL("jar:file:/caf%C3%A9/my.jar!/%C3%A9l%C3%A8ve/One.class");
+
+    Assert.assertEquals("file:///café/my.jar!/élève/One.class", new URLToFileSystemAdapter(url).getAsURI().toString());
+  }
+
+  @Test
   public void aPathIsDecodedOnlyOnceAndKeepsLiteralPlusSigns() {
     validateURLtoExpectedFilePath(rootPrefix + "café+%20$", "file:///caf%C3%A9+%2520%24");
+  }
+
+  @Test
+  public void aPercentThatTwoHexDigitsDoNotFollowIsKept() {
+    validateURLtoExpectedFilePath(rootPrefix + "50%off%4", "file:///50%off%4");
+  }
+
+  /**
+   * A class loader's URLs escape a path as UTF-8, and URLClassLoader refuses one that does not. Bytes escaped from
+   * another charset, as Path.toUri() writes %E9 for an e acute under a Latin-1 locale, are not guessed at: each
+   * malformed sequence becomes U+FFFD, the replacement character.
+   */
+  @Test
+  public void escapedBytesThatAreNotUtf8BecomeTheReplacementCharacter() {
+    validateURLtoExpectedFilePath(rootPrefix + "caf\uFFFD", "file:///caf%E9");
   }
 
   @Test
@@ -179,6 +240,36 @@ public class URLToFileSystemAdapterTest {
     } catch (ReflectionException expected) {
       Assert.assertTrue(String.valueOf(expected.getCause()), expected.getCause() instanceof MalformedURLException);
     }
+  }
+
+  private static byte[] theClassOne() {
+    ClassWriter writer = new ClassWriter(0);
+    writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "élève/One", null, "java/lang/Object", null);
+    writer.visitEnd();
+    return writer.toByteArray();
+  }
+
+  /**
+   * Skips the test where the JVM cannot give a folder these names. Started in a locale whose charset lacks their
+   * characters, as C lacks them all and Latin-1 lacks 東京, java.io.File writes a ? for each such character and
+   * java.nio.file refuses the name.
+   */
+  private static void assumeFoldersCanBeNamed(String... names) {
+    for (String name : names) {
+      try {
+        Paths.get(name);
+      } catch (InvalidPathException unmappable) {
+        Assume.assumeNoException(unmappable);
+      }
+    }
+  }
+
+  /**
+   * File.toURI() escapes a name as UTF-8 in every locale, as the URLs of the class path do. Path.toUri() escapes the
+   * bytes of the locale's charset, and on macOS decomposes an accented letter on JDKs before 21.
+   */
+  private static URL asTheClassPathNames(File folderOrJar) throws MalformedURLException {
+    return new URL(folderOrJar.toURI().toASCIIString());
   }
 
   private void validateURLtoExpectedFilePath(String expectedFilePath, String url) {
