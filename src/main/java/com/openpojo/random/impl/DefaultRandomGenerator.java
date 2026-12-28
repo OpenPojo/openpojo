@@ -32,6 +32,7 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.construct.PermittedSubclasses;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 
 /**
  * @author oshoukry
@@ -69,6 +70,12 @@ public class DefaultRandomGenerator implements RandomGenerator {
 
     if (typePojoClass.isEnum()) {
       return enumRandomGenerator.doGenerate(type);
+    }
+
+    if (JavaTypes.isEnumConstantBody(type)) {
+      for (final Object constant : type.getSuperclass().getEnumConstants())
+        if (constant.getClass() == type)
+          return constant;
     }
 
     if (typePojoClass.isArray()) {

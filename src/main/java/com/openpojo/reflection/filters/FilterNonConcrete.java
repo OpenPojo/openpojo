@@ -20,16 +20,18 @@ package com.openpojo.reflection.filters;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 
 /**
- * This filter will filter out any non-concrete class (i.e. interface, Enum and Abstract).
+ * This filter will filter out any non-concrete class (i.e. interface, Enum and Abstract), and the class the compiler
+ * makes for an enum constant that has a body (such as {@code Operation$1} for {@code ADD { ... }}).
  *
  * @author oshoukry
  */
 public class FilterNonConcrete implements PojoClassFilter {
 
   public boolean include(final PojoClass pojoClass) {
-    return pojoClass.isConcrete();
+    return pojoClass.isConcrete() && !JavaTypes.isEnumConstantBody(pojoClass.getClazz());
   }
 
   @Override

@@ -90,6 +90,9 @@ public class FilterNonConcreteTest extends IdentitiesAreEqual {
       if (method.getName().equals("isConcrete"))
         return isConcrete;
 
+      if (method.getName().equals("getClazz"))
+        return StubInvocationHandler.class;
+
       throw new RuntimeException("UnImplemented!!");
     }
   }
