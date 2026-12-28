@@ -6,8 +6,8 @@ All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 ## Unreleased (1.0.0)
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
-([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is still compiled for Java 8, and every pull request is tested
-on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from here on is in the
+([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is compiled for Java 8, and every pull request is tested on
+JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from here on is in the
 [compatibility statement](https://openpojo.com/1.0/reference/compatibility/).
 
 ### Behaviour changes
@@ -390,7 +390,7 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
   | `business.cache` (its `BusinessKeyFieldCache` is gone, #270), `business.utils`, `business.identity.BusinessValidator`, `HashCodeGenerator` and `IdentityEvaluator` | `BusinessIdentity`, or an `IdentityHandler` registered with `IdentityFactory` |
 
 - **`com.openpojo.cache`**, that is `CacheStorage`, `CacheStorageFactory` and their two implementations, is gone (#208).
-  `BusinessIdentity` was its only user in OpenPojo and no longer needs it.
+  `BusinessIdentity` was its only user in OpenPojo and no longer needs it. In your own code, use a `java.util.Map`.
 - **`AttributeHelper.getAttributeName(Field)`**, deprecated since 0.9.1, is gone (#204). Use
   `AttributeHelper.getFieldNameVariations(Field)`, which works until 2.0 removes the class (see "Deprecated") and
   whose last entry is what `getAttributeName` returned. For a field named exactly as a registered prefix, it holds
@@ -687,9 +687,10 @@ runs on Java 8 (#171).
    `SLF4JLogger` with `slf4j-reload4j` to keep a Log4j 1.2 configuration. Without either, OpenPojo logs through
    `java.util.logging`.
 2. **ASM**: if your tests validate abstract classes, or classes with fields of an abstract type, move
-   `org.ow2.asm:asm` from 5.x–7.x to 9.x. A run that passed on 0.9.1 with the warning "ASM not loaded" now fails: add
-   ASM 9.x, leave abstract classes out with `FilterNonConcrete`, or register a `RandomGenerator` for the abstract field
-   type.
+   `org.ow2.asm:asm` from 5.x–7.x to 9.x. A run that passed on 0.9.1 with the warning "ASM not loaded" now fails
+   without ASM 9: add ASM 9.x, leave abstract classes out with `FilterNonConcrete`, or register a `RandomGenerator`
+   for the abstract field type. With an ASM newer than 7.1, such as 8 or 9, 0.9.1 skipped them too; with ASM 9 they
+   are tested now, and can fail on what the testers find.
    Any ASM 9 will do for them (#384). Only `withAccessorsCheckedByBytecode()` needs an ASM that reads the class files
    of the Java release your classes are compiled for (#296): 9.1 or later for Java 17, 9.5 for Java 21, 9.8 for
    Java 25, 9.10 for Java 27. With an older one it fails with `Cannot open [...] with ASM [...]`.
@@ -704,12 +705,16 @@ runs on Java 8 (#171).
 6. **Several violations in one run**: the validator's error lists every violation (#179). A test that checks the exact
    message of a run with more than one violation, or relies on validation stopping at the first failing class, needs
    updating, or build the validator with `stopAtFirstViolation()` to keep 0.9.1's behaviour. A run with a single
-   violation fails as it did.
+   violation throws that violation itself, of the type 0.9.1 threw. With two or more the error is one
+   `AssertionError`, also where 0.9.1 threw the first as a `ReflectionException`, a `BusinessException` or an
+   exception of your own rule; each such exception is a suppressed exception of it.
 7. **Accessors named after the field**: `GetterTester` and `SetterTester` now test a method named like its field,
    `size()` or `name(..)`, in a class with no `getSize()` or `setName(..)` (#122, #201). If one fails because it is not
    that field's accessor, such as a `size()` that returns `items.size()`, rename it, build the validator with
    `withAccessorsCheckedByBytecode()` to pass over it (this needs ASM 9), or leave the field out with
-   `new GetterTester("size")` or `new SetterTester("name")`.
+   `new GetterTester("size")` or `new SetterTester("name")`. `GetterMustExistRule` and `SetterMustExistRule` count
+   them too: a class with only `name()` and `name(..)` passes both, where 0.9.1 said a getter and a setter were
+   missing.
 8. **Running a tester again for other values**: a test that runs a tester on the same class several times to try more
    random values now gets the same values each time (#203). Start from a new `ValidatorBuilder.create()` for each
    try instead, or loop over seeds with
@@ -765,3 +770,21 @@ runs on Java 8 (#171).
     `ValidationHelper`, `ServiceRegistrar` or one of the built-in generators (#301). They keep working until 2.0, which
     removes them; "Deprecated" above says what to use instead of each, and what a build that fails on warnings has to
     do.
+17. **Java 8**: 1.0.0 needs Java 8 or later to run; 0.9.1 was compiled for Java 5. Run your tests on JDK 8 or later.
+18. **Module name**: on the module path OpenPojo is the module `com.openpojo`, named in the jar's manifest; 0.9.1 was
+    `openpojo`, a name the JDK took from the jar's file name. `requires openpojo;` fails with
+    `module not found: openpojo`, or at start with `Module openpojo not found` when the module was not recompiled.
+    `opens .. to openpojo;` or a flag ending in `=openpojo` opens nothing: javac warns of the directive and the JVM of
+    the flag, and a module that was not recompiled gets no warning. The run then fails with
+    `OpenPojo cannot make a [...]` or `OpenPojo cannot reach [...]`, which names the flag ending in `=com.openpojo`.
+    Write `com.openpojo` in each.
+19. **Business keys that ignore case**: the hash code of a `@BusinessKey(caseSensitive = false)` text differs from
+    0.9.1's where the text has one of 24 characters, among them `İ`, `ı`, `µ`, `ſ` and `ς`, or a `Σ` that ends a word
+    (#281). A default locale with case rules of its own has another set: in a Turkish or Azerbaijani one `I` changed and
+    `İ` did not. Elsewhere `İstanbul`, as an object's only key, hashed to -643199988 and hashes to 709137665, as
+    `istanbul` does. Other text, `Straße` included, hashes as it did. If you stored hash codes, or sent them to another
+    JVM, compute them again. A case-insensitive key that holds text equals only text now. `"5"` and the `Integer` 5, in
+    a field of type `Object`, were equal when the text was asked and not when the number was; now they are not (#285).
+20. **Signing key**: 1.0.0 is signed with a new key, `7B09 0EEC 4DE8 5535 638A  14CF 4990 9E3C 45BD CE8D`. A build that
+    pins the key of its dependencies, as Gradle's dependency verification and `pgpverify-maven-plugin` can, fails
+    until it trusts this one. "Verifying a download", in the README and on the site, has both keys and the commands.
