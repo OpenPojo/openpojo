@@ -29,9 +29,12 @@ import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.Parameterizable;
 
 /**
+ * This adapter is not parameterizable; only its subclass
+ * {@link ParameterizableRandomGeneratorAdapter} is.
+ *
  * @author oshoukry
  */
-public final class RandomGeneratorAdapter implements RandomGenerator, ParameterizableRandomGenerator {
+public class RandomGeneratorAdapter implements RandomGenerator {
 
   private final Class<?> fromType;
   private final Class<?> toType;
@@ -65,6 +68,11 @@ public final class RandomGeneratorAdapter implements RandomGenerator, Parameteri
   }
 
   public Object doGenerate(Parameterizable parameterizedType) {
-    return ((ParameterizableRandomGenerator) adaptedRandomGenerator).doGenerate(parameterizedType);
+    if (adaptedRandomGenerator instanceof ParameterizableRandomGenerator) {
+      return ((ParameterizableRandomGenerator) adaptedRandomGenerator).doGenerate(parameterizedType);
+    }
+    LOGGER.warn("No ParameterizableRandomGenerator implementation found for parameterized type [{0}] creating "
+        + "non-parameterized instance", parameterizedType);
+    return adaptedRandomGenerator.doGenerate(toType);
   }
 }
