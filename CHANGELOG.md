@@ -600,13 +600,13 @@ on JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises f
 - An array mismatch message gives the expected and the actual element the right way round. For `{1, 2}` expected
   against `{1, 3}`, 0.9.1 printed `expected <3> but was <2>` (#315; thanks to lw-liuwang).
 - A tester no longer leaves an identity handler registered for the rest of the JVM (#311). `ToStringTester` left one
-  on every run and `BusinessIdentityTester` one for every class it failed. `GetterTester` and `SetterTester` run on
-  several threads left one whenever two threads tested with the same instance, such as a `Boolean` or an enum
-  constant, because each removed whichever handler took the value, not the one it had registered. Every
-  `BusinessIdentity` call asks the registered handlers one by one, so each handler left behind slowed every later
-  `equals`, `hashCode` and `toString` in that JVM, and kept the class it was registered for from being unloaded.
-  Measured on JDK 21 with 0.9.1, one `hashCode()` took 37 nanoseconds before any tester ran, 13 microseconds after
-  1,000 `ToStringTester` runs and 1.7 milliseconds after 100,000.
+  on every run, and `BusinessIdentityTester`, `GetterTester` and `SetterTester` one for every class they failed.
+  `GetterTester` and `SetterTester` run on several threads could also leave one when two threads tested with the same
+  instance, such as a `Boolean` or an enum constant, because each removed whichever handler took the value, not the
+  one it had registered. Every `BusinessIdentity` call asks the registered handlers one by one, so each handler left
+  behind slowed every later `equals`, `hashCode` and `toString` in that JVM, and kept the class it was registered for
+  from being unloaded. Measured on JDK 21 with 0.9.1, one `hashCode()` took 37 nanoseconds before any tester ran, 13
+  microseconds after 1,000 `ToStringTester` runs and 1.7 milliseconds after 100,000.
 
 ### Dependencies
 
