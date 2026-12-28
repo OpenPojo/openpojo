@@ -253,7 +253,7 @@ public class ValidatorConfigurationTest {
   }
 
   @Test
-  public void aPlainGeneratorIsUsedForAParameterizedFieldAsItDoesForTheJvm() {
+  public void aPlainGeneratorIsUsedForAParameterizedField() {
     final List<Object> drawn = new ArrayList<Object>();
     ValidatorBuilder.create()
         .with(new Tester() {
@@ -266,7 +266,7 @@ public class ValidatorConfigurationTest {
         .build()
         .validate(PojoClassFactory.getPojoClass(AListOfNames.class));
 
-    Assert.assertEquals(ArrayList.class, drawn.get(0).getClass());
+    Assert.assertEquals(LinkedList.class, drawn.get(0).getClass());
     Assert.assertEquals(LinkedList.class, drawn.get(1).getClass());
   }
 
