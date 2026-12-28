@@ -26,7 +26,7 @@ import com.openpojo.random.ParameterizableRandomGenerator;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.exception.RandomGeneratorException;
 import com.openpojo.reflection.Parameterizable;
-import com.openpojo.reflection.impl.ParameterizableFactory;
+import com.openpojo.reflection.internal.impl.ParameterizableFactory;
 import org.junit.Assert;
 import org.junit.Test;
 
