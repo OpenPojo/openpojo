@@ -18,7 +18,16 @@
 
 package com.openpojo.random.internal.service;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+import com.openpojo.random.ParameterizableRandomGenerator;
+import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.exception.RandomGeneratorException;
+import com.openpojo.reflection.Parameterizable;
+import com.openpojo.reflection.impl.ParameterizableFactory;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
@@ -40,7 +49,64 @@ public class RandomGeneratorAdapterTest {
 
   }
 
-  private Class<?> anyClass() {
+  @Test
+public void plainGeneratorIsAskedForRegisteredTypeAndAdapterIsNotParameterizable() throws Exception {
+  RecordingGenerator plain = new RecordingGenerator();
+  RandomGeneratorAdapter adapter = new RandomGeneratorAdapter(List.class, ArrayList.class, plain);
+  Assert.assertFalse(adapter instanceof ParameterizableRandomGenerator);
+  adapter.doGenerate(parameterizedNames());
+  Assert.assertEquals(1, plain.counter);
+  Assert.assertEquals(ArrayList.class, plain.lastType);
+}
+
+@Test
+public void parameterizableGeneratorReceivesParameterizedTypeAndAdapterIsParameterizable() throws Exception {
+  RecordingParameterizableGenerator parameterizable = new RecordingParameterizableGenerator();
+  ParameterizableRandomGeneratorAdapter adapter =
+      new ParameterizableRandomGeneratorAdapter(List.class, ArrayList.class, parameterizable);
+  Parameterizable type = parameterizedNames();
+  Assert.assertTrue(adapter instanceof ParameterizableRandomGenerator);
+  adapter.doGenerate(type);
+  Assert.assertEquals(1, parameterizable.parameterizedCounter);
+  Assert.assertSame(type, parameterizable.lastParameterizedType);
+}
+
+private Parameterizable parameterizedNames() throws Exception {
+  return ParameterizableFactory.getInstance(Holder.class.getDeclaredField("names").getGenericType());
+}
+
+private static class Holder {
+  List<String> names;
+}
+
+private static class RecordingGenerator implements RandomGenerator {
+  private Class<?> lastType;
+  private int counter;
+  @Override
+  public Collection<Class<?>> getTypes() {
+    return null;
+  }
+  @Override
+  public Object doGenerate(Class<?> type) {
+    counter++;
+    lastType = type;
+    return null;
+  }
+}
+
+private static class RecordingParameterizableGenerator extends RecordingGenerator
+    implements ParameterizableRandomGenerator {
+  private Parameterizable lastParameterizedType;
+  private int parameterizedCounter;
+  @Override
+  public Object doGenerate(Parameterizable type) {
+    parameterizedCounter++;
+    lastParameterizedType = type;
+    return null;
+  }
+}
+
+private Class<?> anyClass() {
     return this.getClass();
   }
 }
