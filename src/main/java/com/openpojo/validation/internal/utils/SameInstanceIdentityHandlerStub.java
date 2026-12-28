@@ -25,21 +25,27 @@ import com.openpojo.business.identity.IdentityHandler;
  * @author oshoukry
  */
 public class SameInstanceIdentityHandlerStub implements IdentityHandler {
-  private Object handlerForObject;
+  private final Object handlerForObject;
 
-  public static void registerIdentityHandlerStubForValue(Object value) {
-    final SameInstanceIdentityHandlerStub identityHandlerStub = new SameInstanceIdentityHandlerStub();
-    identityHandlerStub.setHandlerForObject(value);
-    IdentityFactory.registerIdentityHandler(identityHandlerStub);
-  }
-
-  public static void unregisterIdentityHandlerStubForValue(Object value) {
-    IdentityHandler identityHandler = IdentityFactory.getIdentityHandler(value);
-    IdentityFactory.unregisterIdentityHandler(identityHandler);
-  }
-
-  private void setHandlerForObject(final Object handlerForObject) {
+  private SameInstanceIdentityHandlerStub(final Object handlerForObject) {
     this.handlerForObject = handlerForObject;
+  }
+
+  /**
+   * @return the stub registered, for the caller to {@link #unregister()} once it is done with the value.
+   */
+  public static SameInstanceIdentityHandlerStub registerFor(Object value) {
+    final SameInstanceIdentityHandlerStub identityHandlerStub = new SameInstanceIdentityHandlerStub(value);
+    IdentityFactory.registerIdentityHandler(identityHandlerStub);
+    return identityHandlerStub;
+  }
+
+  /**
+   * Removes this stub, and no other handler for the same value: another thread may have registered one of its own for
+   * the same instance, as a Boolean or an enum constant.
+   */
+  public void unregister() {
+    IdentityFactory.unregisterIdentityHandler(this);
   }
 
   public boolean areEqual(final Object first, final Object second) {

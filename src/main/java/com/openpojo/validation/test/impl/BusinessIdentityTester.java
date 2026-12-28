@@ -46,21 +46,22 @@ public final class BusinessIdentityTester implements Tester {
 
     IdentityHandlerStub identityHandlerStub = new IdentityHandlerStub(instance1, instance2);
     IdentityFactory.registerIdentityHandler(identityHandlerStub);
+    try {
+      // check one way
+      identityHandlerStub.setAreEqualReturn(RandomFactory.getRandomValue(Boolean.class));
+      checkEquality(instance1, instance2, identityHandlerStub);
 
-    // check one way
-    identityHandlerStub.setAreEqualReturn(RandomFactory.getRandomValue(Boolean.class));
-    checkEquality(instance1, instance2, identityHandlerStub);
+      identityHandlerStub.setAreEqualReturn(!identityHandlerStub.getAreEqualReturn());
+      checkEquality(instance1, instance2, identityHandlerStub);
 
-    identityHandlerStub.setAreEqualReturn(!identityHandlerStub.getAreEqualReturn());
-    checkEquality(instance1, instance2, identityHandlerStub);
+      identityHandlerStub.setHashCodeReturn(RandomFactory.getRandomValue(Integer.class));
+      checkHashCode(instance1, identityHandlerStub);
 
-    identityHandlerStub.setHashCodeReturn(RandomFactory.getRandomValue(Integer.class));
-    checkHashCode(instance1, identityHandlerStub);
-
-    identityHandlerStub.setHashCodeReturn(RandomFactory.getRandomValue(Integer.class));
-    checkHashCode(instance1, identityHandlerStub);
-
-    IdentityFactory.unregisterIdentityHandler(identityHandlerStub);
+      identityHandlerStub.setHashCodeReturn(RandomFactory.getRandomValue(Integer.class));
+      checkHashCode(instance1, identityHandlerStub);
+    } finally {
+      IdentityFactory.unregisterIdentityHandler(identityHandlerStub);
+    }
   }
 
   private void checkHashCode(Object firstPojoClassInstance, IdentityHandlerStub identityHandlerStub) {
