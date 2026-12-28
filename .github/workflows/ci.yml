@@ -81,6 +81,9 @@ jobs:
         timeout-minutes: 20
         shell: bash
         env:
+          # The Windows leg runs the wrapper Windows users run. Git Bash has no unzip there, so ./mvnw would download
+          # Maven's .tar.gz and refuse it: the checksum in the wrapper's properties is the zip's.
+          MVNW: ${{ matrix.mode == 'windows' && './mvnw.cmd' || './mvnw' }}
           EXTRA_ARGS: ${{ matrix.mode == 'deny' && '--illegal-final-field-mutation=deny' || '' }}
           # Clears the pom's surefire.moduleArgs, the --add-opens flags the jdk9plus profile gives the tests.
           NO_OPENS: ${{ matrix.mode == 'no-opens' && '-Dsurefire.moduleArgs=' || '' }}
@@ -89,7 +92,7 @@ jobs:
           # api-check profile), and builds with the release profile, unsigned, so that the Release workflow is not the
           # first to build new code with it.
           QUALITY: ${{ matrix.quality && '-Papi-check -Prelease -Dgpg.skip=true' || '' }}
-        run: ./mvnw -B -ntp verify $QUALITY $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
+        run: $MVNW -B -ntp verify $QUALITY $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
       # Without the share its tests are skipped, which would leave this leg green.
       - name: Check that the network share tests ran
