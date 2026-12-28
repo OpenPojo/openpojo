@@ -49,7 +49,9 @@ import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.construct.InstanceFactory;
 import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.exception.ReflectionException;
+import com.openpojo.reflection.filters.FilterEnum;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 import com.openpojo.reflection.java.bytecode.asm.ASMNotLoadedException;
 import com.openpojo.reflection.java.bytecode.asm.ASMReadException;
 import com.openpojo.validation.ValidatorBuilder;
@@ -237,6 +239,16 @@ public class SealedTypesTest {
     for (int i = 0; i < DRAWS; i++)
       drawn.add(RandomFactory.getRandomValue(AnOperation.class));
     Assert.assertEquals(Set.of(AnOperation.PLUS, AnOperation.MINUS), drawn);
+  }
+
+  @Test
+  public void theClassOfAConstantOfASealedEnumIsRecognisedLeftOutAndMadeAsThatConstant() {
+    Class<?> classOfPlus = AnOperation.PLUS.getClass();
+
+    Assert.assertTrue(JavaTypes.isEnumConstantBody(classOfPlus));
+    Assert.assertFalse(new FilterEnum().include(PojoClassFactory.getPojoClass(classOfPlus)));
+    Assert.assertSame(AnOperation.PLUS, RandomFactory.getRandomValue(classOfPlus));
+    Assert.assertSame(AnOperation.MINUS, RandomFactory.getRandomValue(AnOperation.MINUS.getClass()));
   }
 
   @Test

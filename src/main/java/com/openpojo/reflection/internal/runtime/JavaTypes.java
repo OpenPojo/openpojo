@@ -27,7 +27,8 @@ import com.openpojo.reflection.exception.ReflectionException;
 
 /**
  * Records (Java 16+) and sealed types (Java 17+), reached reflectively so OpenPojo still compiles and loads on Java 8.
- * On a JDK without the feature every check answers false and every list is empty.
+ * On a JDK without the feature every check answers false and every list is empty. The class of an enum constant that
+ * has a body is recognised on every JDK.
  * <br>
  * This class is internal to OpenPojo and may change: ask {@code PojoClass.isRecord()} or {@code isSealed()} instead.
  *
@@ -58,6 +59,17 @@ public final class JavaTypes {
    */
   public static boolean isSealed(Class<?> type) {
     return invokeFlag(IS_SEALED, type);
+  }
+
+  /**
+   * @param type a class, may be null.
+   * @return true if the type is the class the compiler makes for an enum constant that has a body, such as
+   *     {@code Operation$1} for {@code ADD { ... }}: its superclass is the enum, and {@code Class.isEnum()} is false
+   *     for it.
+   */
+  public static boolean isEnumConstantBody(Class<?> type) {
+    final Class<?> superclass = type == null ? null : type.getSuperclass();
+    return superclass != null && superclass.isEnum();
   }
 
   /**

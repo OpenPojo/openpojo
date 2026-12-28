@@ -31,8 +31,8 @@ import com.openpojo.reflection.PojoClassFilter;
 public interface Validator {
 
   /**
-   * Validate for a given pojoClass. The run fails when the class is skipped: a synthetic class, or an interface or
-   * an enum when the validator has testers and no rules.
+   * Validate for a given pojoClass. The run fails when the class is skipped: a synthetic class, or an interface, an
+   * enum or the class of an enum constant that has a body when the validator has testers and no rules.
    *
    * @param pojoClass
    *     the PojoClass to validate.

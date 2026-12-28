@@ -30,6 +30,7 @@ import com.openpojo.reflection.PojoClassFilter;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.internal.runtime.Accessibility;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 import com.openpojo.reflection.internal.service.StrictPackageScan;
 import com.openpojo.reflection.java.bytecode.asm.ASMException;
 import com.openpojo.validation.Validator;
@@ -147,14 +148,18 @@ public class DefaultValidator implements Validator {
       }
     }
 
-    if ((pojoClass.isInterface() || pojoClass.isEnum()) && testers.size() > 0) {
+    if (testers.isEmpty())
+      return;
+
+    final boolean classOfAnEnumConstant = JavaTypes.isEnumConstantBody(pojoClass.getClazz());
+    if (pojoClass.isInterface() || pojoClass.isEnum() || classOfAnEnumConstant) {
       logger.warn("Attempt to execute behavioural test on non-constructable class=[{0}] ignored", pojoClass.getClazz());
-      report.skipped(pojoClass.getClazz().getName() + ": testers do not run on an interface or an enum.");
+      report.skipped(pojoClass.getClazz().getName() + (classOfAnEnumConstant
+          ? ": testers do not run on the class of an enum constant."
+          : ": testers do not run on an interface or an enum."));
       return;
     }
 
-    if (testers.isEmpty())
-      return;
     report.validated();
     report.randomValuesUsed();
     final String seedNamed = ViolationReport.seedAsBuilderCall(RandomSource.getSeed());

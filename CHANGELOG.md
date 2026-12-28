@@ -622,6 +622,14 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   classes, as it does without a `module-info.java`; a filter leaves the tests out. A sub-package the build does not open
   fails with the flag that opens it. A module jar without folder entries is found too, where the run failed with
   `Package [..] is not valid`.
+- An enum whose constants have bodies, such as `ADD { int apply(int a, int b) { return a + b; } }`, no longer fails
+  every tester with `Cannot reflectively create enum objects` (#313). The compiler makes a class for each such constant
+  (`Operation$1`), whose superclass is the enum, and `PojoClass.isEnum()` answers false for it, as `Class.isEnum()`
+  does. So `FilterEnum` and `FilterNonConcrete` kept it and the validator ran testers on it. Both filters now leave such
+  a class out, and the validator runs rules on it and no testers, as on the enum itself. What `PojoClass.isEnum()` and
+  `isConcrete()` answer for it has not changed. A class declared inside such a body, such as an anonymous `Runnable`
+  (`Operation$1$1`), failed every tester too, because its constructor takes the class of the constant and no value of
+  that class could be made. A random value asked for the class of a constant is now that constant.
 
 ### Dependencies
 
