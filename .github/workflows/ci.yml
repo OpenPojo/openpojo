@@ -54,6 +54,12 @@ jobs:
             21
             ${{ matrix.java }}
           cache: maven
+          # Every leg restores the Maven cache. Of the Linux legs only the quality leg saves it: it needs every file
+          # the others need, and the API check's. The leg that finishes first would save a cache without those, and a
+          # leg that has to fetch a file can be refused by Maven Central with HTTP 429 (#307). Windows saves its own.
+          # The same input keeps those legs from saving a JDK they download: after a Corretto update of JDK 8, 11, 17,
+          # 25 or 27, its legs download it on each run, in about the time a cache restore takes.
+          cache-read-only: ${{ !matrix.quality && matrix.mode != 'windows' }}
 
       # NetworkShareTest reads this workspace back through the share, by its UNC path and mounted as a drive. The share
       # is named by the computer's name because Java takes a file URL on localhost for a local path.
