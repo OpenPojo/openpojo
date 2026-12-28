@@ -27,15 +27,22 @@ import com.openpojo.business.identity.IdentityHandler;
 public class SameInstanceIdentityHandlerStub implements IdentityHandler {
   private Object handlerForObject;
 
-  public static void registerIdentityHandlerStubForValue(Object value) {
+  /**
+   * @return the stub registered, for the caller to {@link #unregister()} once it is done with the value.
+   */
+  public static SameInstanceIdentityHandlerStub registerFor(Object value) {
     final SameInstanceIdentityHandlerStub identityHandlerStub = new SameInstanceIdentityHandlerStub();
     identityHandlerStub.setHandlerForObject(value);
     IdentityFactory.registerIdentityHandler(identityHandlerStub);
+    return identityHandlerStub;
   }
 
-  public static void unregisterIdentityHandlerStubForValue(Object value) {
-    IdentityHandler identityHandler = IdentityFactory.getIdentityHandler(value);
-    IdentityFactory.unregisterIdentityHandler(identityHandler);
+  /**
+   * Removes this stub, and no other handler for the same value: another thread may have registered one of its own for
+   * the same instance, as a Boolean or an enum constant.
+   */
+  public void unregister() {
+    IdentityFactory.unregisterIdentityHandler(this);
   }
 
   private void setHandlerForObject(final Object handlerForObject) {

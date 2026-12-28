@@ -103,7 +103,7 @@ public class SetterTester implements Tester {
 
   private void testWithValue(final PojoClass pojoClass, final Object classInstance, final PojoField fieldEntry,
                              final Object value, final String which) {
-    SameInstanceIdentityHandlerStub.registerIdentityHandlerStubForValue(value);
+    final SameInstanceIdentityHandlerStub stub = SameInstanceIdentityHandlerStub.registerFor(value);
     try {
       LoggerFactory.getLogger(this.getClass()).debug("Testing Field [{0}] with value [{1}]{2}",
           fieldEntry, safeToString(value), which);
@@ -124,7 +124,7 @@ public class SetterTester implements Tester {
                 + whatTheSetterDid(fieldEntry, valuesBefore, declaredValues(pojoClass, classInstance), value));
       }
     } finally {
-      SameInstanceIdentityHandlerStub.unregisterIdentityHandlerStubForValue(value);
+      stub.unregister();
     }
   }
 
