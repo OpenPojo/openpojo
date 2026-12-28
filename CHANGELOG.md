@@ -450,6 +450,11 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 
 ### Fixed
 
+- A plain generator registered for `List` or `Map` is now used for a parameterized field such as `List<String>` or
+  `Map<String, Integer>`, instead of being ignored in favour of the built-in generator (#327). The latest
+  registration for a type wins. A plain generator cannot see the type arguments, so a warning is logged when it
+  is used for a parameterized type; implement `ParameterizableRandomGenerator` to receive them.
+
 - `XMLGregorianCalendarRandomGenerator` builds values using proleptic Gregorian dates (`Instant` / `OffsetDateTime`)
   and `TimeZone.getDefault().getOffset(epochMillis)` across the full timestamp range (both negative BCE and positive
   CE years), mapping year `0` to `-1` and clamping `0-02-29` to `-1-02-28`, so generated values always answer

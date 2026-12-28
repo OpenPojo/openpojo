@@ -24,6 +24,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -49,6 +51,7 @@ import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.affirm.Affirm;
 import com.openpojo.validation.configuration.sample.AConstantGetter;
 import com.openpojo.validation.configuration.sample.AListOfNames;
+import com.openpojo.validation.configuration.sample.AMapOfScores;
 import com.openpojo.validation.configuration.sample.ATwicePrefixedField;
 import com.openpojo.validation.configuration.sample.prefixed.APrefixedField;
 import com.openpojo.validation.rule.Rule;
@@ -250,7 +253,7 @@ public class ValidatorConfigurationTest {
   }
 
   @Test
-  public void aPlainGeneratorGivesWayToTheDefaultForAParameterizedFieldAsItDoesForTheJvm() {
+  public void aPlainGeneratorIsUsedForAParameterizedField() {
     final List<Object> drawn = new ArrayList<Object>();
     ValidatorBuilder.create()
         .with(new Tester() {
@@ -263,7 +266,7 @@ public class ValidatorConfigurationTest {
         .build()
         .validate(PojoClassFactory.getPojoClass(AListOfNames.class));
 
-    Assert.assertEquals(ArrayList.class, drawn.get(0).getClass());
+    Assert.assertEquals(LinkedList.class, drawn.get(0).getClass());
     Assert.assertEquals(LinkedList.class, drawn.get(1).getClass());
   }
 
@@ -715,7 +718,25 @@ public class ValidatorConfigurationTest {
     return built.get(0);
   }
 
-  private static RandomGenerator plainLinkedLists() {
+  @Test
+public void aPlainMapGeneratorIsUsedForAParameterizedField() {
+  final List<Object> drawn = new ArrayList<Object>();
+  ValidatorBuilder.create()
+      .withRandomGenerator(plainTreeMaps())
+      .with(new Tester() {
+        public void run(PojoClass pojoClass) {
+          AMapOfScores instance = RandomFactory.getRandomValue(AMapOfScores.class);
+          drawn.add(instance.scores);
+          drawn.add(instance.everything);
+        }
+      })
+      .build()
+      .validate(PojoClassFactory.getPojoClass(AMapOfScores.class));
+  Assert.assertTrue(drawn.get(0) instanceof TreeMap);
+  Assert.assertTrue(drawn.get(1) instanceof TreeMap);
+}
+
+private static RandomGenerator plainLinkedLists() {
     return new RandomGenerator() {
       public Collection<Class<?>> getTypes() {
         return Collections.<Class<?>>singletonList(List.class);
@@ -727,7 +748,18 @@ public class ValidatorConfigurationTest {
     };
   }
 
-  private static RandomGenerator constantStrings() {
+  private static RandomGenerator plainTreeMaps() {
+  return new RandomGenerator() {
+    public Collection<Class<?>> getTypes() {
+      return Collections.<Class<?>>singletonList(Map.class);
+    }
+    public Object doGenerate(Class<?> type) {
+      return new TreeMap<Object, Object>();
+    }
+  };
+}
+
+private static RandomGenerator constantStrings() {
     return new RandomGenerator() {
       public Collection<Class<?>> getTypes() {
         return Collections.<Class<?>>singletonList(String.class);

@@ -47,8 +47,11 @@ public class DefaultRandomGeneratorService implements RandomGeneratorService {
   public void registerRandomGenerator(final RandomGenerator randomGenerator) {
     for (final Class<?> type : randomGenerator.getTypes()) {
       concreteRandomGenerator.put(type, randomGenerator);
-      if (randomGenerator instanceof ParameterizableRandomGenerator)
+      if (randomGenerator instanceof ParameterizableRandomGenerator) {
         concreteParameterizableRandomGenerators.put(type, (ParameterizableRandomGenerator) randomGenerator);
+      } else {
+        concreteParameterizableRandomGenerators.remove(type);
+      }
     }
   }
 
@@ -68,24 +71,45 @@ public class DefaultRandomGeneratorService implements RandomGeneratorService {
     if (!type.isParameterized())
       return getAppropriateRandomGenerator(type.getType(), concreteRandomGenerator);
 
-    return getAppropriateRandomGenerator(type.getType(), concreteParameterizableRandomGenerators);
+    final Class<?> rawType = type.getType();
+    RandomGenerator randomGenerator = concreteParameterizableRandomGenerators.get(rawType);
+    if (randomGenerator == null) {
+      randomGenerator = concreteRandomGenerator.get(rawType);
+    }
+    if (randomGenerator == null) {
+      randomGenerator = getAssignableRandomGenerator(rawType, concreteParameterizableRandomGenerators);
+    }
+    if (randomGenerator == null) {
+      randomGenerator = getAppropriateRandomGenerator(rawType, concreteRandomGenerator);
+    }
+    return randomGenerator;
   }
 
   @SuppressWarnings("unchecked")
   private RandomGenerator getAppropriateRandomGenerator(Class<?> type, Map randomGenerators) {
     RandomGenerator appropriateRandomGenerator = (RandomGenerator) randomGenerators.get(type);
     if (appropriateRandomGenerator == null) {
-      final List assignableTypes = getAssignableTypesForType(type, randomGenerators.keySet());
-      if (assignableTypes.size() == 0) {
-        appropriateRandomGenerator = getDefaultRandomGenerator();
-      } else {
-        final int pick = RandomSource.getRandom().nextInt(assignableTypes.size());
-        final Class<?> adaptToType = (Class<?>) assignableTypes.get(pick);
-        appropriateRandomGenerator = new RandomGeneratorAdapter(type, adaptToType, (RandomGenerator) randomGenerators.get
-            (adaptToType));
-      }
+      appropriateRandomGenerator = getAssignableRandomGenerator(type, randomGenerators);
+    }
+    if (appropriateRandomGenerator == null) {
+      appropriateRandomGenerator = getDefaultRandomGenerator();
     }
     return appropriateRandomGenerator;
+  }
+
+  @SuppressWarnings("unchecked")
+  private RandomGenerator getAssignableRandomGenerator(Class<?> type, Map randomGenerators) {
+    final List assignableTypes = getAssignableTypesForType(type, randomGenerators.keySet());
+    if (assignableTypes.size() == 0) {
+      return null;
+    }
+    final int pick = RandomSource.getRandom().nextInt(assignableTypes.size());
+    final Class<?> adaptToType = (Class<?>) assignableTypes.get(pick);
+    final RandomGenerator adapted = (RandomGenerator) randomGenerators.get(adaptToType);
+    if (adapted instanceof ParameterizableRandomGenerator) {
+      return new ParameterizableRandomGeneratorAdapter(type, adaptToType, adapted);
+    }
+    return new RandomGeneratorAdapter(type, adaptToType, adapted);
   }
 
   public Collection<Class<?>> getRegisteredTypes() {
