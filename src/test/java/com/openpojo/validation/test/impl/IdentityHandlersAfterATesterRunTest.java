@@ -81,15 +81,23 @@ public class IdentityHandlersAfterATesterRunTest {
   }
 
   @Test
-  public void getterTesterLeavesNoHandler() throws Exception {
+  public void getterTesterLeavesNoHandlerWhenTheClassPasses() throws Exception {
     assertNoHandlerIsLeftByAPassingRun(new GetterTester(), Good_AGetterAndSetterClass.class);
+  }
+
+  @Test
+  public void getterTesterLeavesNoHandlerWhenTheClassFails() throws Exception {
     assertNoHandlerIsLeftByAFailingRun(new GetterTester(), Bad_AGetterAndSetterClass.class,
         "Getter returned non equal value");
   }
 
   @Test
-  public void setterTesterLeavesNoHandler() throws Exception {
+  public void setterTesterLeavesNoHandlerWhenTheClassPasses() throws Exception {
     assertNoHandlerIsLeftByAPassingRun(new SetterTester(), Good_AGetterAndSetterClass.class);
+  }
+
+  @Test
+  public void setterTesterLeavesNoHandlerWhenTheClassFails() throws Exception {
     assertNoHandlerIsLeftByAFailingRun(new SetterTester(), Bad_AGetterAndSetterClass.class,
         "Setter test failed");
   }
