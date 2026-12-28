@@ -98,6 +98,23 @@ hide:
 <p class="op-punchline"><span class="op-punchline__label">Note</span> Add a field and forget its setter:
 <span class="op-mark op-mark--pink">the test fails.</span> You didn't touch the test.</p>
 
+=== "Maven"
+
+    ```xml
+    <dependency>
+      <groupId>com.openpojo</groupId>
+      <artifactId>openpojo</artifactId>
+      <version>1.0.0</version>
+      <scope>test</scope>
+    </dependency>
+    ```
+
+=== "Gradle"
+
+    ```groovy
+    testImplementation 'com.openpojo:openpojo:1.0.0'
+    ```
+
 <div class="op-cards op-cards--home">
 <a class="op-card op-card--mint" href="tutorial/"><strong>Learn</strong><span>6 steps, 15 minutes.</span></a>
 <a class="op-card op-card--yellow" href="how-it-works/"><strong>How it works</strong><span>The parts, in diagrams.</span></a>

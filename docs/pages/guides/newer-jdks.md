@@ -85,6 +85,10 @@ write a field fail, naming the flag that opens the package:
 
 `opens shop.model to com.openpojo;` in the module's `module-info.java` does the same.
 
+In a Maven build whose `module-info.java` does not require OpenPojo, Surefire runs your module on the module path
+and OpenPojo on the class path. The flag the failure names then ends in `=ALL-UNNAMED`. `opens shop.model;` in
+`module-info.java` opens the package there too; `opens shop.model to com.openpojo;` does not.
+
 ## Writing final fields
 
 OpenPojo's testers never write final fields. Your own `PojoField.set` on one does: JDK 26 warns, later JDKs refuse

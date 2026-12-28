@@ -2,9 +2,22 @@
 
 <div class="op-step" markdown><span class="op-time">3 min</span></div>
 
-```java
---8<-- "tutorial/FirstTest.java:test"
-```
+=== "JUnit 4"
+
+    ```java
+    --8<-- "tutorial/FirstTest.java:test"
+    ```
+
+=== "JUnit 5"
+
+    ```java
+    --8<-- "tutorial/junit5/FirstTest.java:test"
+    ```
+
+A JUnit 4 `@Test` in a JUnit 5 build may never run: without the vintage engine, Maven's Surefire 3.5 reports
+0 tests and a green build.
+
+Five of these imports come from packages named `impl`. They are API: [Compatibility](../reference/compatibility.md).
 
 ??? example "Customer.java"
 

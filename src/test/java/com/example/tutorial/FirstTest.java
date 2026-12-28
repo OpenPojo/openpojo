@@ -17,6 +17,7 @@
  */
 package com.example.tutorial;
 
+// --8<-- [start:test]
 import com.example.tutorial.shop.Customer;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
@@ -27,7 +28,6 @@ import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
 import org.junit.Test;
 
-// --8<-- [start:test]
 public class FirstTest {
   @Test
   public void customerIsAWellFormedPojo() {
