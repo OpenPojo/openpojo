@@ -1,14 +1,19 @@
 name: Release
 
 # A pushed tag openpojo-<version> builds, signs and publishes that version to Maven Central, then creates the GitHub
-# release. Run it from the Actions tab for a dry run: the same signed build, kept as an artifact, with nothing
-# uploaded unless "publish" is ticked. The pom on master stays at the next -SNAPSHOT; the version comes from here.
+# release. Run it from the Actions tab for a dry run: the check, the tests and the same signed build, kept as an
+# artifact, with nothing uploaded. Only a tag publishes. The pom on master stays at the next -SNAPSHOT; the version
+# comes from here.
 #
 # The steps around it, from the dry run to the checks afterwards, are in RELEASING.md at the root of the repository.
 #
-# The job runs in the "release" environment, so every run, dry runs included, waits for a reviewer's approval and starts
-# only from master or an openpojo-* tag. The environment holds the secrets: CENTRAL_USERNAME and CENTRAL_PASSWORD (a
-# Central Portal user token), GPG_PRIVATE_KEY (armored) and GPG_PASSPHRASE.
+# The first job has no secret and needs no approval. It checks the commit (.github/scripts/release-check.sh: on master,
+# CI passed on it, the CHANGELOG's top heading names the version), then builds and runs the tests with the release
+# profile, unsigned. Only then does the second job ask for approval: it runs in the "release" environment, so on
+# every run, dry runs included, it waits for a reviewer, and it starts only from master or an openpojo-* tag. The
+# environment holds the secrets: CENTRAL_USERNAME and CENTRAL_PASSWORD (a Central Portal user token),
+# GPG_PRIVATE_KEY (armored) and GPG_PASSPHRASE. That job runs no test: it builds again from the same commit, signs
+# and, for a tag, uploads.
 #
 # The jars get a build provenance attestation; check one with: gh attestation verify <jar> -R OpenPojo/openpojo
 #
@@ -18,18 +23,19 @@ name: Release
 # pages. A dry run publishes nothing, nor does a version with a suffix, such as 1.1.0-RC1. mike keeps the branch's
 # CNAME and every file it did not deploy.
 
+# What the list of runs shows, so a run that waits for approval reads as what it will do.
+run-name: >-
+  ${{ github.event_name == 'push' && format('Publish {0}', github.ref_name)
+  || format('Dry run of {0}', inputs.version) }}
+
 on:
   push:
     tags: ['openpojo-*']
   workflow_dispatch:
     inputs:
       version:
-        description: Version to build, for example 1.0.0
+        description: Version to build as a dry run, for example 1.0.0 (nothing is uploaded)
         required: true
-      publish:
-        description: Upload to Maven Central (no GitHub release is made without a tag)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -39,8 +45,70 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Check and test ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+    if: github.repository == 'OpenPojo/openpojo'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To find the CI run of the commit
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # All of master's history: the check asks whether this commit is on master.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose the version
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version="${GITHUB_REF_NAME#openpojo-}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]] || [[ "$version" == *SNAPSHOT* ]]; then
+            echo "::error::[$version] is not a release version such as 1.0.0"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/scripts/release-check.sh "$VERSION"
+
+      # No Maven cache, as in the release job: what is tested is built from what Maven Central serves this run.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 21
+
+      - name: Set the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./mvnw -B -ntp org.codehaus.mojo:versions-maven-plugin:2.26.0:set \
+            org.codehaus.mojo:versions-maven-plugin:2.26.0:set-scm-tag \
+            -DnewVersion="$VERSION" -DnewTag="openpojo-$VERSION" -DgenerateBackupPoms=false
+
+      # The release job's build without its secrets: every test, and the sources and Javadoc jars. This job has no
+      # signing key, so signing is skipped.
+      - name: Build and test with the release profile
+        run: ./mvnw -B -ntp -Prelease verify -Dgpg.skip=true
+
   release:
-    name: Release ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+    name: >-
+      ${{ github.event_name == 'push' && format('Publish {0} to Maven Central', github.ref_name)
+      || format('Dry run of {0}', inputs.version) }}
+    needs: test
     if: github.repository == 'OpenPojo/openpojo'
     runs-on: ubuntu-latest
     environment: release
@@ -51,6 +119,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # No Maven cache: what this job signs is built from what Maven Central serves this run, not from files another
       # run left behind. A refused download fails the run before anything is uploaded; run it again.
@@ -64,49 +134,29 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase-env-var: MAVEN_GPG_PASSPHRASE
 
-      - name: Choose the version
-        id: version
-        shell: bash
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_PUBLISH: ${{ inputs.publish }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            version="${GITHUB_REF_NAME#openpojo-}"
-            publish=true
-          else
-            version="$INPUT_VERSION"
-            publish="$INPUT_PUBLISH"
-          fi
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]] || [[ "$version" == *SNAPSHOT* ]]; then
-            echo "::error::[$version] is not a release version such as 1.0.0"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
-
       - name: Set the version
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.test.outputs.version }}
         # The pom also gets the release's tag in <scm>, and versions:set moves project.build.outputTimestamp to now.
         run: |
           ./mvnw -B -ntp org.codehaus.mojo:versions-maven-plugin:2.26.0:set \
             org.codehaus.mojo:versions-maven-plugin:2.26.0:set-scm-tag \
             -DnewVersion="$VERSION" -DnewTag="openpojo-$VERSION" -DgenerateBackupPoms=false
 
-      - name: Build, sign and ${{ steps.version.outputs.publish == 'true' && 'publish' || 'bundle' }}
+      - name: Build, sign and ${{ github.event_name == 'push' && 'publish' || 'bundle' }}
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          SKIP_UPLOAD: ${{ steps.version.outputs.publish != 'true' }}
-        # skipUpload still builds and signs the bundle; skipPublishing would skip the bundle too.
-        run: ./mvnw -B -ntp -Prelease deploy -DskipUpload="$SKIP_UPLOAD"
+          # Only a tag uploads. skipUpload still builds and signs the bundle; skipPublishing would skip the bundle too.
+          SKIP_UPLOAD: ${{ github.event_name != 'push' }}
+        # The test job ran the tests of this commit; none runs here, beside the secrets.
+        run: ./mvnw -B -ntp -Prelease deploy -DskipTests -DskipUpload="$SKIP_UPLOAD"
 
       - name: Keep the signed bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: openpojo-${{ steps.version.outputs.version }}-bundle
+          name: openpojo-${{ needs.test.outputs.version }}-bundle
           path: target/central-publishing/central-bundle.zip
           if-no-files-found: error
 
@@ -119,7 +169,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
           gh release create "$GITHUB_REF_NAME" --generate-notes --title "OpenPojo $VERSION" \
             "target/openpojo-$VERSION.jar" \

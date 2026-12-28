@@ -26,7 +26,7 @@ jobs:
         java: [8, 11, 17, 21, 25, 27]
         mode: [standard]
         include:
-          # The quality leg: the API check, and the classes and PMD reports the code report uses.
+          # The quality leg: the API check, the release profile, and the classes and PMD reports the code report uses.
           - java: 21
             mode: standard
             quality: true
@@ -55,8 +55,9 @@ jobs:
             ${{ matrix.java }}
           cache: maven
           # Every leg restores the Maven cache. Of the Linux legs only the quality leg saves it: it needs every file
-          # the others need, and the API check's. The leg that finishes first would save a cache without those, and a
-          # leg that has to fetch a file can be refused by Maven Central with HTTP 429 (#307). Windows saves its own.
+          # the others need, the API check's and the release profile's. The leg that finishes first would save a cache
+          # without those, and a leg that has to fetch a file can be refused by Maven Central with HTTP 429 (#307).
+          # Windows saves its own.
           # The same input keeps those legs from saving a JDK they download: after a Corretto update of JDK 8, 11, 17,
           # 25 or 27, its legs download it on each run, in about the time a cache restore takes.
           cache-read-only: ${{ !matrix.quality && matrix.mode != 'windows' }}
@@ -85,9 +86,10 @@ jobs:
           NO_OPENS: ${{ matrix.mode == 'no-opens' && '-Dsurefire.moduleArgs=' || '' }}
           # Every leg's verify fails on a PMD finding or an unreviewed duplicate (the pom's pmd-gate and cpd-gate) and
           # writes the PMD and CPD reports. The quality leg also fails on an API break against the last release (the
-          # api-check profile).
-          API_CHECK: ${{ matrix.quality && '-Papi-check' || '' }}
-        run: ./mvnw -B -ntp verify $API_CHECK $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
+          # api-check profile), and builds with the release profile, unsigned, so that the Release workflow is not the
+          # first to build new code with it.
+          QUALITY: ${{ matrix.quality && '-Papi-check -Prelease -Dgpg.skip=true' || '' }}
+        run: ./mvnw -B -ntp verify $QUALITY $NO_OPENS "-Dsurefire.extraArgs=$EXTRA_ARGS"
 
       # Without the share its tests are skipped, which would leave this leg green.
       - name: Check that the network share tests ran
@@ -154,7 +156,8 @@ jobs:
           # Without main code to test it finishes first, with few of the dependencies the other jobs need.
           cache-read-only: true
 
-      # A bug in the scripts could pass a pull request that should fail: their tests run first.
+      # A bug in the scripts could pass a pull request that should fail: their tests run first. The tests of the
+      # Release workflow's check, release-check.sh, run with them.
       - name: Test the report scripts
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .github/scripts -v
 
