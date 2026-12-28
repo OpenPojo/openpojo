@@ -87,7 +87,11 @@ jobs:
       - name: Set the version
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: ./mvnw -B -ntp org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+        # The pom also gets the release's tag in <scm>, and versions:set moves project.build.outputTimestamp to now.
+        run: |
+          ./mvnw -B -ntp org.codehaus.mojo:versions-maven-plugin:2.26.0:set \
+            org.codehaus.mojo:versions-maven-plugin:2.26.0:set-scm-tag \
+            -DnewVersion="$VERSION" -DnewTag="openpojo-$VERSION" -DgenerateBackupPoms=false
 
       - name: Build, sign and ${{ steps.version.outputs.publish == 'true' && 'publish' || 'bundle' }}
         env:

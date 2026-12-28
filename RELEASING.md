@@ -16,7 +16,7 @@ V=1.0.0
    tag. The install snippets, the "latest release" links and the upgrade guide show the new version:
 
    ```bash
-   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`' \
+   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`|V=[0-9]' \
      -- README.md docs/pages
    ```
 
@@ -82,9 +82,10 @@ gh run list --workflow release.yml --event push --branch "openpojo-$V"
 
 Its two jobs:
 
-- **Release** sets the pom to the version, builds, signs and uploads to Central, which publishes it on its own
-  (`autoPublish`). It keeps the signed bundle as an artifact, attests the jars, and creates the GitHub release
-  `openpojo-$V` with the three jars and notes listing the pull requests merged since the last tag.
+- **Release** sets the pom to the version, its `<scm>` tag and its build timestamp, builds, signs and uploads to
+  Central, which publishes it on its own (`autoPublish`). It keeps the signed bundle as an artifact, attests the jars,
+  and creates the GitHub release `openpojo-$V` with the three jars and notes listing the pull requests merged since
+  the last tag.
 - **Publish the site**, once Release succeeds, and only for a version without a suffix: builds the Javadoc and the site
   from the tag, and mike commits it to the `gh-pages` branch as the minor, `1.0` for 1.0.0 and 1.0.1. The newest minor
   also becomes `stable`, which openpojo.com opens. GitHub Pages then serves the branch.
@@ -138,6 +139,7 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 - `api.baseline.version` moves to the release, so japicmp compares the next changes with it. Remove the `<exclude>`s
   in the `api-check` profile for breaks the release shipped; keep `*.internal.*`.
 - After a minor, the pom moves to the next minor's snapshot: 1.1.0-SNAPSHOT after 1.0.0. After a patch it already is.
+  Its `project.build.outputTimestamp` moves with the version, to the time of the command.
 - The CHANGELOG gets an empty `## Unreleased (1.1.0)` above the dated section.
 - `verify -Papi-check` passes, which shows japicmp found the release on Central.
 
@@ -296,7 +298,7 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
 ## Once, at 1.0.0
 
 1. **Before the tag**, in the CHANGELOG's pull request: shrink the README to the site's summary, with 1.0.0 in its
-   install snippets and a link to openpojo.com.
+   install snippets and a link to openpojo.com. Keep its "Verifying a download" section: it names the signing key.
 2. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
    to `stable`. It stops at the first error, so nothing is committed outside the worktree:
 

@@ -29,7 +29,7 @@
     * Make Testing as easy as possible.
     * Simplifying identity management (hashCode / equals) using annotation.
   </description>
-  <url>https://github.com/OpenPojo/openpojo</url>
+  <url>https://openpojo.com</url>
 
   <inceptionYear>2010</inceptionYear>
 
@@ -72,6 +72,11 @@
     <asm.oldest.version>9.0</asm.oldest.version>
     <hamcrest.version>3.0</hamcrest.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+    <!-- The date of every entry in the jars, so that building the same pom twice, on the same system and JDK,
+         gives the same bytes.
+         versions:set moves it to the time it runs whenever it changes the version: in the release workflow, so the
+         published POM carries the release's, and here when the pom moves to the next snapshot. -->
+    <project.build.outputTimestamp>2026-12-27T00:00:00Z</project.build.outputTimestamp>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <junit.version>4.13.2</junit.version>
@@ -120,10 +125,17 @@
   <dependencies>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
-      <artifactId>log4j-core</artifactId>
+      <artifactId>log4j-api</artifactId>
       <version>${log4j2.version}</version>
       <scope>provided</scope>
       <optional>true</optional>
+    </dependency>
+    <dependency>
+      <!-- The tests read what Log4J2Logger logs through Log4j's own appenders. -->
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>${log4j2.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -204,6 +216,13 @@
 
 
   <build>
+    <resources>
+      <resource>
+        <!-- The licence-in-every-jar execution below fills it. The folder's name matters: it is the one resource
+             folder maven-javadoc-plugin's jar goal adds to the Javadoc jar. -->
+        <directory>${project.build.directory}/maven-shared-archive-resources</directory>
+      </resource>
+    </resources>
     <testResources>
       <testResource>
         <directory>src/test/java</directory>
@@ -297,6 +316,33 @@
       </plugins>
     </pluginManagement>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <!-- META-INF/LICENSE and META-INF/NOTICE in the main, sources and Javadoc jars, from the files at the
+                 root of the repository. -->
+            <id>licence-in-every-jar</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/maven-shared-archive-resources/META-INF</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}</directory>
+                  <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
@@ -589,6 +635,10 @@
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-javadoc-plugin</artifactId>
             <version>${maven-javadoc-plugin.version}</version>
+            <configuration>
+              <!-- Packages named internal are not API: the Javadoc jar leaves them out, as the site's does. -->
+              <excludePackageNames>*.internal:*.internal.*</excludePackageNames>
+            </configuration>
             <executions>
               <execution>
                 <id>attach-javadocs</id>

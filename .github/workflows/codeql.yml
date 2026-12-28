@@ -1,0 +1,60 @@
+name: CodeQL
+
+# CodeQL's scan of the Java sources and of these workflows, on every push to master, on every pull request and weekly,
+# since new queries find things without a push. The findings go to code scanning.
+#
+# It is a workflow, and not GitHub's default setup, so that a pull request from a fork is scanned too: default setup
+# starts no scan for one, and the master ruleset merges nothing without CodeQL's result. Default setup must stay off,
+# in the organisation's security configuration too, since GitHub takes no CodeQL upload from a workflow while it is on.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: '15 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    # A scan takes about two minutes, and the ruleset holds a pull request while one is running.
+    timeout-minutes: 15
+    # security-events: write uploads the findings. A pull request from a fork gets a read-only token, and code scanning
+    # takes its upload all the same.
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, java-kotlin]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # What default setup ran: the security-extended queries, on sources that are read and not compiled. For Java it
+      # still runs the Maven wrapper of the commit it scans to fetch the dependencies, so a pull request's mvnw, .mvn
+      # and pom.xml run here as they do in CI.
+      - name: Set up CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+          dependency-caching: true
+
+      - name: Scan and upload the findings
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          # The categories default setup used.
+          category: /language:${{ matrix.language }}
