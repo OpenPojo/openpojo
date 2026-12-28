@@ -49,7 +49,7 @@ public class BusinessIdentityTesterTest {
    */
   @Test
   public void anEqualsThatAlwaysAnswersTrueFailsForEverySeed() {
-    affirmFailsForEverySeed(ABusinessPojoWhoseEqualsIsAlwaysTrue.class);
+    assertFailsOnEverySeed(ABusinessPojoWhoseEqualsIsAlwaysTrue.class);
   }
 
   /**
@@ -58,10 +58,10 @@ public class BusinessIdentityTesterTest {
    */
   @Test
   public void aHashCodeThatKeepsItsFirstAnswerFailsForEverySeed() {
-    affirmFailsForEverySeed(ABusinessPojoThatKeepsItsFirstHashCode.class);
+    assertFailsOnEverySeed(ABusinessPojoThatKeepsItsFirstHashCode.class);
   }
 
-  private static void affirmFailsForEverySeed(Class<?> clazz) {
+  private static void assertFailsOnEverySeed(Class<?> clazz) {
     final PojoClass pojoClass = PojoClassFactory.getPojoClass(clazz);
     for (long seed = 1; seed <= SEEDS; seed++) {
       try {
