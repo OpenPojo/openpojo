@@ -2,7 +2,8 @@
 
 The [Release workflow](.github/workflows/release.yml) builds, signs and uploads a release to Maven Central, creates
 its GitHub release and publishes its documentation site, [openpojo.com](https://openpojo.com). These are the steps
-around it, in order. Each run waits in the `release` environment for its reviewer, oshoukry, to approve it.
+around it, in order. Each run first checks its commit and runs the tests, with no secret; then it waits in the
+`release` environment for its reviewer, oshoukry, to approve the job that signs.
 
 Set the version in your shell first; the commands below use it:
 
@@ -29,14 +30,19 @@ V=1.0.0
    gh run list --workflow docs.yml --event push --commit $(git rev-parse origin/master)
    ```
 
-3. **Dry run**, from the Actions tab (Release, Run workflow, "publish" left unticked) or:
+3. **Dry run**, from the Actions tab (Release, Run workflow) or:
 
    ```bash
    gh workflow run release.yml --ref master -f version=$V
    ```
 
-   On the run's page, press Review deployments, tick `release`, then Approve and deploy. Once it is green, check
-   that its artifact holds the jar, sources, Javadoc and pom, each with an `.asc` signature:
+   A run started by hand never uploads; only a tag publishes. The run is titled "Dry run of 1.0.0". Its first job,
+   "Check and test 1.0.0", needs no approval and stops the run unless the commit is on master, CI passed on it (step
+   2) and the CHANGELOG's top heading is `## 1.0.0 (YYYY-MM-DD)` or, for a dry run only, `## Unreleased (1.0.0)`;
+   a version with a suffix has no section and skips that test. Then it builds and runs the tests with the release
+   profile, unsigned. Once it has passed, the job "Dry run of 1.0.0" waits: on the run's page, press Review
+   deployments, tick `release`, then Approve and deploy. Once it is green, check that its artifact holds the jar,
+   sources, Javadoc and pom, each with an `.asc` signature:
 
    ```bash
    R=$(gh run list --workflow release.yml --event workflow_dispatch --branch master --limit 1 \
@@ -47,18 +53,18 @@ V=1.0.0
 
 ## 2. The tag
 
-Tag the commit the dry run built. It stops instead of tagging unless `R` is a passing dry run of `V` on master that
-only bundled (publish unticked), CI and Docs passed on that commit, and its CHANGELOG dates `V`, as in
-`## 1.0.0 (2026-12-28)` (a release candidate, any version with a suffix, has no section). Release runs take turns,
-and one waiting for approval holds the tag's run back, so first reject any that waits
-(`gh run list --workflow release.yml --status waiting`; on its page, Review deployments, Reject):
+Tag the commit the dry run built. It stops instead of tagging unless `R` is a passing dry run of `V` on master, CI
+and Docs passed on that commit, and its CHANGELOG dates `V`, as in `## 1.0.0 (2026-12-28)` (a release candidate,
+any version with a suffix, has no section). Release runs take turns, and one that still runs its first job or waits
+for approval holds the tag's run back. So first cancel any that still runs and reject any that waits
+(`gh run list --workflow release.yml --status in_progress`, then the same with `--status waiting`; on its page,
+Cancel workflow, or Review deployments, Reject):
 
 ```bash
 git fetch origin
-Q='select(.conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "master")
-  | select(any(.jobs[].steps[]; .name == "Build, sign and bundle"))'
+Q='select(.conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "master")'
 C=$(gh run view "${R:?set R to the dry run}" --json conclusion,event,headBranch,headSha,jobs \
-  -q "$Q | select(any(.jobs[]; .name == \"Release ${V:?}\")) | .headSha")
+  -q "$Q | select(any(.jobs[]; .name == \"Dry run of ${V:?}\")) | .headSha")
 CI=$(gh run list --workflow ci.yml --event push --commit "${C:?R is not a passing dry run of V}" --limit 1 \
   --json conclusion -q '.[0].conclusion')
 DOCS=$(gh run list --workflow docs.yml --event push --commit "${C:?}" --limit 1 --json conclusion -q '.[0].conclusion')
@@ -73,20 +79,27 @@ fi
 
 A CI or Docs run that shows `cancelled` was stopped by a newer push to master: once the newer run has finished,
 re-run it from its page, or dry-run the newer commit. A pushed `openpojo-*` tag can't be moved or deleted (ruleset
-"release tags"), so a wrong one costs its version number. Once the tag's run shows on the Actions tab, approve it as
-for the dry run; if another Release run queued after it and cancelled it, re-run it from its page:
+"release tags"), so a wrong one costs its version number. The tag's run makes the same check as the dry run, and
+for a tag the CHANGELOG's top heading has to be the dated one; a tag it refuses for its commit or its CHANGELOG is
+such a wrong one. The run is titled "Publish openpojo-1.0.0". Once it shows on the Actions tab and its first job has
+passed, approve it as for the dry run; if another Release run queued after it and cancelled it, re-run it from its
+page:
 
 ```bash
 gh run list --workflow release.yml --event push --branch "openpojo-$V"
 ```
 
-Its two jobs:
+Its three jobs:
 
-- **Release** sets the pom to the version, its `<scm>` tag and its build timestamp, builds, signs and uploads to
+- **Check and test openpojo-$V** has no secret and needs no approval. It runs the check
+  ([release-check.sh](.github/scripts/release-check.sh)), sets the pom to the version and runs the tests with the
+  release profile, unsigned.
+- **Publish openpojo-$V to Maven Central**, once that has passed and you have approved it, sets the pom to the
+  version, its `<scm>` tag and its build timestamp, builds again without running the tests, signs and uploads to
   Central, which publishes it on its own (`autoPublish`). It keeps the signed bundle as an artifact, attests the jars,
   and creates the GitHub release `openpojo-$V` with the three jars and notes listing the pull requests merged since
   the last tag.
-- **Publish the site**, once Release succeeds, and only for a version without a suffix: builds the Javadoc and the site
+- **Publish the site**, once that succeeds, and only for a version without a suffix: builds the Javadoc and the site
   from the tag, and mike commits it to the `gh-pages` branch as the minor, `1.0` for 1.0.0 and 1.0.1. The newest minor
   also becomes `stable`, which openpojo.com opens. GitHub Pages then serves the branch.
 
@@ -148,8 +161,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 - **A minor**, 1.1.0: every step above.
 - **A patch from master**, 1.0.1 while master builds 1.1.0, when its Unreleased section has nothing under Behaviour
   changes, Added, Deprecated or Removed, and no fix that makes a rule or tester stricter: every step above. The
-  Unreleased section is dated as 1.0.1, a new `## Unreleased (1.1.0)` opens and the pom stays. The site replaces
-  openpojo.com/1.0/.
+  Unreleased section is dated as 1.0.1 and the pom stays; the new `## Unreleased (1.1.0)` opens only after the
+  release, in section 4's pull request, because the workflow's check reads the CHANGELOG's top heading. For the same
+  reason a dry run of the patch passes only once the section is dated. The site replaces openpojo.com/1.0/.
 - **A patch to an older minor**, 1.0.1 after 1.1.0. Name the branch, its newest release so far and the newest final
   release overall; the commands below use them with `V`, the patch you are releasing:
 
@@ -179,22 +193,37 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   through pull requests into the branch, which CI runs. What a patch from master may not hold stays out of it too:
   anything for Behaviour changes, Added, Deprecated or Removed, and a fix that makes a rule or tester stricter. Date its
   CHANGELOG there and move the install snippets in `docs/pages` on (step 1.1's `git grep`): its site is built from the
-  tag. There is no dry run: the environment starts one only from master, and CI runs on pushes to master only, so run CI
-  on the branch's tip and tag the commit that run checked once it is green. Docs has no manual run, so check that it
-  passed on the last pull request merged into the branch (`gh pr checks` with its number). Note the tip first, so an
-  older run can't stand in for it:
+  tag. The tag's run uses the branch's own copy of the workflow and of its check, and that check passes only a commit
+  on master whose CI ran for a push. So in the first pull request into the branch, widen
+  `.github/scripts/release-check.sh` there to the branch and its CI run started by hand: the three places are its
+  `refs/remotes/origin/master`, its `--branch master` and its `--event push`, and `test_release_check.py` holds the
+  same three. Until then the tag's run stops at its first job, and the tag has cost the patch its version number.
+  There is no dry run that signs: a run started by hand from the branch runs the first job, and the environment
+  starts the signing job only from master or a tag. CI runs on pushes to master only, so run CI on the branch's tip
+  and tag the commit that run checked once it is green. Docs has no manual run, so check that it passed on the last
+  pull request merged into the branch (`gh pr checks` with its number). Note the tip first, so an older run can't
+  stand in for it:
 
   ```bash
   T= && git fetch origin && T=$(git rev-parse --verify -q "origin/${B:?}") && gh workflow run ci.yml --ref "$B"
   ```
 
-  Once the run shows on the Actions tab, wait for it; the tag stops unless the CHANGELOG at the tip dates `V` and
-  that run passes:
+  Once the run shows on the Actions tab, wait for it. When it is green, rehearse the branch's check with the
+  CHANGELOG already dated: start a Release run by hand from the branch and see its first job, "Check and test", pass
+  on the tip. The run then ends failed at the signing job, which the environment does not start from a branch:
+
+  ```bash
+  gh workflow run release.yml --ref "${B:?}" -f version=${V:?}
+  ```
+
+  Then tag; it stops unless the CHANGELOG's top heading at the tip dates `V`, which the tag's run asks for too, and
+  the CI run passed:
 
   ```bash
   RUN=$(gh run list --workflow ci.yml --event workflow_dispatch --commit "${T:?}" --limit 1 \
     --json databaseId -q '.[0].databaseId')
-  if git show "${T:?}:CHANGELOG.md" | grep -F "## ${V:?} (" | grep -qE '^## [^ ]+ \([0-9]{4}-[0-9]{2}-[0-9]{2}\)'; then
+  if git show "${T:?}:CHANGELOG.md" | grep -m 1 '^## ' | grep -F "## ${V:?} (" \
+    | grep -qxE '## [^ ]+ \([0-9]{4}-[0-9]{2}-[0-9]{2}\)'; then
     gh run watch "${RUN:?no CI run for the tip yet}" --exit-status \
       && git tag -a "openpojo-$V" -m "OpenPojo $V" "$T" && git push origin "openpojo-$V"
   else
@@ -205,7 +234,7 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
   The site replaces only openpojo.com/1.0/ and `stable` stays. The new GitHub release is marked Latest, so give that
   back. GitHub may start its notes at the newest tag, which the branch doesn't hold, so make them again from `Z`,
   before you move `Z` on; the notes change only when the new ones could be made. Copy the release's CHANGELOG
-  section to master's; the baseline on master stays.
+  section to master's, below its `## Unreleased` section, which stays the top heading; the baseline on master stays.
 
   ```bash
   gh release edit "openpojo-${L:?}" --latest
@@ -232,17 +261,25 @@ First look in the [Central Portal](https://central.sonatype.com/publishing/deplo
 it when its deployment is publishing or published. While it is pending, validating or validated, wait until it
 moves on. A failed one never reached Central: drop it there, then go on as for nothing reaching Central.
 
+- **The check refused the commit** (the first job stopped at "Check the commit", before anything was built): its
+  error says which test. When CI had not passed, look for CI's run of that commit's push to master
+  (`gh run list --workflow ci.yml --branch master --event push --commit <sha>`): wait for it, or re-run it if it
+  failed or was cancelled, then press Re-run failed jobs. If it lists nothing, the commit never was master's head,
+  as a pull request's own commit under its merge commit, and no run will come. A dry run refused for another reason
+  is started again, from master or with the version the CHANGELOG names. A tag whose commit is not on master or
+  never was its head, or whose CHANGELOG does not date the version, can never pass: release the next patch, as
+  below for a fix that needs a change.
 - **Nothing reached Central** (a failed build or test, signing, a 429 from Maven Central): press Re-run failed jobs on
-  the run's page and approve it again. When the fix needs a change, merge it and release the next patch: the tag stays
-  where it is. In the fix's pull request, date the CHANGELOG section as the next patch, with a line saying the
-  version before it was tagged but never published, and move the install snippets on (step 1's `git grep`). Section 4
-  waits for the version that reaches Central. After that patch's run, check its release notes: if they start at the
-  unpublished tag, make them again from the last published version, as for a patch to an older minor, with `Z` set
-  to that version.
-- **Central has it, a later step failed**: don't re-run Release; Central refuses a version it already has. Once step
+  the run's page and, when it is the signing job that runs again, approve it again. When the fix needs a change,
+  merge it and release the next patch: the tag stays where it is. In the fix's pull request, date the CHANGELOG
+  section as the next patch, with a line saying the version before it was tagged but never published, and move the
+  install snippets on (step 1's `git grep`). Section 4 waits for the version that reaches Central. After that
+  patch's run, check its release notes: if they start at the unpublished tag, make them again from the last
+  published version, as for a patch to an older minor, with `Z` set to that version.
+- **Central has it, a later step failed**: don't re-run the job; Central refuses a version it already has. Once step
   3's Central check finds the jar, make the GitHub release from the jars on Central, the published files, not the dry
-  run's. Then, for a final release, publish the site by hand, as below: its job runs only after Release succeeds; a
-  release candidate has no site. It creates the release only once all three jars downloaded:
+  run's. Then, for a final release, publish the site by hand, as below: its job runs only after the publishing job
+  succeeds; a release candidate has no site. It creates the release only once all three jars downloaded:
 
   ```bash
   D=/tmp/openpojo-$V-release && rm -rf $D && mkdir -p $D && ALL=yes
@@ -265,7 +302,8 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
     | gh release edit "openpojo-$V" -R OpenPojo/openpojo --notes-file -
   ```
 
-- **Publish the site failed**: press Re-run failed jobs. Release doesn't run again, so nothing goes to Central twice.
+- **Publish the site failed**: press Re-run failed jobs. The publishing job doesn't run again, so nothing goes to
+  Central twice.
 - **The site by hand**, as the job does it, with JDK 9 or later, Python 3.11 or later and `jq`, for a final release
   only: like the job, it stops for a version with a suffix. It builds from a worktree of the tag and stops at the
   first error, so nothing is published if the tag is missing or the site's versions can't be listed. `stable` moves
