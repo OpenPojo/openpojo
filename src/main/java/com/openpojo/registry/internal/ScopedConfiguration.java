@@ -279,7 +279,7 @@ public final class ScopedConfiguration {
     public RandomGenerator getRandomGeneratorByParameterizable(Parameterizable type) {
       if (!type.isParameterized())
         return getRandomGeneratorByType(type.getType());
-      if (generatesParameterized(overrides, type.getType()))
+      if (overrides.getRegisteredTypes().contains(type.getType()))
         return overrides.getRandomGeneratorByParameterizable(type);
       if (generatesParameterized(defaults(), type.getType()))
         return defaults().getRandomGeneratorByParameterizable(type);
