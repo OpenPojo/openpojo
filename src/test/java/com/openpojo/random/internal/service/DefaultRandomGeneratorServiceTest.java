@@ -36,7 +36,7 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.Parameterizable;
-import com.openpojo.reflection.impl.ParameterizableFactory;
+import com.openpojo.reflection.internal.impl.ParameterizableFactory;
 import com.openpojo.validation.affirm.Affirm;
 import org.junit.Assert;
 import org.junit.Before;
