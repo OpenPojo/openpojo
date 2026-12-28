@@ -649,6 +649,14 @@ runs on Java 8 (#171).
 - Each release's jars carry a build provenance attestation (#256): `gh attestation verify <jar> -R OpenPojo/openpojo`
   checks that a jar was built on GitHub by this repository's workflow. The release job runs only after a maintainer
   approves it.
+- What 1.0.0 puts on Maven Central (#303): the main, sources and Javadoc jars each hold the licence and a `NOTICE`
+  under `META-INF`. The Javadoc jar leaves out the packages named `internal`. The POM names the release's tag and
+  https://openpojo.com, and lists `log4j-api`, the part of Log4j 2 that OpenPojo uses, as its optional Log4j
+  dependency. It also carries `project.build.outputTimestamp`, set at each release: every entry in the jars is dated
+  with it, so the same POM built twice on the same system and JDK gives the same jars byte for byte.
+- Releases from 1.0.0 on are signed with a new key, `7B09 0EEC 4DE8 5535 638A  14CF 4990 9E3C 45BD CE8D`; 0.8.11 to
+  0.9.1 were signed with `23D1 81EA 25F5 0820 10AC  D475 874E 8DCF CBE9 B32B`. A build that pins the signing key
+  needs the new one. "Verifying a download", in the README and on the site, has the commands (#303).
 
 ### Upgrading from 0.9.1
 

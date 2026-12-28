@@ -30,6 +30,7 @@ nav:
   - Guides:
       - guides/newer-jdks.md
       - guides/upgrading.md
+      - guides/verifying-a-download.md
   - Troubleshooting: troubleshooting.md
   - Reference:
       - reference/cheat-sheet.md
