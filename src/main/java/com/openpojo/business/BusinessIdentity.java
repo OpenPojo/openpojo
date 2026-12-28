@@ -34,7 +34,7 @@ import com.openpojo.business.internal.utils.OnePassIdentity;
  * your equals and hashCode methods.
  * <br>
  * The toString method can be called even if your POJOs aren't configured with a BusinessKey, it is simply an easy way
- * to print in clean normalized way ALL contents of a Java Class.
+ * to print in clean normalized way every field the class declares, static ones too, and none it inherits.
  * <br>
  *
  * <strong>Note:</strong><br>

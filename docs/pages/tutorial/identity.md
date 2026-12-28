@@ -55,7 +55,8 @@ Test it:
         ```
 
     - A subclass is never equal to its parent, proxies included.
-    - `toString` prints every field. Write your own if one is secret.
+    - `toString` prints every field the class declares, static ones too, and none it inherits. Write your own if one
+      is secret.
     - Don't change a key while the object is in a `HashSet`.
 
     Inside: [Identity, inside](../how-it-works/identity.md).

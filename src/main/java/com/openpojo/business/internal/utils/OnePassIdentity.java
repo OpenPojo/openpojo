@@ -24,7 +24,7 @@ import com.openpojo.business.internal.identity.DefaultIdentityHandler;
 
 /**
  * What the built-in {@link DefaultIdentityHandler} does in two steps, validate and then hash or compare, done in one
- * pass that reads each business key once and creates no garbage (#288).
+ * pass that reads each business key once and allocates nothing itself (#288); reading a primitive key still boxes it.
  * <br>
  * The built-in handler checks every key before it runs any key's own {@code hashCode} or {@code equals}, so a missing
  * key is what it reports. The pass runs a key's code as soon as it reads the key, so it hands over to the built-in

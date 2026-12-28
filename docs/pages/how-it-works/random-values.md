@@ -9,7 +9,10 @@ flowchart LR
   class A,B,K y
 ```
 
-First match wins. By shape:
+First match wins. For a `List<String>` or `Map<String, Integer>` field, a generator of yours for `List` or `Map` is
+asked only when it implements `ParameterizableRandomGenerator`.
+
+By shape:
 
 | T is | Value |
 |---|---|

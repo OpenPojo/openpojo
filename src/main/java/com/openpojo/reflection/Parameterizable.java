@@ -38,10 +38,12 @@ public interface Parameterizable {
   boolean isParameterized();
 
   /**
-   * Get the generics defined, returns empty list if not Parameterized.
+   * Get the type arguments: SomeClass for a List&lt;SomeClass&gt;, [String, Integer] for a Map&lt;String,
+   * Integer&gt;. Not parameterized: a field gives an empty list, or its component type when it is an array; a
+   * constructor or method parameter gives its own type, Object for an unbounded type variable, and throws
+   * UnsupportedOperationException for an array of a generic type such as T[]. Ask {@link #isParameterized()} first.
    *
-   * @return Return a list of Type that are defined parameterized (i.e. will return a list
-   * containing SomeClass for a List&lt;SomeClass&gt;, or [String, Integer] for Map&lt;String, Integer&lt;, ...etc).
+   * @return the type arguments, or what a type that is not parameterized gives, as above.
    */
   List<Type> getParameterTypes();
 }
