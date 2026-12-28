@@ -104,7 +104,9 @@ public class IdentityHandlersAfterATesterRunTest {
 
   /**
    * Threads that test the same class get the same instances as values, a Boolean or an enum constant, so each must
-   * remove the handler it registered and not another thread's for the same value.
+   * remove the handler it registered and not another thread's for the same value. Nothing here makes two threads
+   * meet on a value, so this can pass by luck where SameInstanceIdentityHandlerStubTest, which needs no threads,
+   * cannot.
    */
   @Test
   public void getterAndSetterTestersLeaveNoHandlerOnSeveralThreads() throws Exception {
@@ -132,7 +134,9 @@ public class IdentityHandlersAfterATesterRunTest {
     for (Thread thread : threads)
       thread.join();
 
-    Assert.assertEquals("Thrown by the testers", Collections.emptyList(), thrown);
+    if (!thrown.isEmpty())
+      throw new AssertionError("Thrown by the testers on " + thrown.size() + " of " + THREADS + " threads, the first"
+          + " is the cause", thrown.get(0));
     Assert.assertEquals("Identity handlers registered after the runs", before, registeredHandlers());
   }
 
