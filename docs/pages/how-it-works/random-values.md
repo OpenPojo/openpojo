@@ -21,6 +21,13 @@ First match wins. By shape:
 
 Built in: primitives, strings, numbers, dates and `java.time`, collections, maps, and more.
 
+??? info "Go deeper: generic types"
+
+    A generator you register for `List` or `Map` is also used for a field such as `List<String>` or
+    `Map<String, Integer>`, and the latest registration for a type wins. A plain generator cannot see the
+    type arguments, so OpenPojo logs a warning when it uses one for such a field. Implement
+    `ParameterizableRandomGenerator` instead if your generator needs the type arguments.
+
 ??? info "Go deeper: repeatable randomness"
 
     Every value comes from `RandomSource.getRandom()`. Each validator has a seed of its own, printed with every
