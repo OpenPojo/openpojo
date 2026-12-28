@@ -29,8 +29,8 @@ public class ABusinessPojoThatKeepsItsFirstHashCode {
   @BusinessKey
   private String someString;
 
-  private transient boolean asked;
-  private transient int firstHashCode;
+  private boolean asked;
+  private int firstHashCode;
 
   @Override
   public int hashCode() {
