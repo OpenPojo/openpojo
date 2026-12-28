@@ -29,6 +29,27 @@ Teach OpenPojo to make one:
 
 Where OpenPojo looks for a value: [Random values, inside](../how-it-works/random-values.md).
 
+??? warning "Go deeper: values that leave something behind"
+
+    A value OpenPojo has no generator for is made by calling a constructor, and some JDK constructors do more than
+    make an object:
+
+    | A field of type | Each value leaves |
+    |---|---|
+    | `java.util.Timer` | a thread that is not a daemon: it can keep a plain `main` from exiting |
+    | `java.util.logging.FileHandler` | files such as `java0.log` and `java0.log.lck` in your home folder |
+    | `FileOutputStream`, `FileWriter`, `PrintWriter`, `PrintStream` | an empty file named `openpojo-random-…` in the working folder |
+
+    A generator of yours makes the value instead:
+
+    ```java
+    --8<-- "tutorial/shipping/TimerGenerator.java:class"
+    ```
+
+    ```java
+    --8<-- "tutorial/GeneratorTest.java:timer"
+    ```
+
 ## Your rules
 
 ```java

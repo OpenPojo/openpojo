@@ -93,6 +93,18 @@ public final class BusinessIdentity {
     return handler.generateHashCode(object);
   }
 
+  /**
+   * Renders an object as text: every field its class declares, static ones too, and none it inherits. Write your
+   * own {@code toString} for a class with a field that is secret.
+   * <br>
+   * An object a registered {@link IdentityHandler} takes is rendered by that handler instead.
+   *
+   * @param instance
+   *     The object to render.
+   * @return The object's class name and each of those fields with its value; {@code "null"} for null.
+   * @throws com.openpojo.reflection.exception.ReflectionException
+   *     When the JDK does not let OpenPojo read a field, as for a JDK class such as {@code String} from JDK 16.
+   */
   public static String toString(final Object instance) {
     return IdentityFactory.getIdentityHandler(instance).toString(instance);
   }

@@ -7,6 +7,8 @@ Search your message with ++ctrl+k++ / ++cmd+k++. `…` stands for any text.
 ### `is missing a getter` or `is missing a setter`
 
 Add it. Named differently, like `hasItems()`? [Configure the prefixes](reference/cheat-sheet.md#configure-one-validator).
+In a class you didn't mean to test, such as a test or a builder?
+[Leave it out](tutorial/whole-package.md#a-real-package).
 
 ### `Getter returned non equal value for field`
 

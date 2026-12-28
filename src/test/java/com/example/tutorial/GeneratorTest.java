@@ -17,8 +17,15 @@
  */
 package com.example.tutorial;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Timer;
+
+import com.example.tutorial.shipping.Dispatcher;
 import com.example.tutorial.shipping.Shipment;
+import com.example.tutorial.shipping.TimerGenerator;
 import com.example.tutorial.shipping.TrackingNumberGenerator;
+import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
@@ -26,6 +33,7 @@ import com.openpojo.validation.rule.impl.GetterMustExistRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
+import org.junit.Assert;
 import org.junit.Test;
 
 public class GeneratorTest {
@@ -49,4 +57,46 @@ public class GeneratorTest {
         .validate(PojoClassFactory.getPojoClass(Shipment.class));
   }
   // --8<-- [end:test]
+
+  /**
+   * What the table of docs/pages/tutorial/extending.md says of {@code java.util.Timer}.
+   */
+  @Test
+  public void aTimerOpenPojoMakesStartsAThreadThatIsNotADaemon() {
+    Set<Thread> before = new HashSet<Thread>(Thread.getAllStackTraces().keySet());
+
+    Timer timer = RandomFactory.getRandomValue(Timer.class);
+
+    try {
+      Thread started = null;
+      for (Thread thread : Thread.getAllStackTraces().keySet())
+        if (!before.contains(thread) && thread.getName().startsWith("Timer-"))
+          started = thread;
+      Assert.assertNotNull("no Timer thread was started", started);
+      Assert.assertTrue(started.getName() + " is not alive", started.isAlive());
+      Assert.assertFalse(started.getName() + " is a daemon", started.isDaemon());
+    } finally {
+      timer.cancel();
+    }
+  }
+
+  @Test
+  public void aGeneratorForTimerLeavesNoThreadBehind() throws InterruptedException {
+    Set<Thread> before = new HashSet<Thread>(Thread.getAllStackTraces().keySet());
+
+    // --8<-- [start:timer]
+    ValidatorBuilder.create()
+        .with(new GetterMustExistRule(), new SetterMustExistRule())
+        .with(new GetterTester(), new SetterTester())
+        .withRandomGenerator(new TimerGenerator()) // makes every Timer of this run
+        .build()
+        .validate(PojoClassFactory.getPojoClass(Dispatcher.class));
+    // --8<-- [end:timer]
+
+    for (Thread thread : Thread.getAllStackTraces().keySet())
+      if (!before.contains(thread) && thread.getName().startsWith("Timer-")) {
+        thread.join(5000);
+        Assert.assertFalse(thread.getName() + " is still alive", thread.isAlive());
+      }
+  }
 }
