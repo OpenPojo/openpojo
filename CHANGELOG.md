@@ -652,8 +652,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   stack on every call: `toString` prints static fields, so the constant printed itself without end. Two objects that
   hold each other did the same. An object is now printed in full once a call, and where a field leads to an object
   the call has already printed, that object is shown as its class name and hash alone:
-  `com.example.Money [@1b2c: ZERO=com.example.Money [@3d4e: ZERO=com.example.Money [@3d4e: ...], amount=0], amount=1]`.
-  Static fields are printed as before. `PojoClass.toString(Object)` stops the same way, and `SerializableTester`,
+  `com.example.Money [@1b2c: ZERO=com.example.Money [@3d4e: ...], amount=1]`.
+  A static field holding an instance of its declaring class always uses that short form (#445). The output now grows
+  linearly with the number of such constants. `PojoClass.toString(Object)` stops the same way, and `SerializableTester`,
   which prints the instance it tests, no longer fails on such a class. What changes for a class that printed before:
   an object the call meets again with no loop, such as one that two fields hold or that the elements of a list share,
   is printed in full the first time and as `com.example.Line [@5f6a: ...]` after that; in 0.9.1 it was printed in

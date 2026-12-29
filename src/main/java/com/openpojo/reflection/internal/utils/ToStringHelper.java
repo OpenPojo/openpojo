@@ -34,9 +34,7 @@ import com.openpojo.reflection.internal.bytecode.asm.SubClassDefinition;
  * @author oshoukry
  */
 public final class ToStringHelper {
-  private static final String NAME_VALUE_TOKEN_FORMAT = "%s=%s";
   private static final String LIST_TOKEN_SEPARATOR = ", ";
-  private static final String POJO_CLASS_TO_STRING_FORMAT = "%s [@%s: %s]";
   private static final String ALREADY_PRINTED = "...";
 
   /**
@@ -55,15 +53,23 @@ public final class ToStringHelper {
    * @return String formatted, human readable name/value pair.
    */
   public static String nameValuePair(final Object name, final Object value) {
-    String valueString = ObjectToString.toString(value);
-    return String.format(NAME_VALUE_TOKEN_FORMAT, name, valueString);
+    return name + "=" + ObjectToString.toString(value);
+  }
+
+  /** Prints the identity of a constant without marking it as visited through an instance field. */
+  public static String shortForm(final Object value) {
+    return format(value.getClass().getName(), value, ALREADY_PRINTED);
+  }
+
+  private static String format(final String name, final Object instance, final String fields) {
+    return name + " [@" + Integer.toHexString(System.identityHashCode(instance)) + ": " + fields + "]";
   }
 
   /**
    * This method takes an object instance for a pojoClass and flattens it into a properly formatted string.
    * <br>
-   * An object is printed in full once a call: when a field leads to an object this call has already printed, or is
-   * printing, that object is shown as its name and hash followed by {@code ...}, which is what ends a loop.
+   * Printing an object in full at most once per call breaks cycles. A static field holding an instance of the
+   * declaring class uses the short form without adding the value to the set of visited objects.
    *
    * @param pojoClass
    *     The meta representation of the instance class.
@@ -82,10 +88,7 @@ public final class ToStringHelper {
       final String fields = printed.add(instance)
           ? PojoFieldsToString(fieldsToShow(pojoClass), instance)
           : ALREADY_PRINTED;
-      return String.format(POJO_CLASS_TO_STRING_FORMAT,
-          pojoClass.getName(),
-          Integer.toHexString(System.identityHashCode(instance)),
-          fields);
+      return format(pojoClass.getName(), instance, fields);
     } finally {
       if (outermost)
         PRINTED.set(null);
@@ -115,14 +118,13 @@ public final class ToStringHelper {
    * @return String formatted, human readable list of pojoFields.
    */
   private static String PojoFieldsToString(final List<PojoField> pojoFields, final Object instance) {
-    String pojoString = "";
+    final StringBuilder text = new StringBuilder();
     for (int index = 0; index < pojoFields.size(); index++) {
-      pojoString += pojoFields.get(index).toString(instance);
-      if (index < pojoFields.size() - 1) {
-        pojoString += LIST_TOKEN_SEPARATOR;
-      }
+      if (index > 0)
+        text.append(LIST_TOKEN_SEPARATOR);
+      text.append(pojoFields.get(index).toString(instance));
     }
-    return pojoString;
+    return text.toString();
   }
 
   private ToStringHelper() {

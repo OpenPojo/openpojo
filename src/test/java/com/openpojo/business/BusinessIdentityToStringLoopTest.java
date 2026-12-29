@@ -32,11 +32,11 @@ import org.junit.Test;
 public class BusinessIdentityToStringLoopTest {
 
   @Test
-  public void aConstantOfTheClassItselfIsPrintedInFullOnce() {
+  public void aConstantOfTheClassItselfIsPrintedByNameAndHashOnly() {
     final Money one = new Money(BigDecimal.ONE);
 
     Assert.assertEquals(
-        open(one) + "ZERO=" + open(Money.ZERO) + "ZERO=" + met(Money.ZERO) + ", amount=0], amount=1]",
+        open(one) + "ZERO=" + met(Money.ZERO) + ", amount=1]",
         print(one));
   }
 
@@ -56,8 +56,26 @@ public class BusinessIdentityToStringLoopTest {
     }
 
     Assert.assertEquals(
-        open(one) + "ZERO=" + open(Money.ZERO) + "ZERO=" + met(Money.ZERO) + ", amount=0], amount=1]",
+        open(one) + "ZERO=" + met(Money.ZERO) + ", amount=1]",
         printed);
+  }
+
+  @Test
+  public void aHundredConstantsDoNotEachPrintAllTheConstants() {
+    final String printed = print(new Code());
+
+    Assert.assertTrue(printed.contains("C00=" + met(Code.C00)));
+    Assert.assertTrue(printed.contains("C99=" + met(Code.C99)));
+    Assert.assertTrue("Length with 100 constants: " + printed.length(), printed.length() < 10000);
+  }
+
+  @Test
+  public void aStaticReferenceDoesNotShortenTheFirstInstanceFieldThatHoldsTheSameValue() {
+    final Node leaf = (Node) Node.LEAF;
+    final Node parent = new Node(leaf);
+    final String statics = "LEAF=" + met(leaf) + ", EMPTY=null, LABEL=node, ";
+
+    Assert.assertEquals(open(parent) + statics + "child=" + open(leaf) + statics + "child=null]]", print(parent));
   }
 
   @Test
@@ -191,6 +209,54 @@ public class BusinessIdentityToStringLoopTest {
 
     private Money(final BigDecimal amount) {
       this.amount = amount;
+    }
+
+    @Override
+    public String toString() {
+      return BusinessIdentity.toString(this);
+    }
+  }
+
+  @SuppressWarnings("unused")
+  private static final class Code {
+    private static final Code
+        C00 = new Code(), C01 = new Code(), C02 = new Code(), C03 = new Code(), C04 = new Code(),
+        C05 = new Code(), C06 = new Code(), C07 = new Code(), C08 = new Code(), C09 = new Code(),
+        C10 = new Code(), C11 = new Code(), C12 = new Code(), C13 = new Code(), C14 = new Code(),
+        C15 = new Code(), C16 = new Code(), C17 = new Code(), C18 = new Code(), C19 = new Code(),
+        C20 = new Code(), C21 = new Code(), C22 = new Code(), C23 = new Code(), C24 = new Code(),
+        C25 = new Code(), C26 = new Code(), C27 = new Code(), C28 = new Code(), C29 = new Code(),
+        C30 = new Code(), C31 = new Code(), C32 = new Code(), C33 = new Code(), C34 = new Code(),
+        C35 = new Code(), C36 = new Code(), C37 = new Code(), C38 = new Code(), C39 = new Code(),
+        C40 = new Code(), C41 = new Code(), C42 = new Code(), C43 = new Code(), C44 = new Code(),
+        C45 = new Code(), C46 = new Code(), C47 = new Code(), C48 = new Code(), C49 = new Code(),
+        C50 = new Code(), C51 = new Code(), C52 = new Code(), C53 = new Code(), C54 = new Code(),
+        C55 = new Code(), C56 = new Code(), C57 = new Code(), C58 = new Code(), C59 = new Code(),
+        C60 = new Code(), C61 = new Code(), C62 = new Code(), C63 = new Code(), C64 = new Code(),
+        C65 = new Code(), C66 = new Code(), C67 = new Code(), C68 = new Code(), C69 = new Code(),
+        C70 = new Code(), C71 = new Code(), C72 = new Code(), C73 = new Code(), C74 = new Code(),
+        C75 = new Code(), C76 = new Code(), C77 = new Code(), C78 = new Code(), C79 = new Code(),
+        C80 = new Code(), C81 = new Code(), C82 = new Code(), C83 = new Code(), C84 = new Code(),
+        C85 = new Code(), C86 = new Code(), C87 = new Code(), C88 = new Code(), C89 = new Code(),
+        C90 = new Code(), C91 = new Code(), C92 = new Code(), C93 = new Code(), C94 = new Code(),
+        C95 = new Code(), C96 = new Code(), C97 = new Code(), C98 = new Code(), C99 = new Code();
+
+    @Override
+    public String toString() {
+      return BusinessIdentity.toString(this);
+    }
+  }
+
+  @SuppressWarnings("unused")
+  private static final class Node {
+    private static final Object LEAF = new Node(null);
+    private static final Node EMPTY = null;
+    private static final String LABEL = "node";
+
+    private final Node child;
+
+    private Node(final Node child) {
+      this.child = child;
     }
 
     @Override
