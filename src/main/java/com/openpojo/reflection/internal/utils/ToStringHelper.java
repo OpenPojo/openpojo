@@ -19,7 +19,10 @@
 package com.openpojo.reflection.internal.utils;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -34,6 +37,13 @@ public final class ToStringHelper {
   private static final String NAME_VALUE_TOKEN_FORMAT = "%s=%s";
   private static final String LIST_TOKEN_SEPARATOR = ", ";
   private static final String POJO_CLASS_TO_STRING_FORMAT = "%s [@%s: %s]";
+  private static final String ALREADY_PRINTED = "...";
+
+  /**
+   * The objects printed so far by the call in progress on this thread; null between calls. The outermost call sets
+   * it back to null and does not remove it: removing it measured slower.
+   */
+  private static final ThreadLocal<Set<Object>> PRINTED = new ThreadLocal<Set<Object>>();
 
   /**
    * This method formats name value pairs into the proper string format.
@@ -51,6 +61,9 @@ public final class ToStringHelper {
 
   /**
    * This method takes an object instance for a pojoClass and flattens it into a properly formatted string.
+   * <br>
+   * An object is printed in full once a call: when a field leads to an object this call has already printed, or is
+   * printing, that object is shown as its name and hash followed by {@code ...}, which is what ends a loop.
    *
    * @param pojoClass
    *     The meta representation of the instance class.
@@ -58,12 +71,25 @@ public final class ToStringHelper {
    *     The instance to format.
    * @return String formatted, human readable class.
    */
-
   public static String pojoClassToString(final PojoClass pojoClass, final Object instance) {
-    return String.format(POJO_CLASS_TO_STRING_FORMAT,
-        pojoClass.getName(),
-        Integer.toHexString(System.identityHashCode(instance)),
-        PojoFieldsToString(fieldsToShow(pojoClass), instance));
+    Set<Object> printed = PRINTED.get();
+    final boolean outermost = printed == null;
+    if (outermost) {
+      printed = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+      PRINTED.set(printed);
+    }
+    try {
+      final String fields = printed.add(instance)
+          ? PojoFieldsToString(fieldsToShow(pojoClass), instance)
+          : ALREADY_PRINTED;
+      return String.format(POJO_CLASS_TO_STRING_FORMAT,
+          pojoClass.getName(),
+          Integer.toHexString(System.identityHashCode(instance)),
+          fields);
+    } finally {
+      if (outermost)
+        PRINTED.set(null);
+    }
   }
 
   /**

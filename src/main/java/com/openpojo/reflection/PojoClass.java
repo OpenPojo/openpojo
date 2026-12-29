@@ -317,6 +317,11 @@ public interface PojoClass extends PojoElement, Accessible {
   /**
    * This method converts a pojoClass instance's contents to a string.
    * This method can serve as a good delegate for all toString().
+   * <br>
+   * An object is printed in full once a call: where a field leads to an object the call has already printed, or is
+   * printing, that object is shown as its class name and hash alone, {@code com.example.Money [@1b2c: ...]}.
+   * It does not matter which PojoClass printed it: an instance printed through its parent's PojoClass and then
+   * through its own, while another object is being printed, is printed in full by the first of the two alone.
    *
    * @param instance
    *     The instance to print the contents out of.
