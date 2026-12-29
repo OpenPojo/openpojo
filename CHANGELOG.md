@@ -645,6 +645,18 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   `private static final Logger LOG` declared in a parent and in a child (#315). Each class has its own, and no object
   carries both. A pair in which either field is an instance field fails as before. 0.9.1 failed the static pair too,
   unless it was the `long serialVersionUID` of a `Serializable` class.
+- `BusinessIdentity.toString` no longer ends in a `StackOverflowError` for an object that leads back to itself
+  (#316). A class with a constant of its own type, such as `Money.ZERO` or a singleton's `INSTANCE`, overflowed the
+  stack on every call: `toString` prints static fields, so the constant printed itself without end. Two objects that
+  hold each other did the same. An object is now printed in full once a call, and where a field leads to an object
+  the call has already printed, that object is shown as its class name and hash alone:
+  `com.example.Money [@1b2c: ZERO=com.example.Money [@3d4e: ZERO=com.example.Money [@3d4e: ...], amount=0], amount=1]`.
+  Static fields are printed as before. `PojoClass.toString(Object)` stops the same way, and `SerializableTester`,
+  which prints the instance it tests, no longer fails on such a class. What changes for a class that printed before:
+  an object the call meets again with no loop, such as one that two fields hold or that the elements of a list share,
+  is printed in full the first time and as `com.example.Line [@5f6a: ...]` after that; in 0.9.1 it was printed in
+  full each time. The same holds for an object that prints itself through its parent's `PojoClass` and then through
+  its own: as a field of another printed object, the second of the two is short.
 
 ### Dependencies
 
