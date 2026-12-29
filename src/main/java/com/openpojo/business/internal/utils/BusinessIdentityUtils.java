@@ -28,9 +28,6 @@ import com.openpojo.business.internal.cache.BusinessKeyField;
  * @author oshoukry
  */
 public class BusinessIdentityUtils {
-  /** Each char folded, at the index of the char: far faster than folding every char of every key hashed. */
-  private static final char[] FOLDED = foldEveryChar();
-
   private BusinessIdentityUtils() {
     throw new UnsupportedOperationException(BusinessIdentityUtils.class.getName() + " should not be constructed!");
   }
@@ -175,17 +172,30 @@ public class BusinessIdentityUtils {
       if (Character.isSurrogate(character)) {
         return foldCase(text).hashCode(); // a supplementary letter folds as a pair of chars, not char by char
       }
-      hash = 31 * hash + FOLDED[character];
+      hash = 31 * hash + Folded.CHARS[character];
     }
     return hash;
   }
 
-  private static char[] foldEveryChar() {
-    final char[] folded = new char[Character.MAX_VALUE + 1];
-    for (int character = 0; character < folded.length; character++) {
-      folded[character] = (char) fold(character);
+  /**
+   * Each char folded, at the index of the char: far faster than folding every char of every key hashed. In a class of
+   * its own, so the JVM builds it when the first case-insensitive text is hashed, and never in a JVM that hashes none
+   * (#317).
+   * <br>
+   * The loop that fills it is here, so PIT leaves it out as code only a static initialiser runs. {@code fold} is not:
+   * JDK 11 runs a call into a class that is still being initialised slowly, and the table took 21 ms to build where it
+   * takes 4. {@code CHARS} is not private, or every char hashed would be read through a generated accessor on Java 8.
+   */
+  private static final class Folded {
+    static final char[] CHARS = foldEveryChar();
+
+    private static char[] foldEveryChar() {
+      final char[] folded = new char[Character.MAX_VALUE + 1];
+      for (int character = 0; character < folded.length; character++) {
+        folded[character] = (char) fold(character);
+      }
+      return folded;
     }
-    return folded;
   }
 
   private static int fold(final int codePoint) {

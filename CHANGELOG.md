@@ -414,8 +414,10 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   | Greek, capitals and small letters mixed, with `Σ` | 705-823 ns, 328 bytes | 37-41 ns, 0 bytes | about 19 times faster |
   | Greek names | 125-126 ns, 49 bytes | 29 ns, 0 bytes | about 4 times faster |
 
-  Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB. Text with
-  characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy.
+  Measured on JDK 21 with 8 threads on an Apple M1 Max; other machines will differ. The table takes 128 KB and about
+  4 ms to build, once, when the first such key is hashed, so a JVM that hashes none never builds it (#317). Text with
+  characters outside the Basic Multilingual Plane, such as emoji, takes a slower route that still builds a copy, and is
+  slower than 0.9.1 for such a key: about 1.6 to 1.9 times its time.
 - **`BusinessIdentity.getHashCode` and `areEqual` read each business key once and create no garbage for the keys
   measured below** (#288). For an
   object no registered `IdentityHandler` takes, they check each key as they hash or compare it. 0.9.1 checked every key
@@ -442,10 +444,10 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   object whether it takes it, for both objects before either is validated; its `validate`, then `generateHashCode` or
   `areEqual`, are called as before.
 
-- **The first `equals` or `hashCode` through `BusinessIdentity` takes less than half the time** (#294). It reads the
-  fields of the class and its parents and builds no PojoClass, so the methods are not read and most of OpenPojo is not
-  loaded. In a fresh JVM the first `equals` of a class with two keys, one of them in its parent, takes 21-22 ms and
-  loads 841 classes, 14 of them OpenPojo's; 0.9.1 took 49-55 ms and loaded 1,129, 150 of them OpenPojo's. Measured as
+- **The first `equals` or `hashCode` through `BusinessIdentity` takes less than half the time** (#294, #317). It reads
+  the fields of the class and its parents and builds no PojoClass, so the methods are not read and most of OpenPojo is
+  not loaded. In a fresh JVM the first `equals` of a class with two keys, one of them in its parent, takes 15-18 ms and
+  loads 813 classes, 14 of them OpenPojo's; 0.9.1 took 49-62 ms and loaded 1,102, 150 of them OpenPojo's. Measured as
   above. Later calls cost what they did.
 
 ### Fixed
