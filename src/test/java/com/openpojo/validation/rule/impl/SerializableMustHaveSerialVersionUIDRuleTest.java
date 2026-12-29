@@ -21,6 +21,7 @@ package com.openpojo.validation.rule.impl;
 import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.rule.Rule;
 import com.openpojo.validation.rule.impl.sampleclasses.*;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
@@ -45,6 +46,51 @@ public class SerializableMustHaveSerialVersionUIDRuleTest {
   public void testEvaluate() {
     CommonCode.shouldPassRuleValidation(rule, passClasses);
     CommonCode.shouldFailRuleValidation(rule, failClasses);
+  }
+
+  @Test
+  public void anEnumIsLeftAlone() {
+    CommonCode.shouldPassRuleValidation(rule, APlainEnum.class);
+  }
+
+  @Test
+  public void anEnumWhoseConstantsHaveBodiesIsLeftAloneAndSoIsTheClassOfEachConstant() {
+    Assert.assertNotSame(AnEnumWithBodies.class, AnEnumWithBodies.FIRST.getClass());
+    CommonCode.shouldPassRuleValidation(rule, AnEnumWithBodies.class, AnEnumWithBodies.FIRST.getClass(),
+        AnEnumWithBodies.SECOND.getClass());
+  }
+
+  @Test
+  public void anEnumIsLeftAloneWhateverFormItsOwnFieldHas() {
+    CommonCode.shouldPassRuleValidation(rule, AnEnumWithAnIntField.class);
+  }
+
+  private enum APlainEnum {
+    FIRST, SECOND
+  }
+
+  private enum AnEnumWithBodies {
+    FIRST {
+      @Override
+      int rank() {
+        return 1;
+      }
+    },
+    SECOND {
+      @Override
+      int rank() {
+        return 2;
+      }
+    };
+
+    abstract int rank();
+  }
+
+  private enum AnEnumWithAnIntField {
+    ONLY;
+
+    @SuppressWarnings("unused")
+    private static final int serialVersionUID = 7;
   }
 
 }

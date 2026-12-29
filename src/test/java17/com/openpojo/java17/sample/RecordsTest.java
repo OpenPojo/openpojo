@@ -18,6 +18,7 @@
 
 package com.openpojo.java17.sample;
 
+import java.io.Serializable;
 import java.util.Arrays;
 
 import com.openpojo.random.RandomFactory;
@@ -28,6 +29,7 @@ import com.openpojo.reflection.internal.bytecode.asm.FieldAccessReader;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
+import com.openpojo.validation.rule.impl.SerializableMustHaveSerialVersionUIDRule;
 import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.EqualsAndHashCodeTester;
@@ -94,6 +96,18 @@ public class RecordsTest {
   public void aRecordOfJdkTypesPassesTheGetterTesterWithoutAddOpens() {
     ValidatorBuilder.create().with(new GetterTester()).build()
         .validate(PojoClassFactory.getPojoClass(ARecordOfJdkTypes.class));
+  }
+
+  @Test
+  public void aSerializableRecordWithoutASerialVersionUIDPassesTheRuleThatAsksForOne() {
+    Assert.assertTrue(Serializable.class.isAssignableFrom(ASerializableRecord.class));
+    new SerializableMustHaveSerialVersionUIDRule().evaluate(PojoClassFactory.getPojoClass(ASerializableRecord.class));
+  }
+
+  @Test
+  public void aSerializableRecordIsLeftAloneByThatRuleWhateverFormItsOwnFieldHas() {
+    new SerializableMustHaveSerialVersionUIDRule()
+        .evaluate(PojoClassFactory.getPojoClass(ASerializableRecordWithAnIntSerialVersionUID.class));
   }
 
   @Test

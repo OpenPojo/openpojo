@@ -636,6 +636,15 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   `RandomFactory.addRandomGenerator` in its set-up while another validated. The collection that
   `RandomGeneratorService.getRegisteredTypes()` returns now holds the types registered at the time of the call; it
   no longer follows later registrations.
+- `SerializableMustHaveSerialVersionUIDRule` no longer fails an enum, the class of an enum constant that has a body, or
+  a `Serializable` record (#315). Java does not check the field for them: an enum's `serialVersionUID` is always `0L`
+  whatever the enum declares, and a record is read back whatever number either side has. The rule now leaves such a
+  class alone, also when it declares the field. 0.9.1 failed every enum and every `Serializable` record that did not
+  declare one.
+- `NoFieldShadowingRule` no longer fails a static field that has the name of a static field of a superclass, such as a
+  `private static final Logger LOG` declared in a parent and in a child (#315). Each class has its own, and no object
+  carries both. A pair in which either field is an instance field fails as before. 0.9.1 failed the static pair too,
+  unless it was the `long serialVersionUID` of a `Serializable` class.
 
 ### Dependencies
 
