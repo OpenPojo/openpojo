@@ -31,6 +31,8 @@ import com.openpojo.validation.rule.Rule;
 //@formatter:off
 /**
  * This rule ensures that no subclass shadows fields defined in a parent class.
+ * A static field with the name of a static field of a parent class is left alone, such as a logger that each class
+ * declares.
  *
  *{@code
  *  For example:
@@ -72,7 +74,7 @@ public class NoFieldShadowingRule implements Rule {
     final List<PojoField> childPojoFields = pojoClass.getPojoFields();
     for (final PojoField childPojoField : childPojoFields) {
       if (!childPojoField.isSynthetic() && !isSerializable(childPojoField, pojoClass) && !inSkipList(childPojoField)
-          && contains(childPojoField.getName(), parentPojoFields))
+          && shadows(childPojoField, parentPojoFields))
         violations.add(String.format("Field=[%s] shadows field with the same name in parent class=[%s]",
             childPojoField, parentPojoFields));
     }
@@ -93,9 +95,9 @@ public class NoFieldShadowingRule implements Rule {
         && field.getType().equals(SERIAL_VERSION_UID_FIELD_TYPE);
   }
 
-  private boolean contains(final String fieldName, final List<PojoField> pojoFields) {
-    for (final PojoField pojoField : pojoFields) {
-      if (pojoField.getName().equals(fieldName)) {
+  private boolean shadows(final PojoField field, final List<PojoField> parentPojoFields) {
+    for (final PojoField parentPojoField : parentPojoFields) {
+      if (parentPojoField.getName().equals(field.getName()) && !(field.isStatic() && parentPojoField.isStatic())) {
         return true;
       }
     }

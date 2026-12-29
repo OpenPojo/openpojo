@@ -28,6 +28,7 @@ import com.openpojo.validation.rule.Rule;
 
 /**
  * This Rule ensures that all Serializable classes define "serialVersionUID".
+ * Enums, the classes of their constants, and records are left alone: Java does not check the field for them.
  *
  * @author oshoukry
  */
@@ -39,7 +40,8 @@ public class SerializableMustHaveSerialVersionUIDRule implements Rule {
   }
 
   public void evaluate(final PojoClass pojoClass, final Violations violations) {
-    if (pojoClass.extendz(Serializable.class) && !pojoClass.isInterface()) {
+    if (pojoClass.extendz(Serializable.class) && !pojoClass.isInterface()
+        && !pojoClass.extendz(Enum.class) && !pojoClass.isRecord()) {
       for (PojoField pojoField : pojoClass.getPojoFields()) {
         if (pojoField.getName().equalsIgnoreCase(SERIAL_VERSION_UID)) {
           if (!pojoField.getName().equals(SERIAL_VERSION_UID)) {

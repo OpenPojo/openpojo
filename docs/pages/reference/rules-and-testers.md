@@ -165,7 +165,8 @@ Fields use wrapper types, so "not set" differs from `0`.
 No field hides one in a superclass.
 
 - **Fails** a field with the same name as a superclass field.
-- **Leaves alone** `serialVersionUID`.
+- **Leaves alone** `serialVersionUID`, and a static field with the name of a static superclass field, such as a
+  logger each class declares.
 - **Option** `new NoFieldShadowingRule("id")` allows the names you give.
 </div>
 
@@ -197,7 +198,8 @@ A new instance starts with null fields.
 A `Serializable` class declares its version.
 
 - **Fails** a missing `serialVersionUID`, or one that isn't `static final long` or is spelled in a different case.
-- **Leaves alone** classes that aren't `Serializable`, and interfaces.
+- **Leaves alone** classes that aren't `Serializable`, and interfaces. Also enums and records: Java doesn't check the
+  field for them.
 </div>
 
 <div class="op-spec op-spec--tester" markdown>

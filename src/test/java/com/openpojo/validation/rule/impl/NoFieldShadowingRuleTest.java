@@ -19,6 +19,7 @@
 package com.openpojo.validation.rule.impl;
 
 import java.util.List;
+import java.util.logging.Logger;
 
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
@@ -30,6 +31,7 @@ import com.openpojo.validation.rule.impl.sampleclasses.NoShadowAParentClassWithO
 import com.openpojo.validation.rule.impl.sampleclasses.NoShadowChildOfChildOfSerializable;
 import com.openpojo.validation.rule.impl.sampleclasses.NoShadowChildOfSerializable;
 import com.openpojo.validation.rule.impl.sampleclasses.NoShadowSerializableChild;
+import com.openpojo.validation.rule.impl.sampleclasses.NoShadowSerializableParent;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -130,6 +132,85 @@ public class NoFieldShadowingRuleTest {
   }
 
   @Test
+  public void aStaticFieldNamedAsAStaticFieldOfAParentIsLeftAlone() {
+    validator.validate(PojoClassFactory.getPojoClass(AChildWithItsOwnLogger.class));
+  }
+
+  @Test
+  public void aStaticFieldNamedAsAStaticFieldItInheritsIsLeftAloneToo() {
+    validator.validate(PojoClassFactory.getPojoClass(AChildWithItsOwnPublicConstant.class));
+  }
+
+  @Test
+  public void anInstanceFieldNamedAsAStaticFieldOfAParentShouldFail() {
+    shouldFailNamingTheField(AChildWithAnInstanceFieldNamedAsAStaticOne.class, "shared");
+  }
+
+  @Test
+  public void aStaticFieldNamedAsAnInstanceFieldOfAParentShouldFail() {
+    shouldFailNamingTheField(AChildWithAStaticFieldNamedAsAnInstanceOne.class, "name");
+  }
+
+  @Test
+  public void aStaticFieldOverAStaticFieldOfAParentAndAnInstanceFieldOfAGrandparentShouldFail() {
+    shouldFailNamingTheField(AChildOfAParentWithAStaticField.class, "shared");
+  }
+
+  private void shouldFailNamingTheField(Class<?> child, String fieldName) {
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(child));
+    } catch (AssertionError expected) {
+      String message = expected.getMessage();
+      Assert.assertTrue(message, message.contains(child.getName() + "." + fieldName + ","));
+      Assert.assertTrue(message, message.contains("shadows field with the same name in parent class="));
+      return;
+    }
+    Assert.fail("Expected [" + child.getName() + "] to fail NoFieldShadowingRule but didn't");
+  }
+
+  @SuppressWarnings("unused")
+  private static class AParentWithALogger {
+    private static final Logger LOG = Logger.getLogger(AParentWithALogger.class.getName());
+    public static final String TYPE = "parent";
+    private static String shared;
+    private String name;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AChildWithItsOwnLogger extends AParentWithALogger {
+    private static final Logger LOG = Logger.getLogger(AChildWithItsOwnLogger.class.getName());
+  }
+
+  private static class AChildWithItsOwnPublicConstant extends AParentWithALogger {
+    public static final String TYPE = "child";
+  }
+
+  @SuppressWarnings("unused")
+  private static class AChildWithAnInstanceFieldNamedAsAStaticOne extends AParentWithALogger {
+    private String shared;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AChildWithAStaticFieldNamedAsAnInstanceOne extends AParentWithALogger {
+    private static String name;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AGrandparentWithAnInstanceField {
+    private String shared;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AParentWithAStaticField extends AGrandparentWithAnInstanceField {
+    private static String shared;
+  }
+
+  @SuppressWarnings("unused")
+  private static class AChildOfAParentWithAStaticField extends AParentWithAStaticField {
+    private static String shared;
+  }
+
+  @Test
   public void shouldNotAddserialVersionUIDToShadowFieldList() {
     validator.validate(PojoClassFactory.getPojoClass(NoShadowSerializableChild.class));
   }
@@ -142,6 +223,16 @@ public class NoFieldShadowingRuleTest {
   @Test
   public void shouldNotAddserialVersionUIDFromChildOfChildOfSerializableWithoutInterfaceToShadowFieldList() {
     validator.validate(PojoClassFactory.getPojoClass(NoShadowChildOfChildOfSerializable.class));
+  }
+
+  @Test
+  public void shouldNotAddAserialVersionUIDThatIsNotStaticToShadowFieldList() {
+    validator.validate(PojoClassFactory.getPojoClass(ASerializableChildWithAnInstanceSerialVersionUID.class));
+  }
+
+  @SuppressWarnings({ "serial", "unused" })
+  private static class ASerializableChildWithAnInstanceSerialVersionUID extends NoShadowSerializableParent {
+    private long serialVersionUID = 1L;
   }
 
 }
