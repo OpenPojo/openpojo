@@ -630,6 +630,12 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   `isConcrete()` answer for it has not changed. A class declared inside such a body, such as an anonymous `Runnable`
   (`Operation$1$1`), failed every tester too, because its constructor takes the class of the constant and no value of
   that class could be made. A random value asked for the class of a constant is now that constant.
+- Registering a random generator while another thread draws values or runs a validator no longer fails that thread
+  with a `ConcurrentModificationException` (#314). The registry of generators was written under a lock and read
+  without one. A suite that runs its classes in parallel met it when one class called
+  `RandomFactory.addRandomGenerator` in its set-up while another validated. The collection that
+  `RandomGeneratorService.getRegisteredTypes()` returns now holds the types registered at the time of the call; it
+  no longer follows later registrations.
 
 ### Dependencies
 

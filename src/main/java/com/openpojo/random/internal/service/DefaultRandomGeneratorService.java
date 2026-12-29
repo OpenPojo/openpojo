@@ -27,13 +27,18 @@ import com.openpojo.random.service.RandomGeneratorService;
 import com.openpojo.reflection.Parameterizable;
 
 /**
+ * Safe to read on one thread while another registers a generator: a registration copies the two maps, adds the
+ * generator's types to the copies and puts the copies in place, so a lookup reads maps that never change. The map of
+ * parameterizable generators is put in place first, so such a generator found among the generators is found there
+ * too.
+ *
  * @author oshoukry
  */
 public class DefaultRandomGeneratorService implements RandomGeneratorService {
-  private final Map<Class<?>, RandomGenerator> concreteRandomGenerator = new HashMap<Class<?>, RandomGenerator>();
-  private final Map<Class<?>, ParameterizableRandomGenerator> concreteParameterizableRandomGenerators = new HashMap<Class<?>,
-      ParameterizableRandomGenerator>();
-  private RandomGenerator defaultRandomGenerator;
+  private volatile Map<Class<?>, RandomGenerator> concreteRandomGenerator = new HashMap<Class<?>, RandomGenerator>();
+  private volatile Map<Class<?>, ParameterizableRandomGenerator> concreteParameterizableRandomGenerators =
+      new HashMap<Class<?>, ParameterizableRandomGenerator>();
+  private volatile RandomGenerator defaultRandomGenerator;
   private static final Comparator<Class<?>> BY_NAME = new Comparator<Class<?>>() {
     public int compare(Class<?> first, Class<?> second) {
       return first.getName().compareTo(second.getName());
@@ -45,10 +50,19 @@ public class DefaultRandomGeneratorService implements RandomGeneratorService {
   }
 
   public void registerRandomGenerator(final RandomGenerator randomGenerator) {
-    for (final Class<?> type : randomGenerator.getTypes()) {
-      concreteRandomGenerator.put(type, randomGenerator);
-      if (randomGenerator instanceof ParameterizableRandomGenerator)
-        concreteParameterizableRandomGenerators.put(type, (ParameterizableRandomGenerator) randomGenerator);
+    final Collection<Class<?>> types = randomGenerator.getTypes();
+    synchronized (this) {
+      final Map<Class<?>, RandomGenerator> generators =
+          new HashMap<Class<?>, RandomGenerator>(concreteRandomGenerator);
+      final Map<Class<?>, ParameterizableRandomGenerator> parameterizableGenerators =
+          new HashMap<Class<?>, ParameterizableRandomGenerator>(concreteParameterizableRandomGenerators);
+      for (final Class<?> type : types) {
+        generators.put(type, randomGenerator);
+        if (randomGenerator instanceof ParameterizableRandomGenerator)
+          parameterizableGenerators.put(type, (ParameterizableRandomGenerator) randomGenerator);
+      }
+      concreteParameterizableRandomGenerators = parameterizableGenerators;
+      concreteRandomGenerator = generators;
     }
   }
 
