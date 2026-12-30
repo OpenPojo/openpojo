@@ -29,6 +29,10 @@ import com.openpojo.validation.internal.utils.IdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
 
 /**
+ * Tests that toString() hands off to BusinessIdentity.toString(Object): use it on classes that do. A record also
+ * passes with the form Java generates, as Point[x=1, y=2]. The instance is a random value of the class, so a
+ * RandomGenerator given for the class makes it.
+ *
  * @author oshoukry
  */
 public class ToStringTester implements Tester {

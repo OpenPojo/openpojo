@@ -30,6 +30,7 @@ import com.openpojo.validation.rule.impl.SetterMustExistRule;
 import com.openpojo.validation.test.impl.BusinessIdentityTester;
 import com.openpojo.validation.test.impl.GetterTester;
 import com.openpojo.validation.test.impl.SetterTester;
+import com.openpojo.validation.test.impl.ToStringTester;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -60,6 +61,7 @@ public class IdentityTutorialTest {
         .with(new BusinessKeyMustExistRule())   // a key that must have a value
         .with(new GetterTester(), new SetterTester())
         .with(new BusinessIdentityTester())     // equals and hashCode call BusinessIdentity
+        .with(new ToStringTester())             // toString calls BusinessIdentity
         .build()
         .validate("com.example.tutorial.catalog", new FilterPackageInfo());
   }
