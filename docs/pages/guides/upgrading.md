@@ -87,8 +87,8 @@ and a setter were missing. If `size()` isn't your field's getter:
 Each getter and setter is now tested with two values that differ. A `boolean` setter that stores nothing passed 0.9.1
 about half the time; now it fails every time. Fix the accessor, or skip the field: `new SetterTester("field")`.
 
-Both values go to the same instance. So a setter that may be called once, or a getter that caches, fails too: skip
-that field.
+Both values go to the same instance. So a getter that caches fails too: skip that field. A setter that may be called
+once, or that only switches a flag on, still passes: a second value it refuses is tried on a new instance.
 
 A final field is never written. Its getter is read on two instances, whose values can be the same, so a wrong getter
 of a final `boolean` can still pass a run.

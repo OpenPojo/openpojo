@@ -88,11 +88,13 @@ public class SetterFailureSaysWhatTheSetterDidTest {
     boolean changedTheOther = false;
     for (long seed = 1; seed <= 64; seed++) {
       String failure = failureOf(WritesAFieldThatMayHoldTheValue.class, seed);
-      if (failure.contains(AccessorHint.SECOND_ON_THE_SAME_INSTANCE)) {
-        assertThat(failure, containsString(": [setSecond(..)] changed field [first] to the value instead"));
+      assertThat(failure, not(containsString(AccessorHint.SECOND_ON_THE_SAME_INSTANCE)));
+      // how the expected value is written depends on the test framework found: <false> or [false]
+      if (failure.contains("<false>") || failure.contains("[false]")) {
+        assertThat(failure, containsString("]]]: [setSecond(..)] changed field [first] to the value instead"));
         changedTheOther = true;
       } else {
-        assertThat(failure, containsString(": [setSecond(..)] changed no field its class declares to the value"));
+        assertThat(failure, containsString("]]]: [setSecond(..)] changed no field its class declares to the value"));
         changedNoField = true;
       }
     }
@@ -107,9 +109,9 @@ public class SetterFailureSaysWhatTheSetterDidTest {
   }
 
   @Test
-  public void aSetterThatIgnoresItsSecondCallIsToldItChangedNoFieldToTheValue() {
-    assertThat(failureOf(StoresOnce.class), containsString("]]], the second value tested on the same instance:"
-        + " [setCity(..)] changed no field its class declares to the value" + SEED));
+  public void aSetterThatKeepsItsFirstValueIsToldItChangedNoFieldToTheValue() {
+    assertThat(failureOf(NeverStoresFalse.class), containsString("]]], the second value tested on the same instance:"
+        + " [setOpen(..)] changed no field its class declares to the value" + SEED));
   }
 
   @Test
@@ -275,14 +277,14 @@ public class SetterFailureSaysWhatTheSetterDidTest {
   }
 
   /**
-   * setSecond(true) called first writes true to first, which holds it already, so no field changes to the value.
-   * Called after setSecond(false), it changes first to it.
+   * second holds neither value, so either may be tested first. setSecond(true) writes true to first, which holds it
+   * already, so no field changes to the value. setSecond(false) changes first to it.
    */
   public static class WritesAFieldThatMayHoldTheValue {
     private boolean first = true;
-    private boolean second;
+    private Boolean second;
 
-    public void setSecond(boolean second) {
+    public void setSecond(Boolean second) {
       this.first = second;
     }
   }
@@ -308,12 +310,15 @@ public class SetterFailureSaysWhatTheSetterDidTest {
     }
   }
 
-  public static class StoresOnce {
-    private String city;
+  /**
+   * Keeps true on the instance that holds it, and on a fresh one, which is given the second value as well.
+   */
+  public static class NeverStoresFalse {
+    private boolean open = true;
 
-    public void setCity(String city) {
-      if (this.city == null)
-        this.city = city;
+    public void setOpen(boolean open) {
+      if (open)
+        this.open = true;
     }
   }
 

@@ -57,7 +57,9 @@ Each getter returns its field's value.
 ### `SetterTester`
 Each setter stores the value it's given.
 
-- **How** calls the setter with a random value, then reads the field; then again with a value that differs.
+- **How** calls the setter with a random value, then reads the field; then again with a value that differs. A
+  second value the setter refuses, by throwing or by keeping the first, is tried once more on a new instance, so a
+  setter that may be called once passes.
 - **Also** a fluent setter that returns `this` passes. A wither must return a copy holding the value and leave the
   original alone.
 - **Option** `new SetterTester("cachedHash")` skips the fields you name.
