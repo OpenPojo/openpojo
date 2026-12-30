@@ -36,7 +36,8 @@ field changed to the value, if one did. Not a real setter? `withAccessorsChecked
 
 Your code rejected a random value. For the type of a field or of a constructor argument,
 [add a generator](tutorial/extending.md#your-types). For the class being validated itself, only `ToStringTester` and
-`SerializableTester` use a generator; the other testers call its constructor.
+`SerializableTester` use a generator; the other testers call its constructor. For a constructor argument, this message
+is the cause of `Failed to create parameters to pass to constructor`.
 
 ### `OpenPojo cannot make a […]` and `the JDK does not let it call any of its`
 
@@ -89,9 +90,15 @@ warning, or a narrower package.
 
 ### `is not equal to another`
 
-Equal values, unequal objects: a field compared with `==`, an array in a record, or a random id from the constructor.
+Equal values, unequal objects: a field compared with `==`, or an array in a record.
 `==` is found on `String`, `Integer`, `Long`, `Double`, `BigDecimal`, `java.util.Date`, `List`, `Set` and `Map`, among
 others; on other types, such as `LocalDate` or `UUID`, it passes.
+
+### `no two instances are equal`
+
+A warning: the constructor gives a field a new value in each instance, such as a random id. `strict()` fails on it;
+name the field to leave it out. On an abstract class the cause can be an abstract method `equals` uses, such as
+`size()`: `strict()` always fails on that class.
 
 ### `is not symmetric`
 
@@ -156,7 +163,8 @@ on its own instead.
 
 ### `OpenPojo cannot reach […]` and `the JDK refused to make it accessible`
 
-As a warning: a field OpenPojo can't reach was skipped, most often a JDK class's.
+As a warning: OpenPojo can't reach a field, most often a JDK class's. Rules still run; a tester that reads or writes
+it fails.
 [Open it, or fail instead](guides/newer-jdks.md#testing-jdk-classes).
 
 As a failure: a tester needs a field of a class whose module doesn't open its package to OpenPojo. Start the test JVM

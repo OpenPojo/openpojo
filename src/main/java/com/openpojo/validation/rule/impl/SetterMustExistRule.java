@@ -26,7 +26,7 @@ import com.openpojo.validation.rule.Rule;
 
 /**
  * This rule ensures that all Fields have a setter associated with them.
- * Exception are fields defined static final since those are usually constants.
+ * Final fields are left out, static or not.
  *
  * @author oshoukry
  */

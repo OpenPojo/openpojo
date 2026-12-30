@@ -107,11 +107,12 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   package to open. `BusinessIdentity.toString` still shows a class through its PojoClass, so for a class that has
   none it throws the `ReflectionException` above, where it ended in a `NullPointerException`. A `BusinessException`
   that names a key shows its field, as `private java.lang.String com.example.Order.id`, without the accessors.
-- **Inaccessible fields are skipped with a warning instead of failing** (#149, #117, #110, #131). On JDK 16+ a field in
-  a package its module does not open is logged at WARN and left out of validation. `PojoField.get` and `set` on such a
-  field throw a `ReflectionException` naming the `--add-opens` flag that would open it: to `ALL-UNNAMED` when OpenPojo
-  is on the class path, to its module `com.openpojo` when it is on the module path (#299). A tester that reads or
-  writes such a field fails with that exception. Add `NoInaccessibleFieldsRule` to fail the class instead.
+- **A field the JDK does not let OpenPojo reach no longer stops a class from being read** (#149, #117, #110, #131). On
+  JDK 16+ that is a field in a package its module does not open: rules work, and a warning names the field.
+  `PojoField.get` and `set` on such a field throw a `ReflectionException` naming the `--add-opens` flag that would
+  open it: to `ALL-UNNAMED` when OpenPojo is on the class path, to its module `com.openpojo` when it is on the module
+  path (#299). A tester that has to read or write such a field fails with that exception. Add
+  `NoInaccessibleFieldsRule` to fail the class in place of the warning.
 - **Validation fails when ASM is unusable** (#176). Testers need ASM to generate a subclass of an abstract class: the
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a
@@ -137,7 +138,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   how to leave the class out; put that class on the test classpath.
   `withAccessorsCheckedByBytecode()` reads the class files of the classes whose accessors it checks, which are never
   the JDK's, so it needs an ASM that reads the Java release they are compiled for: 9.1 for Java 17, 9.5 for Java 21,
-  9.8 for Java 25, 9.10 for Java 27; the README has the whole table. On a class ASM cannot open it failed already.
+  9.8 for Java 25, 9.10 for Java 27;
+  [ASM for newer class files](https://openpojo.com/1.0/guides/newer-jdks/#asm-for-newer-class-files) has the whole
+  table. On a class ASM cannot open it failed already.
   That failure is an `ASMReadException` now, which is not a `ReflectionException` as it was before: it names the
   accessor and the field, quotes ASM, as in
   `Cannot open [class com.example.Card] with ASM [9.0]: java.lang.IllegalArgumentException: Unsupported class file
@@ -147,7 +150,7 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 - **Writing a final field yourself** through `PojoField.set` logs one warning per JVM. When the JDK denies the write, the
   exception names the flag that allows it: `--enable-final-field-mutation=ALL-UNNAMED` when OpenPojo is on the class
   path, `--enable-final-field-mutation=com.openpojo` when it is on the module path (#299). For a `static final` field
-  it says no JDK allows it.
+  and for a record's field it says no JDK allows it.
 - **Records** (#151): a record's accessor counts as its getter, so `GetterMustExistRule` and `GetterTester` pass on
   records. `ToStringTester` accepts a record whose `toString()` has the record form, `Name[a=1, b=2]`, with every
   component.
@@ -242,7 +245,7 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   the longer one refuses random values.
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
-  given to testers, inaccessible fields), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
+  given to testers), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
   first failing class. A run with one violation fails with that violation itself, of the type 0.9.1 threw, and
   anything skipped attached as a suppressed note. The built-in rules, `GetterTester`, `SetterTester` and
   `DefaultValuesNullTester` report every offending field, also when called directly. An exception is kept as a
@@ -769,10 +772,12 @@ runs on Java 8 (#171).
    constructor stored; one that names the constructor with the most parameters is on the second instance the getter
    is now read on. Fix the getter, or exclude the class.
 4. **JVM flags**: drop any `--add-opens` you added only to keep OpenPojo from failing on `java.time` or similar JDK
-   fields. Keep them for JDK types you validate directly, where `NoInaccessibleFieldsRule` shows which fields are still
-   skipped. On JDK 16 and later, also keep them for a field or constructor argument of a JDK class OpenPojo cannot
-   construct, listed in the README under "Field types OpenPojo cannot make", unless you register a generator for it,
-   and for a JDK-internal type such as the Kerberos ones, which only the flag reaches (#205).
+   fields. Keep them for JDK types you validate directly, where `NoInaccessibleFieldsRule` shows which fields OpenPojo
+   still cannot reach. On JDK 16 and later, also keep them for a field or constructor argument of a JDK class OpenPojo
+   cannot construct, listed under
+   [A type OpenPojo can't make](https://openpojo.com/1.0/guides/newer-jdks/#a-type-openpojo-cant-make), unless you
+   register a generator for it, and for a JDK-internal type such as the Kerberos ones, which only the flag reaches
+   (#205).
 5. **Implementing `PojoClass` or `PojoField` yourself**: nothing to do. The new methods are default methods.
 6. **Several violations in one run**: the validator's error lists every violation (#179). A test that checks the exact
    message of a run with more than one violation, or relies on validation stopping at the first failing class, needs

@@ -53,6 +53,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 
@@ -192,15 +193,15 @@ public class CollectViolationsTest {
   }
 
   @Test
-  public void anInaccessibleFieldIsReportedAsSkipped() {
+  public void anInaccessibleFieldIsNotReportedAsSkipped() {
     List<PojoClass> pojoClasses = Arrays.asList(PojoClassFactory.getPojoClass(ThreeMissingGetters.class),
         withAnInaccessibleField(AGoodPojo.class));
 
     String report = failureOf(validatorWith(new GetterMustExistRule()), pojoClasses).getMessage();
 
-    assertThat(report, startsWith("3 violations in 1 class; 1 skipped:"));
-    assertThat(report, containsString("\nSkipped:\n  - " + inaccessibleMessage(AGoodPojo.class)
-        + " Validation skips it; add NoInaccessibleFieldsRule to fail instead."));
+    assertThat(report, startsWith("3 violations in 1 class:"));
+    assertThat(report, not(containsString("kipped")));
+    assertThat(report, not(containsString(inaccessibleMessage(AGoodPojo.class))));
   }
 
   @Test

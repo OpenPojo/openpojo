@@ -16,3 +16,4 @@ com.openpojo.business.identity.impl.DefaultIdentityHandler#toString: no instance
 com.openpojo.business.identity.impl.DefaultIdentityHandler#validate: no instance of the class can exist, since getInstance() hands out the built-in handler
 com.openpojo.business.identity.impl.DefaultIdentityHandler#handlerFor: no instance of the class can exist, since getInstance() hands out the built-in handler
 com.openpojo.reflection.internal.packageloader.ModuleClasses#ofTheBootLayer: the JVM the tests run in starts with no module but the JDK's, so the modules it lists hold no class whichever way its Java 8 check goes; PackageRunOnAPatchedModuleTest checks it in a JVM of its own
+com.openpojo.reflection.internal.impl.PojoFieldImpl#reportFirstFinalFieldWrite: it logs once per JVM, so a test can tell what it does only when it makes the first write to a final field in its JVM

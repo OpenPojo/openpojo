@@ -35,7 +35,8 @@ sequenceDiagram
 
     - Interfaces and enums: rules run, testers don't.
     - Synthetic classes: skipped, with a warning.
-    - Fields the JDK won't open (JDK 16+): skipped with a warning, unless `NoInaccessibleFieldsRule` is added. A
-      tester that needs such a field fails on it.
 
     Each skip is logged, and listed with any failure. A run in which nothing else was given fails.
+
+    Fields the JDK won't open (JDK 16+) are not skipped: a warning names each, unless `NoInaccessibleFieldsRule` is
+    added, which fails on them. Rules still run; a tester that needs such a field fails on it.

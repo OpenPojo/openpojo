@@ -20,12 +20,19 @@ package com.openpojo.java17.sample;
 
 import java.io.Serializable;
 import java.util.Arrays;
+import java.util.Collections;
+
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 
 import com.openpojo.random.RandomFactory;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.bytecode.asm.FieldAccessReader;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.rule.impl.GetterMustExistRule;
@@ -240,6 +247,29 @@ public class RecordsTest {
       return;
     }
     Assert.fail("ToStringTester should fail a record whose toString is not Name[...]");
+  }
+
+  @Test
+  public void writingARecordsFieldFailsAndNamesNoFlag() {
+    PojoField name = null;
+    for (PojoField field : PojoClassFactory.getPojoClass(ARecord.class).getPojoFields())
+      if (field.getName().equals("name"))
+        name = field;
+    SpyAppender spyAppender = new SpyAppender();
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    spyAppender.startCaptureForLogger(PojoField.class);
+    try {
+      name.set(new ARecord("a", 1), "b");
+    } catch (ReflectionException refused) {
+      Assert.assertEquals("Cannot write [private final java.lang.String " + ARecord.class.getName() + ".name]: no JDK"
+          + " allows writing a record's field through reflection.", refused.getMessage());
+      Assert.assertEquals(Collections.<LogEvent>emptyList(), spyAppender.getEventsForLogger(PojoField.class));
+      return;
+    } finally {
+      spyAppender.stopCaptureForLogger(PojoField.class);
+      LoggerFactory.autoDetect();
+    }
+    Assert.fail("A record's field was written");
   }
 
   @Test

@@ -41,8 +41,8 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * must have the same hashcode &amp; equality as:<br>
  * one = "HELLO WORLD" <br>
  * <strong>required usage:</strong><br>
- * If a field is tagged with required = false, then the field will only be used in equality only if its populated.
- * Two null fields tagged with required = false are equal. <br>
+ * A field tagged with required = false may be null. It still takes part in equality: two null values are equal, and
+ * null is not equal to a value. <br>
  * <br>
  * <strong>composite usage:</strong><br>
  * If a field is tagged with composite = true, then two things happen, first, required configuration is ignored,
