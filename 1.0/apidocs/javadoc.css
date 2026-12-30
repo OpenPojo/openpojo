@@ -1,0 +1,145 @@
+/* The site's API reference: Javadoc in the documentation's typefaces and colours, with a way back to it. */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap");
+
+/* Javadoc's own variables, set to the site's palette: drafting paper, navy ink, cyan lines */
+:root {
+  --body-font-family: "Barlow", "DejaVu Sans", sans-serif;
+  --block-font-family: "Barlow", "DejaVu Sans", sans-serif;
+  --code-font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+  --body-font-size: 15px;
+  --code-font-size: 13.5px;
+  --body-text-color: #0b2545;
+  --block-text-color: #1d3a5c;
+  --body-background-color: #f6f9fb;
+  --section-background-color: #edf3f8;
+  --detail-background-color: #f6f9fb;
+  --navbar-background-color: #0b2545;
+  --navbar-text-color: #f1f7ff;
+  --subnav-background-color: #edf3f8;
+  --selected-background-color: #caccff;
+  --selected-text-color: #0b2545;
+  --selected-link-color: #0a6fa8;
+  --even-row-color: #f6f9fb;
+  --odd-row-color: #edf3f8;
+  --title-color: #0b2545;
+  --link-color: #0a6fa8;
+  --link-color-active: #0b2545;
+  --snippet-background-color: #0b2545;
+  --snippet-text-color: #f1f7ff;
+  --snippet-highlight-color: #1d4a7a;
+  --border-color: rgba(10, 111, 168, .24);
+  --table-border-color: rgba(10, 111, 168, .24);
+  --search-tag-highlight-color: #ffe598;
+}
+
+/* The faint grid of the drafting paper */
+body {
+  background:
+    linear-gradient(rgba(10, 111, 168, .055) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, rgba(10, 111, 168, .055) 1px, transparent 1px) 0 0 / 16px 16px,
+    #f6f9fb;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .title,
+body.class-declaration-page .summary h2,
+body.class-declaration-page .details h2 {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.title {
+  text-transform: uppercase;
+  letter-spacing: .015em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Section headings and summary tables: square cells ruled in cyan hairlines */
+.summary section > h2, .details section > h2,
+body.class-declaration-page .summary h2, body.class-declaration-page .details h2 {
+  border-radius: 0;
+}
+
+.caption span, .caption a {
+  border-radius: 0;
+}
+
+.table-header, .summary-table > div.table-header,
+.top-nav, .sub-nav {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Summary tabs as drawing labels: the selected one lavender, the others outlined */
+div.table-tabs > button {
+  margin-right: 6px;
+  border: 1px solid #0a6fa8;
+  border-radius: 0;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+div.table-tabs > button.table-tab {
+  background: #f6f9fb;
+  color: #0b2545;
+}
+
+div.table-tabs > button.table-tab:hover {
+  background: #edf3f8;
+}
+
+div.table-tabs > .active-table-tab {
+  background: #caccff;
+  color: #0b2545;
+}
+
+.nav-bar-cell1-rev {
+  border-radius: 0;
+}
+
+/* The bar back to the documentation: navy, the logo, and the four layers along its foot */
+.op-back {
+  padding: 10px 18px 13px;
+  background:
+    linear-gradient(90deg, #caccff 0 25%, #fca8e6 25% 50%, #ffe598 50% 75%, #73ffa5 75% 100%) bottom / 100% 4px
+    no-repeat,
+    #0b2545;
+  font: 600 16px/1.4 "Barlow Condensed", "Barlow", sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.op-back a:link, .op-back a:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f1f7ff;
+  text-decoration: none;
+}
+
+.op-back a::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  background: url("../assets/logo.svg") center / contain no-repeat;
+}
+
+.op-back a:hover {
+  color: #86dbff;
+}
+
+.op-back a:focus-visible {
+  outline: 1px solid #86dbff;
+  outline-offset: 3px;
+}

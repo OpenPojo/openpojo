@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 30 325 325" role="img" aria-label="OpenPojo">
+  <circle cx="192.5" cy="192.5" r="152" fill="#fdfff7" stroke="#111" stroke-width="8"/>
+  <g stroke="#111" stroke-width="8" stroke-linejoin="round">
+    <path d="M67 209H317L291 272H93Z" fill="#caccff"/>
+    <path d="M99 169H285L271 209H113Z" fill="#fca8e6"/>
+    <path d="M130 129H254L240 169H144Z" fill="#ffe598"/>
+    <path d="M161 89H223L207 129H177Z" fill="#73ffa5"/>
+  </g>
+</svg>

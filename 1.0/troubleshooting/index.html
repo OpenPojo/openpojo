@@ -1,0 +1,2646 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Test your POJOs, and manage their identity, in a few lines">
+      
+      
+      
+        <link rel="canonical" href="https://openpojo.com/1.0/troubleshooting/">
+      
+      
+      
+      
+        <link rel="prev" href="../guides/verifying-a-download/">
+      
+      
+        <link rel="next" href="../reference/cheat-sheet/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/logo.svg">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Troubleshooting - OpenPojo</title>
+      
+    
+    
+  
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+  <link rel="stylesheet" href="../assets/stylesheets/openpojo.css?v=6e90f71d5e48bbe5d0686bf28356fbb1046c8bf7">
+
+    
+  
+      
+    
+  <script>
+    requestAnimationFrame(function () { document.documentElement.classList.add("op-motion"); });
+  </script>
+  <script>
+    (function () {
+      var css = ".node rect,.node polygon,.node circle,.node ellipse,.node path{stroke-width:1.25px}"
+        + ".node rect{rx:0;ry:0}.cluster rect{rx:0;ry:0;stroke-width:1px;stroke-dasharray:6 3 1.5 3}"
+        + ".flowchart-link,.edgePath .path{stroke-width:1.25px}"
+        + ".cluster-label .nodeLabel{font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px}"
+        + ".marker{stroke-width:0}.nodeLabel,.nodeLabel p{white-space:nowrap}"
+        + "rect.actor{rx:0;ry:0;stroke-width:1.25px}.messageLine0,.messageLine1{stroke-width:1.25px}"
+        + ".loopLine{stroke-dasharray:6 3 1.5 3}.labelBox{rx:0;ry:0}.note{rx:0;ry:0}"
+        + ".actor-line{stroke-dasharray:2 4}";
+      var font = '"IBM Plex Mono", monospace';
+      var loaded;
+      Object.defineProperty(window, "mermaid", {
+        configurable: true,
+        get: function () { return loaded; },
+        set: function (m) {
+          loaded = m;
+          if (!m || typeof m.initialize !== "function" || m.__openpojo) return;
+          var initialize = m.initialize.bind(m), render = m.render.bind(m);
+          m.initialize = function (config) {
+            config = Object.assign({}, config);
+            config.themeCSS = (config.themeCSS || "") + css;
+            config.fontFamily = font;
+            config.themeVariables = Object.assign({}, config.themeVariables, { fontFamily: font, fontSize: "13px" });
+            config.flowchart = Object.assign({ padding: 14, nodeSpacing: 36, rankSpacing: 48, diagramPadding: 6,
+              curve: "linear" }, config.flowchart);
+            config.sequence = Object.assign({}, config.sequence,
+              { width: 120, actorMargin: 28, boxMargin: 8, messageMargin: 30, diagramMarginX: 6, diagramMarginY: 6 });
+            return initialize(config);
+          };
+          m.render = function () {
+            var args = arguments;
+            return Promise.all(["400 13px", "500 13px", "600 12px"].map(function (f) {
+              return document.fonts.load(f + ' "IBM Plex Mono"');
+            })).catch(function () {}).then(function () { return document.fonts.ready; })
+              .then(function () { return render.apply(null, args); });
+          };
+          m.__openpojo = true;
+        }
+      });
+    })();
+  </script>
+
+    
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              You're reading the docs of an older version.
+    <a href="../.."><strong>Go to the latest release.</strong></a>
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("..",location),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="OpenPojo" class="md-header__button md-logo" aria-label="OpenPojo" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="OpenPojo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            OpenPojo
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Troubleshooting
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/OpenPojo/openpojo" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    OpenPojo/openpojo
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="./.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorial/" class="md-tabs__link">
+          
+  
+  Learn
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../how-it-works/" class="md-tabs__link">
+          
+  
+  How it works
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guides/newer-jdks/" class="md-tabs__link">
+          
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="././" class="md-tabs__link">
+        
+  
+  Troubleshooting
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/cheat-sheet/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="OpenPojo" class="md-nav__button md-logo" aria-label="OpenPojo" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="OpenPojo">
+
+    </a>
+    OpenPojo
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/OpenPojo/openpojo" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    OpenPojo/openpojo
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../tutorial/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Learn
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Learn
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/first-test/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. First test
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/whole-package/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. A whole package
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/immutable-classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Immutable classes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/equals-and-hashcode/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. equals and hashCode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/extending/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Extend it
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../how-it-works/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How it works
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How it works
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-works/validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Validation, inside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-works/random-values/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Random values, inside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-works/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reflection, inside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-works/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identity, inside
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/newer-jdks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Running on newer JDKs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrading from 0.9.1
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/verifying-a-download/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Verifying a download
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Validation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#is-missing-a-getter-or-is-missing-a-setter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>is missing a getter</code> or <code>is missing a setter</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#getter-returned-non-equal-value-for-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Getter returned non equal value for field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#are-tested-with-one-value-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>are tested with one value each</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#setter-test-failed-non-equal-value-for-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Setter test failed, non equal value for field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wither-test-failed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Wither test failed</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unsupportedoperationexception-from-gettertester-or-settertester" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>UnsupportedOperationException</code> from <code>GetterTester</code> or <code>SetterTester</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#expected-null-value-for-for-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Expected null value for for field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#has-non-serializable-field-type-or-is-an-interface-that-allows-non-serializable-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>has non-serializable field type</code> or <code>is an interface that allows non-Serializable types</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threw" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>] threw</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openpojo-cannot-make-a-and-the-jdk-does-not-let-it-call-any-of-its" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>OpenPojo cannot make a […]</code> and <code>the JDK does not let it call any of its</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openpojo-cannot-make-a-with-its-business-keys-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>OpenPojo cannot make a […] with its business keys set</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testers-could-not-run-on-asm-is-not-on-the-classpath-or-of-asm-replace-it-with" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Testers could not run on […]</code>, <code>ASM is not on the classpath</code> or <code>of ASM. Replace it with</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cannot-open-with-asm" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Cannot open […] with ASM […]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#package-is-not-valid" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Package […] is not valid</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-classes-to-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>No classes to validate</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-classes-were-validated" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>No classes were validated</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#has-classes-that-cannot-be-loaded-and-cannot-be-loaded" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>has classes that cannot be loaded</code> and <code>] cannot be loaded:</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#equals-and-hashcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        equals and hashCode
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="equals and hashCode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-equals-ignores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>which equals() ignores</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-not-equal-to-another" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>is not equal to another</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-two-instances-are-equal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>no two instances are equal</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-not-symmetric" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>is not symmetric</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#equal-instances-have-different-hashcode-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>equal instances have different hashCode() values</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#does-not-take-part-in-equals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>does not take part in equals()</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#could-not-vary-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>could not vary field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#equals-implemented-but-hashcode-isnt-or-hashcode-implemented-but-equals-isnt" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>equals implemented but hashcode isn't</code> or <code>hashCode implemented but equals isn't</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Identity
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Identity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#field-required-and-cant-be-null" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Field required and can't be null</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#non-of-the-fields-in-the-composite-group-were-populated" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Non of the fields in the composite group were populated</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#noclassdeffounderror-from-equals-or-hashcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>NoClassDefFoundError</code> from <code>equals</code> or <code>hashCode</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-business-keys-defined" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>No business Keys defined</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stackoverflowerror-from-equals-or-hashcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>StackOverflowError</code> from <code>equals</code> or <code>hashCode</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#doesnt-declare-any-required-businesskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>doesn't declare any 'required' BusinessKeys</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#not-dispatching-equals-calls-to-businessidentity-or-not-dispatching-hashcode-calls-to-businessidentity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>not dispatching 'equals()' calls to BusinessIdentity</code> or <code>not dispatching 'hashCode()' calls to BusinessIdentity</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#expected-string-mismatch-record-tostring-should-read-or-record-tostring-should-contain" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Expected string mismatch</code>, <code>Record toString […] should read</code> or <code>Record toString […] should contain</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Logs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Logs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-validator-was-run-while-a-validator-was-already-running-on-this-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>A validator was run while a validator was already running on this thread</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openpojo-cannot-reach-and-the-jdk-refused-to-make-it-accessible" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>OpenPojo cannot reach […]</code> and <code>the JDK refused to make it accessible</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-enable-final-field-mutation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>--enable-final-field-mutation</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cheat sheet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/rules-and-testers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rules, testers and filters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/compatibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Compatibility
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Validation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#is-missing-a-getter-or-is-missing-a-setter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>is missing a getter</code> or <code>is missing a setter</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#getter-returned-non-equal-value-for-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Getter returned non equal value for field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#are-tested-with-one-value-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>are tested with one value each</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#setter-test-failed-non-equal-value-for-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Setter test failed, non equal value for field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wither-test-failed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Wither test failed</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unsupportedoperationexception-from-gettertester-or-settertester" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>UnsupportedOperationException</code> from <code>GetterTester</code> or <code>SetterTester</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#expected-null-value-for-for-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Expected null value for for field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#has-non-serializable-field-type-or-is-an-interface-that-allows-non-serializable-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>has non-serializable field type</code> or <code>is an interface that allows non-Serializable types</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threw" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>] threw</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openpojo-cannot-make-a-and-the-jdk-does-not-let-it-call-any-of-its" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>OpenPojo cannot make a […]</code> and <code>the JDK does not let it call any of its</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openpojo-cannot-make-a-with-its-business-keys-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>OpenPojo cannot make a […] with its business keys set</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testers-could-not-run-on-asm-is-not-on-the-classpath-or-of-asm-replace-it-with" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Testers could not run on […]</code>, <code>ASM is not on the classpath</code> or <code>of ASM. Replace it with</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cannot-open-with-asm" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Cannot open […] with ASM […]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#package-is-not-valid" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Package […] is not valid</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-classes-to-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>No classes to validate</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-classes-were-validated" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>No classes were validated</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#has-classes-that-cannot-be-loaded-and-cannot-be-loaded" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>has classes that cannot be loaded</code> and <code>] cannot be loaded:</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#equals-and-hashcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        equals and hashCode
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="equals and hashCode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-equals-ignores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>which equals() ignores</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-not-equal-to-another" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>is not equal to another</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-two-instances-are-equal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>no two instances are equal</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-not-symmetric" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>is not symmetric</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#equal-instances-have-different-hashcode-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>equal instances have different hashCode() values</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#does-not-take-part-in-equals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>does not take part in equals()</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#could-not-vary-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>could not vary field</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#equals-implemented-but-hashcode-isnt-or-hashcode-implemented-but-equals-isnt" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>equals implemented but hashcode isn't</code> or <code>hashCode implemented but equals isn't</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Identity
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Identity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#field-required-and-cant-be-null" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Field required and can't be null</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#non-of-the-fields-in-the-composite-group-were-populated" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Non of the fields in the composite group were populated</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#noclassdeffounderror-from-equals-or-hashcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>NoClassDefFoundError</code> from <code>equals</code> or <code>hashCode</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-business-keys-defined" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>No business Keys defined</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stackoverflowerror-from-equals-or-hashcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>StackOverflowError</code> from <code>equals</code> or <code>hashCode</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#doesnt-declare-any-required-businesskeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>doesn't declare any 'required' BusinessKeys</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#not-dispatching-equals-calls-to-businessidentity-or-not-dispatching-hashcode-calls-to-businessidentity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>not dispatching 'equals()' calls to BusinessIdentity</code> or <code>not dispatching 'hashCode()' calls to BusinessIdentity</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#expected-string-mismatch-record-tostring-should-read-or-record-tostring-should-contain" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>Expected string mismatch</code>, <code>Record toString […] should read</code> or <code>Record toString […] should contain</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Logs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Logs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-validator-was-run-while-a-validator-was-already-running-on-this-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>A validator was run while a validator was already running on this thread</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openpojo-cannot-reach-and-the-jdk-refused-to-make-it-accessible" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>OpenPojo cannot reach […]</code> and <code>the JDK refused to make it accessible</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-enable-final-field-mutation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>--enable-final-field-mutation</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+  
+                  
+
+  
+    <a href="https://github.com/OpenPojo/openpojo/edit/master/docs/pages/troubleshooting.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h1>
+<p>Search your message with <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-k">K</kbd></span> / <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-k">K</kbd></span>. <code>…</code> stands for any text.</p>
+<h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
+<h3 id="is-missing-a-getter-or-is-missing-a-setter"><code>is missing a getter</code> or <code>is missing a setter</code><a class="headerlink" href="#is-missing-a-getter-or-is-missing-a-setter" title="Permanent link">&para;</a></h3>
+<p>Add it. Named differently, like <code>hasItems()</code>? <a href="../reference/cheat-sheet/#configure-one-validator">Configure the prefixes</a>.
+It is there? Its type is not the field's, or <code>withAccessorsCheckedByBytecode()</code> passed it over for using another field:
+<a href="../reference/rules-and-testers/#getters-and-setters">what both testers pass over</a>.
+In a class you didn't mean to test, such as a test or a builder?
+<a href="../tutorial/whole-package/#a-real-package">Leave it out</a>.</p>
+<h3 id="getter-returned-non-equal-value-for-field"><code>Getter returned non equal value for field</code><a class="headerlink" href="#getter-returned-non-equal-value-for-field" title="Permanent link">&para;</a></h3>
+<p>The getter changes or swaps the value. With <code>on the instance built through the constructor with the most parameters</code>,
+it is right for what the shortest constructor stores and wrong for what the longest does. Not a real getter?
+<code>withAccessorsCheckedByBytecode()</code>, or <code>new GetterTester("field")</code>.</p>
+<h3 id="are-tested-with-one-value-each"><code>are tested with one value each</code><a class="headerlink" href="#are-tested-with-one-value-each" title="Permanent link">&para;</a></h3>
+<p>A warning, not a failure. The constructor with the most parameters could not be called with random values, so the
+getters of the final fields were read on the plain instance alone. The line ends with the reason:</p>
+<ul>
+<li><code>] threw</code>, with no <code>Failed to create parameters</code> before it: the constructor's own exception, as when it checks its
+  arguments. Nothing to do.</li>
+<li><code>Failed to create parameters to pass to constructor</code>: the type of an argument, or a type it holds, as a list's
+  elements, could not be made. Where the line names no remedy, <a href="../tutorial/extending/#your-types">add a generator</a> for
+  that type. The arguments are listed after <code>args=</code>, a list without the type of its elements.</li>
+<li><code>java.lang.OutOfMemoryError</code>: a constructor allocates by an argument. Nothing to do, unless the JVM has one of the
+  two flags below.</li>
+</ul>
+<p>A constructor that allocates by an argument really runs out of memory when it is tried. A JVM started with
+<code>-XX:+ExitOnOutOfMemoryError</code> exits there, and one with <code>-XX:+HeapDumpOnOutOfMemoryError</code> writes a dump: leave the
+final fields of such a class out with <code>new GetterTester("field")</code>.</p>
+<h3 id="setter-test-failed-non-equal-value-for-field"><code>Setter test failed, non equal value for field</code><a class="headerlink" href="#setter-test-failed-non-equal-value-for-field" title="Permanent link">&para;</a></h3>
+<p>The setter doesn't store its argument: look for a missing <code>this.</code> or a copy-paste slip. The message says which other
+field changed to the value, if one did. Not a real setter? <code>withAccessorsCheckedByBytecode()</code>, or
+<code>new SetterTester("field")</code>. In an abstract class a wither gets this message on every run, since an abstract class has
+no withers: leave the field out.</p>
+<h3 id="wither-test-failed"><code>Wither test failed</code><a class="headerlink" href="#wither-test-failed" title="Permanent link">&para;</a></h3>
+<p>A setter that returns another instance of its class without setting the value on its own is tested as a wither.
+<code>non equal value on the instance it returned</code>: the copy doesn't hold the value.
+<code>the instance it was called on changed</code>: the wither wrote to its own instance too.
+Not a setter of that field? <code>new SetterTester("field")</code>.</p>
+<h3 id="unsupportedoperationexception-from-gettertester-or-settertester"><code>UnsupportedOperationException</code> from <code>GetterTester</code> or <code>SetterTester</code><a class="headerlink" href="#unsupportedoperationexception-from-gettertester-or-settertester" title="Permanent link">&para;</a></h3>
+<p>The field's type prints itself with <code>BusinessIdentity.toString</code>, and the random value was printed while its accessor
+was tested. Inside <code>] threw</code>: your accessor printed it, as in a log line. Alone, with no class or field named: the
+tester printed it to report that accessor's failure, and the stack trace has the <code>toString</code> of the field's type. That
+failure usually is an accessor that copies the value: of such a type only
+<a href="../reference/rules-and-testers/#getters-and-setters">the same instance</a> passes. Name the field,
+<code>new GetterTester("field")</code> or <code>new SetterTester("field")</code>, to see the other fields; its own accessor is then not
+tested.</p>
+<h3 id="expected-null-value-for-for-field"><code>Expected null value for for field</code><a class="headerlink" href="#expected-null-value-for-for-field" title="Permanent link">&para;</a></h3>
+<p><code>DefaultValuesNullTester</code>: the field holds a value in a new instance.
+<a href="../reference/rules-and-testers/#fields">What it fails</a>.</p>
+<h3 id="has-non-serializable-field-type-or-is-an-interface-that-allows-non-serializable-types"><code>has non-serializable field type</code> or <code>is an interface that allows non-Serializable types</code><a class="headerlink" href="#has-non-serializable-field-type-or-is-an-interface-that-allows-non-serializable-types" title="Permanent link">&para;</a></h3>
+<p><code>SerializableTester</code>. The first: a field's value can't be written; make its type <code>Serializable</code> or the field
+<code>transient</code>. The second, from <code>new SerializableTester(true)</code>: the field's type is an interface that doesn't extend
+<code>Serializable</code>.</p>
+<h3 id="threw"><code>] threw</code><a class="headerlink" href="#threw" title="Permanent link">&para;</a></h3>
+<p>Your code rejected a random value. For the type of a field or of a constructor argument,
+<a href="../tutorial/extending/#your-types">add a generator</a>. For the class being validated itself, only <code>ToStringTester</code> and
+<code>SerializableTester</code> use a generator; the other testers call its constructor. A setter that checks its argument:
+leave the field out, <code>new SetterTester("field")</code>. <code>EqualsAndHashCodeTester</code> builds a class with final fields through
+the constructor that sets them, and <code>BusinessIdentityTester</code> builds every class through its longest, so a class whose
+longer constructor checks its arguments can pass the accessor testers and fail these two on some runs:
+<a href="../tutorial/whole-package/#a-real-package">leave the class out</a> of their run. For a constructor argument, this message
+is the cause of <code>Failed to create parameters to pass to constructor</code>.</p>
+<h3 id="openpojo-cannot-make-a-and-the-jdk-does-not-let-it-call-any-of-its"><code>OpenPojo cannot make a […]</code> and <code>the JDK does not let it call any of its</code><a class="headerlink" href="#openpojo-cannot-make-a-and-the-jdk-does-not-let-it-call-any-of-its" title="Permanent link">&para;</a></h3>
+<p>A JDK type OpenPojo can't construct, such as <code>FileTime</code>. <a href="../guides/newer-jdks/#a-type-openpojo-cant-make">Add a generator</a>.</p>
+<h3 id="openpojo-cannot-make-a-with-its-business-keys-set"><code>OpenPojo cannot make a […] with its business keys set</code><a class="headerlink" href="#openpojo-cannot-make-a-with-its-business-keys-set" title="Permanent link">&para;</a></h3>
+<p>The type's shortest constructor leaves a required final <code>@BusinessKey</code> null, and its constructor with the most
+parameters doesn't set it either, or rejects random values. A final field is never written, so
+<a href="../guides/upgrading/#a-final-business-key-left-null">add a generator</a> for the type. When the type is a constructor
+argument, this message is the cause of <code>Failed to create parameters to pass to constructor</code>.</p>
+<h3 id="testers-could-not-run-on-asm-is-not-on-the-classpath-or-of-asm-replace-it-with"><code>Testers could not run on […]</code>, <code>ASM is not on the classpath</code> or <code>of ASM. Replace it with</code><a class="headerlink" href="#testers-could-not-run-on-asm-is-not-on-the-classpath-or-of-asm-replace-it-with" title="Permanent link">&para;</a></h3>
+<p>Abstract class: add <code>org.ow2.asm:asm</code> 9.x, or filter it out with <code>FilterNonConcrete</code>.
+The second message alone, from building a validator with <code>withAccessorsCheckedByBytecode()</code>: add an ASM 9
+<a href="../guides/newer-jdks/#asm-for-newer-class-files">that reads your class files</a>, or build the validator without that
+call.
+The third message, in place of the second: the ASM on the classpath is not a 9.x; replace it.</p>
+<h3 id="cannot-open-with-asm"><code>Cannot open […] with ASM […]</code><a class="headerlink" href="#cannot-open-with-asm" title="Permanent link">&para;</a></h3>
+<p>With <code>withAccessorsCheckedByBytecode()</code>, ASM could not read a class whose accessors it has to read.
+<code>Unsupported class file</code>: the ASM on the classpath is older than the class file;
+<a href="../guides/newer-jdks/#asm-for-newer-class-files">use a newer ASM 9</a>. <code>No class file found</code>: the class was made at run
+time; validate it without <code>withAccessorsCheckedByBytecode()</code>.</p>
+<h3 id="package-is-not-valid"><code>Package […] is not valid</code><a class="headerlink" href="#package-is-not-valid" title="Permanent link">&para;</a></h3>
+<p>No class of that package on the class path. Check the name.</p>
+<h3 id="no-classes-to-validate"><code>No classes to validate</code><a class="headerlink" href="#no-classes-to-validate" title="Permanent link">&para;</a></h3>
+<p>The package has no class of its own, or the filters keep none. Check the name and the filters; <code>validateRecursively</code>
+covers sub-packages.</p>
+<h3 id="no-classes-were-validated"><code>No classes were validated</code><a class="headerlink" href="#no-classes-were-validated" title="Permanent link">&para;</a></h3>
+<p>No rule or tester ran on any class: an empty list, only a <code>package-info</code>, or only interfaces and enums with testers
+and no rules. The message lists what was skipped. One class at a time? Add <code>FilterSyntheticClasses</code>.</p>
+<h3 id="has-classes-that-cannot-be-loaded-and-cannot-be-loaded"><code>has classes that cannot be loaded</code> and <code>] cannot be loaded:</code><a class="headerlink" href="#has-classes-that-cannot-be-loaded-and-cannot-be-loaded" title="Permanent link">&para;</a></h3>
+<p>A type the class uses is missing at run time; the <code>NoClassDefFoundError</code> names it. Put its library on the class path.
+<code>wrong name</code> or <code>UnsupportedClassVersionError</code> instead: the file is not a class of that package, or needs a newer
+Java. Not a class this run is about? Validate <code>PojoClassFactory.getPojoClasses(..)</code>, which leaves it out with a
+warning, or a narrower package.</p>
+<h2 id="equals-and-hashcode">equals and hashCode<a class="headerlink" href="#equals-and-hashcode" title="Permanent link">&para;</a></h2>
+<h3 id="which-equals-ignores"><code>which equals() ignores</code><a class="headerlink" href="#which-equals-ignores" title="Permanent link">&para;</a></h3>
+<p><code>hashCode</code> uses a field <code>equals</code> doesn't. Use the same fields in both.</p>
+<h3 id="is-not-equal-to-another"><code>is not equal to another</code><a class="headerlink" href="#is-not-equal-to-another" title="Permanent link">&para;</a></h3>
+<p>Equal values, unequal objects: a field compared with <code>==</code>, or an array in a record.
+<code>==</code> is found on <code>String</code>, <code>Integer</code>, <code>Long</code>, <code>Double</code>, <code>BigDecimal</code>, <code>java.util.Date</code>, <code>List</code>, <code>Set</code> and <code>Map</code>, among
+others; on other types, such as <code>LocalDate</code> or <code>UUID</code>, it passes.</p>
+<h3 id="no-two-instances-are-equal"><code>no two instances are equal</code><a class="headerlink" href="#no-two-instances-are-equal" title="Permanent link">&para;</a></h3>
+<p>A warning: the constructor gives a field a new value in each instance, such as a random id. <code>strict()</code> fails on it;
+name the field to leave it out. On an abstract class the cause can be an abstract method <code>equals</code> uses, such as
+<code>size()</code>: <code>strict()</code> always fails on that class.</p>
+<h3 id="is-not-symmetric"><code>is not symmetric</code><a class="headerlink" href="#is-not-symmetric" title="Permanent link">&para;</a></h3>
+<p><code>a.equals(b) != b.equals(a)</code> for two instances of the class. A subclass that breaks symmetry with its parent is not
+found: the tester compares instances of one class.</p>
+<h3 id="equal-instances-have-different-hashcode-values"><code>equal instances have different hashCode() values</code><a class="headerlink" href="#equal-instances-have-different-hashcode-values" title="Permanent link">&para;</a></h3>
+<p><code>hashCode</code> uses something <code>equals</code> doesn't, such as an array's identity.</p>
+<h3 id="does-not-take-part-in-equals"><code>does not take part in equals()</code><a class="headerlink" href="#does-not-take-part-in-equals" title="Permanent link">&para;</a></h3>
+<p>From <code>strict()</code>. Add the field to <code>equals</code>, or name it in the tester to skip it.</p>
+<h3 id="could-not-vary-field"><code>could not vary field</code><a class="headerlink" href="#could-not-vary-field" title="Permanent link">&para;</a></h3>
+<p>A warning: that field wasn't checked. The message says why. <code>strict()</code> fails on it.</p>
+<h3 id="equals-implemented-but-hashcode-isnt-or-hashcode-implemented-but-equals-isnt"><code>equals implemented but hashcode isn't</code> or <code>hashCode implemented but equals isn't</code><a class="headerlink" href="#equals-implemented-but-hashcode-isnt-or-hashcode-implemented-but-equals-isnt" title="Permanent link">&para;</a></h3>
+<p>Write both, or neither.</p>
+<h2 id="identity">Identity<a class="headerlink" href="#identity" title="Permanent link">&para;</a></h2>
+<h3 id="field-required-and-cant-be-null"><code>Field required and can't be null</code><a class="headerlink" href="#field-required-and-cant-be-null" title="Permanent link">&para;</a></h3>
+<p><code>equals</code> or <code>hashCode</code> on an object without its <code>@BusinessKey</code>. Set it first, or make it <code>required = false</code>.</p>
+<h3 id="non-of-the-fields-in-the-composite-group-were-populated"><code>Non of the fields in the composite group were populated</code><a class="headerlink" href="#non-of-the-fields-in-the-composite-group-were-populated" title="Permanent link">&para;</a></h3>
+<p>Set at least one key of the composite group.</p>
+<h3 id="noclassdeffounderror-from-equals-or-hashcode"><code>NoClassDefFoundError</code> from <code>equals</code> or <code>hashCode</code><a class="headerlink" href="#noclassdeffounderror-from-equals-or-hashcode" title="Permanent link">&para;</a></h3>
+<p>A field of the class, or of a parent, has a type that is missing at run time, so its <code>@BusinessKey</code> fields can't be
+read. Put that type's library on the class path.</p>
+<h3 id="no-business-keys-defined"><code>No business Keys defined</code><a class="headerlink" href="#no-business-keys-defined" title="Permanent link">&para;</a></h3>
+<p>Mark the identifying fields with <code>@BusinessKey</code>.</p>
+<h3 id="stackoverflowerror-from-equals-or-hashcode"><code>StackOverflowError</code> from <code>equals</code> or <code>hashCode</code><a class="headerlink" href="#stackoverflowerror-from-equals-or-hashcode" title="Permanent link">&para;</a></h3>
+<p>An object reaches itself through its <code>@BusinessKey</code> fields, such as a child whose key is its parent while the parent's
+key is its children. Take one side out of the keys. If the objects are only nested very deep, give the thread a larger
+stack (<code>-Xss</code>): the call then finishes, or shows what the overflow hid, such as a missing key.</p>
+<h3 id="doesnt-declare-any-required-businesskeys"><code>doesn't declare any 'required' BusinessKeys</code><a class="headerlink" href="#doesnt-declare-any-required-businesskeys" title="Permanent link">&para;</a></h3>
+<p>Make one key required, or a composite group.</p>
+<h3 id="not-dispatching-equals-calls-to-businessidentity-or-not-dispatching-hashcode-calls-to-businessidentity"><code>not dispatching 'equals()' calls to BusinessIdentity</code> or <code>not dispatching 'hashCode()' calls to BusinessIdentity</code><a class="headerlink" href="#not-dispatching-equals-calls-to-businessidentity-or-not-dispatching-hashcode-calls-to-businessidentity" title="Permanent link">&para;</a></h3>
+<p>The method doesn't call <code>BusinessIdentity</code>. Use that tester only on <code>@BusinessKey</code> classes.</p>
+<h3 id="expected-string-mismatch-record-tostring-should-read-or-record-tostring-should-contain"><code>Expected string mismatch</code>, <code>Record toString […] should read</code> or <code>Record toString […] should contain</code><a class="headerlink" href="#expected-string-mismatch-record-tostring-should-read-or-record-tostring-should-contain" title="Permanent link">&para;</a></h3>
+<p><code>ToStringTester</code> on a class whose <code>toString</code> doesn't return <code>BusinessIdentity.toString(this)</code>: use that tester only on
+classes whose <code>toString</code> does. A record passes with the form Java generates, <code>Point[x=1, y=2]</code>.</p>
+<h2 id="logs">Logs<a class="headerlink" href="#logs" title="Permanent link">&para;</a></h2>
+<h3 id="a-validator-was-run-while-a-validator-was-already-running-on-this-thread"><code>A validator was run while a validator was already running on this thread</code><a class="headerlink" href="#a-validator-was-run-while-a-validator-was-already-running-on-this-thread" title="Permanent link">&para;</a></h3>
+<p>A rule or tester ran a validator of its own. It ran with the seed, generators and prefixes of the outer one. Run it
+on its own instead.</p>
+<h3 id="openpojo-cannot-reach-and-the-jdk-refused-to-make-it-accessible"><code>OpenPojo cannot reach […]</code> and <code>the JDK refused to make it accessible</code><a class="headerlink" href="#openpojo-cannot-reach-and-the-jdk-refused-to-make-it-accessible" title="Permanent link">&para;</a></h3>
+<p>As a warning: OpenPojo can't reach a field, most often a JDK class's. Rules still run; a tester that reads or writes
+it fails.
+<a href="../guides/newer-jdks/#testing-jdk-classes">Open it, or fail instead</a>.</p>
+<p>As a failure: a tester needs a field of a class whose module doesn't open its package to OpenPojo. Start the test JVM
+with the flag the message names.
+<a href="../guides/newer-jdks/#your-classes-on-the-module-path">Your classes on the module path</a>.</p>
+<h3 id="-enable-final-field-mutation"><code>--enable-final-field-mutation</code><a class="headerlink" href="#-enable-final-field-mutation" title="Permanent link">&para;</a></h3>
+<p>Your code wrote a final field. <a href="../guides/newer-jdks/#writing-final-fields">Writing final fields</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+  
+    <aside class="op-contribute">
+      <span class="op-contribute__label">Improve this page</span>
+      <span>Something wrong or missing?
+        <a href="https://github.com/OpenPojo/openpojo/edit/master/docs/pages/troubleshooting.md">Edit this page on GitHub</a> or
+        <a href="https://github.com/OpenPojo/openpojo/issues/new">open an issue</a>.</span>
+    </aside>
+  
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../guides/verifying-a-download/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Verifying a download">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Verifying a download
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../reference/cheat-sheet/" class="md-footer__link md-footer__link--next" aria-label="Next: Cheat sheet">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Cheat sheet
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.edit","content.code.copy","content.code.annotate","content.tabs.link","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.tabs","navigation.tabs.sticky","navigation.top","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"default":"stable","provider":"mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>
