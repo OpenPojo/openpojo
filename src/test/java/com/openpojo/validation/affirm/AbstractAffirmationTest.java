@@ -18,6 +18,7 @@
 
 package com.openpojo.validation.affirm;
 
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -220,6 +221,17 @@ public abstract class AbstractAffirmationTest {
   public void shouldNotFailWhenArrayIsNull() {
     byte[] expected = new byte[] { (byte) 0xaa, (byte) 0xbb, (byte) 0xcc };
     Affirm.affirmEquals("Should not fail due to null", expected, null);
+  }
+
+  @Test
+  public void shouldFailWhenActualValueIsNotAnArray() {
+    try {
+      Affirm.affirmEquals("field a", new int[] { 1, 2 }, Arrays.asList(1, 2));
+      Assert.fail("Non-array actual should fail");
+    } catch (AssertionError error) {
+      Assert.assertTrue(error.getMessage(), error.getMessage().contains("field a"));
+      Assert.assertTrue(error.getMessage(), error.getMessage().contains("expected"));
+    }
   }
 
 }

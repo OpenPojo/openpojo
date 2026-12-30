@@ -477,6 +477,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 
 ### Fixed
 
+- `GetterTester` no longer stops with `IllegalArgumentException: Argument is not an array` when a getter declared
+  `Object` over an array field returns a non-array; the mismatch is an `AssertionError` that names the field, and
+  later fields are still tested (#443).
 - `XMLGregorianCalendarRandomGenerator` builds values using proleptic Gregorian dates (`Instant` / `OffsetDateTime`)
   and `TimeZone.getDefault().getOffset(epochMillis)` across the full timestamp range (both negative BCE and positive
   CE years), mapping year `0` to `-1` and clamping `0-02-29` to `-1-02-28`, so generated values always answer
