@@ -44,9 +44,15 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   values are what its two instances hold (see above) and are not drawn again, so a wrong getter of a final field with
   few values, as a `boolean`, a `Boolean` or an enum with two constants, can still pass by chance, as in 0.9.1 (#425).
   A setter and a getter are called twice per field, on the same instance, and the testers log two `Testing Field`
-  lines for it. So a setter that refuses or ignores a second call, and a getter that caches something made from its
-  field, fail as well: leave such a field out by name. A failure on the second value says "the second value tested on
-  the same instance".
+  lines for it. So a getter that caches something made from its field fails as well: leave such a field out by name.
+  A setter is given the value its field holds first, when that is one of the two, and then the other; a second value
+  it refuses there, by throwing or by keeping the first, it is given once more on a new instance, with log lines of
+  its own (#427). So a setter that only switches a flag one way, as `if (deleted) this.deleted = true`, or
+  that may be called once, passes on every run as in 0.9.1, and one that flips its field or adds to it fails on every
+  run. A setter that throws from its second call on for any other reason passes as well, and nothing says what it
+  threw. A static field is shared with the new instance, so a static field's setter that may be called once still
+  fails. A wither's copy is checked for both values, also for the one its own instance holds. A failure on the second
+  value says "the second value tested on the same instance".
   **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
   earlier 1.0.0 build gives other values now.
 - **A run that validates no class fails** (#295). A run that checked nothing passed, in 0.9.1 too. Now it fails with
@@ -811,8 +817,9 @@ runs on Java 8 (#171).
     differ (#293). A `boolean`, `Boolean` or two-constant enum accessor that does not store or return what it is given
     passed about half of 0.9.1's runs and fails on every run now, also where the build was green before. Fix it, or
     leave the field out with `new GetterTester("field")` or `new SetterTester("field")`. Leave out as well a field
-    whose setter may be called only once, or whose getter caches something made from the field: both values are
-    tested on the same instance. A final field is not written: its getter is read on two instances, whose values
+    whose getter caches something made from the field: both values are tested on the same instance. A setter that
+    may be called only once, or that only switches a flag one way, passes as before: a second value it refuses is
+    tried on a new instance (#427). A final field is not written: its getter is read on two instances, whose values
     can be the same, so a wrong getter of a final `boolean` can still pass a run.
 13. **Runs that validated nothing**: a package run whose package and filters select no class fails with "No classes
     to validate", and a run in which no rule or tester ran on any class, as on an empty list, a `package-info` alone
