@@ -45,7 +45,9 @@ import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString
  * stores a value of its own, fails whatever the field held before. The value the field holds goes first, when it is
  * one of the two, so a setter that only switches a flag one way passes on every run, and one that flips its field
  * fails on every run. A second value the setter refuses on that instance, by throwing or by keeping the first, as a
- * setter that may be called once does, is given to it once more on a fresh instance, where it must take it.
+ * setter that may be called once does, is given to it once more on a fresh instance, where it must take it. A static
+ * field is the exception, since a fresh instance shares it: a setter of it that may be called once fails, and one that
+ * only switches a flag one way fails once the flag is switched.
  * A wither's first value may be the one its instance holds, which shows nothing: once its second value shows a
  * wither, the instance its first call returned must hold the first value.
  * A type no second value can be made of, as an enum with one constant, is tested with the one.

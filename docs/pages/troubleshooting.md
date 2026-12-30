@@ -21,8 +21,15 @@ it is right for what the shortest constructor stores and wrong for what the long
 ### `are tested with one value each`
 
 A warning, not a failure. The constructor with the most parameters could not be called with random values, so the
-getters of the final fields were read on the plain instance alone. The line ends with the reason: a constructor that
-checks its arguments needs nothing; a type OpenPojo could not make, or a missing ASM, is named there with its remedy.
+getters of the final fields were read on the plain instance alone. The line ends with the reason:
+
+- `] threw `, with no `Failed to create parameters` before it: the constructor's own exception, as when it checks its
+  arguments. Nothing to do.
+- `Failed to create parameters to pass to constructor`: the type of an argument, or a type it holds, as a list's
+  elements, could not be made. Where the line names no remedy, [add a generator](tutorial/extending.md#your-types) for
+  that type. The arguments are listed after `args=`, a list without the type of its elements.
+- `java.lang.OutOfMemoryError`: a constructor allocates by an argument. Nothing to do, unless the JVM has one of the
+  two flags below.
 
 A constructor that allocates by an argument really runs out of memory when it is tried. A JVM started with
 `-XX:+ExitOnOutOfMemoryError` exits there, and one with `-XX:+HeapDumpOnOutOfMemoryError` writes a dump: leave the

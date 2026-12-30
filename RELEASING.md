@@ -361,4 +361,4 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
 3. **The wiki**: its Home points to openpojo.com, and each of the eight 2020 tutorials starts with "For OpenPojo 0.9.1
    and earlier; for 1.0 and later, see [openpojo.com](https://openpojo.com)". Edit it on
    [GitHub](https://github.com/OpenPojo/openpojo/wiki) or clone `https://github.com/OpenPojo/openpojo.wiki.git`.
-4. **Close #162** (M7), and add to this file whatever the release showed it missed.
+4. **Add to this file** whatever the release showed it missed.
