@@ -40,10 +40,9 @@ import com.openpojo.validation.internal.utils.CloseableHelper;
 import com.openpojo.validation.test.Tester;
 
 /**
- * This tester ensures that you are able to serialize and deserialize objects without any errors.
- *
- * If used with StrictValidation, the SerializableTester will fail if a member variable is an interface
- * and the interface doesn't explicitly extend Serializable.
+ * Tests that an instance can be written and read back without an error; what is read back is not compared with what
+ * was written. Constructed with true, it also fails a non-transient field whose type is an interface that does not
+ * extend Serializable.
  *
  * @author oshoukry
  */
