@@ -177,8 +177,8 @@ No field hides one in a superclass.
 ### `NoInaccessibleFieldsRule`
 Every field can be checked.
 
-- **Fails** a field OpenPojo can't reach, from JDK 16 on, instead of skipping it with a warning.
-- **Why** so a newer JDK never checks fewer fields than an older one.
+- **Fails** a field OpenPojo can't reach, from JDK 16 on, instead of a warning.
+- **Why** so a field out of reach fails the run, also when no tester needs it.
   [Newer JDKs](../guides/newer-jdks.md)
 </div>
 

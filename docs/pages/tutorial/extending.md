@@ -60,6 +60,8 @@ Where OpenPojo looks for a value: [Random values, inside](../how-it-works/random
 --8<-- "tutorial/RuleTest.java:test"
 ```
 
+The shop has no `Date` field, so this passes. On a class with a field `private Date issued` it fails:
+
 ```text
 [issued] is a java.util.Date; use java.time instead
 ```

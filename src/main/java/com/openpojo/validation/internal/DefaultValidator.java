@@ -126,12 +126,9 @@ public class DefaultValidator implements Validator {
     for (final Rule rule : rules)
       inaccessibleFieldsFail |= rule instanceof NoInaccessibleFieldsRule;
     for (final PojoField field : pojoClass.getPojoFields()) {
-      if (!field.isAccessible() && !inaccessibleFieldsFail) {
-        String inaccessible = Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(),
-            pojoClass.getClazz());
-        logger.warn("{0} Validation skips it; add NoInaccessibleFieldsRule to fail instead.", inaccessible);
-        report.skipped(inaccessible + " Validation skips it; add NoInaccessibleFieldsRule to fail instead.");
-      }
+      if (!field.isAccessible() && !inaccessibleFieldsFail)
+        logger.warn("{0}", Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(),
+            pojoClass.getClazz()));
     }
 
     final Violations violations = report.of(pojoClass);

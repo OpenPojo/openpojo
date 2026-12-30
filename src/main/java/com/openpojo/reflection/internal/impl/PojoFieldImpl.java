@@ -36,6 +36,7 @@ import com.openpojo.reflection.PojoMethod;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.runtime.Accessibility;
+import com.openpojo.reflection.internal.runtime.JavaTypes;
 import com.openpojo.reflection.internal.type.Resolver;
 import com.openpojo.reflection.internal.utils.ToStringHelper;
 
@@ -106,7 +107,7 @@ class PojoFieldImpl implements PojoField {
   }
 
   private void reportFirstFinalFieldWrite() {
-    if (FINAL_FIELD_WRITE_REPORTED.compareAndSet(false, true))
+    if (!JavaTypes.isRecord(field.getDeclaringClass()) && FINAL_FIELD_WRITE_REPORTED.compareAndSet(false, true))
       LoggerFactory.getLogger(PojoField.class).warn("Writing final field [{0}] through reflection. JDK 26 warns about"
           + " this and a later JDK denies it (JEP 500); set final fields through the constructor instead. Reported once"
           + " per JVM.", field);

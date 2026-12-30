@@ -22,7 +22,7 @@ the build doesn't depend on that JDK still compiling for Java 8. More checks you
   public interface or abstract class: give it a default instead, as `Rule` and `Tester` do. A break made on purpose
   waits for a major release, and needs an `<exclude>` in the `api-check` profile of `pom.xml` and an entry under
   "Removed" in the CHANGELOG; see [Changing the public API](#changing-the-public-api). Packages named `internal`, or
-  inside one, are left out; see [Internal packages](README.md#internal-packages).
+  inside one, are left out; see [Compatibility](docs/pages/reference/compatibility.md).
 - `scripts/pit.sh changed` runs PIT mutation testing on the classes your branch changes, opens its report and fails
   when the lines you changed score under 98%, as the Mutation testing check on a pull request does (see below). It needs
   `python3`, and JDK 21 for the same numbers as the check.

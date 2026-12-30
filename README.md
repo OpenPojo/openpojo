@@ -411,9 +411,9 @@ ValidatorBuilder.create()
 
 ### Validating JDK types themselves (`--add-opens`)
 
-Since JDK 16 the JDK refuses reflective access to packages its modules do not open. OpenPojo no longer fails on a
-field in such a package: the validator logs a warning and skips it, and reading or writing it throws a
-`ReflectionException` that names the flag that would open it, for example:
+Since JDK 16 the JDK refuses reflective access to packages its modules do not open. A field the JDK does not let
+OpenPojo reach no longer stops a class from being read: rules work, and a warning names the field. A tester that has
+to read or write it fails with a `ReflectionException` that names the flag that would open it, for example:
 
 ```
 --add-opens java.base/java.time=ALL-UNNAMED
@@ -421,8 +421,8 @@ field in such a package: the validator logs a warning and skips it, and reading 
 
 You only meet this when you validate JDK types themselves, or with OpenPojo and your classes on the module path: there
 a class's module has to open its package to OpenPojo's module, and the flag ends in `=com.openpojo` in place of
-`=ALL-UNNAMED`. Add `NoInaccessibleFieldsRule` to fail such a class instead of skipping its fields. To open a package
-for your tests, here or for the field types above:
+`=ALL-UNNAMED`. Add `NoInaccessibleFieldsRule` to fail such a class in place of the warning. To open a package for
+your tests, here or for the field types above:
 
 ```xml
 <plugin>
@@ -452,7 +452,7 @@ logs a single warning the first time, and if the JDK denies the write, the excep
 
 With OpenPojo on the module path, the flag names its module, `com.openpojo`, in place of `ALL-UNNAMED`.
 
-No JDK allows writing a `static final` field through reflection.
+No JDK allows writing a `static final` field, or a record's field, through reflection.
 
 For more examples and the tutorials see the [Wiki](https://github.com/OpenPojo/openpojo/wiki). To build OpenPojo or
 send a change, see [CONTRIBUTING.md](CONTRIBUTING.md).

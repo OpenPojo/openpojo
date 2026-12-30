@@ -81,9 +81,10 @@ A CI or Docs run that shows `cancelled` was stopped by a newer push to master: o
 re-run it from its page, or dry-run the newer commit. A pushed `openpojo-*` tag can't be moved or deleted (ruleset
 "release tags"), so a wrong one costs its version number. The tag's run makes the same check as the dry run, and
 for a tag the CHANGELOG's top heading has to be the dated one; a tag it refuses for its commit or its CHANGELOG is
-such a wrong one. The run is titled "Publish openpojo-1.0.0". Once it shows on the Actions tab and its first job has
-passed, approve it as for the dry run; if another Release run queued after it and cancelled it, re-run it from its
-page:
+such a wrong one. The run is titled "Publish openpojo-1.0.0". Approving this run is the last point where you can
+stop: it uploads and publishes, and Maven Central never changes or removes a version. Once it shows on the Actions
+tab and its first job has passed, approve it as for the dry run; if another Release run queued after it and
+cancelled it, re-run it from its page:
 
 ```bash
 gh run list --workflow release.yml --event push --branch "openpojo-$V"
@@ -291,8 +292,9 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
     --title "OpenPojo $V" $D/*.jar
   ```
 
-  If the run had already created the release and only some uploads failed, `gh release create` finds it exists; add
-  the jars to it instead with `gh release upload "openpojo-$V" -R OpenPojo/openpojo --clobber $D/*.jar`.
+  A published release already has its three jars: `gh release create` publishes only once they are uploaded. If a
+  failed run left a draft, delete the draft on the releases page and run the block above. Never delete a published
+  release: releases here are immutable, and GitHub never accepts another one for the same tag.
 
   Only the run can attest the jars. If its attestation step failed, step 3.2 fails too; say so in the notes:
 
@@ -337,6 +339,9 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
 
 1. **Before the tag**, in the CHANGELOG's pull request: shrink the README to the site's summary, with 1.0.0 in its
    install snippets and a link to openpojo.com. Keep its "Verifying a download" section: it names the signing key.
+   Nothing may point at a section the short README drops: `git grep -n -i -E 'readme|openpojo#' -- . ':!README.md'`
+   lists every mention (15 lines today, none of a section that goes). Until #430 the compatibility page, two
+   CHANGELOG entries, `CONTRIBUTING.md` and two tests did.
 2. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
    to `stable`. It stops at the first error, so nothing is committed outside the worktree:
 

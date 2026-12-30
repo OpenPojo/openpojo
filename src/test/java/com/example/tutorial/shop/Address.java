@@ -17,6 +17,7 @@
  */
 package com.example.tutorial.shop;
 
+// --8<-- [start:class]
 public class Address {
   private String street;
   private String city;
@@ -46,3 +47,4 @@ public class Address {
     this.postcode = postcode;
   }
 }
+// --8<-- [end:class]

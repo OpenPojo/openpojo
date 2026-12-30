@@ -73,7 +73,9 @@ public class RandomFactory {
 
   /**
    * This method generates a random value of the requested type.<br>
-   * If the requested type isn't registered in the factory, an RandomGeneratorException will be thrown.
+   * For a type with no registered generator, OpenPojo makes a value from the type's shape: a proxy for an interface,
+   * a constant of an enum, and for a class an instance through one of its constructors; if none can be called, a
+   * {@code ReflectionException} is thrown.
    *
    * @param type
    *     The type to get a random value of.

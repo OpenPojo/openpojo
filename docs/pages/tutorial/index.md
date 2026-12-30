@@ -11,6 +11,11 @@ Six steps on a small shop's model. Each ends with a passing test.
 <a class="op-card op-card--lavender" href="extending/"><strong>6. Extend it</strong><span>Your types, your rules.</span></a>
 </div>
 
+The classes and tests these pages show are in
+[src/test/java/com/example](https://github.com/OpenPojo/openpojo/tree/master/src/test/java/com/example), most of them
+under `tutorial`; the record of step 3 is in
+[src/test/java17/com/example](https://github.com/OpenPojo/openpojo/tree/master/src/test/java17/com/example).
+
 === "Maven"
 
     ```xml

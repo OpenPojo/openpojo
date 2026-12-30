@@ -25,6 +25,12 @@ Five of these imports come from packages named `impl`. They are API: [Compatibil
     --8<-- "tutorial/shop/Customer.java:class"
     ```
 
+??? example "Address.java"
+
+    ```java
+    --8<-- "tutorial/shop/Address.java:class"
+    ```
+
 **Rules** read the class. **Testers** run it, with random values:
 
 ```mermaid

@@ -289,9 +289,9 @@ public interface PojoClass extends PojoElement, Accessible {
   Class<?> getClazz();
 
   /**
-   * Checks to see if this class is a nested subclass.
+   * Checks whether this class is declared inside another class.
    *
-   * @return True if it is a subclass, false otherwise.
+   * @return true for a nested class, static or inner, local or anonymous; false for a top-level class.
    */
   boolean isNestedClass();
 
