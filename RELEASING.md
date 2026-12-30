@@ -14,11 +14,12 @@ V=1.0.0
 ## 1. Before the tag
 
 1. **Date the CHANGELOG** in a pull request: `## Unreleased (1.0.0)` becomes `## 1.0.0 (YYYY-MM-DD)`, the day you
-   tag. The install snippets, the "latest release" links and the upgrade guide show the new version:
+   tag. The install snippets and the upgrade guide show the new version, and for a minor the README's "What is new"
+   says what it brings:
 
    ```bash
-   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`|V=[0-9]' \
-     -- README.md docs/pages
+   git grep -n -E -e '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`|V=[0-9]' \
+     -e 'new in [0-9]|md#[0-9]' -- README.md docs/pages
    ```
 
    The pom stays at its `-SNAPSHOT`: the workflow sets the version. Merge the pull request.
@@ -348,12 +349,9 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
 
 ## Once, at 1.0.0
 
-1. **Before the tag**, in the CHANGELOG's pull request: shrink the README to the site's summary, with 1.0.0 in its
-   install snippets and a link to openpojo.com. Keep its "Verifying a download" section: it names the signing key.
-   Nothing may point at a section the short README drops: `git grep -n -i -E 'readme|openpojo#' -- . ':!README.md'`
-   lists every mention (15 lines today, none of a section that goes). Until #430 the compatibility page, two
-   CHANGELOG entries, `CONTRIBUTING.md` and two tests did.
-2. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
+After the release, in this order:
+
+1. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
    to `stable`. It stops at the first error, so nothing is committed outside the worktree:
 
    ```bash
@@ -369,7 +367,11 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
    ```
 
    openpojo.com still opens 1.0, and <https://openpojo.com/params.json> is a 404.
+2. **The README**, in a pull request of its own (#478), not in the CHANGELOG's before the tag: shorten it to the site's
+   summary, with 1.0.0 in its install snippets and a link to openpojo.com. Keep its "Verifying a download" section: it
+   names the signing key. Nothing may point at a section the short README drops:
+   `git grep -n -i -E 'readme|openpojo#' -- . ':!README.md'` lists every mention.
 3. **The wiki**: its Home points to openpojo.com, and each of the eight 2020 tutorials starts with "For OpenPojo 0.9.1
    and earlier; for 1.0 and later, see [openpojo.com](https://openpojo.com)". Edit it on
    [GitHub](https://github.com/OpenPojo/openpojo/wiki) or clone `https://github.com/OpenPojo/openpojo.wiki.git`.
-4. **Add to this file** whatever the release showed it missed.
+4. **Add to this file** whatever the release showed it missed: the javadoc.io check of section 3 (#476).
