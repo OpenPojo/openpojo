@@ -26,8 +26,8 @@ import java.util.List;
  */
 public class VersionParser {
 
-  public static List<Integer> getVersionParts(String version) {
-    List<Integer> parts = new ArrayList<Integer>();
+  public static List<Long> getVersionParts(String version) {
+    List<Long> parts = new ArrayList<Long>();
     if (version == null)
       return parts;
 
@@ -37,13 +37,13 @@ public class VersionParser {
         part += c;
       if (c == '.') {
         if (part.length() > 0)
-          parts.add(Integer.parseInt(part));
+          parts.add(Long.parseLong(part));
         part = "";
       }
     }
 
     if (part.length() > 0)
-      parts.add(Integer.parseInt(part));
+      parts.add(Long.parseLong(part));
 
     return parts;
   }

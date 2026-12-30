@@ -86,12 +86,12 @@ public final class JavaRuntime {
   }
 
   static int parseFeatureVersion(String specificationVersion) {
-    List<Integer> parts = VersionParser.getVersionParts(specificationVersion);
+    List<Long> parts = VersionParser.getVersionParts(specificationVersion);
     if (parts.isEmpty())
       return 8;
-    int first = parts.get(0);
+    int first = parts.get(0).intValue();
     if (first == 1 && parts.size() > 1)
-      return parts.get(1);
+      return parts.get(1).intValue();
     return first;
   }
 }
