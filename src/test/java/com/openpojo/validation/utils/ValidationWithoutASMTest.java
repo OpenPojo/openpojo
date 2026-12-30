@@ -24,10 +24,6 @@ import com.openpojo.reflection.internal.bytecode.asm.ASMDetector;
 import com.openpojo.reflection.internal.bytecode.sample.ACompleteAbstractClass;
 import com.openpojo.utils.isolated.IsolatedOpenPojo;
 import com.openpojo.validation.utils.sample.ANamedValueWithASkippedAbstractField;
-import com.openpojo.validation.utils.sample.ANamedWithAConstantFinalField;
-import com.openpojo.validation.utils.sample.ANamedWithAFinalFieldWithoutGetter;
-import com.openpojo.validation.utils.sample.ANamedWithASkippedAbstractField;
-import com.openpojo.validation.utils.sample.ANamedWithAnAbstractConvenienceArgument;
 import com.openpojo.validation.utils.sample.APersonHolder;
 import com.openpojo.validation.utils.sample.ASerializableOwner;
 import com.openpojo.validation.utils.sample.AnAbstractPerson;
@@ -40,7 +36,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
  * Runs OpenPojo in a class loader that has no ASM, the way a project without {@code org.ow2.asm:asm} on its test
- * classpath does, and checks that testing an abstract class fails rather than passing with a warning.
+ * classpath does, and checks that testing an abstract class fails rather than passing with a warning. The one place
+ * a missing ASM is a warning is the second instance GetterTester reads the getters of final fields on: without it the
+ * getters are read on the least complete instance alone.
  */
 public class ValidationWithoutASMTest {
   private static final String GETTER_TESTER = "com.openpojo.validation.test.impl.GetterTester";
@@ -78,34 +76,9 @@ public class ValidationWithoutASMTest {
   }
 
   @Test
-  public void getterTesterFailsWhenItCannotBindAFinalAbstractFieldToItsConstructorWithoutASM() throws Exception {
-    String message = testWithoutASM(ASerializableOwner.class, GETTER_TESTER).getMessage();
-    assertThat(message, containsString("[" + ASerializableOwner.class.getName() + "]"));
-    assertThat(message, containsString("[" + AnAbstractPerson.class.getName() + "]"));
-    assertThat(message, containsString("org.ow2.asm:asm"));
-  }
-
-  @Test
-  public void aFinalFieldBoundThroughAnotherConstructorIsTestedWithoutASM() throws Exception {
-    Throwable failure = validateWithoutASM(ANamedWithAnAbstractConvenienceArgument.class, GETTER_TESTER);
-    Assert.assertNull("Expected the class to pass, got " + failure, failure);
-  }
-
-  @Test
-  public void aFinalFieldWithoutAGetterDoesNotNeedASM() throws Exception {
-    Throwable failure = validateWithoutASM(ANamedWithAFinalFieldWithoutGetter.class, GETTER_TESTER);
-    Assert.assertNull("Expected the class to pass, got " + failure, failure);
-  }
-
-  @Test
-  public void aFinalFieldNoArgumentOfTheRefusedConstructorCouldFillDoesNotNeedASM() throws Exception {
-    Throwable failure = validateWithoutASM(ANamedWithAConstantFinalField.class, GETTER_TESTER);
-    Assert.assertNull("Expected the class to pass, got " + failure, failure);
-  }
-
-  @Test
-  public void aFinalFieldTheTesterSkipsDoesNotNeedASM() throws Exception {
-    Throwable failure = validateWithoutASM(ANamedWithASkippedAbstractField.class, GETTER_TESTER, "person");
+  public void getterTesterReadsAFinalFieldOnTheLeastCompleteInstanceAloneWhenTheMostCompleteOneNeedsASM()
+      throws Exception {
+    Throwable failure = validateWithoutASM(ASerializableOwner.class, GETTER_TESTER);
     Assert.assertNull("Expected the class to pass, got " + failure, failure);
   }
 

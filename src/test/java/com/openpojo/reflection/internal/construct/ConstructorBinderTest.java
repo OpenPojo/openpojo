@@ -42,7 +42,6 @@ import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.CoreMatchers.sameInstance;
@@ -143,37 +142,6 @@ public class ConstructorBinderTest {
 
     assertThat("No binding for the field value", binding, notNullValue());
     assertThat(binding.getConstructor().getParameterTypes(), is(new Class<?>[] { String.class }));
-  }
-
-  @Test
-  public void shouldGenerateANonNullBoundArgument() {
-    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
-    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(field(pojoClass, "first"));
-
-    assertThat(binding.newArguments()[binding.getParameterIndex()], notNullValue());
-  }
-
-  @Test
-  public void shouldCreateEachInstanceFromFreshArguments() {
-    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
-    PojoField first = field(pojoClass, "first");
-    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
-
-    Object firstValue = first.get(binding.newInstance());
-    assertThat(firstValue, notNullValue());
-    assertThat(first.get(binding.newInstance()), not(firstValue));
-  }
-
-  @Test
-  public void shouldBuildAnInstanceFromTheArgumentsGiven() {
-    PojoClass pojoClass = getPojoClass(FinalFieldsAssignedCrosswise.class);
-    PojoField first = field(pojoClass, "first");
-    ConstructorBinding binding = ConstructorBinder.bindFinalFields(pojoClass).get(first);
-
-    Object instance = binding.newInstance(new Object[] { "kept", "bound" });
-
-    assertThat(first.get(instance), is((Object) "bound"));
-    assertThat(field(pojoClass, "second").get(instance), is((Object) "kept"));
   }
 
   @Test

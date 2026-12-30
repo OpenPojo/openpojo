@@ -29,5 +29,5 @@ flowchart LR
 ??? info "Go deeper: which constructor"
 
     `InstanceFactory` uses the constructor with the fewest arguments that does not take the class itself to make a
-    plain instance, and the one that sets a final field to test that field's getter. Of several with the fewest, it is
-    the same one on every run: [Random values, inside](random-values.md) says which.
+    plain instance, and the one with the most for a second instance to read the getters of final fields on. Of several
+    with the fewest, it is the same one on every run: [Random values, inside](random-values.md) says which.

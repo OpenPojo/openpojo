@@ -13,7 +13,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A failure that says ASM is missing or too old | [Abstract classes](#abstract-classes) |
 | An abstract class fails that 0.9.1 passed | [Abstract classes](#abstract-classes) |
 | `Cannot open [...] with ASM [...]` | [ASM for newer class files](newer-jdks.md#asm-for-newer-class-files) |
-| A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
+| A `GetterTester` failure on a final field | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
 | A class that fails every run, where 0.9.1 passed it on some or all | [Which constructor](#which-constructor) |
@@ -68,7 +68,8 @@ An abstract field type? Register a [generator](newer-jdks.md#a-type-openpojo-can
 
 ## Getters of final fields
 
-The getter doesn't return what the constructor stored. Fix the getter.
+The getter doesn't return what the constructor stored. Fix the getter. It is now read on a second instance too, built
+through the constructor with the most parameters, where 0.9.1 read it on the plain instance alone.
 
 ## Methods named after a field
 
@@ -87,6 +88,9 @@ about half the time; now it fails every time. Fix the accessor, or skip the fiel
 
 Both values go to the same instance. So a setter that may be called once, or a getter that caches, fails too: skip
 that field.
+
+A final field is never written. Its getter is read on two instances, whose values can be the same, so a wrong getter
+of a final `boolean` can still pass a run.
 
 ## Which constructor
 
