@@ -167,7 +167,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 - After a minor, the pom moves to the next minor's snapshot: 1.1.0-SNAPSHOT after 1.0.0. After a patch it already is.
   Its `project.build.outputTimestamp` moves with the version, to the time of the command.
 - The CHANGELOG gets an empty `## Unreleased (1.1.0)` above the dated section.
-- `verify -Papi-check` passes, which shows japicmp found the release on Central.
+- `verify -Papi-check` passes, and its log has `Downloaded from central:` with `openpojo-$V.jar`, which shows japicmp
+  found the release on Central. Without that line it compared with a copy in the local Maven repository, which may be
+  one a rehearsal installed and not the release: run it again with `-Dmaven.repo.local=` set to an empty folder.
 
 ## Patch, minor and release candidate
 
@@ -374,4 +376,5 @@ After the release, in this order:
 3. **The wiki**: its Home points to openpojo.com, and each of the eight 2020 tutorials starts with "For OpenPojo 0.9.1
    and earlier; for 1.0 and later, see [openpojo.com](https://openpojo.com)". Edit it on
    [GitHub](https://github.com/OpenPojo/openpojo/wiki) or clone `https://github.com/OpenPojo/openpojo.wiki.git`.
-4. **Add to this file** whatever the release showed it missed: the javadoc.io check of section 3 (#476).
+4. **Add to this file** whatever the release showed it missed: the javadoc.io check of section 3 (#476) and the
+   download line of section 4 (#479).
