@@ -23,11 +23,15 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.example.tutorial.shop.Customer;
+import com.example.upgrading.Kit;
+import com.example.upgrading.PartNumber;
+import com.example.upgrading.PartNumberGenerator;
 import com.example.upgrading.Shelf;
 import com.example.upgrading.shapes.Circle;
 import com.example.upgrading.shapes.Shape;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoClassFilter;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.filters.FilterChain;
 import com.openpojo.reflection.filters.FilterNonConcrete;
 import com.openpojo.reflection.filters.FilterPackageInfo;
@@ -94,6 +98,30 @@ public class UpgradingTest {
     // --8<-- [end:accessors]
     byBytecode.validate(pojoClass);
     withoutSize.validate(pojoClass);
+  }
+
+  @Test
+  public void aFinalBusinessKeyNoConstructorSetsFromRandomValuesFailsWithInstructions() {
+    try {
+      validator.validate(PojoClassFactory.getPojoClass(Kit.class));
+    } catch (ReflectionException expected) {
+      Assert.assertTrue(expected.getMessage(), expected.getMessage().contains("OpenPojo cannot make a ["
+          + PartNumber.class.getName() + "] with its business keys set"));
+      return;
+    }
+    Assert.fail("Kit passed, but no PartNumber with its key can be made from random values");
+  }
+
+  @Test
+  public void aGeneratorForATypeWithAFinalBusinessKey() {
+    PojoClass pojoClass = PojoClassFactory.getPojoClass(Kit.class);
+    // --8<-- [start:key]
+    ValidatorBuilder.create()
+        .with(new GetterTester(), new SetterTester())
+        .withRandomGenerator(new PartNumberGenerator())
+        .build()
+        .validate(pojoClass);
+    // --8<-- [end:key]
   }
 
   private static List<Class<?>> classesOf(PojoClassFilter... filters) {

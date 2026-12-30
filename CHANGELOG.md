@@ -21,7 +21,18 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   arguments or allocates by one of them, the getters are read on the first instance alone, as in 0.9.1, and a warning
   is logged; the class does not fail for it.
   `InstanceFactory` no longer randomizes final `@BusinessKey` fields after construction, and `SerializableTester` skips
-  null final fields instead of filling them.
+  null final fields instead of filling them. A random value of a class whose shortest constructor leaves null a final
+  `@BusinessKey` it declares and `BusinessIdentity` requires, a required key or every key of a composite group, is
+  made through its constructor with the most parameters instead, so a class that holds such a type in a `Set` or as a
+  `Map` key passes as it did (#426). When that constructor leaves the key null as well, or cannot be called with
+  random values, running out of memory for a size it allocates by included, no value is made and the run fails with
+  `OpenPojo cannot make a [...] with its business keys set`, which says to write a generator for the type; 0.9.1
+  passed such a class by writing the key. The failure meets a tester that asks for a random value of the type: on a
+  class that holds it in a field, in a `List` or as a plain field as well, and `ToStringTester` and
+  `SerializableTester` on the type itself; 0.9.1 passed these too. Where a tester takes a constructor that refuses
+  for a warning, as `GetterTester` does for its second instance, it stays a warning. A final key whose type is
+  already being made, which `RandomFactory` leaves null to end the cycle, is not counted: such a value is kept as it
+  is.
 - **`GetterTester` and `SetterTester` test each accessor with two values that differ** (#293). One random value
   matched a wrong accessor whenever it happened to be the value already there: for a `boolean`, a `Boolean` or an enum
   with two constants, on about half of all runs, in 0.9.1 too. A setter that stores nothing or a value of its own, a
@@ -844,3 +855,10 @@ runs on Java 8 (#171).
 20. **Signing key**: 1.0.0 is signed with a new key, `7B09 0EEC 4DE8 5535 638A  14CF 4990 9E3C 45BD CE8D`. A build that
     pins the key of its dependencies, as Gradle's dependency verification and `pgpverify-maven-plugin` can, fails
     until it trusts this one. "Verifying a download", in the README and on the site, has both keys and the commands.
+21. **A final business key the shortest constructor leaves null**: 0.9.1 wrote a random value into such a key by
+    reflection. 1.0.0 never writes a final field: when the key is one `BusinessIdentity` requires, it makes a random
+    value of the type through its constructor with the most parameters (#426). If a run fails with
+    `OpenPojo cannot make a [...] with its business keys set`, on a class that holds the type in a `Set`, a `List`
+    or a plain field, or on the type itself under `ToStringTester` or `SerializableTester`, that constructor does not
+    set the key, or does not take random values: write a `RandomGenerator` that makes the type, and give it to the
+    validator with `withRandomGenerator(..)`.

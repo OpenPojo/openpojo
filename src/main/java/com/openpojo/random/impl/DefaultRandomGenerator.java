@@ -20,6 +20,9 @@ package com.openpojo.random.impl;
 
 import java.util.Collection;
 
+import com.openpojo.business.annotation.BusinessKey;
+import com.openpojo.business.exception.BusinessException;
+import com.openpojo.business.identity.IdentityFactory;
 import com.openpojo.log.LoggerFactory;
 import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomGenerator;
@@ -29,7 +32,9 @@ import com.openpojo.random.internal.dynamic.EnumRandomGenerator;
 import com.openpojo.random.internal.dynamic.RandomInstanceFromInterfaceRandomGenerator;
 import com.openpojo.random.internal.thread.GeneratedRandomValues;
 import com.openpojo.reflection.PojoClass;
+import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.construct.InstanceFactory;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.reflection.internal.construct.PermittedSubclasses;
 import com.openpojo.reflection.internal.runtime.JavaTypes;
@@ -84,7 +89,77 @@ public class DefaultRandomGenerator implements RandomGenerator {
 
     LoggerFactory.getLogger(DefaultRandomGenerator.class).debug("Creating basic instance for type=[{0}] using " +
         "InstanceFactory", type);
-    return InstanceFactory.getLeastCompleteInstance(PojoClassFactory.getPojoClass(type));
+    final Object instance = InstanceFactory.getLeastCompleteInstance(typePojoClass);
+    if (missingFinalBusinessKey(typePojoClass, instance) == null)
+      return instance;
+    return mostCompleteInstance(typePojoClass);
+  }
 
+  /**
+   * @return what BusinessIdentity says an instance with a final business key left null lacks, or null: when no such
+   * key is null, and when BusinessIdentity takes the instance as it is, as with another key of its composite group.
+   */
+  private static String missingFinalBusinessKey(final PojoClass pojoClass, final Object instance) {
+    return hasAFinalBusinessKeyLeftNull(pojoClass, instance) ? missingBusinessKey(instance) : null;
+  }
+
+  /**
+   * A final field is never written, so a final business key the shortest constructor leaves null stays null. A key
+   * that is not final is InstanceFactory's to fill, and an optional key may be null: neither is looked at here. Nor is
+   * a key whose type is being made further up: RandomFactory gives null for it to end the cycle, to every constructor.
+   */
+  private static boolean hasAFinalBusinessKeyLeftNull(final PojoClass pojoClass, final Object instance) {
+    for (final PojoField key : pojoClass.getPojoFieldsAnnotatedWith(BusinessKey.class))
+      if (key.isFinal() && !isOptional(key.getAnnotation(BusinessKey.class)) && key.get(instance) == null
+          && !GeneratedRandomValues.contains(key.getType()))
+        return true;
+    return false;
+  }
+
+  private static boolean isOptional(final BusinessKey key) {
+    return !key.required() && !key.composite();
+  }
+
+  /**
+   * @return what BusinessIdentity says the instance lacks, as a required key or every key of a composite group, or
+   * null when it takes the instance as it is.
+   */
+  private static String missingBusinessKey(final Object instance) {
+    try {
+      IdentityFactory.getIdentityHandler(instance).validate(instance);
+      return null;
+    } catch (BusinessException missing) {
+      return missing.getMessage();
+    }
+  }
+
+  /**
+   * The constructor with the most parameters, called with random values, is the other way OpenPojo tries to set a
+   * final business key; no other constructor is tried. When it cannot be called with them, or leaves a final key
+   * the instance needs null as well, OpenPojo cannot make a value that has its keys, and says how to make one.
+   * Running out of memory for a size the constructor allocates by is one more way not to take random values; the
+   * error is not kept as the cause, since an error among the causes of a failure stops a validator's whole run.
+   */
+  private static Object mostCompleteInstance(final PojoClass pojoClass) {
+    final Object instance;
+    try {
+      instance = InstanceFactory.getMostCompleteInstance(pojoClass);
+    } catch (RuntimeException refusal) {
+      throw ReflectionException.getInstance(cannotSetMessage(pojoClass,
+          "could not be called with random values, [" + refusal.getMessage() + "]"), refusal);
+    } catch (OutOfMemoryError tooLarge) {
+      throw ReflectionException.getInstance(cannotSetMessage(pojoClass,
+          "could not be called with random values, [" + tooLarge + "]"));
+    }
+    final String missing = missingFinalBusinessKey(pojoClass, instance);
+    if (missing != null)
+      throw ReflectionException.getInstance(cannotSetMessage(pojoClass, "leaves it without one, [" + missing + "]"));
+    return instance;
+  }
+
+  private static String cannotSetMessage(final PojoClass pojoClass, final String why) {
+    return "OpenPojo cannot make a [" + pojoClass.getName() + "] with its business keys set: its constructor with the"
+        + " most parameters " + why + ". Write a RandomGenerator that makes one and give it to the validator with"
+        + " ValidatorBuilder.withRandomGenerator(..), or register it with RandomFactory.addRandomGenerator(..).";
   }
 }

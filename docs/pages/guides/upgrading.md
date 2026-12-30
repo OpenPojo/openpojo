@@ -17,6 +17,7 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
 | A class that fails every run, where 0.9.1 passed it on some or all | [Which constructor](#which-constructor) |
+| `OpenPojo cannot make a [...] with its business keys set` | [A final business key left null](#a-final-business-key-left-null) |
 | `No classes to validate` or `No classes were validated` | [Runs that validated nothing](#runs-that-validated-nothing) |
 | `has classes that cannot be loaded` | [Classes that cannot be loaded](#classes-that-cannot-be-loaded) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
@@ -100,6 +101,22 @@ run to run. Now it is [the same one](../how-it-works/random-values.md) every tim
 used only when no other can be called; 0.9.1 used it when it was the shortest. If the one used throws on a random value,
 the class fails every time: leave it out of the run. As a field's type, register a
 [generator](newer-jdks.md#a-type-openpojo-cant-make) for it.
+
+## A final business key left null
+
+A no-argument constructor, kept for a JSON or persistence library, leaves a required final `@BusinessKey` null. 0.9.1
+wrote a random value into the field. 1.0.0 never writes a final field: it makes a random value of such a type through
+its constructor with the most parameters.
+
+If that constructor doesn't set the key, or rejects random values, the run fails and tells you to add a generator:
+
+```java
+--8<-- "upgrading/PartNumberGenerator.java:class"
+```
+
+```java
+--8<-- "UpgradingTest.java:key"
+```
 
 ## Runs that validated nothing
 
