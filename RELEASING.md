@@ -137,6 +137,17 @@ Its three jobs:
 
    [openpojo.com](https://openpojo.com) opens that version, its version menu lists it, and no "unreleased" banner shows.
 
+5. **javadoc.io** has the version's Javadoc. It builds a version's pages when asked, and had not built 1.0.0 twenty
+   minutes after Central had the jar:
+
+   ```bash
+   curl -sI https://javadoc.io/static/com.openpojo/openpojo/$V/index.html | head -1
+   ```
+
+   On a 404, open its [versions page](https://javadoc.io/versions/com.openpojo/openpojo), press "Sync from Maven",
+   tick the version and press "Upload 1 version". The pages are there within about ten minutes, and
+   `https://javadoc.io/doc/com.openpojo/openpojo/$V` opens them.
+
 ## 4. After the release
 
 In a pull request on master, once Central has the jar. `N` is the next minor's snapshot, X.(Y+1).0-SNAPSHOT for
