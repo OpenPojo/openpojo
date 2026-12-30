@@ -60,8 +60,11 @@ Each setter stores the value it's given.
 - **How** calls the setter with a random value, then reads the field; then again with a value that differs. A
   second value the setter refuses, by throwing or by keeping the first, is tried once more on a new instance, so a
   setter that may be called once passes.
-- **Also** a fluent setter that returns `this` passes. A wither must return a copy holding the value and leave the
-  original alone.
+- **Also** a fluent setter that returns `this` passes. A wither, which returns another instance of its class without
+  setting the value on its own instance, is checked on the instance it returns: that one must hold the value, and its
+  own instance must keep the value it had. No other field of either is compared. A method that sets the value on its own
+  instance is tested as a setter, whatever it returns. An abstract class has no withers: each of its setters is checked
+  on the instance it was called on, so a wither there fails.
 - **Option** `new SetterTester("cachedHash")` skips the fields you name.
 </div>
 

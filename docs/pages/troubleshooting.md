@@ -53,6 +53,9 @@ argument, this message is the cause of `Failed to create parameters to pass to c
 ### `Testers could not run on […]` and `ASM is not on the classpath`
 
 Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcrete`.
+The second message alone, from building a validator with `withAccessorsCheckedByBytecode()`: add an ASM 9
+[that reads your class files](guides/newer-jdks.md#asm-for-newer-class-files), or build the validator without that
+call.
 
 ### `Cannot open […] with ASM […]`
 
