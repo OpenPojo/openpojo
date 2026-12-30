@@ -3,7 +3,7 @@
 All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 [GitHub releases page](https://github.com/OpenPojo/openpojo/releases).
 
-## Unreleased (1.0.0)
+## 1.0.0 (2026-12-30)
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
 ([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is compiled for Java 8, and every pull request is tested on
