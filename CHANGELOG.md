@@ -53,8 +53,6 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   threw. A static field is shared with the new instance, so a static field's setter that may be called once still
   fails. A wither's copy is checked for both values, also for the one its own instance holds. A failure on the second
   value says "the second value tested on the same instance".
-  **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
-  earlier 1.0.0 build gives other values now.
 - **A run that validates no class fails** (#295). A run that checked nothing passed, in 0.9.1 too. Now it fails with
   an `AssertionError`:
   - `Validator.validate(packageName, filters)` and `validateRecursively`, when the package and the filters select no
@@ -116,21 +114,21 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 - **Validation fails when ASM is unusable** (#176). Testers need ASM to generate a subclass of an abstract class: the
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a
-  warning and passing without testing it, as 0.9.1 did. The one place a missing ASM is still a warning is the second
-  instance `GetterTester` reads the getters of final fields on: when its constructor takes an abstract type, the getters
-  are read on the first instance alone and the warning names ASM (#425). Any ASM 9.x is accepted, not only up to the
-  version OpenPojo was tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being
-  tested. An ASM whose jar names no version, as when its classes are merged into another jar, is accepted if its API is
-  that of ASM 9.
+  warning and passing without testing it, as 0.9.1 did for the class under test and for a field's type. For a
+  constructor argument 0.9.1 failed as well, with `Failed to create parameters to pass to constructor`. The one place
+  a missing ASM is still a warning is the second instance `GetterTester` reads the getters of final fields on: when
+  its constructor takes an abstract type, the getters are read on the first instance alone and the warning names ASM
+  (#425). Any ASM 9.x is accepted, not only up to the version OpenPojo was tested with, so a newer ASM 9 release on
+  your classpath does not stop abstract classes being tested. An ASM whose jar names no version, as when its classes
+  are merged into another jar, is accepted if its API is that of ASM 9.
 - **An abstract class is tested with any ASM 9** (#296, #384). ASM reads class files up to the Java release it was
-  made for: ASM 9.0 stops at Java 16, and an older ASM 9 often arrives through another dependency. OpenPojo opened
-  the class file of an abstract class with ASM to generate its subclass. When ASM could not open it,
-  `EqualsAndHashCodeTester` and `SerializableTester` passed over the constructor that takes it, so a class with final
-  fields passed with those fields unchecked and a warning that named another cause; an abstract class under test
-  failed with `Failed to create ClassReader for class [...]`. Now the subclass is generated from what reflection
-  tells of the class, and its class file is not read: those classes are tested, whatever ASM 9 is on the classpath,
-  and so is an abstract class that has no class file, as one defined at run time. **A run that passed with those
-  fields unchecked can fail on what the testers now find.**
+  made for: ASM 9.0 stops at Java 16, and an older ASM 9 often arrives through another dependency. 0.9.1 opened the
+  class file of an abstract class with ASM to generate its subclass. When its ASM, 5.0 to 7.1, could not open that
+  file, as one compiled for a newer Java release than that ASM reads, the abstract class under test, and a class
+  with a field or a constructor argument of that type, failed with `Failed to create ClassReader for class [...]`.
+  Now the subclass is generated from what reflection tells of the class, and its class file is not read: those
+  classes are tested, whatever ASM 9 is on the classpath, and so is an abstract class that has no class file, as one
+  defined at run time.
   The generic types of each constructor are read from the class when its subclass is generated, so an abstract class
   with a constructor whose generic parameter names a class that is missing at test time, as a `List` of a class from
   an optional dependency, is refused with `Cannot generate a subclass of [com.example.Report]: constructor [public
@@ -140,9 +138,8 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   the JDK's, so it needs an ASM that reads the Java release they are compiled for: 9.1 for Java 17, 9.5 for Java 21,
   9.8 for Java 25, 9.10 for Java 27;
   [ASM for newer class files](https://openpojo.com/1.0/guides/newer-jdks/#asm-for-newer-class-files) has the whole
-  table. On a class ASM cannot open it failed already.
-  That failure is an `ASMReadException` now, which is not a `ReflectionException` as it was before: it names the
-  accessor and the field, quotes ASM, as in
+  table. A class ASM cannot open fails with an `ASMReadException`: it names the accessor and the field, quotes ASM,
+  as in
   `Cannot open [class com.example.Card] with ASM [9.0]: java.lang.IllegalArgumentException: Unsupported class file
   major version 65. Put an ASM 9 that reads this class file on the test classpath`, and ends with the other way out,
   validating without `withAccessorsCheckedByBytecode()`. A class that has no class file fails the same way, without
@@ -238,11 +235,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   The JVM's order decided among those of one length before, and a copy constructor with the fewest parameters was the
   one used: see "Fixed" for the order. Where a tester asks for the constructor with the most parameters, or for the one
   that assigns the most final fields, it is still that one, whatever it takes. `PojoClass.getPojoConstructors()` lists
-  the constructors of every class in that order, so its first entry can be another one than before. The values drawn
-  from a seed changed for a class with several constructors of one length, and for one whose shortest constructor takes
-  its own class beside a longer one that does not. A class that passed only when the JVM listed its other constructor
-  first now fails on every start, and so does one whose shortest constructor takes its own class and accepts null while
-  the longer one refuses random values.
+  the constructors of every class in that order, so its first entry can be another one than before. A class that
+  passed only when the JVM listed its other constructor first now fails on every start, and so does one whose shortest
+  constructor takes its own class and accepts null while the longer one refuses random values.
 - **Every violation is reported, in one error** (#179). The validator runs every rule and tester on every class, then
   fails once, listing each violation under its class, what it skipped and why (synthetic classes, interfaces and enums
   given to testers), and the seed when testers ran. 0.9.1 stopped at the first failing field of the
@@ -273,8 +268,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   the abstract parent of `ASMNotLoadedException`, which stays a `RuntimeException` and means there is no ASM OpenPojo
   can use, and of the new `ASMReadException`, which means ASM could not open a class. Its static methods
   `asmNotLoadedException(..)` and `asmReadException(..)` make them, and `ASMNotLoadedException.getInstance` also
-  takes a cause. `ASMNotLoadedException` declares `serialVersionUID = 1L`, as the other exceptions do (#301); 0.9.1
-  declared none, so one that 0.9.1 serialized is not read back.
+  takes a cause. `ASMException.findIn(Throwable)` returns the first `ASMException` among a failure and its causes, or
+  null when there is none. `ASMNotLoadedException` declares `serialVersionUID = 1L`, as the other exceptions do
+  (#301); 0.9.1 declared none, so one that 0.9.1 serialized is not read back.
 - `RandomSource` (#178, #298): the seed of the validator running on the thread, or else of the thread itself
   (`getSeed()`), the source to draw from (`getRandom()`) in your own `RandomGenerator`s, and `reseed(key)` to restart
   it, or `reseed(Class)` to restart it where a tester starts on that class (#203).
@@ -560,19 +556,19 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   extends; it has Java 8's now, whatever release that class was compiled for.
 - An abstract class with a multi-dimensional array constructor argument, such as `int[][]` or `String[][]`, failed
   with `VerifyError: Bad local variable type` (#202). The generated subclass now passes every constructor argument on
-  to the class's constructor from the right slot. On Java 15 and later a generated subclass that fails verification
-  stays in its class loader, so every later attempt failed with "attempted duplicate class definition", which hid the
-  first error; a later attempt now reports the first error.
+  to the class's constructor from the right slot.
 - Random `java.time` values on JDK 16+ (#149, #131).
 - `SerializableTester` on a class whose superclass is a JDK class, such as a custom exception or a subclass of
-  `ArrayList` or `Date` (#195). On JDK 16+ it failed every such class with "OpenPojo cannot reach [...serialVersionUID]",
-  and a subclass of `Date` failed on every JDK. It now fills the fields of the class and of its own superclasses up to
-  the first JDK class, which serializes its own state, and leaves static fields alone; it used to write a random value
-  into a null static field. A JDK class is one the boot or platform class loader loads, such as `java.sql.Timestamp`;
+  `ArrayList` or `Date` (#195). On JDK 16 and later 0.9.1 failed every such class with the JDK's
+  `InaccessibleObjectException`. On JDK 11 a subclass of `Date` failed as well when ASM 5.0 to 7.1 was on the class
+  path. The tester now fills the fields of the class and of its own superclasses up to the first JDK class, which
+  serializes its own state, and leaves static fields alone; it used to write a random value into a null static
+  field. A JDK class is one the boot or platform class loader loads, such as `java.sql.Timestamp`;
   `EqualsAndHashCodeTester` stops at the same classes when it looks for inherited final fields.
 - A field whose type is an abstract JDK class, such as `TimerTask`, `ResourceBundle`, `MessageDigest` or `Certificate`,
-  failed on every JDK with "Prohibited package name" (#194). The generated subclass of a `java.*` class is now named
-  under `com.openpojo.generated`.
+  failed in 0.9.1 (#194): on JDK 16 and later with the JDK's `InaccessibleObjectException`, and before JDK 16, with
+  ASM 5.0 to 7.1 on the class path, with "Prohibited package name" or, as on JDK 11, an error of ASM's. The generated
+  subclass of a `java.*` class is now named under `com.openpojo.generated`.
 - A JDK class whose only constructors OpenPojo cannot call, such as `java.util.regex.Matcher` on JDK 16+, fails with a
   message that names it and says to register a `RandomGenerator` for it (#194). When the class has a public
   constructor, such as `StackTraceElement` or `ThreadGroup`, OpenPojo uses that one instead of failing on a private one.
@@ -580,13 +576,13 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   (#297): the first by the names of their parameter types as `Class.getName()` gives them, so `Money(String)` before
   `Money(BigDecimal)`, as `java.lang.String` is before `java.math.BigDecimal`. An array's name begins with `[`, so
   `Money(String[])` is before both. OpenPojo took the first one the JVM listed, in 0.9.1 too, and the JVM's order can
-  change from one start to the next, so one seed gave such a class other values in another run. **The values drawn
-  from a seed changed** for such a class, and one that passed only when the JVM listed its other constructor first now
+  change from one start to the next. A class that passed only when the JVM listed its other constructor first now
   fails on every start.
 - `InstanceFactory.getInstance(pojoClass, (Object) null)` no longer gives the null to a constructor that takes a
   primitive there (#297): beside `Money(int)` it goes to `Money(String)`, where the call failed whenever `Money(int)`
-  was listed first. For a class with `Money(int)` alone the call fails with "No matching constructor" in place of
-  "could not be called".
+  was listed first. For a class with `Money(int)` alone the call fails with "No matching constructor", where 0.9.1
+  gave the null to that constructor and threw a `ReflectionException` with the JDK's message: none on JDK 11, the
+  text of a `NullPointerException` from JDK 18 on.
 - A class with a copy constructor can be made (#319). A constructor that takes its own class or an array of it, such as
   `Money(Money)`, needs an instance of the class, so a random value of the class, and the plain instance most testers
   start from, is made through it only when no other can be called: `Money(String, int)` is used before `Money(Money)`,
@@ -596,8 +592,7 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   used, with no other tried when it throws: those that do not take their own class first, each group fewest parameters
   first, then by parameter type names. Where a tester asks for the constructor with the most parameters, or for the one
   that assigns the most final fields, it is still that one, whatever it takes. A class whose constructors all take it,
-  such as a tree node with `Node(Node parent)`, is made through the shortest, as before. **The values drawn from a seed
-  changed** for a class whose shortest constructor takes its own class beside a longer one that does not.
+  such as a tree node with `Node(Node parent)`, is made through the shortest, as before.
 - Scanning a package no longer logs about ten warnings from `JavaClassPathClassLoader` (#129). It warned about every
   class path entry it could not read as a jar and every class path property the JVM does not set: `target/classes`,
   `target/test-classes`, an IDE's output folders, `.`, native library and Java extension folders, and
@@ -812,8 +807,8 @@ runs on Java 8 (#171).
     |---|---|
     | `validation.impl.DefaultValidator` | `validation.internal.DefaultValidator` |
     | `reflection.impl.PojoMethodFactory` | `reflection.internal.impl.PojoMethodFactory` |
-    | `reflection.service.impl.DefaultPojoClassLookupService` | `reflection.internal.service.DefaultPojoClassLookupService` |
-    | `reflection.java.bytecode.ByteCodeFactory`, `asm.ASMService` and `asm.SubClassCreator` | the same below `reflection.internal.bytecode` |
+    | `reflection.service.impl.DefaultPojoClassLookupService` | `reflection.internal.packageloader.UnloadableClasses` |
+    | `reflection.java.bytecode.ByteCodeFactory` and `asm.ASMService` | the same below `reflection.internal.bytecode` |
     | the classes in `reflection.java.packageloader` and its `env` and `impl` packages | the same names in `reflection.internal.packageloader` |
     | `random.service.impl.RandomGeneratorAdapter` | `random.internal.service.RandomGeneratorAdapter` |
 
