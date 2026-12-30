@@ -23,10 +23,15 @@ import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
+import com.openpojo.log.LoggerFactory;
+import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
+import com.openpojo.utils.log.LogEvent;
+import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.utils.modulepath.DepotModule;
 import com.openpojo.utils.modulepath.ModuleConfiguration;
 import com.openpojo.utils.modulepath.depot.model.Crate;
@@ -111,6 +116,39 @@ public class ModuleClassesTest {
     Assert.assertEquals(Collections.emptySet(), classes.getTypesInPackage("java.lang"));
   }
 
+  /**
+   * The reader a configuration holds for a module jar cannot read a folder, as the JVM's reader of a patched module
+   * cannot list a patch folder that does not exist.
+   */
+  @Test
+  public void aModuleWhoseReaderThrowsIsListedFromItsOwnLocation() throws Exception {
+    ModuleClasses classes = ModuleClasses.in(theDepotWhoseJarBecameAFolder());
+
+    Assert.assertEquals(setOf(Crate.class), classes.getTypesInPackage(DepotModule.MODEL_PACKAGE));
+    Assert.assertEquals(setOf(Label.class), classes.getTypesInPackage(DepotModule.INNER_PACKAGE));
+  }
+
+  @Test
+  public void aModuleListedFromItsOwnLocationIsWarnedOfOnce() throws Exception {
+    Object configuration = theDepotWhoseJarBecameAFolder();
+    LoggerFactory.setActiveLogger(Log4J2Logger.class);
+    SpyAppender spyAppender = new SpyAppender();
+    spyAppender.startCaptureForLogger(ModuleClasses.class);
+    List<LogEvent> events;
+    try {
+      ModuleClasses.in(configuration);
+      events = spyAppender.getEventsForLogger(ModuleClasses.class);
+    } finally {
+      spyAppender.stopCaptureForLogger(ModuleClasses.class);
+      LoggerFactory.autoDetect();
+    }
+
+    Assert.assertEquals(1, events.size());
+    Assert.assertEquals(LogEvent.Priority.WARN, events.get(0).getPriority());
+    assertThat(events.get(0).getMessage(), startsWith("Module [" + DepotModule.NAME + "] is listed without its patch,"
+        + " a class that only the patch holds can be left out: java.lang.module.ModuleReference.open() threw "));
+  }
+
   @Test
   public void aModuleWhoseJarIsGoneFailsTheListingAndIsNamed() throws Exception {
     modulesNeedJava9();
@@ -125,6 +163,10 @@ public class ModuleClassesTest {
           + "], java.lang.module.ModuleReference.open() threw "));
       assertThat(expected.getMessage(), containsString(jar.getName()));
       Assert.assertNotNull(expected.getCause().getCause());
+      Assert.assertEquals(1, expected.getSuppressed().length);
+      assertThat(expected.getSuppressed()[0].getMessage(), startsWith("There is no module [" + DepotModule.NAME
+          + "] at [file:"));
+      assertThat(expected.getSuppressed()[0].getMessage(), containsString(jar.getName()));
       return;
     }
     Assert.fail("Expected a ReflectionException: the module's jar is gone.");
@@ -162,6 +204,15 @@ public class ModuleClassesTest {
   private Object theDepotAsAJar() throws Exception {
     modulesNeedJava9();
     return ModuleConfiguration.of(DepotModule.NAME, DepotModule.writeMainCodeAsJarTo(folder.newFolder()));
+  }
+
+  private Object theDepotWhoseJarBecameAFolder() throws Exception {
+    modulesNeedJava9();
+    File jar = DepotModule.writeMainCodeAsJarTo(folder.newFolder());
+    Object configuration = ModuleConfiguration.of(DepotModule.NAME, jar);
+    Assert.assertTrue(jar.delete());
+    DepotModule.writeMainCodeTo(jar);
+    return configuration;
   }
 
   private static void modulesNeedJava9() {

@@ -37,7 +37,7 @@ import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
- * Scans and validates a package of the {@code depot} module in a JVM of its own, two ways.
+ * Scans and validates a package of the {@code depot} module in a JVM of its own, four ways.
  * <p>
  * As Maven's Surefire runs a project whose main code has a {@code module-info.java}: the main code on the module
  * path, the test folder patched into the module and on the class path, OpenPojo on the class path. The test folder
@@ -46,6 +46,10 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * <p>
  * And with the main code as a jar on the module path that has no entry for a folder, not patched: for its packages
  * the class loader names nothing.
+ * <p>
+ * And twice with a patch folder that does not exist: a JVM still starts when it is given one, and its reader of
+ * the module then cannot list it. Beside the test folder, and alone, with the main code as that jar and the program
+ * on the class path.
  */
 public class PackageRunOnAPatchedModuleTest {
   @ClassRule
@@ -53,9 +57,11 @@ public class PackageRunOnAPatchedModuleTest {
 
   private static Map<String, String> testFolderPatchedIn;
   private static Map<String, String> jarWithoutFolderEntries;
+  private static Map<String, String> testFolderAndAMissingFolderPatchedIn;
+  private static Map<String, String> aMissingFolderPatchedIn;
 
   @BeforeClass
-  public static void runTheDepotsChecksBothWays() throws Exception {
+  public static void runTheDepotsChecksFourWays() throws Exception {
     Assume.assumeTrue("Modules need Java 9.", JavaRuntime.featureVersion() >= 9);
 
     String openPojo = OpenPojoJar.in(FOLDER.newFolder("openpojo")).getPath();
@@ -74,6 +80,17 @@ public class PackageRunOnAPatchedModuleTest {
     jarWithoutFolderEntries = run("--module-path", jar.getPath(),
         "--class-path", openPojo + File.pathSeparator + program.getPath(),
         "--add-opens", addOpens, "--add-modules", "ALL-MODULE-PATH", DepotModule.PROGRAM);
+
+    String missingFolder = new File(FOLDER.getRoot(), "no-such-folder").getPath();
+    testFolderAndAMissingFolderPatchedIn = run("--module-path", mainCode.getPath(),
+        "--class-path", openPojo + File.pathSeparator + testFolder.getPath(),
+        "--patch-module", DepotModule.NAME + "=" + testFolder.getPath() + File.pathSeparator + missingFolder,
+        "--add-opens", addOpens, "--add-reads", DepotModule.NAME + "=ALL-UNNAMED",
+        "--add-modules", "ALL-MODULE-PATH", DepotModule.PROGRAM);
+    aMissingFolderPatchedIn = run("--module-path", jar.getPath(),
+        "--class-path", openPojo + File.pathSeparator + program.getPath(),
+        "--patch-module", DepotModule.NAME + "=" + missingFolder,
+        "--add-opens", addOpens, "--add-modules", "ALL-MODULE-PATH", DepotModule.PROGRAM);
   }
 
   @Test
@@ -84,6 +101,11 @@ public class PackageRunOnAPatchedModuleTest {
   @Test
   public void aRecursiveScanFindsThePackageThatOnlyTheMainCodeHas() {
     Assert.assertEquals("[Crate, CrateCheck, Label]", testFolderPatchedIn.get(Checks.RECURSIVE_SCAN));
+  }
+
+  @Test
+  public void aScanFindsThePackageThatOnlyTheTestFolderHas() {
+    Assert.assertEquals("[Checks]", testFolderPatchedIn.get(Checks.OWN_PACKAGE_SCAN));
   }
 
   @Test
@@ -106,6 +128,28 @@ public class PackageRunOnAPatchedModuleTest {
   @Test
   public void aPackageRunValidatesTheClassesOfAModuleJarWithoutFolderEntries() {
     Assert.assertEquals("[Crate]", jarWithoutFolderEntries.get(Checks.VALIDATION));
+  }
+
+  @Test
+  public void aPatchFolderThatDoesNotExistLeavesTheScanOfAClassPathPackageAsItIs() {
+    Assert.assertEquals("[Checks]", aMissingFolderPatchedIn.get(Checks.OWN_PACKAGE_SCAN));
+  }
+
+  @Test
+  public void aPatchFolderThatDoesNotExistLeavesThePackageRunOfItsModuleAsItIs() {
+    Assert.assertEquals("[Crate]", aMissingFolderPatchedIn.get(Checks.SCAN));
+    Assert.assertEquals("[Crate, Label]", aMissingFolderPatchedIn.get(Checks.RECURSIVE_SCAN));
+    Assert.assertEquals("[Crate]", aMissingFolderPatchedIn.get(Checks.VALIDATION));
+  }
+
+  @Test
+  public void aPatchFolderThatDoesNotExistBesideTheTestFolderLeavesThePackageRunAsItIs() {
+    Assert.assertEquals("[Crate, CrateCheck]", testFolderAndAMissingFolderPatchedIn.get(Checks.SCAN));
+    Assert.assertEquals("[Crate, CrateCheck, Label]", testFolderAndAMissingFolderPatchedIn.get(Checks.RECURSIVE_SCAN));
+    Assert.assertEquals("[Crate]", testFolderAndAMissingFolderPatchedIn.get(Checks.VALIDATION));
+    Assert.assertEquals("[Checks]", testFolderAndAMissingFolderPatchedIn.get(Checks.OWN_PACKAGE_SCAN));
+    assertThat(testFolderAndAMissingFolderPatchedIn.get(Checks.RECURSIVE_VALIDATION), containsString(
+        "[--add-opens " + DepotModule.NAME + "/" + DepotModule.INNER_PACKAGE + "=ALL-UNNAMED]"));
   }
 
   private static Map<String, String> run(String... arguments) throws Exception {
