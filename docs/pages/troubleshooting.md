@@ -42,6 +42,13 @@ Your code rejected a random value. For the type of a field or of a constructor a
 
 A JDK type OpenPojo can't construct, such as `FileTime`. [Add a generator](guides/newer-jdks.md#a-type-openpojo-cant-make).
 
+### `OpenPojo cannot make a […] with its business keys set`
+
+The type's shortest constructor leaves a required final `@BusinessKey` null, and its constructor with the most
+parameters doesn't set it either, or rejects random values. A final field is never written, so
+[add a generator](guides/upgrading.md#a-final-business-key-left-null) for the type. When the type is a constructor
+argument, this message is the cause of `Failed to create parameters to pass to constructor`.
+
 ### `Testers could not run on […]` and `ASM is not on the classpath`
 
 Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcrete`.
