@@ -69,7 +69,7 @@ the run:
     com.example.tutorial.mistakes.Address
       - Setter test failed, non equal value for field=[... Address.city ...]: [setCity(..)] changed field [street] ...
     com.example.tutorial.mistakes.Money
-      - Getter returned non equal value for field=[... Money.amount ...] built through argument [0] of constructor [...]
+      - Getter returned non equal value for field=[... Money.amount ...]
 
     Random values from ValidatorBuilder.withSeed(42L).
     ```

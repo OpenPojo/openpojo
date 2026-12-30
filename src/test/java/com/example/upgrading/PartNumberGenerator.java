@@ -15,29 +15,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.example.upgrading;
 
-package com.openpojo.validation.utils.sample;
+// --8<-- [start:class]
+import java.util.Collection;
+import java.util.Collections;
 
-/**
- * Its constant final field has a getter but can never hold a constructor argument: neither constructor takes an int.
- */
-public class ANamedWithAConstantFinalField {
-  private final String name;
-  private final int length = 7;
+import com.openpojo.random.RandomGenerator;
+import com.openpojo.random.RandomSource;
 
-  public ANamedWithAConstantFinalField(String name) {
-    this.name = name;
+public class PartNumberGenerator implements RandomGenerator {
+  @Override
+  public Collection<Class<?>> getTypes() {
+    return Collections.<Class<?>>singletonList(PartNumber.class);
   }
 
-  public ANamedWithAConstantFinalField(String name, AnAbstractPerson ignored) {
-    this(name);
-  }
-
-  public String getName() {
-    return name;
-  }
-
-  public int getLength() {
-    return length;
+  @Override
+  public Object doGenerate(Class<?> type) {
+    return new PartNumber("PN-" + (1000 + RandomSource.getRandom().nextInt(9000))); // through the constructor
   }
 }
+// --8<-- [end:class]

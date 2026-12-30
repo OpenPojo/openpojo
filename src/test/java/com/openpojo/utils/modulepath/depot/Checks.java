@@ -35,8 +35,8 @@ import com.openpojo.validation.test.impl.SetterTester;
 
 /**
  * The program of the depot's test folder: scans and validates the package of {@link Crate}, alone and with the
- * packages under it, and prints one line for each, so the JVM that started it can read what a package run found
- * where it ran.
+ * packages under it, scans its own package, which the depot's main code does not have, and prints one line for each,
+ * so the JVM that started it can read what a package run found where it ran.
  */
 public final class Checks {
   public static final String ROW = "ROW ";
@@ -45,22 +45,24 @@ public final class Checks {
   public static final String RECURSIVE_SCAN = "getPojoClassesRecursively";
   public static final String VALIDATION = "validate, the classes named Check left out";
   public static final String RECURSIVE_VALIDATION = "validateRecursively, the classes named Check left out";
+  public static final String OWN_PACKAGE_SCAN = "getPojoClasses, the program's own package";
   public static final String MODEL_PACKAGE = Crate.class.getPackage().getName();
 
   private Checks() {
   }
 
   public static void main(String[] args) {
-    System.out.println(ROW + SCAN + SEPARATOR + scan(false));
-    System.out.println(ROW + RECURSIVE_SCAN + SEPARATOR + scan(true));
+    System.out.println(ROW + SCAN + SEPARATOR + scan(MODEL_PACKAGE, false));
+    System.out.println(ROW + RECURSIVE_SCAN + SEPARATOR + scan(MODEL_PACKAGE, true));
     System.out.println(ROW + VALIDATION + SEPARATOR + validate(false));
     System.out.println(ROW + RECURSIVE_VALIDATION + SEPARATOR + validate(true));
+    System.out.println(ROW + OWN_PACKAGE_SCAN + SEPARATOR + scan(Checks.class.getPackage().getName(), false));
   }
 
-  private static String scan(boolean recursively) {
+  private static String scan(String packageName, boolean recursively) {
     try {
-      return names(recursively ? PojoClassFactory.getPojoClassesRecursively(MODEL_PACKAGE)
-          : PojoClassFactory.getPojoClasses(MODEL_PACKAGE));
+      return names(recursively ? PojoClassFactory.getPojoClassesRecursively(packageName)
+          : PojoClassFactory.getPojoClasses(packageName));
     } catch (Throwable failure) {
       return inOneLine(failure);
     }

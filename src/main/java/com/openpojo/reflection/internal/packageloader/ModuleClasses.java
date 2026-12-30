@@ -23,6 +23,8 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Type;
 import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -30,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import com.openpojo.log.LoggerFactory;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.reflection.internal.runtime.Java;
 import com.openpojo.reflection.internal.runtime.JavaRuntime;
@@ -42,6 +45,9 @@ import com.openpojo.reflection.internal.runtime.JavaRuntime;
  * and for a module jar without entries for its folders there is no such place. So each module is asked for its
  * entries, which for a patched module are those of the module and of the patch.
  * <p>
+ * A JVM still starts when a patch folder or jar it was given does not exist, and its listing of that module then
+ * throws. Such a module is listed from its own folder or jar, without the patch, and a warning says so.
+ * <p>
  * The module API is called through reflection: OpenPojo is compiled for Java 8, which does not have it.
  *
  * @author oshoukry
@@ -52,6 +58,8 @@ final class ModuleClasses {
   private static final String RESOLVED_MODULE = "java.lang.module.ResolvedModule";
   private static final String MODULE_REFERENCE = "java.lang.module.ModuleReference";
   private static final String MODULE_READER = "java.lang.module.ModuleReader";
+  private static final String MODULE_FINDER = "java.lang.module.ModuleFinder";
+  private static final Class<?>[] NO_PARAMETERS = {};
   private static final String RUNTIME_IMAGE_SCHEME = "jrt";
 
   private static ModuleClasses bootLayerClasses;
@@ -79,7 +87,8 @@ final class ModuleClasses {
    *     a java.lang.module.Configuration.
    * @return the classes of its modules, those of the runtime image left out: {@link RuntimeImage} lists them.
    * @throws ReflectionException
-   *     when a module cannot be listed: finding no classes would let a validation pass without checking the ones in it.
+   *     when a module cannot be listed, with its patch or without: finding no classes would let a validation pass
+   *     without checking the ones in it.
    */
   static ModuleClasses in(Object configuration) {
     Set<String> classNames = new HashSet<String>();
@@ -90,8 +99,17 @@ final class ModuleClasses {
       try {
         addClassNames(reference, classNames);
       } catch (IOException | RuntimeException failure) {
-        throw ReflectionException.getInstance("Failed to list the classes of module ["
-            + call(RESOLVED_MODULE, "name", module) + "], " + failure.getMessage(), failure);
+        Object name = call(RESOLVED_MODULE, "name", module);
+        try {
+          addClassNamesWithoutThePatch(reference, name, classNames);
+        } catch (IOException | RuntimeException withoutThePatch) {
+          ReflectionException unlisted = ReflectionException.getInstance("Failed to list the classes of module ["
+              + name + "], " + failure.getMessage(), failure);
+          unlisted.addSuppressed(withoutThePatch);
+          throw unlisted;
+        }
+        LoggerFactory.getLogger(ModuleClasses.class).warn("Module [{0}] is listed without its patch, a class that only"
+            + " the patch holds can be left out: {1}", name, failure.getMessage());
       }
     }
     return new ModuleClasses(classNames);
@@ -100,6 +118,21 @@ final class ModuleClasses {
   private static boolean isInTheRuntimeImage(Object reference) {
     Optional<?> location = (Optional<?>) call(MODULE_REFERENCE, "location", reference);
     return location.isPresent() && RUNTIME_IMAGE_SCHEME.equals(((URI) location.get()).getScheme());
+  }
+
+  /**
+   * Adds the classes of the module's own folder or jar, read apart from the JVM's reader of the module, which lists
+   * the patch too.
+   */
+  private static void addClassNamesWithoutThePatch(Object reference, Object name, Set<String> classNames)
+      throws IOException {
+    URI location = (URI) ((Optional<?>) call(MODULE_REFERENCE, "location", reference)).get();
+    Object finder = call(MODULE_FINDER, "of", new Class<?>[] { Path[].class }, null,
+        (Object) new Path[] { Paths.get(location) });
+    Optional<?> unpatched = (Optional<?>) call(MODULE_FINDER, "find", new Class<?>[] { String.class }, finder, name);
+    if (!unpatched.isPresent())
+      throw ReflectionException.getInstance("There is no module [" + name + "] at [" + location + "]");
+    addClassNames(unpatched.get(), classNames);
   }
 
   private static void addClassNames(Object reference, Set<String> classNames) throws IOException {
@@ -120,8 +153,12 @@ final class ModuleClasses {
    *     when the method throws, or when this JVM does not have it.
    */
   static Object call(String type, String method, Object target) {
+    return call(type, method, NO_PARAMETERS, target);
+  }
+
+  private static Object call(String type, String method, Class<?>[] parameters, Object target, Object... arguments) {
     try {
-      return Class.forName(type).getMethod(method).invoke(target);
+      return Class.forName(type).getMethod(method, parameters).invoke(target, arguments);
     } catch (InvocationTargetException thrown) {
       throw ReflectionException.getInstance(type + "." + method + "() threw " + thrown.getCause(), thrown.getCause());
     } catch (ReflectiveOperationException missing) {

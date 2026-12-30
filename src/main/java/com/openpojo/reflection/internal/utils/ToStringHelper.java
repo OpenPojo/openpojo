@@ -38,10 +38,26 @@ public final class ToStringHelper {
   private static final String ALREADY_PRINTED = "...";
 
   /**
-   * The objects printed so far by the call in progress on this thread; null between calls. The outermost call sets
-   * it back to null and does not remove it: removing it measured slower.
+   * The element of a thread's array that is in use. As many elements follow it as come before it: 128 bytes on each
+   * side with 4-byte references.
    */
-  private static final ThreadLocal<Set<Object>> PRINTED = new ThreadLocal<Set<Object>>();
+  private static final int IN_USE = 32;
+
+  /**
+   * For each thread an array with one element in use: the objects printed so far by the call in progress on that
+   * thread, null between calls. The outermost call empties it with a plain store. A call there can be refused
+   * when the stack is nearly full, and the thread would keep the set and print its objects in the short form from
+   * then on (#424).
+   * <br>
+   * The element has 128 bytes of the array on each side, so that it shares its cache line with nothing another
+   * thread reads: with a one-element array eight threads printing at once measured 12 to 24% slower.
+   */
+  private static final ThreadLocal<Object[]> PRINTED = new ThreadLocal<Object[]>() {
+    @Override
+    protected Object[] initialValue() {
+      return new Object[2 * IN_USE + 1];
+    }
+  };
 
   /**
    * This method formats name value pairs into the proper string format.
@@ -78,11 +94,13 @@ public final class ToStringHelper {
    * @return String formatted, human readable class.
    */
   public static String pojoClassToString(final PojoClass pojoClass, final Object instance) {
-    Set<Object> printed = PRINTED.get();
+    final Object[] array = PRINTED.get();
+    @SuppressWarnings("unchecked")
+    Set<Object> printed = (Set<Object>) array[IN_USE];
     final boolean outermost = printed == null;
     if (outermost) {
       printed = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
-      PRINTED.set(printed);
+      array[IN_USE] = printed;
     }
     try {
       final String fields = printed.add(instance)
@@ -91,7 +109,7 @@ public final class ToStringHelper {
       return format(pojoClass.getName(), instance, fields);
     } finally {
       if (outermost)
-        PRINTED.set(null);
+        array[IN_USE] = null;
     }
   }
 

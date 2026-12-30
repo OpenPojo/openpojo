@@ -23,12 +23,10 @@ import com.openpojo.random.RandomFactory;
 import com.openpojo.random.RandomSource;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.PojoParameter;
 import com.openpojo.reflection.construct.InstanceFactory;
-import com.openpojo.reflection.internal.construct.ConstructorBinder;
-import com.openpojo.reflection.internal.construct.ConstructorBinding;
-import com.openpojo.reflection.internal.construct.ConstructorBindings;
+import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.validation.Violations;
+import com.openpojo.validation.internal.ViolationReport;
 import com.openpojo.validation.internal.utils.SameInstanceIdentityHandlerStub;
 import com.openpojo.validation.test.Tester;
 
@@ -36,13 +34,21 @@ import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString
 
 /**
  * Test the getter and ensure it retrieves from the field being tested if and only if it has a getter defined.
- * Each getter is read for two random values of its field that differ, so one that returns a value of its own, or
- * another field's, fails whatever it returns; a type no second value can be made of, as an enum with one constant, is
- * tested with the one.
+ * The getter of a field that is not final is read for two random values of the field that differ, so one that returns
+ * a value of its own, or another field's, fails whatever it returns; a type no second value can be made of, as an enum
+ * with one constant, is tested with the one.
+ * <br>
+ * A final field is never written: its getter is read on the least complete instance of the class and on the most
+ * complete one, as {@link InstanceFactory} makes them, so its two values are what the two constructors give the field,
+ * and they can be the same. When the constructor with the most parameters cannot be called with random values, as one
+ * that checks its arguments may refuse them, the getters of the final fields are tested on the least complete instance
+ * alone and a warning says so.
  *
  * @author oshoukry
  */
 public class GetterTester implements Tester {
+  private static final String ON_THE_MOST_COMPLETE_INSTANCE =
+      " on the instance built through the constructor with the most parameters";
   private final FieldSelector fieldSelector;
 
   public GetterTester() {
@@ -64,7 +70,8 @@ public class GetterTester implements Tester {
   public void run(final PojoClass pojoClass, final Violations violations) {
     RandomSource.reseed(pojoClass.getClazz());
     final Object classInstance = InstanceFactory.getLeastCompleteInstance(pojoClass);
-    ConstructorBindings constructorBindings = null;
+    Object mostCompleteInstance = null;
+    boolean triedTheMostCompleteInstance = false;
 
     for (final PojoField fieldEntry : fieldSelector.fieldsToTest(pojoClass)) {
       if (!fieldEntry.hasGetter()) {
@@ -72,20 +79,18 @@ public class GetterTester implements Tester {
         continue;
       }
 
-      ConstructorBinding binding = null;
-      if (fieldEntry.isFinal() && !fieldEntry.isStatic()) {
-        if (constructorBindings == null)
-          constructorBindings = ConstructorBinder.bindFinalFields(pojoClass);
-        binding = constructorBindings.get(fieldEntry);
+      if (fieldEntry.isFinal() && !fieldEntry.isStatic() && !triedTheMostCompleteInstance) {
+        mostCompleteInstance = mostCompleteInstanceOrNull(pojoClass);
+        triedTheMostCompleteInstance = true;
       }
 
       try {
-        if (binding != null)
-          testOnTwoInstances(binding, fieldEntry);
-        else if (fieldEntry.isFinal())
+        if (!fieldEntry.isFinal())
+          testWithTwoValues(classInstance, fieldEntry);
+        else if (fieldEntry.isStatic())
           affirmGetterReturns(fieldEntry.get(classInstance), classInstance, fieldEntry, "");
         else
-          testWithTwoValues(classInstance, fieldEntry);
+          testOnBothInstances(classInstance, mostCompleteInstance, fieldEntry);
       } catch (AssertionError failure) {
         violations.add(failure);
       }
@@ -111,46 +116,40 @@ public class GetterTester implements Tester {
   }
 
   /**
-   * A final field keeps the value it was constructed with, never a reflective write: the getter is tested on two
-   * instances built through the constructor argument the field is assigned from. The second is built from the first's
-   * arguments with another value for that one argument, again until the field differs, so a getter that returns
-   * another field fails on one of them. The first alone is tested when the argument has no other value, or when the
-   * constructor refuses every other value tried or gives the field the same value for each. The getter is judged
-   * against the field's own value, since a constructor may normalise the argument, as min, max or a clamp do, and
-   * still keep it unchanged for the random values the binding was found with.
+   * A final field keeps the value it was constructed with, never a reflective write: the getter is read on the least
+   * complete instance and, when there is one, on the most complete instance, so a getter that returns another field
+   * fails on the one where the two fields differ. The getter is judged against the field, whatever the constructor
+   * made of its argument. What the getter throws on the most complete instance says it was that one, as a failed
+   * compare does.
    */
-  private void testOnTwoInstances(final ConstructorBinding binding, final PojoField fieldEntry) {
-    final String builtThrough = " built through " + binding;
-    final Object[] arguments = binding.newArguments();
-    final Object instance = binding.newInstance(arguments);
-    final Object value = fieldEntry.get(instance);
-    affirmGetterReturns(value, instance, fieldEntry, builtThrough);
+  private void testOnBothInstances(final Object classInstance, final Object mostCompleteInstance,
+                                   final PojoField fieldEntry) {
+    affirmGetterReturns(fieldEntry.get(classInstance), classInstance, fieldEntry, "");
+    if (mostCompleteInstance == null)
+      return;
 
-    final Object other = instanceWithAnotherValue(binding, fieldEntry, arguments, value);
-    if (other != null)
-      affirmGetterReturns(fieldEntry.get(other), other, fieldEntry, builtThrough);
+    try {
+      affirmGetterReturns(fieldEntry.get(mostCompleteInstance), mostCompleteInstance, fieldEntry,
+          ON_THE_MOST_COMPLETE_INSTANCE);
+    } catch (ReflectionException thrown) {
+      throw ReflectionException.getInstance(thrown.getMessage() + ON_THE_MOST_COMPLETE_INSTANCE, thrown);
+    }
   }
 
-  private static Object instanceWithAnotherValue(final ConstructorBinding binding, final PojoField fieldEntry,
-                                                 final Object[] arguments, final Object value) {
-    final int index = binding.getParameterIndex();
-    final PojoParameter parameter = binding.getConstructor().getPojoParameters().get(index);
-    for (int attempt = 0; attempt < DifferentValues.ATTEMPTS; attempt++) {
-      final Object[] otherArguments = arguments.clone();
-      otherArguments[index] = DifferentValues.randomOtherThan(parameter, arguments[index]);
-      if (otherArguments[index] == null)
-        return null;
-
-      final Object other;
-      try {
-        other = binding.newInstance(otherArguments);
-      } catch (RuntimeException refused) {
-        continue;
-      }
-      if (!DifferentValues.areEqual(fieldEntry.get(other), value))
-        return other;
+  /**
+   * @return the most complete instance, or null when its constructor cannot be called with random values: what is
+   * thrown then, an {@link OutOfMemoryError} for a size the constructor allocates by included, is logged as a warning
+   * with its root cause, and is no failure of the class.
+   */
+  private Object mostCompleteInstanceOrNull(final PojoClass pojoClass) {
+    try {
+      return InstanceFactory.getMostCompleteInstance(pojoClass);
+    } catch (RuntimeException | OutOfMemoryError refusal) {
+      LoggerFactory.getLogger(this.getClass()).warn("The getters of the final fields of [{0}]"
+          + " are tested with one value each: its constructor with the most parameters could not be called"
+          + " with random values, [{1}]", pojoClass.getClazz().getName(), ViolationReport.describe(refusal));
+      return null;
     }
-    return null;
   }
 
   private void affirmGetterReturns(final Object value, final Object instance, final PojoField fieldEntry,

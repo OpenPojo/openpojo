@@ -13,10 +13,11 @@ Most projects are done. A new failure is often a real bug 0.9.1 missed:
 | A failure that says ASM is missing or too old | [Abstract classes](#abstract-classes) |
 | An abstract class fails that 0.9.1 passed | [Abstract classes](#abstract-classes) |
 | `Cannot open [...] with ASM [...]` | [ASM for newer class files](newer-jdks.md#asm-for-newer-class-files) |
-| A `GetterTester` failure that names a constructor argument | [Getters of final fields](#getters-of-final-fields) |
+| A `GetterTester` failure on a final field | [Getters of final fields](#getters-of-final-fields) |
 | A failure on a method like `size()` or `name(..)` | [Methods named after a field](#methods-named-after-a-field) |
 | A getter or setter failure in a class 0.9.1 passed | [Accessors that passed by chance](#accessors-that-passed-by-chance) |
 | A class that fails every run, where 0.9.1 passed it on some or all | [Which constructor](#which-constructor) |
+| `OpenPojo cannot make a [...] with its business keys set` | [A final business key left null](#a-final-business-key-left-null) |
 | `No classes to validate` or `No classes were validated` | [Runs that validated nothing](#runs-that-validated-nothing) |
 | `has classes that cannot be loaded` | [Classes that cannot be loaded](#classes-that-cannot-be-loaded) |
 | A test that checks OpenPojo's message fails | [Several violations at once](#several-violations-at-once) |
@@ -68,7 +69,8 @@ An abstract field type? Register a [generator](newer-jdks.md#a-type-openpojo-can
 
 ## Getters of final fields
 
-The getter doesn't return what the constructor stored. Fix the getter.
+The getter doesn't return what the constructor stored. Fix the getter. It is now read on a second instance too, built
+through the constructor with the most parameters, where 0.9.1 read it on the plain instance alone.
 
 ## Methods named after a field
 
@@ -85,8 +87,11 @@ and a setter were missing. If `size()` isn't your field's getter:
 Each getter and setter is now tested with two values that differ. A `boolean` setter that stores nothing passed 0.9.1
 about half the time; now it fails every time. Fix the accessor, or skip the field: `new SetterTester("field")`.
 
-Both values go to the same instance. So a setter that may be called once, or a getter that caches, fails too: skip
-that field.
+Both values go to the same instance. So a getter that caches fails too: skip that field. A setter that may be called
+once, or that only switches a flag on, still passes: a second value it refuses is tried on a new instance.
+
+A final field is never written. Its getter is read on two instances, whose values can be the same, so a wrong getter
+of a final `boolean` can still pass a run.
 
 ## Which constructor
 
@@ -96,6 +101,22 @@ run to run. Now it is [the same one](../how-it-works/random-values.md) every tim
 used only when no other can be called; 0.9.1 used it when it was the shortest. If the one used throws on a random value,
 the class fails every time: leave it out of the run. As a field's type, register a
 [generator](newer-jdks.md#a-type-openpojo-cant-make) for it.
+
+## A final business key left null
+
+A no-argument constructor, kept for a JSON or persistence library, leaves a required final `@BusinessKey` null. 0.9.1
+wrote a random value into the field. 1.0.0 never writes a final field: it makes a random value of such a type through
+its constructor with the most parameters.
+
+If that constructor doesn't set the key, or rejects random values, the run fails and tells you to add a generator:
+
+```java
+--8<-- "upgrading/PartNumberGenerator.java:class"
+```
+
+```java
+--8<-- "UpgradingTest.java:key"
+```
 
 ## Runs that validated nothing
 

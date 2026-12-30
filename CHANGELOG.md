@@ -12,26 +12,47 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 
 ### Behaviour changes
 
-- **Final fields are set through the constructor, never by reflection** (#153, #154). `GetterTester` finds the
-  constructor argument each final field is assigned from, builds an instance with a fresh value for it, and checks the
-  getter against the field's value, so a constructor may normalise the argument, as min, max or a clamp do (#193). A
-  getter that returns the wrong field now fails, even when the no-argument constructor leaves every field null; 0.9.1
-  passed it.
+- **Final fields are set through the constructor, never by reflection** (#153, #154). `GetterTester` reads the getter
+  of a final field on two instances, the one the shortest constructor makes and the one the constructor with the most
+  parameters makes from random values, and checks it against the field's value on each, so a constructor may
+  normalise its argument, as min, max or a clamp do (#193, #425). A getter that returns the wrong field now fails, even
+  when the no-argument constructor leaves every field null; 0.9.1, which read it on the first instance alone, passed
+  it. When the constructor with the most parameters cannot be called with random values, as one that checks its
+  arguments or allocates by one of them, the getters are read on the first instance alone, as in 0.9.1, and a warning
+  is logged; the class does not fail for it.
   `InstanceFactory` no longer randomizes final `@BusinessKey` fields after construction, and `SerializableTester` skips
-  null final fields instead of filling them.
+  null final fields instead of filling them. A random value of a class whose shortest constructor leaves null a final
+  `@BusinessKey` it declares and `BusinessIdentity` requires, a required key or every key of a composite group, is
+  made through its constructor with the most parameters instead, so a class that holds such a type in a `Set` or as a
+  `Map` key passes as it did (#426). When that constructor leaves the key null as well, or cannot be called with
+  random values, running out of memory for a size it allocates by included, no value is made and the run fails with
+  `OpenPojo cannot make a [...] with its business keys set`, which says to write a generator for the type; 0.9.1
+  passed such a class by writing the key. The failure meets a tester that asks for a random value of the type: on a
+  class that holds it in a field, in a `List` or as a plain field as well, and `ToStringTester` and
+  `SerializableTester` on the type itself; 0.9.1 passed these too. Where a tester takes a constructor that refuses
+  for a warning, as `GetterTester` does for its second instance, it stays a warning. A final key whose type is
+  already being made, which `RandomFactory` leaves null to end the cycle, is not counted: such a value is kept as it
+  is.
 - **`GetterTester` and `SetterTester` test each accessor with two values that differ** (#293). One random value
   matched a wrong accessor whenever it happened to be the value already there: for a `boolean`, a `Boolean` or an enum
   with two constants, on about half of all runs, in 0.9.1 too. A setter that stores nothing or a value of its own, a
   getter that returns a value of its own or another field's, and a wither that ignores its argument passed by chance.
-  Now each setter is called with two values, and each getter is read with two: a final field's on two instances built
-  through its constructor argument. **A class that passed by chance fails on every run**; fix the accessor, or leave the
-  field out with `new GetterTester("field")` or `new SetterTester("field")`. The second value is drawn again, up to
-  20 times, until it differs from the first; a type no second value can be made of, as an enum with one constant, is
-  tested with one value as before.
+  Now each setter is called with two values, and each getter is read with two. **A class that passed by chance fails
+  on every run**; fix the accessor, or leave the field out with `new GetterTester("field")` or
+  `new SetterTester("field")`. The second value is drawn again, up to 20 times, until it differs from the first; a type
+  no second value can be made of, as an enum with one constant, is tested with one value as before. A final field's two
+  values are what its two instances hold (see above) and are not drawn again, so a wrong getter of a final field with
+  few values, as a `boolean`, a `Boolean` or an enum with two constants, can still pass by chance, as in 0.9.1 (#425).
   A setter and a getter are called twice per field, on the same instance, and the testers log two `Testing Field`
-  lines for it. So a setter that refuses or ignores a second call, and a getter that caches something made from its
-  field, fail as well: leave such a field out by name. A failure on the second value says "the second value tested on
-  the same instance".
+  lines for it. So a getter that caches something made from its field fails as well: leave such a field out by name.
+  A setter is given the value its field holds first, when that is one of the two, and then the other; a second value
+  it refuses there, by throwing or by keeping the first, it is given once more on a new instance, with log lines of
+  its own (#427). So a setter that only switches a flag one way, as `if (deleted) this.deleted = true`, or
+  that may be called once, passes on every run as in 0.9.1, and one that flips its field or adds to it fails on every
+  run. A setter that throws from its second call on for any other reason passes as well, and nothing says what it
+  threw. A static field is shared with the new instance, so a static field's setter that may be called once still
+  fails. A wither's copy is checked for both values, also for the one its own instance holds. A failure on the second
+  value says "the second value tested on the same instance".
   **The values drawn from a seed changed**: the second value moves every value after it, so a seed noted from an
   earlier 1.0.0 build gives other values now.
 - **A run that validates no class fails** (#295). A run that checked nothing passed, in 0.9.1 too. Now it fails with
@@ -94,9 +115,12 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 - **Validation fails when ASM is unusable** (#176). Testers need ASM to generate a subclass of an abstract class: the
   class under test, or the type of one of its fields or constructor arguments. When `org.ow2.asm:asm` is missing or
   older than 9.0, validation now fails with a message naming the class and how to fix or skip it, instead of logging a
-  warning and passing without testing it, as 0.9.1 did. Any ASM 9.x is accepted, not only up to the version OpenPojo was
-  tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being tested. An ASM whose jar
-  names no version, as when its classes are merged into another jar, is accepted if its API is that of ASM 9.
+  warning and passing without testing it, as 0.9.1 did. The one place a missing ASM is still a warning is the second
+  instance `GetterTester` reads the getters of final fields on: when its constructor takes an abstract type, the getters
+  are read on the first instance alone and the warning names ASM (#425). Any ASM 9.x is accepted, not only up to the
+  version OpenPojo was tested with, so a newer ASM 9 release on your classpath does not stop abstract classes being
+  tested. An ASM whose jar names no version, as when its classes are merged into another jar, is accepted if its API is
+  that of ASM 9.
 - **An abstract class is tested with any ASM 9** (#296, #384). ASM reads class files up to the Java release it was
   made for: ASM 9.0 stops at Java 16, and an older ASM 9 often arrives through another dependency. OpenPojo opened
   the class file of an abstract class with ASM to generate its subclass. When ASM could not open it,
@@ -225,7 +249,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   suppressed exception of the report, with its stack trace; the same failure twice on one class, thrown from the same
   place, is reported once. A rule or tester called directly through `Violations.evaluate` or `Violations.run` reports
   the same way. A `VirtualMachineError` other than `StackOverflowError`, such as `OutOfMemoryError`, stops the run at
-  once, also when it arrives wrapped in another exception (#198). Rules and testers written against 0.9.1 work unchanged
+  once, also when it arrives wrapped in another exception (#198); the one exception is an `OutOfMemoryError` from the
+  constructor `GetterTester` builds its second instance through, which counts as that constructor refusing its random
+  values (#425). Rules and testers written against 0.9.1 work unchanged
   and report their first violation, and a subclass of a built-in rule or tester that overrides only
   `evaluate(PojoClass)` or `run(PojoClass)` is still called through it. Skips are still logged at WARN.
   `ValidatorBuilder.stopAtFirstViolation()` keeps 0.9.1's behaviour.
@@ -740,8 +766,9 @@ runs on Java 8 (#171).
    Any ASM 9 will do for them (#384). Only `withAccessorsCheckedByBytecode()` needs an ASM that reads the class files
    of the Java release your classes are compiled for (#296): 9.1 or later for Java 17, 9.5 for Java 21, 9.8 for
    Java 25, 9.10 for Java 27. With an older one it fails with `Cannot open [...] with ASM [...]`.
-3. **Getters on final fields**: a `GetterTester` failure that names a constructor argument means the getter does not
-   return what the constructor stored. Fix the getter, or exclude the class.
+3. **Getters on final fields**: a `GetterTester` failure on a final field means the getter does not return what the
+   constructor stored; one that names the constructor with the most parameters is on the second instance the getter
+   is now read on. Fix the getter, or exclude the class.
 4. **JVM flags**: drop any `--add-opens` you added only to keep OpenPojo from failing on `java.time` or similar JDK
    fields. Keep them for JDK types you validate directly, where `NoInaccessibleFieldsRule` shows which fields are still
    skipped. On JDK 16 and later, also keep them for a field or constructor argument of a JDK class OpenPojo cannot
@@ -791,8 +818,10 @@ runs on Java 8 (#171).
     differ (#293). A `boolean`, `Boolean` or two-constant enum accessor that does not store or return what it is given
     passed about half of 0.9.1's runs and fails on every run now, also where the build was green before. Fix it, or
     leave the field out with `new GetterTester("field")` or `new SetterTester("field")`. Leave out as well a field
-    whose setter may be called only once, or whose getter caches something made from the field: both values are
-    tested on the same instance.
+    whose getter caches something made from the field: both values are tested on the same instance. A setter that
+    may be called only once, or that only switches a flag one way, passes as before: a second value it refuses is
+    tried on a new instance (#427). A final field is not written: its getter is read on two instances, whose values
+    can be the same, so a wrong getter of a final `boolean` can still pass a run.
 13. **Runs that validated nothing**: a package run whose package and filters select no class fails with "No classes
     to validate", and a run in which no rule or tester ran on any class, as on an empty list, a `package-info` alone
     or an interface with testers only, fails with "No classes were validated" (#295); 0.9.1 passed them. Correct the
@@ -834,3 +863,10 @@ runs on Java 8 (#171).
 20. **Signing key**: 1.0.0 is signed with a new key, `7B09 0EEC 4DE8 5535 638A  14CF 4990 9E3C 45BD CE8D`. A build that
     pins the key of its dependencies, as Gradle's dependency verification and `pgpverify-maven-plugin` can, fails
     until it trusts this one. "Verifying a download", in the README and on the site, has both keys and the commands.
+21. **A final business key the shortest constructor leaves null**: 0.9.1 wrote a random value into such a key by
+    reflection. 1.0.0 never writes a final field: when the key is one `BusinessIdentity` requires, it makes a random
+    value of the type through its constructor with the most parameters (#426). If a run fails with
+    `OpenPojo cannot make a [...] with its business keys set`, on a class that holds the type in a `Set`, a `List`
+    or a plain field, or on the type itself under `ToStringTester` or `SerializableTester`, that constructor does not
+    set the key, or does not take random values: write a `RandomGenerator` that makes the type, and give it to the
+    validator with `withRandomGenerator(..)`.

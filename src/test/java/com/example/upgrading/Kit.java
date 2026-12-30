@@ -15,28 +15,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.example.upgrading;
 
-package com.openpojo.validation.utils.sample;
+import java.util.Set;
 
 /**
- * Its tested final field is bound through the one-argument constructor; the other final field has no getter, so no
- * tester needs it bound.
+ * Holds part numbers in a set, so each random one is asked for its hash code.
  */
-public class ANamedWithAFinalFieldWithoutGetter {
-  private final String name;
-  @SuppressWarnings("unused")
-  private final int internalCounter;
+public class Kit {
+  private Set<PartNumber> parts;
 
-  public ANamedWithAFinalFieldWithoutGetter(String name) {
-    this.name = name;
-    this.internalCounter = 0;
+  public Set<PartNumber> getParts() {
+    return parts;
   }
 
-  public ANamedWithAFinalFieldWithoutGetter(String name, AnAbstractPerson ignored) {
-    this(name);
-  }
-
-  public String getName() {
-    return name;
+  public void setParts(Set<PartNumber> parts) {
+    this.parts = parts;
   }
 }

@@ -12,8 +12,19 @@ In a class you didn't mean to test, such as a test or a builder?
 
 ### `Getter returned non equal value for field`
 
-The getter changes or swaps the value. With `built through argument […] of constructor`, it doesn't return what the
-constructor stored. Not a real getter? `withAccessorsCheckedByBytecode()`, or `new GetterTester("field")`.
+The getter changes or swaps the value. With `on the instance built through the constructor with the most parameters`,
+it is right for what the shortest constructor stores and wrong for what the longest does. Not a real getter?
+`withAccessorsCheckedByBytecode()`, or `new GetterTester("field")`.
+
+### `are tested with one value each`
+
+A warning, not a failure. The constructor with the most parameters could not be called with random values, so the
+getters of the final fields were read on the plain instance alone. The line ends with the reason: a constructor that
+checks its arguments needs nothing; a type OpenPojo could not make, or a missing ASM, is named there with its remedy.
+
+A constructor that allocates by an argument really runs out of memory when it is tried. A JVM started with
+`-XX:+ExitOnOutOfMemoryError` exits there, and one with `-XX:+HeapDumpOnOutOfMemoryError` writes a dump: leave the
+final fields of such a class out with `new GetterTester("field")`.
 
 ### `Setter test failed, non equal value for field`
 
@@ -30,6 +41,13 @@ Your code rejected a random value. For the type of a field or of a constructor a
 ### `OpenPojo cannot make a […]` and `the JDK does not let it call any of its`
 
 A JDK type OpenPojo can't construct, such as `FileTime`. [Add a generator](guides/newer-jdks.md#a-type-openpojo-cant-make).
+
+### `OpenPojo cannot make a […] with its business keys set`
+
+The type's shortest constructor leaves a required final `@BusinessKey` null, and its constructor with the most
+parameters doesn't set it either, or rejects random values. A final field is never written, so
+[add a generator](guides/upgrading.md#a-final-business-key-left-null) for the type. When the type is a constructor
+argument, this message is the cause of `Failed to create parameters to pass to constructor`.
 
 ### `Testers could not run on […]` and `ASM is not on the classpath`
 

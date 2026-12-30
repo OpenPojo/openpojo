@@ -47,7 +47,8 @@ Every field that can change has a setter.
 Each getter returns its field's value.
 
 - **How** puts a random value in the field, then calls the getter; then again with a value that differs. A final
-  field gets its values through the constructor, on two instances.
+  field is never written: its getter is read on two instances, built through the shortest and the longest
+  constructor, or on the first alone, with a warning, when the longest refuses random values.
 - **Leaves alone** fields with no getter.
 - **Option** `new GetterTester("cachedHash")` skips the fields you name.
 </div>
@@ -56,7 +57,9 @@ Each getter returns its field's value.
 ### `SetterTester`
 Each setter stores the value it's given.
 
-- **How** calls the setter with a random value, then reads the field; then again with a value that differs.
+- **How** calls the setter with a random value, then reads the field; then again with a value that differs. A
+  second value the setter refuses, by throwing or by keeping the first, is tried once more on a new instance, so a
+  setter that may be called once passes.
 - **Also** a fluent setter that returns `this` passes. A wither must return a copy holding the value and leave the
   original alone.
 - **Option** `new SetterTester("cachedHash")` skips the fields you name.

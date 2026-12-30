@@ -36,6 +36,13 @@ Built in: primitives, strings, numbers, dates and `java.time`, collections, maps
     or an array of it, such as a copy constructor, come after them. The first that can be called is used, and no
     other is tried when it throws.
 
+    One exception: when that constructor leaves null a final `@BusinessKey` the class declares and `BusinessIdentity`
+    requires, the value is made through the constructor with the most parameters instead, since a final field is
+    never written.
+    If the key is still missing, or that constructor throws or runs out of memory, the run fails and asks for a
+    [generator](../guides/upgrading.md#a-final-business-key-left-null). A key whose type is in a cycle, below, is not
+    counted.
+
 ??? info "Go deeper: abstract classes"
 
     An abstract class has no constructor to call, so OpenPojo generates a subclass with ASM. Add `org.ow2.asm:asm` 9.x

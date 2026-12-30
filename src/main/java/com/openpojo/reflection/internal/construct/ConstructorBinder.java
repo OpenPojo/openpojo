@@ -168,7 +168,7 @@ public final class ConstructorBinder {
       final PojoField field = iterator.next();
       final int index = findBoundIndex(field, baselineArguments, baselineValues, changedArguments, valuesWithArgumentChanged);
       if (index >= 0 && holdsForOtherValues(pojoClass, field, parameters.get(index), baselineArguments, index)) {
-        bindings.put(ConstructorBindings.keyOf(field), new ConstructorBinding(pojoClass, constructor, index));
+        bindings.put(ConstructorBindings.keyOf(field), new ConstructorBinding(constructor, index));
         iterator.remove();
       }
     }
