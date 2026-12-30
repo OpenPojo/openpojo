@@ -36,8 +36,8 @@ Final fields are filled through the constructor, never written, so no JVM flags.
     ```
 
     ```text
-    Getter returned non equal value for field=[... Money.amount ...] built through argument [0] of constructor [...]
-      expected:<0.1992680718787585> but was:<0.20>
+    Getter returned non equal value for field=[... Money.amount ...]
+      expected:<0.20893210590736466> but was:<0.21>
     ```
 
     Round in the constructor instead.

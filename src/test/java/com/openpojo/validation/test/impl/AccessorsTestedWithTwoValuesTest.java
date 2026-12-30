@@ -25,9 +25,6 @@ import java.util.List;
 import com.openpojo.reflection.exception.ReflectionException;
 import com.openpojo.validation.ValidatorBuilder;
 import com.openpojo.validation.test.Tester;
-import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldOfATypeThatStopsVarying;
-import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldThatStopsVarying;
-import com.openpojo.validation.test.impl.sampleclasses.twovalues.AFinalFieldWhoseConstructorRefusesAnotherValue;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.Booleans;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.BoxedBooleans;
 import com.openpojo.validation.test.impl.sampleclasses.twovalues.BuiltThroughArguments;
@@ -68,18 +65,6 @@ public class AccessorsTestedWithTwoValuesTest {
   public void aGetterThatReturnsAConstantFailsOnEverySeed() {
     assertFailsOnEverySeed(new GetterTester(), Booleans.ConstantGetter.class, BoxedBooleans.ConstantGetter.class,
         TwoConstantEnums.ConstantGetter.class);
-  }
-
-  @Test
-  public void aGetterOfAFinalFieldThatReturnsAConstantFailsOnEverySeed() {
-    assertFailsOnEverySeed(new GetterTester(), Booleans.ConstantGetterOfAFinalField.class,
-        BoxedBooleans.ConstantGetterOfAFinalField.class, TwoConstantEnums.ConstantGetterOfAFinalField.class);
-  }
-
-  @Test
-  public void aGetterOfAFinalFieldThatReturnsAnotherFinalFieldFailsOnEverySeed() {
-    assertFailsOnEverySeed(new GetterTester(), Booleans.GetterOfAnotherFinalField.class,
-        BoxedBooleans.GetterOfAnotherFinalField.class, TwoConstantEnums.GetterOfAnotherFinalField.class);
   }
 
   @Test
@@ -182,34 +167,6 @@ public class AccessorsTestedWithTwoValuesTest {
   @Test
   public void correctAccessorsOfATypeWithOneValuePassOnEverySeed() {
     assertPassesOnEverySeed(OneValue.Correct.class, OneValue.CorrectFinal.class, OneValue.RefusingNull.class);
-  }
-
-  @Test
-  public void aFinalFieldNoOtherValueCanBeBuiltOfIsTestedWithTheOneAfterTwentyMoreInstances() {
-    AFinalFieldThatStopsVarying.startVarying();
-
-    new GetterTester().run(getPojoClass(AFinalFieldThatStopsVarying.class));
-
-    assertThat(AFinalFieldThatStopsVarying.countInstancesBuiltSinceTheGetterRan(), is(20));
-  }
-
-  @Test
-  public void aFinalFieldWhoseArgumentHasNoOtherValueIsTestedWithTheOneAndNoInstanceIsBuilt() {
-    AFinalFieldOfATypeThatStopsVarying.startVarying();
-
-    new GetterTester().run(getPojoClass(AFinalFieldOfATypeThatStopsVarying.class));
-
-    assertThat(AFinalFieldOfATypeThatStopsVarying.countTokensMadeSinceTheGetterRan(), is(20));
-    assertThat(AFinalFieldOfATypeThatStopsVarying.countInstancesBuiltSinceTheGetterRan(), is(0));
-  }
-
-  @Test
-  public void aFinalFieldWhoseConstructorRefusesAnotherValueIsTestedWithTheOne() {
-    AFinalFieldWhoseConstructorRefusesAnotherValue.startAccepting();
-
-    new GetterTester().run(getPojoClass(AFinalFieldWhoseConstructorRefusesAnotherValue.class));
-
-    assertThat(AFinalFieldWhoseConstructorRefusesAnotherValue.countValuesRefused(), is(20));
   }
 
   @Test

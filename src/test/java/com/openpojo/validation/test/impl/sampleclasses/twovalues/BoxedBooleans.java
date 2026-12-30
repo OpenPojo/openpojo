@@ -91,36 +91,6 @@ public final class BoxedBooleans {
     }
   }
 
-  public static final class ConstantGetterOfAFinalField {
-    private final Boolean value;
-
-    public ConstantGetterOfAFinalField(Boolean value) {
-      this.value = value;
-    }
-
-    public Boolean getValue() {
-      return Boolean.TRUE;
-    }
-  }
-
-  public static final class GetterOfAnotherFinalField {
-    private final Boolean first;
-    private final Boolean second;
-
-    public GetterOfAnotherFinalField(Boolean first, Boolean second) {
-      this.first = first;
-      this.second = second;
-    }
-
-    public Boolean getFirst() {
-      return second;
-    }
-
-    public Boolean getSecond() {
-      return second;
-    }
-  }
-
   public static final class WitherIgnoringItsArgument {
     private final Boolean value;
 

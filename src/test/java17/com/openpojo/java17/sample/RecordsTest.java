@@ -75,7 +75,7 @@ public class RecordsTest {
 
   @Test
   public void aRecordWhoseCompactConstructorReordersItsComponentsPassesGetterTesterOnEverySeed() {
-    GetterTesterNormalisingConstructorTest.assertPassesOnEverySeed(ARecordWithANormalisingConstructor.class, "lo");
+    GetterTesterNormalisingConstructorTest.assertPassesOnEverySeed(ARecordWithANormalisingConstructor.class);
   }
 
   @Test

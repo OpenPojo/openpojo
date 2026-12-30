@@ -43,7 +43,6 @@ public class ImmutableTest {
     String message = Failures.of(ValidatorBuilder.create().with(new GetterTester()).withSeed(7).build(),
         Money.class);
     System.out.println("tutorial/immutable: " + message);
-    Failures.assertContains(message, "Getter returned non equal value for field=", "Money.amount",
-        "built through argument [0] of constructor");
+    Failures.assertContains(message, "Getter returned non equal value for field=", "Money.amount");
   }
 }

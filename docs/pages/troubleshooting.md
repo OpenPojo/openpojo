@@ -12,8 +12,19 @@ In a class you didn't mean to test, such as a test or a builder?
 
 ### `Getter returned non equal value for field`
 
-The getter changes or swaps the value. With `built through argument […] of constructor`, it doesn't return what the
-constructor stored. Not a real getter? `withAccessorsCheckedByBytecode()`, or `new GetterTester("field")`.
+The getter changes or swaps the value. With `on the instance built through the constructor with the most parameters`,
+it is right for what the shortest constructor stores and wrong for what the longest does. Not a real getter?
+`withAccessorsCheckedByBytecode()`, or `new GetterTester("field")`.
+
+### `are tested with one value each`
+
+A warning, not a failure. The constructor with the most parameters could not be called with random values, so the
+getters of the final fields were read on the plain instance alone. The line ends with the reason: a constructor that
+checks its arguments needs nothing; a type OpenPojo could not make, or a missing ASM, is named there with its remedy.
+
+A constructor that allocates by an argument really runs out of memory when it is tried. A JVM started with
+`-XX:+ExitOnOutOfMemoryError` exits there, and one with `-XX:+HeapDumpOnOutOfMemoryError` writes a dump: leave the
+final fields of such a class out with `new GetterTester("field")`.
 
 ### `Setter test failed, non equal value for field`
 

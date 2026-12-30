@@ -286,8 +286,12 @@ public final class ViolationReport {
   /**
    * The failure as it reads, followed by its root cause when that is not already part of it: neither in its text nor
    * its message copied, as a wrapper made with {@code getInstance(cause.getMessage(), cause)} has it.
+   *
+   * @param failure
+   *     what was thrown.
+   * @return the text a report or a log line gives for it.
    */
-  private static String describe(Throwable failure) {
+  public static String describe(Throwable failure) {
     if (failure instanceof AssertionError && failure.getMessage() != null)
       return failure.getMessage();
     String text = failure.toString();

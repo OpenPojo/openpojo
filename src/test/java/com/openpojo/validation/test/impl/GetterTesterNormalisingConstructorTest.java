@@ -23,23 +23,17 @@ import java.util.Collections;
 import java.util.List;
 
 import com.openpojo.reflection.PojoClass;
-import com.openpojo.reflection.PojoField;
-import com.openpojo.reflection.internal.construct.ConstructorBinder;
 import com.openpojo.validation.ValidatorBuilder;
-import com.openpojo.validation.test.Tester;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.ACappedCount;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AMagnitude;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.APeriod;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.ARange;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AShortCode;
 import com.openpojo.validation.test.impl.sampleclasses.normalising.AnInitial;
-import com.openpojo.validation.utils.ValidationHelper;
 import org.junit.Test;
 
 import static com.openpojo.reflection.impl.PojoClassFactory.getPojoClass;
 import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.not;
-import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.junit.Assert.assertThat;
 
 /**
@@ -51,49 +45,36 @@ public class GetterTesterNormalisingConstructorTest {
 
   @Test
   public void aGetterOfAMinOrMaxOfTheArgumentsPassesOnEverySeed() {
-    assertPassesOnEverySeed(ARange.class, "lo");
+    assertPassesOnEverySeed(ARange.class);
   }
 
   @Test
   public void aGetterOfAClampedArgumentPassesOnEverySeed() {
-    assertPassesOnEverySeed(ACappedCount.class, "count");
+    assertPassesOnEverySeed(ACappedCount.class);
   }
 
   @Test
   public void aGetterOfAnAbsoluteValuePassesOnEverySeed() {
-    assertPassesOnEverySeed(AMagnitude.class, "magnitude");
+    assertPassesOnEverySeed(AMagnitude.class);
   }
 
   @Test
   public void aGetterOfAnUpperCasedCharacterPassesOnEverySeed() {
-    assertPassesOnEverySeed(AnInitial.class, "initial");
+    assertPassesOnEverySeed(AnInitial.class);
   }
 
   @Test
   public void aGetterOfATruncatedStringPassesOnEverySeed() {
-    assertPassesOnEverySeed(AShortCode.class, "code");
+    assertPassesOnEverySeed(AShortCode.class);
   }
 
   @Test
   public void gettersOfDatesSwappedIntoOrderPassOnEverySeed() {
-    assertPassesOnEverySeed(APeriod.class, "start");
+    assertPassesOnEverySeed(APeriod.class);
   }
 
-  /**
-   * The field must also be bound to its argument on some of the same seeds, or the getter is only ever tested on an
-   * instance and the case proves nothing about the constructor path.
-   */
-  public static void assertPassesOnEverySeed(final Class<?> type, final String fieldName) {
-    final PojoClass pojoClass = getPojoClass(type);
-    PojoField field = null;
-    for (final PojoField candidate : pojoClass.getPojoFields())
-      if (candidate.getName().equals(fieldName))
-        field = candidate;
-    assertThat("no field [" + fieldName + "] in " + type, field, notNullValue());
-
-    assertThat(seedsFailing(pojoClass), is(Collections.<Long>emptyList()));
-    assertThat("[" + fieldName + "] was not bound to a constructor argument on any seed",
-        seedsBinding(field, pojoClass), is(not(Collections.<Long>emptyList())));
+  public static void assertPassesOnEverySeed(final Class<?> type) {
+    assertThat(seedsFailing(getPojoClass(type)), is(Collections.<Long>emptyList()));
   }
 
   private static List<Long> seedsFailing(final PojoClass pojoClass) {
@@ -106,34 +87,5 @@ public class GetterTesterNormalisingConstructorTest {
       }
     }
     return failing;
-  }
-
-  private static List<Long> seedsBinding(final PojoField field, final PojoClass pojoClass) {
-    final List<Long> binding = new ArrayList<Long>();
-    for (long seed = 0; seed < SEEDS; seed++) {
-      final BindingProbe probe = new BindingProbe(field);
-      ValidatorBuilder.create().with(probe).withSeed(seed).build().validate(pojoClass);
-      if (probe.bound)
-        binding.add(seed);
-    }
-    return binding;
-  }
-
-  /**
-   * Draws what GetterTester draws before it binds, a basic instance and then the bindings, so a seed binds here exactly
-   * when it binds there.
-   */
-  private static final class BindingProbe implements Tester {
-    private final PojoField field;
-    private boolean bound;
-
-    private BindingProbe(final PojoField field) {
-      this.field = field;
-    }
-
-    public void run(final PojoClass pojoClass) {
-      ValidationHelper.getBasicInstance(pojoClass);
-      bound = ConstructorBinder.bindFinalFields(pojoClass).get(field) != null;
-    }
   }
 }

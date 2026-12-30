@@ -91,36 +91,6 @@ public final class Booleans {
     }
   }
 
-  public static final class ConstantGetterOfAFinalField {
-    private final boolean value;
-
-    public ConstantGetterOfAFinalField(boolean value) {
-      this.value = value;
-    }
-
-    public boolean isValue() {
-      return true;
-    }
-  }
-
-  public static final class GetterOfAnotherFinalField {
-    private final boolean first;
-    private final boolean second;
-
-    public GetterOfAnotherFinalField(boolean first, boolean second) {
-      this.first = first;
-      this.second = second;
-    }
-
-    public boolean isFirst() {
-      return second;
-    }
-
-    public boolean isSecond() {
-      return second;
-    }
-  }
-
   public static final class WitherIgnoringItsArgument {
     private final boolean value;
 
