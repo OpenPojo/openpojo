@@ -97,9 +97,9 @@ public final class BusinessIdentity {
    * Renders an object as text: every field its class declares, static ones too, and none it inherits. Write your
    * own {@code toString} for a class with a field that is secret.
    * <br>
-   * An object is printed in full once a call. Where a field leads to an object the call has already printed, or is
-   * printing, that object is shown as its class name and hash alone, {@code com.example.Money [@1b2c: ...]}, so a
-   * constant of the class's own type, or two objects that hold each other, do not loop. The text of an object
+   * A static field holding an instance of the declaring class always shows just its class name and identity hash,
+   * e.g. {@code com.example.Money [@1b2c: ...]}. This leaves the first instance field free to print it in full.
+   * An object already being printed or printed in full earlier in this call also uses the short form. The text
    * therefore depends on what the call printed before it: taken while another object is being printed it may be
    * the short form, so do not keep it.
    * <br>

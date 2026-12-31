@@ -233,6 +233,10 @@ class PojoFieldImpl implements PojoField {
   }
 
   public String toString(final Object instance) {
-    return ToStringHelper.nameValuePair(getName(), get(instance));
+    final Object value = get(instance);
+    // Expanding each constant would print every static field again for every constant.
+    if (isStatic() && field.getDeclaringClass().isInstance(value))
+      return ToStringHelper.nameValuePair(getName(), ToStringHelper.shortForm(value));
+    return ToStringHelper.nameValuePair(getName(), value);
   }
 }

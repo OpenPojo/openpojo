@@ -57,8 +57,9 @@ Test it:
     - A subclass is never equal to its parent, proxies included.
     - `toString` prints every field the class declares, static ones too, and none it inherits. Write your own if one
       is secret.
-    - `toString` prints an object in full once a call. An object it meets again, such as a constant of the class's
-      own type, is printed as `com.example.Money [@1b2c: ...]`.
+    - `toString` shows a constant of the class's own type, such as `Money.ZERO`, as
+      `com.example.Money [@1b2c: ...]`. An instance field can still print that object in full once per call.
+      Seeing the same object again gives the short form.
     - Don't change a key while the object is in a `HashSet`.
 
     Inside: [Identity, inside](../how-it-works/identity.md).
