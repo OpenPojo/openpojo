@@ -5,6 +5,8 @@ All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 
 ## Unreleased (1.1.0)
 
+- `SetterTester` can test setters for collections and maps whose initial size is unavailable (#473).
+
 ## 1.0.0 (2026-12-30)
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
