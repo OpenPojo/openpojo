@@ -61,6 +61,7 @@ import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString
 public class SetterTester implements Tester {
   private static final String SECOND_ON_A_FRESH_INSTANCE = ", the second value given again on a fresh instance";
   private static final String FIRST_ON_THAT_FRESH_INSTANCE = ", the first value given after it on that fresh instance";
+  private static final int UNKNOWN_SIZE = -1;
   private final FieldSelector fieldSelector;
 
   public SetterTester() {
@@ -145,7 +146,7 @@ public class SetterTester implements Tester {
 
       final Map<String, Object> valuesBefore = declaredValues(pojoClass, classInstance);
       final Object before = fieldEntry.get(classInstance);
-      final int sizeBefore = sizeOf(before);
+      final int sizeBefore = sizeOf(before, UNKNOWN_SIZE);
       final Object returned;
       try {
         returned = fieldEntry.getSetter().invoke(classInstance, value);
@@ -183,23 +184,28 @@ public class SetterTester implements Tester {
   /**
    * @return true when the setter left its second value out of the field, which still holds the first. A collection
    * or a map that is the first value and has grown or shrunk was not kept: the setter added to what it was given
-   * first, and the field equals the first value only because it is that object.
+   * first, and the field equals the first value only because it is that object. If either size could not be read,
+   * the equality check is the evidence that the field still holds the first value.
    */
   private static boolean keptTheFirstValue(final Object after, final Object value, final FirstCall first,
                                            final int sizeBefore) {
     return first != null && !holds(after, value) && DifferentValues.areEqual(after, first.value)
-        && sizeOf(after) == sizeBefore;
+        && (sizeBefore == UNKNOWN_SIZE || sizeOf(after, sizeBefore) == sizeBefore);
   }
 
   /**
-   * @return how many entries a collection or a map holds, and none for anything else.
+   * @return the collection or map size, the fallback if its size is unavailable, or zero for other values.
    */
-  private static int sizeOf(final Object held) {
-    if (held instanceof Collection)
-      return ((Collection<?>) held).size();
-    if (held instanceof Map)
-      return ((Map<?, ?>) held).size();
-    return 0;
+  private static int sizeOf(final Object held, final int fallback) {
+    try {
+      if (held instanceof Collection)
+        return ((Collection<?>) held).size();
+      if (held instanceof Map)
+        return ((Map<?, ?>) held).size();
+      return 0;
+    } catch (RuntimeException unavailable) {
+      return fallback;
+    }
   }
 
   /**
