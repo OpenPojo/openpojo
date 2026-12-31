@@ -19,5 +19,5 @@ What OpenPojo promises from 1.0.0 on, for every 1.x release:
   an upgrade. A patch release does neither.
 - **Seeds.** A seed repeats a validator's random values on the same OpenPojo version and the same JDK. Another
   OpenPojo version, a patch release included, or another JDK may draw other values.
-  [Repeating random values](https://github.com/OpenPojo/openpojo#repeating-random-values) lists what else a seed does
-  not repeat.
+  [What a seed does not repeat](../how-it-works/random-values.md#what-a-seed-does-not-repeat) lists what else it
+  does not repeat.

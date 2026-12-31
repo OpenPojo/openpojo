@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -289,9 +289,9 @@ public interface PojoClass extends PojoElement, Accessible {
   Class<?> getClazz();
 
   /**
-   * Checks to see if this class is a nested subclass.
+   * Checks whether this class is declared inside another class.
    *
-   * @return True if it is a subclass, false otherwise.
+   * @return true for a nested class, static or inner, local or anonymous; false for a top-level class.
    */
   boolean isNestedClass();
 

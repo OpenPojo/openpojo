@@ -21,7 +21,8 @@ The snippets you'll reach for, each from a test that runs on every build.
     testImplementation 'com.openpojo:openpojo:1.0.0' // implementation, for @BusinessKey in your own code
     ```
 
-For abstract classes, add `org.ow2.asm:asm` 9.x to the test classpath.
+For abstract classes and `withAccessorsCheckedByBytecode()`, add `org.ow2.asm:asm` 9.x to the test classpath; the
+bytecode check needs [one as new as your class files](../guides/newer-jdks.md#asm-for-newer-class-files).
 
 ## Test a package
 
@@ -86,6 +87,8 @@ A failure names its validator's seed. Build the validator with it:
 ```
 
 Each setting affects only this validator, while it runs.
+
+`FileTimeRandomGenerator`: [Running on newer JDKs](../guides/newer-jdks.md#a-type-openpojo-cant-make).
 
 ## Write a rule
 

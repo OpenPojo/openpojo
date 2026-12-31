@@ -50,12 +50,12 @@ import static org.junit.Assert.assertThat;
 import static org.junit.Assert.fail;
 
 /**
- * The field types the README says still need a RandomGenerator of your own: CI runs this suite on JDK 17 and 27
- * without the --add-opens flags the build gives its own tests.
+ * The field types the guide to newer JDKs (docs/pages/guides/newer-jdks.md) says still need a RandomGenerator of
+ * your own: CI runs this suite on JDK 17 and 27 without the --add-opens flags the build gives its own tests.
  */
 public class JdkTypesNeedingAGeneratorTest {
   /**
-   * JDK types the README names whose constructors the JDK keeps OpenPojo from calling from JDK 16 on.
+   * JDK types the guide names whose constructors the JDK keeps OpenPojo from calling from JDK 16 on.
    */
   private static final List<String> NOT_MADE_FROM_JDK_16 = Arrays.asList(
       "java.nio.file.attribute.FileTime", "java.util.regex.Matcher", "java.util.logging.Level",
@@ -64,7 +64,7 @@ public class JdkTypesNeedingAGeneratorTest {
       "java.lang.Package", "java.net.NetworkInterface", "java.security.KeyStore");
 
   /**
-   * JDK types the README names whose constructors refuse the random arguments they get, on every JDK.
+   * JDK types the guide names whose constructors refuse the random arguments they get, on every JDK.
    */
   private static final List<String> REFUSING_RANDOM_ARGUMENTS = Arrays.asList(
       "java.util.zip.ZipFile", "java.util.jar.JarFile", "java.util.zip.GZIPInputStream", "java.io.RandomAccessFile");
@@ -74,7 +74,7 @@ public class JdkTypesNeedingAGeneratorTest {
    * java.lang.Package shows the flag working; CI's no-opens legs check it without the flag too.
    */
   @Test
-  public void theJdkTypesTheReadmeNamesAreMadeFromJdk16OnlyWithTheirPackageOpened() throws ClassNotFoundException {
+  public void theJdkTypesTheGuideNamesAreMadeFromJdk16OnlyWithTheirPackageOpened() throws ClassNotFoundException {
     final List<String> failures = new ArrayList<String>();
     for (final String name : NOT_MADE_FROM_JDK_16) {
       final Class<?> type = Class.forName(name);
@@ -106,7 +106,7 @@ public class JdkTypesNeedingAGeneratorTest {
    * threw, not for the constructor itself.
    */
   @Test
-  public void theJdkTypesTheReadmeNamesRefuseRandomArgumentsOnEveryJdk() throws ClassNotFoundException {
+  public void theJdkTypesTheGuideNamesRefuseRandomArgumentsOnEveryJdk() throws ClassNotFoundException {
     final List<String> failures = new ArrayList<String>();
     for (final String name : REFUSING_RANDOM_ARGUMENTS) {
       try {

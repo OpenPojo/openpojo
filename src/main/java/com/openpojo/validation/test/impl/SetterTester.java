@@ -39,13 +39,15 @@ import static com.openpojo.validation.internal.utils.ToStringHelper.safeToString
 
 /**
  * Test the setter and ensure it sets the field being tested if and only if a Setter method was defined. A setter that
- * returns another instance of the class without setting the value on its own, a wither, must return one with the value
- * and leave its own instance alone.
+ * returns another instance of the class without setting the value on its own, a wither, must return one with the value,
+ * and its own instance must keep the value it had; no other field of either is compared.
  * Each setter is called with two random values that differ, on the same instance, so one that stores nothing, or
  * stores a value of its own, fails whatever the field held before. The value the field holds goes first, when it is
  * one of the two, so a setter that only switches a flag one way passes on every run, and one that flips its field
  * fails on every run. A second value the setter refuses on that instance, by throwing or by keeping the first, as a
- * setter that may be called once does, is given to it once more on a fresh instance, where it must take it.
+ * setter that may be called once does, is given to it once more on a fresh instance, where it must take it. A static
+ * field is the exception, since a fresh instance shares it: a setter of it that may be called once fails, and one that
+ * only switches a flag one way fails once the flag is switched.
  * A wither's first value may be the one its instance holds, which shows nothing: once its second value shows a
  * wither, the instance its first call returned must hold the first value.
  * A type no second value can be made of, as an enum with one constant, is tested with the one.
@@ -124,8 +126,8 @@ public class SetterTester implements Tester {
    * on the first instance is its failure. A setter that changed its field to anything but the first value did not
    * refuse, and fails.
    * <br>
-   * A wither leaves its own instance alone, so a first value that instance held already looked like a setter's. Once
-   * the second value shows a wither, the instance the first call returned must hold the first value.
+   * A wither does not set the value on its own instance, so a first value that instance held already looked like a
+   * setter's. Once the second value shows a wither, the instance the first call returned must hold the first value.
    *
    * @param which
    *     What follows the field in the log line and in a failure, to say which call this is; empty for the first.

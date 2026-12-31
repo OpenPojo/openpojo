@@ -116,7 +116,7 @@ hide:
     ```
 
 <div class="op-cards op-cards--home">
-<a class="op-card op-card--mint" href="tutorial/"><strong>Learn</strong><span>6 steps, 15 minutes.</span></a>
+<a class="op-card op-card--mint" href="tutorial/"><strong>Learn</strong><span>6 steps, 18 minutes.</span></a>
 <a class="op-card op-card--yellow" href="how-it-works/"><strong>How it works</strong><span>The parts, in diagrams.</span></a>
 <a class="op-card op-card--pink" href="troubleshooting/"><strong>A test failed?</strong><span>Find your message.</span></a>
 <a class="op-card op-card--lavender" href="guides/upgrading/"><strong>On 0.9.1?</strong><span>Upgrade in 3 steps.</span></a>

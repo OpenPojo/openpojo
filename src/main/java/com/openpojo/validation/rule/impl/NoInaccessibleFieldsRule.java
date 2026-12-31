@@ -28,8 +28,8 @@ import com.openpojo.validation.rule.Rule;
  * Fails a class that has a field OpenPojo cannot reach.
  * <p>
  * Since JDK 16, strong encapsulation refuses access to fields in packages their module does not open, and OpenPojo
- * skips those fields with a warning. Add this rule to fail the build instead, so a class is never validated with fewer
- * fields on a newer JDK than on an older one.
+ * warns about each such field. Rules still run, and a tester that reads or writes the field fails. Add this rule to
+ * fail the build in place of the warning, also when only rules run or no tester needs the field.
  *
  * @author oshoukry
  */

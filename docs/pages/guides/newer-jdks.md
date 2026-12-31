@@ -4,8 +4,8 @@ Your own classes need no JVM flags on the class path, on JDK 8 to 27. This page 
 
 | You see | Go to |
 |---|---|
-| `OpenPojo cannot make a [...]` | [A type OpenPojo can't make](#a-type-openpojo-cant-make) |
-| A warning that a field was skipped, naming `--add-opens` | [Testing JDK classes](#testing-jdk-classes) |
+| `OpenPojo cannot make a [...]` | [A type OpenPojo can't make](#a-type-openpojo-cant-make); if it goes on `with its business keys set`, [A final business key left null](upgrading.md#a-final-business-key-left-null) |
+| A warning that OpenPojo cannot reach a field, naming `--add-opens` | [Testing JDK classes](#testing-jdk-classes) |
 | A failure that `OpenPojo cannot reach` a field of your own class | [Your classes on the module path](#your-classes-on-the-module-path) |
 | A warning or error naming `--enable-final-field-mutation` | [Writing final fields](#writing-final-fields) |
 | `Cannot open [...] with ASM [...]` and `Unsupported class file` | [ASM for newer class files](#asm-for-newer-class-files) |
@@ -45,8 +45,9 @@ For every test in the JVM: `RandomFactory.addRandomGenerator(new FileTimeRandomG
 
 ## Testing JDK classes
 
-Validating a JDK class itself, from JDK 16: its private fields are skipped, with a warning naming the flag. To fail
-instead:
+Validating a JDK class itself, from JDK 16: the JDK does not let OpenPojo reach its private fields. That no longer
+stops the class from being read: rules work, and a warning names each field. A tester that has to read or write one
+fails and names the flag. To fail the class in place of the warning:
 
 ```java
 --8<-- "NewerJdksTest.java:rule"
@@ -91,17 +92,17 @@ and OpenPojo on the class path. The flag the failure names then ends in `=ALL-UN
 
 ## Writing final fields
 
-OpenPojo's testers never write final fields. Your own `PojoField.set` on one does: JDK 26 warns, later JDKs refuse
-([JEP 500](https://openjdk.org/jeps/500)). Allow it with:
+OpenPojo's testers never write final fields. Your own `PojoField.set` on one does: from JDK 26 the JDK warns, and a
+later JDK will refuse ([JEP 500](https://openjdk.org/jeps/500)). Allow it with:
 
 ```text
 --enable-final-field-mutation=ALL-UNNAMED
 ```
 
-With OpenPojo on the module path, name its module in place of `ALL-UNNAMED`: `com.openpojo`. The exception names the
-flag for your setup.
+With OpenPojo on the module path, name its module in place of `ALL-UNNAMED`: `com.openpojo`. The JDK's warning names
+the flag for your setup, and so does OpenPojo's exception once the JDK refuses.
 
-Never for `static final` fields.
+Never for `static final` fields, or for the fields of a record.
 
 ## ASM for newer class files
 

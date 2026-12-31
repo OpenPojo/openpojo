@@ -31,9 +31,11 @@ import com.openpojo.log.impl.Log4J2Logger;
 import com.openpojo.reflection.PojoClass;
 import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
+import com.openpojo.reflection.internal.runtime.Accessibility;
 import com.openpojo.utils.log.LogEvent;
 import com.openpojo.utils.log.SpyAppender;
 import com.openpojo.validation.rule.Rule;
+import com.openpojo.validation.rule.impl.NoInaccessibleFieldsRule;
 import com.openpojo.validation.test.Tester;
 import org.junit.After;
 import org.junit.Assert;
@@ -44,7 +46,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 
 /**
- * What a run leaves out is logged as a warning, besides being listed as skipped when the run fails.
+ * What a run leaves out is logged as a warning, besides being listed as skipped when the run fails. A field out of
+ * reach is logged as a warning too, and is not listed: nothing is left out for it.
  */
 public class DefaultValidatorLoggingTest {
   private static final String PACKAGE_INFO_ONLY = "com.openpojo.validation.internal.packageinfoonly";
@@ -75,14 +78,25 @@ public class DefaultValidatorLoggingTest {
   }
 
   @Test
-  public void anInaccessibleFieldIsLoggedAsSkipped() {
+  public void anInaccessibleFieldIsLoggedAsOutOfReachAndNotAsSkipped() {
     new DefaultValidator(rules(), noTesters()).validate(withAnInaccessibleField(AClassWithAField.class));
 
     LogEvent warning = theOnlyEvent();
     Assert.assertEquals(LogEvent.Priority.WARN, warning.getPriority());
-    assertThat(warning.getMessage(), containsString(AClassWithAField.class.getName() + ".name"));
-    assertThat(warning.getMessage(),
-        containsString("Validation skips it; add NoInaccessibleFieldsRule to fail instead."));
+    Assert.assertEquals(Accessibility.inaccessibleMessage(AClassWithAField.class.getName() + ".name",
+        AClassWithAField.class), warning.getMessage());
+  }
+
+  @Test
+  public void withNoInaccessibleFieldsRuleAnInaccessibleFieldFailsAndIsNotLogged() {
+    List<Rule> theRule = Collections.<Rule>singletonList(new NoInaccessibleFieldsRule());
+    try {
+      new DefaultValidator(theRule, noTesters()).validate(withAnInaccessibleField(AClassWithAField.class));
+    } catch (AssertionError expected) {
+      Assert.assertEquals(Collections.<LogEvent>emptyList(), spyAppender.getEventsForLogger(DefaultValidator.class));
+      return;
+    }
+    Assert.fail("NoInaccessibleFieldsRule passed a class with a field out of reach");
   }
 
   @Test
