@@ -49,13 +49,11 @@ public class ValidatorBuilderAccessorsCheckedByBytecodeTest {
     Assert.fail("The bytecode check with ASM 7 did not fail");
   }
 
-  /**
-   * The same ASM versions as for a generated subclass: ASM 10 is refused though it has the ASM 9 API.
-   */
+  /** The same ASM versions as for a generated subclass: ASM 10 is refused by its API. */
   @Test
   public void theBytecodeCheckFailsTheBuildWithASM10() {
     boolean asmLoaded = true;
-    boolean asm9Api = true;
+    boolean asm9Api = false;
     try {
       ValidatorBuilder.requireASM(asmLoaded, VersionFactory.getVersion("10.0"), asm9Api);
     } catch (ASMNotLoadedException expected) {

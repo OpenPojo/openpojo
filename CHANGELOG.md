@@ -485,6 +485,9 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 
 ### Fixed
 
+- An OSGi build stamp in ASM's manifest `Implementation-Version`, such as `9.4.0.v20230326-1242`, no longer throws
+  when OpenPojo checks the ASM on the classpath, and ASM 9 bundled in a jar that names another version is no longer
+  refused for that reason alone (#334). The check now uses the ASM 9 API on the classpath, not the manifest version.
 - `XMLGregorianCalendarRandomGenerator` builds values using proleptic Gregorian dates (`Instant` / `OffsetDateTime`)
   and `TimeZone.getDefault().getOffset(epochMillis)` across the full timestamp range (both negative BCE and positive
   CE years), mapping year `0` to `-1` and clamping `0-02-29` to `-1-02-28`, so generated values always answer

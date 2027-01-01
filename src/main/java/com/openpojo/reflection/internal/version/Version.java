@@ -24,5 +24,5 @@ package com.openpojo.reflection.internal.version;
 public interface Version extends Comparable<Version> {
   String getVersion();
 
-  Integer getPart(int idx);
+  Long getPart(int idx);
 }

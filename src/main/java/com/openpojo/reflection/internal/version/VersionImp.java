@@ -26,7 +26,7 @@ import java.util.List;
 public class VersionImp implements Version {
 
   private final String version;
-  private final List<Integer> parts;
+  private final List<Long> parts;
 
   public VersionImp(String version) {
     this.version = version;
@@ -38,7 +38,7 @@ public class VersionImp implements Version {
   }
 
   @SuppressWarnings("ReturnOfNull")
-  public Integer getPart(int idx) {
+  public Long getPart(int idx) {
     if (idx < 0 || idx >= parts.size())
       return null;
     return parts.get(idx);
@@ -46,8 +46,8 @@ public class VersionImp implements Version {
 
   public int compareTo(Version right) {
     int idx = 0;
-    Integer leftPart;
-    Integer rightPart;
+    Long leftPart;
+    Long rightPart;
 
     do {
       leftPart = this.getPart(idx);

@@ -60,8 +60,7 @@ public final class ASMRequirement {
   }
 
   /**
-   * An ASM whose version cannot be read, because its jar's manifest names none, is accepted when its API is that of
-   * ASM 9.
+   * ASM is accepted when its API is that of ASM 9. The manifest version is used only in the message when it is refused.
    *
    * @param cannot
    *     what cannot be done without ASM, ending with ": ".
@@ -81,16 +80,12 @@ public final class ASMRequirement {
       throw asmNotLoadedException(cannot + "ASM is not on the classpath. Add " + supported()
           + ", to the test classpath" + orElse);
 
-    final boolean versionUnreadable = asmVersion.getVersion() == null;
-    if (versionUnreadable ? !asmIsASM9 : !isSupported(asmVersion)) {
+    if (!asmIsASM9) {
+      final boolean versionUnreadable = asmVersion.getVersion() == null;
       final String found = versionUnreadable ? "an unreadable version" : asmVersion.getVersion();
       throw asmNotLoadedException(cannot + "found [" + found + "] of ASM. Replace it with " + supported()
           + orElse);
     }
-  }
-
-  private static boolean isSupported(Version asmVersion) {
-    return MIN_VERSION.compareTo(asmVersion) <= 0 && NEXT_MAJOR_VERSION.compareTo(asmVersion) > 0;
   }
 
   private static String supported() {

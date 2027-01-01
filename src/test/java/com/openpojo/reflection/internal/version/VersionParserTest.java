@@ -43,19 +43,19 @@ public class VersionParserTest {
 
   @Test
   public void shouldReturnMajorWhenOnlyMajorPresent() {
-    Integer major = 5;
+    long major = 5;
 
-    final List<Integer> versionParts = getVersionParts("" + major);
+    final List<Long> versionParts = getVersionParts("" + major);
     assertThat(versionParts.size(), is(1));
     assertThat(versionParts.get(0), is(major));
   }
 
   @Test
   public void shouldGetMajorAndMinor() {
-    Integer major = 6;
-    Integer minor = 2;
+    long major = 6;
+    long minor = 2;
 
-    final List<Integer> versionParts = getVersionParts("" + major + "." + minor);
+    final List<Long> versionParts = getVersionParts("" + major + "." + minor);
 
     assertThat(versionParts.size(), is(2));
     assertThat(versionParts.get(0), is(major));
@@ -64,10 +64,10 @@ public class VersionParserTest {
 
   @Test
   public void shouldSkipOverStrings() {
-    Integer major = 7;
-    Integer minor = 5;
+    long major = 7;
+    long minor = 5;
 
-    final List<Integer> versionParts = getVersionParts("" + major + "." + minor + "-BETA");
+    final List<Long> versionParts = getVersionParts("" + major + "." + minor + "-BETA");
     assertThat(versionParts.size(), is(2));
     assertThat(versionParts.get(0), is(major));
     assertThat(versionParts.get(1), is(minor));
@@ -75,12 +75,22 @@ public class VersionParserTest {
 
   @Test
   public void shouldSkipDotsThatAreBetweenStrings() {
-    Integer major = 9;
-    Integer minor = 3;
+    long major = 9;
+    long minor = 3;
 
-    final List<Integer> versionParts = getVersionParts("" + major + ".BETA." + minor);
+    final List<Long> versionParts = getVersionParts("" + major + ".BETA." + minor);
     assertThat(versionParts.size(), is(2));
     assertThat(versionParts.get(0), is(major));
     assertThat(versionParts.get(1), is(minor));
+  }
+
+  @Test
+  public void shouldParseAnOSGiStyleBuildStampWithoutOverflow() {
+    final List<Long> versionParts = getVersionParts("9.4.0.v20230326-1242");
+    assertThat(versionParts.size(), is(4));
+    assertThat(versionParts.get(0), is(9L));
+    assertThat(versionParts.get(1), is(4L));
+    assertThat(versionParts.get(2), is(0L));
+    assertThat(versionParts.get(3), is(202303261242L));
   }
 }

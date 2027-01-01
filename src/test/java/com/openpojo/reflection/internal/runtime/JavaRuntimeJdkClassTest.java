@@ -75,4 +75,19 @@ public class JavaRuntimeJdkClassTest {
   public void aSystemClassLoaderWithNoParentHasNoExtensionClassLoader() {
     assertThat(JavaRuntime.extensionClassLoaderOf(new URLClassLoader(new URL[0], null)), nullValue());
   }
+
+  @Test
+  public void parsesAJava8StyleSpecificationVersion() {
+    assertThat(JavaRuntime.parseFeatureVersion("1.8"), is(8));
+  }
+
+  @Test
+  public void parsesAModernSpecificationVersion() {
+    assertThat(JavaRuntime.parseFeatureVersion("21"), is(21));
+  }
+
+  @Test
+  public void parsesAnEmptySpecificationVersionAsJava8() {
+    assertThat(JavaRuntime.parseFeatureVersion(""), is(8));
+  }
 }

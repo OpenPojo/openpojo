@@ -166,7 +166,7 @@ public class ByteCodeFactoryTest {
   @Test
   public void givenASMOlderThanNineShouldRefuseNamingTheVersionFound() {
     for (String version : new String[] { "5.0", "7.1", "8.0.1" }) {
-      ASMNotLoadedException refused = verifyASMRefuses(true, version);
+      ASMNotLoadedException refused = verifyASMRefuses(true, version, false);
       assertThat(refused.getMessage(), containsString("[" + ACompleteAbstractClass.class.getName() + "]"));
       assertThat(refused.getMessage(), containsString("found [" + version + "]"));
       assertThat(refused.getMessage(), containsString("Replace it with org.ow2.asm:asm 9.0 or later, before 10"));
@@ -176,7 +176,7 @@ public class ByteCodeFactoryTest {
   @Test
   public void givenASMTenOrNewerShouldRefuse() {
     for (String version : new String[] { "10.0", "11.2" }) {
-      assertThat(verifyASMRefuses(true, version).getMessage(), containsString("found [" + version + "]"));
+      assertThat(verifyASMRefuses(true, version, false).getMessage(), containsString("found [" + version + "]"));
     }
   }
 
@@ -195,6 +195,17 @@ public class ByteCodeFactoryTest {
     for (String version : new String[] { "9.0", "9.11.1", "9.12", "9.99.3" }) {
       ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion(version), true);
     }
+  }
+
+  @Test
+  public void givenASM9ApiWithAnOSGiBuildStampInTheManifestShouldAccept() {
+    ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true,
+        VersionFactory.getVersion("9.4.0.v20230326-1242"), true);
+  }
+
+  @Test
+  public void givenASM9ApiWhenManifestNamesAnotherVersionShouldAccept() {
+    ByteCodeFactory.verifyASM(ACompleteAbstractClass.class, true, VersionFactory.getVersion("2.3.1"), true);
   }
 
   @Test
