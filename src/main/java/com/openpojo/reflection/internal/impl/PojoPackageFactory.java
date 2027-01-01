@@ -18,6 +18,8 @@
 
 package com.openpojo.reflection.internal.impl;
 
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
@@ -31,6 +33,16 @@ import com.openpojo.reflection.internal.packageloader.UnloadableClasses;
  * @author oshoukry
  */
 public class PojoPackageFactory {
+
+  /**
+   * Orders the classes of a scan by name, so that the order does not depend on the JVM, its flags or the hash codes
+   * of the classes found.
+   */
+  static final Comparator<PojoClass> BY_NAME = new Comparator<PojoClass>() {
+    public int compare(final PojoClass first, final PojoClass second) {
+      return first.getName().compareTo(second.getName());
+    }
+  };
 
   public static PojoPackage getPojoPackage(final String packageName) {
     return new PojoPackageImpl(packageName);
@@ -71,6 +83,7 @@ public class PojoPackageFactory {
       pending.addAll(entry.subPackages());
       pojoClasses.addAll(entry.getPojoClasses(filter, unloadable));
     }
+    Collections.sort(pojoClasses, BY_NAME);
     return pojoClasses;
   }
 

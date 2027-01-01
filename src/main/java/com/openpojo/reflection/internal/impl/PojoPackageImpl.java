@@ -21,6 +21,7 @@ package com.openpojo.reflection.internal.impl;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -100,6 +101,7 @@ class PojoPackageImpl implements PojoPackage {
       }
     }
 
+    Collections.sort(pojoClasses, PojoPackageFactory.BY_NAME);
     return pojoClasses;
   }
 
@@ -133,6 +135,11 @@ class PojoPackageImpl implements PojoPackage {
     for (Package entry : jdkPackage.getSubPackages()) {
       pojoPackages.add(new PojoPackageImpl(entry.getPackageName()));
     }
+    Collections.sort(pojoPackages, new Comparator<PojoPackageImpl>() {
+      public int compare(final PojoPackageImpl first, final PojoPackageImpl second) {
+        return first.getName().compareTo(second.getName());
+      }
+    });
     return pojoPackages;
   }
 
