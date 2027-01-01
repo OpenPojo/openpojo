@@ -13,6 +13,9 @@ Everything OpenPojo ships, grouped by what it checks.
 <p class="op-kind op-kind--filter"><strong>Filter</strong> chooses which classes get checked.</p>
 </div>
 
+Add a rule or a tester with `ValidatorBuilder.create().with(new GetterTester())`:
+[first test](../tutorial/first-test.md).
+
 Topics:
 [Getters and setters](#getters-and-setters) ·
 [`equals` and `hashCode`](#equals-and-hashcode) ·
@@ -50,6 +53,9 @@ Each getter returns its field's value.
   field is never written: its getter is read on two instances, built through the shortest and the longest
   constructor, or on the first alone, with a warning, when the longest refuses random values.
 - **Leaves alone** fields with no getter.
+- **Not checked** the getters of a class whose only constructor takes its builder, when a new builder holds
+  nothing: the final fields stay unset, so getters that return each other's field pass. A
+  [generator](../tutorial/extending.md#your-types) that fills the builder makes them fail.
 - **Option** `new GetterTester("cachedHash")` skips the fields you name.
 </div>
 
@@ -59,9 +65,15 @@ Each setter stores the value it's given.
 
 - **How** calls the setter with a random value, then reads the field; then again with a value that differs. A
   second value the setter refuses, by throwing or by keeping the first, is tried once more on a new instance, so a
-  setter that may be called once passes.
-- **Also** a fluent setter that returns `this` passes. A wither must return a copy holding the value and leave the
-  original alone.
+  setter that may be called once passes, unless its field is static: a new instance shares it.
+- **Also** a fluent setter that returns `this` passes. A wither, which returns another instance of its class without
+  setting the value on its own instance, is checked on the instance it returns: that one must hold the value, and its
+  own instance must keep the value it had. No other field of either is compared. A method that sets the value on its own
+  instance is tested as a setter, whatever it returns. An abstract class has no withers: each of its setters is checked
+  on the instance it was called on, so a wither there fails.
+- **Leaves alone** fields with no setter.
+- **Not checked** whether the setter also changed another field. A setter that adds to a set or a map, where it
+  should replace, can pass when the set's elements or the map's keys have few values, as an enum's.
 - **Option** `new SetterTester("cachedHash")` skips the fields you name.
 </div>
 
@@ -69,6 +81,21 @@ Each setter stores the value it's given.
 
 A getter is `getName()`, `isActive()` or a record-style `name()`. Add your own prefixes with
 `withGetterPrefix("has")` and `withSetterPrefix("with")` on `ValidatorBuilder`.
+
+Both testers:
+
+- compare with `equals()`, so an accessor that copies its value passes; a value whose `equals` is
+  `BusinessIdentity`'s must be the same instance;
+- test the fields the class declares, static ones too, and none it inherits; a static field is left holding the
+  last random value;
+- never try `null`, so an accessor that is wrong only for `null` passes; the exception is a final field its
+  constructor left null, which its getter is read on;
+- stop at the first accessor of a class that throws: the fields after it are tested once it is fixed;
+- pass over a field whose getter returns anything but the field's type or a supertype of it, as `int getCount()`
+  for an `Integer count`, or whose setter takes another type than the field's: only `GetterMustExistRule` and
+  `SetterMustExistRule` fail it, as missing;
+- with `withAccessorsCheckedByBytecode()`, pass over an accessor that uses another field by mistake, as a
+  `getStreet()` that returns `city`: keep both rules on, which report it as missing.
 
 ## Equals and hashCode { #equals-and-hashcode }
 
@@ -86,9 +113,13 @@ A getter is `getName()`, `isActive()` or a record-style `name()`. Add your own p
 `equals` and `hashCode` keep their contract.
 
 - **How** builds an instance, an equal copy, and one instance per field that differs in that field only.
+  Inherited fields count. A final field is changed through its constructor argument, never written.
 - **Fails** copies that aren't equal or hash differently, a field that changes `hashCode` but not `equals`, and a
   field OpenPojo can't reach.
 - **Leaves alone** classes that don't override `equals`.
+- **Not checked** a field that is `null`, in `equals` or in `hashCode`; `==` on types such as `LocalDate` or
+  `UUID`; values that differ only in the sign of zero, a `BigDecimal`'s scale or letter case; a subclass against its
+  parent; and two changed instances against each other, so an `equals` that is not transitive passes.
 - **Option** `.strict()` also fails a field left out of `equals`. Named fields are exempt:
   `new EqualsAndHashCodeTester("id").strict()`.
 </div>
@@ -186,8 +217,13 @@ Every field can be checked.
 ### `DefaultValuesNullTester`
 A new instance starts with null fields.
 
-- **Fails** a field the constructor or an initializer sets.
-- **Leaves alone** final, primitive and `@BusinessKey` fields.
+- **Fails** a field the constructor or an initializer sets, static fields too. A class with no no-argument
+  constructor is built with random arguments, so every field its constructor stores an argument in fails: leave
+  such a class out.
+- **Leaves alone** final, primitive and `@BusinessKey` fields, and the fields a class inherits.
+- **Note** `GetterTester` and `SetterTester` leave a static field that has accessors holding a random value, so it
+  fails here once either has run on the class in the same JVM. Name the field in both,
+  `new GetterTester("field")`, to keep it null.
 </div>
 
 </div>
@@ -207,10 +243,11 @@ A `Serializable` class declares its version.
 
 <div class="op-spec op-spec--tester" markdown>
 ### `SerializableTester`
-An instance survives serialization and back.
+An instance can be written and read back.
 
 - **How** fills every field with a random value, then writes and reads the instance.
 - **Leaves alone** classes that aren't `Serializable`, with a warning.
+- **Not checked** that what is read back equals what was written.
 - **Option** `new SerializableTester(true)` also fails a non-transient field whose type is an interface that
   doesn't extend `Serializable`.
 </div>

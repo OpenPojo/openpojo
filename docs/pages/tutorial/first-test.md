@@ -81,3 +81,5 @@ the run:
     ```
 
     Why a seed repeats a run: [Validation, inside](../how-it-works/validation.md).
+
+    What these two testers don't check: [reference](../reference/rules-and-testers.md#getters-and-setters).

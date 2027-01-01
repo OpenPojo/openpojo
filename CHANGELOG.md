@@ -3,7 +3,9 @@
 All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 [GitHub releases page](https://github.com/OpenPojo/openpojo/releases).
 
-## Unreleased (1.0.0)
+## Unreleased (1.1.0)
+
+## 1.0.0 (2026-12-30)
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
 ([JEP 500](https://openjdk.org/jeps/500)) broke 0.9.1. It is compiled for Java 8, and every pull request is tested on
@@ -48,11 +50,15 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   A setter is given the value its field holds first, when that is one of the two, and then the other; a second value
   it refuses there, by throwing or by keeping the first, it is given once more on a new instance, with log lines of
   its own (#427). So a setter that only switches a flag one way, as `if (deleted) this.deleted = true`, or
-  that may be called once, passes on every run as in 0.9.1, and one that flips its field or adds to it fails on every
-  run. A setter that throws from its second call on for any other reason passes as well, and nothing says what it
-  threw. A static field is shared with the new instance, so a static field's setter that may be called once still
-  fails. A wither's copy is checked for both values, also for the one its own instance holds. A failure on the second
-  value says "the second value tested on the same instance".
+  that may be called once, passes on every run as in 0.9.1, and one that flips its field fails on every run. One
+  that adds to its field, which 0.9.1 passed, fails too, unless the type has few values, as a set of an enum's
+  constants or a map with such keys: there it can still pass, for a `Set` of an enum with two constants on about nine
+  runs in ten, and for an `EnumSet`, which is always made with every constant, on every run. A setter that throws from
+  its second call on for any other reason passes as well, and nothing says what it threw. A static field is shared with
+  the new instance, so a static field's setter that may be called once fails, where 0.9.1 passed it when nothing had
+  written the field yet, and one that only switches a flag one way fails once the flag is switched, as `GetterTester`
+  or an earlier run in the same JVM can leave it. A wither's copy is checked for both values, also for the one its own
+  instance holds. A failure on the second value says "the second value tested on the same instance".
 - **A run that validates no class fails** (#295). A run that checked nothing passed, in 0.9.1 too. Now it fails with
   an `AssertionError`:
   - `Validator.validate(packageName, filters)` and `validateRecursively`, when the package and the filters select no
@@ -125,7 +131,8 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   made for: ASM 9.0 stops at Java 16, and an older ASM 9 often arrives through another dependency. 0.9.1 opened the
   class file of an abstract class with ASM to generate its subclass. When its ASM, 5.0 to 7.1, could not open that
   file, as one compiled for a newer Java release than that ASM reads, the abstract class under test, and a class
-  with a field or a constructor argument of that type, failed with `Failed to create ClassReader for class [...]`.
+  with a field of that type, failed with `Failed to create ClassReader for class [...]`; a class with a constructor
+  argument of that type failed with `Failed to create parameters to pass to constructor`, caused by it.
   Now the subclass is generated from what reflection tells of the class, and its class file is not read: those
   classes are tested, whatever ASM 9 is on the classpath, and so is an abstract class that has no class file, as one
   defined at run time.
@@ -247,9 +254,10 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   suppressed exception of the report, with its stack trace; the same failure twice on one class, thrown from the same
   place, is reported once. A rule or tester called directly through `Violations.evaluate` or `Violations.run` reports
   the same way. A `VirtualMachineError` other than `StackOverflowError`, such as `OutOfMemoryError`, stops the run at
-  once, also when it arrives wrapped in another exception (#198); the one exception is an `OutOfMemoryError` from the
-  constructor `GetterTester` builds its second instance through, which counts as that constructor refusing its random
-  values (#425). Rules and testers written against 0.9.1 work unchanged
+  once, also when it arrives wrapped in another exception (#198). The exceptions are an `OutOfMemoryError` while
+  `GetterTester` builds its second instance (#425), which is a warning, and while a random value whose shortest
+  constructor leaves a final business key null is made through the constructor with the most parameters (#426), which
+  fails the class and lets the run go on. Rules and testers written against 0.9.1 work unchanged
   and report their first violation, and a subclass of a built-in rule or tester that overrides only
   `evaluate(PojoClass)` or `run(PojoClass)` is still called through it. Skips are still logged at WARN.
   `ValidatorBuilder.stopAtFirstViolation()` keeps 0.9.1's behaviour.
@@ -472,8 +480,8 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
 - **The first `equals` or `hashCode` through `BusinessIdentity` takes less than half the time** (#294, #317). It reads
   the fields of the class and its parents and builds no PojoClass, so the methods are not read and most of OpenPojo is
   not loaded. In a fresh JVM the first `equals` of a class with two keys, one of them in its parent, takes 15-18 ms and
-  loads 813 classes, 14 of them OpenPojo's; 0.9.1 took 49-62 ms and loaded 1,102, 150 of them OpenPojo's. Measured as
-  above. Later calls cost what they did.
+  loads 14 of OpenPojo's classes; 0.9.1 took 49-62 ms and loaded 150. Measured on JDK 21 on an Apple M1 Max. Later
+  calls cost what they did.
 
 ### Fixed
 
@@ -506,7 +514,7 @@ JDK 8, 11, 17, 21, 25 and 27, and on Windows with JDK 21. What 1.x promises from
   reported a bare `ReflectionException` with no message. `PojoMethod.invoke` throws a `VirtualMachineError` other than
   `StackOverflowError` that the method throws, or that causes what it throws, as it is, instead of wrapping it in a
   `ReflectionException`, so a tester that handles exceptions can no longer report an `OutOfMemoryError` as a violation
-  and go on.
+  and go on; "Behaviour changes" names the two exceptions.
 - The `PojoClass` cache (#197) is keyed by the class, not its name, so a class of the same name from another class
   loader no longer gets the first loader's `PojoClass`. An entry is kept while its class is reachable instead of being
   dropped by every garbage collection, and never keeps a class loader alive. Registering or unregistering a field
@@ -822,7 +830,8 @@ runs on Java 8 (#171).
     leave the field out with `new GetterTester("field")` or `new SetterTester("field")`. Leave out as well a field
     whose getter caches something made from the field: both values are tested on the same instance. A setter that
     may be called only once, or that only switches a flag one way, passes as before: a second value it refuses is
-    tried on a new instance (#427). A final field is not written: its getter is read on two instances, whose values
+    tried on a new instance (#427). A static field is the exception, since a new instance shares it: leave the field
+    out if such a setter fails. A final field is not written: its getter is read on two instances, whose values
     can be the same, so a wrong getter of a final `boolean` can still pass a run.
 13. **Runs that validated nothing**: a package run whose package and filters select no class fails with "No classes
     to validate", and a run in which no rule or tester ran on any class, as on an empty list, a `package-info` alone

@@ -7,6 +7,8 @@ Search your message with ++ctrl+k++ / ++cmd+k++. `…` stands for any text.
 ### `is missing a getter` or `is missing a setter`
 
 Add it. Named differently, like `hasItems()`? [Configure the prefixes](reference/cheat-sheet.md#configure-one-validator).
+It is there? Its type is not the field's, or `withAccessorsCheckedByBytecode()` passed it over for using another field:
+[what both testers pass over](reference/rules-and-testers.md#getters-and-setters).
 In a class you didn't mean to test, such as a test or a builder?
 [Leave it out](tutorial/whole-package.md#a-real-package).
 
@@ -19,8 +21,15 @@ it is right for what the shortest constructor stores and wrong for what the long
 ### `are tested with one value each`
 
 A warning, not a failure. The constructor with the most parameters could not be called with random values, so the
-getters of the final fields were read on the plain instance alone. The line ends with the reason: a constructor that
-checks its arguments needs nothing; a type OpenPojo could not make, or a missing ASM, is named there with its remedy.
+getters of the final fields were read on the plain instance alone. The line ends with the reason:
+
+- `] threw `, with no `Failed to create parameters` before it: the constructor's own exception, as when it checks its
+  arguments. Nothing to do.
+- `Failed to create parameters to pass to constructor`: the type of an argument, or a type it holds, as a list's
+  elements, could not be made. Where the line names no remedy, [add a generator](tutorial/extending.md#your-types) for
+  that type. The arguments are listed after `args=`, a list without the type of its elements.
+- `java.lang.OutOfMemoryError`: a constructor allocates by an argument. Nothing to do, unless the JVM has one of the
+  two flags below.
 
 A constructor that allocates by an argument really runs out of memory when it is tried. A JVM started with
 `-XX:+ExitOnOutOfMemoryError` exits there, and one with `-XX:+HeapDumpOnOutOfMemoryError` writes a dump: leave the
@@ -30,13 +39,46 @@ final fields of such a class out with `new GetterTester("field")`.
 
 The setter doesn't store its argument: look for a missing `this.` or a copy-paste slip. The message says which other
 field changed to the value, if one did. Not a real setter? `withAccessorsCheckedByBytecode()`, or
-`new SetterTester("field")`.
+`new SetterTester("field")`. In an abstract class a wither gets this message on every run, since an abstract class has
+no withers: leave the field out.
+
+### `Wither test failed`
+
+A setter that returns another instance of its class without setting the value on its own is tested as a wither.
+`non equal value on the instance it returned`: the copy doesn't hold the value.
+`the instance it was called on changed`: the wither wrote to its own instance too.
+Not a setter of that field? `new SetterTester("field")`.
+
+### `UnsupportedOperationException` from `GetterTester` or `SetterTester`
+
+The field's type prints itself with `BusinessIdentity.toString`, and the random value was printed while its accessor
+was tested. Inside `] threw `: your accessor printed it, as in a log line. Alone, with no class or field named: the
+tester printed it to report that accessor's failure, and the stack trace has the `toString` of the field's type. That
+failure usually is an accessor that copies the value: of such a type only
+[the same instance](reference/rules-and-testers.md#getters-and-setters) passes. Name the field,
+`new GetterTester("field")` or `new SetterTester("field")`, to see the other fields; its own accessor is then not
+tested.
+
+### `Expected null value for for field`
+
+`DefaultValuesNullTester`: the field holds a value in a new instance.
+[What it fails](reference/rules-and-testers.md#fields).
+
+### `has non-serializable field type` or `is an interface that allows non-Serializable types`
+
+`SerializableTester`. The first: a field's value can't be written; make its type `Serializable` or the field
+`transient`. The second, from `new SerializableTester(true)`: the field's type is an interface that doesn't extend
+`Serializable`.
 
 ### `] threw `
 
 Your code rejected a random value. For the type of a field or of a constructor argument,
 [add a generator](tutorial/extending.md#your-types). For the class being validated itself, only `ToStringTester` and
-`SerializableTester` use a generator; the other testers call its constructor. For a constructor argument, this message
+`SerializableTester` use a generator; the other testers call its constructor. A setter that checks its argument:
+leave the field out, `new SetterTester("field")`. `EqualsAndHashCodeTester` builds a class with final fields through
+the constructor that sets them, and `BusinessIdentityTester` builds every class through its longest, so a class whose
+longer constructor checks its arguments can pass the accessor testers and fail these two on some runs:
+[leave the class out](tutorial/whole-package.md#a-real-package) of their run. For a constructor argument, this message
 is the cause of `Failed to create parameters to pass to constructor`.
 
 ### `OpenPojo cannot make a […]` and `the JDK does not let it call any of its`
@@ -50,9 +92,13 @@ parameters doesn't set it either, or rejects random values. A final field is nev
 [add a generator](guides/upgrading.md#a-final-business-key-left-null) for the type. When the type is a constructor
 argument, this message is the cause of `Failed to create parameters to pass to constructor`.
 
-### `Testers could not run on […]` and `ASM is not on the classpath`
+### `Testers could not run on […]`, `ASM is not on the classpath` or `of ASM. Replace it with`
 
 Abstract class: add `org.ow2.asm:asm` 9.x, or filter it out with `FilterNonConcrete`.
+The second message alone, from building a validator with `withAccessorsCheckedByBytecode()`: add an ASM 9
+[that reads your class files](guides/newer-jdks.md#asm-for-newer-class-files), or build the validator without that
+call.
+The third message, in place of the second: the ASM on the classpath is not a 9.x; replace it.
 
 ### `Cannot open […] with ASM […]`
 
@@ -153,6 +199,11 @@ Make one key required, or a composite group.
 ### `not dispatching 'equals()' calls to BusinessIdentity` or `not dispatching 'hashCode()' calls to BusinessIdentity`
 
 The method doesn't call `BusinessIdentity`. Use that tester only on `@BusinessKey` classes.
+
+### `Expected string mismatch`, `Record toString […] should read` or `Record toString […] should contain`
+
+`ToStringTester` on a class whose `toString` doesn't return `BusinessIdentity.toString(this)`: use that tester only on
+classes whose `toString` does. A record passes with the form Java generates, `Point[x=1, y=2]`.
 
 ## Logs
 

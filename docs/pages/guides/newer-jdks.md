@@ -4,7 +4,7 @@ Your own classes need no JVM flags on the class path, on JDK 8 to 27. This page 
 
 | You see | Go to |
 |---|---|
-| `OpenPojo cannot make a [...]` | [A type OpenPojo can't make](#a-type-openpojo-cant-make) |
+| `OpenPojo cannot make a [...]` | [A type OpenPojo can't make](#a-type-openpojo-cant-make); if it goes on `with its business keys set`, [A final business key left null](upgrading.md#a-final-business-key-left-null) |
 | A warning that OpenPojo cannot reach a field, naming `--add-opens` | [Testing JDK classes](#testing-jdk-classes) |
 | A failure that `OpenPojo cannot reach` a field of your own class | [Your classes on the module path](#your-classes-on-the-module-path) |
 | A warning or error naming `--enable-final-field-mutation` | [Writing final fields](#writing-final-fields) |

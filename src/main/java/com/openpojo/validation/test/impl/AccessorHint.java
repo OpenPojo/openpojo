@@ -75,7 +75,8 @@ enum AccessorHint {
   /**
    * Marks the log line and the failure of the second value tested on an instance, where an accessor that holds for
    * its first value only fails: a setter that adds to its field, a getter that returns what it kept from the first
-   * call. A setter that may be called once is given its second value on a fresh instance and passes.
+   * call. A setter that may be called once is given its second value on a fresh instance and passes, unless its field
+   * is static.
    * It follows the field in the message, before any hint.
    */
   static final String SECOND_ON_THE_SAME_INSTANCE = ", the second value tested on the same instance";
