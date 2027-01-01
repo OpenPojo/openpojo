@@ -23,9 +23,11 @@ import com.openpojo.validation.CommonCode;
 import com.openpojo.validation.test.impl.sampleclasses.AbstractFluentBuilder;
 import com.openpojo.validation.test.impl.sampleclasses.SelfTypedSetters;
 import com.openpojo.validation.test.impl.sampleclasses.SetterReturnsAnotherInstance;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesAnotherFieldOfBoth;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesTheOriginalToAnotherValue;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_ChangesTheOriginalToo;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_Good;
+import com.openpojo.validation.test.impl.sampleclasses.Withers_OfAnAbstractClass;
 import com.openpojo.validation.test.impl.sampleclasses.Withers_ReturnsACopyWithoutTheValue;
 import org.junit.Assert;
 import org.junit.Test;
@@ -46,6 +48,11 @@ public class SetterTesterWitherTest {
   }
 
   @Test
+  public void comparesNoOtherFieldOfAWitherOrOfTheInstanceItReturns() {
+    new SetterTester().run(PojoClassFactory.getPojoClass(Withers_ChangesAnotherFieldOfBoth.class));
+  }
+
+  @Test
   public void passesSettersOfAFieldOfTheClassItselfThatReturnTheNewOrTheOldValue() {
     new SetterTester().run(PojoClassFactory.getPojoClass(SelfTypedSetters.class));
   }
@@ -53,6 +60,12 @@ public class SetterTesterWitherTest {
   @Test
   public void passesSettersOfAnAbstractBuilderThatReturnSelf() {
     new SetterTester().run(PojoClassFactory.getPojoClass(AbstractFluentBuilder.class));
+  }
+
+  @Test
+  public void anAbstractClassHasNoWithers() {
+    CommonCode.shouldFailTesterValidation(new SetterTester(), Withers_OfAnAbstractClass.class);
+    assertFailureContains(Withers_OfAnAbstractClass.class, "Setter test failed");
   }
 
   @Test

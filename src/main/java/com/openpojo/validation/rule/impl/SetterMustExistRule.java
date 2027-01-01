@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ import com.openpojo.validation.rule.Rule;
 
 /**
  * This rule ensures that all Fields have a setter associated with them.
- * Exception are fields defined static final since those are usually constants.
+ * Final fields are left out, static or not.
  *
  * @author oshoukry
  */

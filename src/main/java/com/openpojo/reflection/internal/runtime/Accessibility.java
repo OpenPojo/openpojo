@@ -81,7 +81,8 @@ public final class Accessibility {
   /**
    * @param member a field that could not be written.
    * @return why a final field cannot be written and what to do about it: the flag it names allows the write to
-   * ALL-UNNAMED when OpenPojo is on the class path, to its module com.openpojo when it is on the module path.
+   * ALL-UNNAMED when OpenPojo is on the class path, to its module com.openpojo when it is on the module path. For a
+   * static final field and for a record's field it names no flag: no JDK allows writing them.
    */
   public static String finalFieldWriteMessage(Member member) {
     return finalFieldWriteMessage(member, Accessibility.class);
@@ -90,6 +91,8 @@ public final class Accessibility {
   static String finalFieldWriteMessage(Member member, Class<?> writer) {
     if (Modifier.isStatic(member.getModifiers()))
       return "Cannot write [" + member + "]: no JDK allows writing a static final field through reflection.";
+    if (JavaTypes.isRecord(member.getDeclaringClass()))
+      return "Cannot write [" + member + "]: no JDK allows writing a record's field through reflection.";
     return "Cannot write final field [" + member + "]: this JVM denies reflective writes to final fields (JEP 500)."
         + " Set the field through the constructor instead, or start the test JVM with"
         + " [--enable-final-field-mutation=" + moduleOrAllUnnamed(writer) + "].";

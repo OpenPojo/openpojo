@@ -14,11 +14,12 @@ V=1.0.0
 ## 1. Before the tag
 
 1. **Date the CHANGELOG** in a pull request: `## Unreleased (1.0.0)` becomes `## 1.0.0 (YYYY-MM-DD)`, the day you
-   tag. The install snippets, the "latest release" links and the upgrade guide show the new version:
+   tag. The install snippets and the upgrade guide show the new version, and for a minor the README's "What is new"
+   says what it brings:
 
    ```bash
-   git grep -n -E '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`|V=[0-9]' \
-     -- README.md docs/pages
+   git grep -n -E -e '<version>[0-9]|openpojo:[0-9]|openpojo-[0-9]+\.[0-9]|`[0-9]+\.[0-9]+\.[0-9]+`|V=[0-9]' \
+     -e 'new in [0-9]|md#[0-9]' -- README.md docs/pages
    ```
 
    The pom stays at its `-SNAPSHOT`: the workflow sets the version. Merge the pull request.
@@ -81,9 +82,10 @@ A CI or Docs run that shows `cancelled` was stopped by a newer push to master: o
 re-run it from its page, or dry-run the newer commit. A pushed `openpojo-*` tag can't be moved or deleted (ruleset
 "release tags"), so a wrong one costs its version number. The tag's run makes the same check as the dry run, and
 for a tag the CHANGELOG's top heading has to be the dated one; a tag it refuses for its commit or its CHANGELOG is
-such a wrong one. The run is titled "Publish openpojo-1.0.0". Once it shows on the Actions tab and its first job has
-passed, approve it as for the dry run; if another Release run queued after it and cancelled it, re-run it from its
-page:
+such a wrong one. The run is titled "Publish openpojo-1.0.0". Approving this run is the last point where you can
+stop: it uploads and publishes, and Maven Central never changes or removes a version. Once it shows on the Actions
+tab and its first job has passed, approve it as for the dry run; if another Release run queued after it and
+cancelled it, re-run it from its page:
 
 ```bash
 gh run list --workflow release.yml --event push --branch "openpojo-$V"
@@ -136,6 +138,17 @@ Its three jobs:
 
    [openpojo.com](https://openpojo.com) opens that version, its version menu lists it, and no "unreleased" banner shows.
 
+5. **javadoc.io** has the version's Javadoc. It builds a version's pages when asked, and had not built 1.0.0 twenty
+   minutes after Central had the jar:
+
+   ```bash
+   curl -sI https://javadoc.io/static/com.openpojo/openpojo/$V/index.html | head -1
+   ```
+
+   On a 404, open its [versions page](https://javadoc.io/versions/com.openpojo/openpojo), press "Sync from Maven",
+   tick the version and press "Upload 1 version". The pages are there within about ten minutes, and
+   `https://javadoc.io/doc/com.openpojo/openpojo/$V` opens them.
+
 ## 4. After the release
 
 In a pull request on master, once Central has the jar. `N` is the next minor's snapshot, X.(Y+1).0-SNAPSHOT for
@@ -154,7 +167,9 @@ N=$(echo $V | awk -F. '{print $1 "." $2 + 1 ".0-SNAPSHOT"}')
 - After a minor, the pom moves to the next minor's snapshot: 1.1.0-SNAPSHOT after 1.0.0. After a patch it already is.
   Its `project.build.outputTimestamp` moves with the version, to the time of the command.
 - The CHANGELOG gets an empty `## Unreleased (1.1.0)` above the dated section.
-- `verify -Papi-check` passes, which shows japicmp found the release on Central.
+- `verify -Papi-check` passes, and its log has `Downloaded from central:` with `openpojo-$V.jar`, which shows japicmp
+  found the release on Central. Without that line it compared with a copy in the local Maven repository, which may be
+  one a rehearsal installed and not the release: run it again with `-Dmaven.repo.local=` set to an empty folder.
 
 ## Patch, minor and release candidate
 
@@ -291,8 +306,9 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
     --title "OpenPojo $V" $D/*.jar
   ```
 
-  If the run had already created the release and only some uploads failed, `gh release create` finds it exists; add
-  the jars to it instead with `gh release upload "openpojo-$V" -R OpenPojo/openpojo --clobber $D/*.jar`.
+  A published release already has its three jars: `gh release create` publishes only once they are uploaded. If a
+  failed run left a draft, delete the draft on the releases page and run the block above. Never delete a published
+  release: releases here are immutable, and GitHub never accepts another one for the same tag.
 
   Only the run can attest the jars. If its attestation step failed, step 3.2 fails too; say so in the notes:
 
@@ -335,9 +351,9 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
 
 ## Once, at 1.0.0
 
-1. **Before the tag**, in the CHANGELOG's pull request: shrink the README to the site's summary, with 1.0.0 in its
-   install snippets and a link to openpojo.com. Keep its "Verifying a download" section: it names the signing key.
-2. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
+After the release, in this order:
+
+1. **Once the site is live**, remove the 2018 site from `gh-pages`. Keep `CNAME`, and `index.html`, now mike's redirect
    to `stable`. It stops at the first error, so nothing is committed outside the worktree:
 
    ```bash
@@ -353,7 +369,12 @@ moves on. A failed one never reached Central: drop it there, then go on as for n
    ```
 
    openpojo.com still opens 1.0, and <https://openpojo.com/params.json> is a 404.
+2. **The README**, in a pull request of its own (#478), not in the CHANGELOG's before the tag: shorten it to the site's
+   summary, with 1.0.0 in its install snippets and a link to openpojo.com. Keep its "Verifying a download" section: it
+   names the signing key. Nothing may point at a section the short README drops:
+   `git grep -n -i -E 'readme|openpojo#' -- . ':!README.md'` lists every mention.
 3. **The wiki**: its Home points to openpojo.com, and each of the eight 2020 tutorials starts with "For OpenPojo 0.9.1
    and earlier; for 1.0 and later, see [openpojo.com](https://openpojo.com)". Edit it on
    [GitHub](https://github.com/OpenPojo/openpojo/wiki) or clone `https://github.com/OpenPojo/openpojo.wiki.git`.
-4. **Close #162** (M7), and add to this file whatever the release showed it missed.
+4. **Add to this file** whatever the release showed it missed: the javadoc.io check of section 3 (#476) and the
+   download line of section 4 (#479).

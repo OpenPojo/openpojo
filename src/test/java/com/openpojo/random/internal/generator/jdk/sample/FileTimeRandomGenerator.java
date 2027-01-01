@@ -26,7 +26,8 @@ import com.openpojo.random.RandomGenerator;
 import com.openpojo.random.RandomSource;
 
 /**
- * The README's example of a generator for a JDK type OpenPojo cannot make on its own.
+ * The same generator the guide to newer JDKs shows (src/test/java/com/example/newerjdks), for a JDK type OpenPojo
+ * cannot make on its own.
  */
 public class FileTimeRandomGenerator implements RandomGenerator {
   public Collection<Class<?>> getTypes() {

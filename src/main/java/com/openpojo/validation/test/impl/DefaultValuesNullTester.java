@@ -30,6 +30,7 @@ import com.openpojo.validation.test.Tester;
 /**
  * This Rule ensures that all Fields are initialized to null.<br>
  * This rule ignores fields that are marked as final or primitive types since neither can be initialized to null.<br>
+ * Fields marked with {@link BusinessKey} are left alone too.<br>
  *
  * @author oshoukry
  */

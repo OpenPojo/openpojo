@@ -43,3 +43,5 @@ flowchart LR
     ```java
     --8<-- "EqualsAndHashCodeTest.java:rule"
     ```
+
+    What the tester doesn't check: [reference](../reference/rules-and-testers.md#equals-and-hashcode).

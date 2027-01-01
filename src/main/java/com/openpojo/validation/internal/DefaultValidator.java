@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2018 Osman Shoukry
+ * Copyright (c) 2010-2026 Osman Shoukry
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -126,12 +126,9 @@ public class DefaultValidator implements Validator {
     for (final Rule rule : rules)
       inaccessibleFieldsFail |= rule instanceof NoInaccessibleFieldsRule;
     for (final PojoField field : pojoClass.getPojoFields()) {
-      if (!field.isAccessible() && !inaccessibleFieldsFail) {
-        String inaccessible = Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(),
-            pojoClass.getClazz());
-        logger.warn("{0} Validation skips it; add NoInaccessibleFieldsRule to fail instead.", inaccessible);
-        report.skipped(inaccessible + " Validation skips it; add NoInaccessibleFieldsRule to fail instead.");
-      }
+      if (!field.isAccessible() && !inaccessibleFieldsFail)
+        logger.warn("{0}", Accessibility.inaccessibleMessage(pojoClass.getName() + "." + field.getName(),
+            pojoClass.getClazz()));
     }
 
     final Violations violations = report.of(pojoClass);

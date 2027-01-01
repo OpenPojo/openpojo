@@ -17,9 +17,9 @@
  */
 package com.example.tutorial.catalog;
 
+// --8<-- [start:class]
 import java.math.BigDecimal;
 
-// --8<-- [start:class]
 import com.openpojo.business.BusinessIdentity;
 import com.openpojo.business.annotation.BusinessKey;
 

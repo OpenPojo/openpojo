@@ -17,11 +17,11 @@
  */
 package com.example.tutorial.money;
 
+// --8<-- [start:class]
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.Objects;
 
-// --8<-- [start:class]
 public final class Money {
   private final BigDecimal amount;
   private final Currency currency;
@@ -38,7 +38,6 @@ public final class Money {
   public Currency getCurrency() {
     return currency;
   }
-  // --8<-- [end:class]
 
   @Override
   public boolean equals(Object other) {
@@ -55,3 +54,4 @@ public final class Money {
     return Objects.hash(amount, currency);
   }
 }
+// --8<-- [end:class]
