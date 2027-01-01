@@ -26,6 +26,7 @@ import com.openpojo.reflection.PojoField;
 import com.openpojo.reflection.impl.PojoClassFactory;
 import com.openpojo.validation.Validator;
 import com.openpojo.validation.ValidatorBuilder;
+import com.openpojo.validation.rule.impl.sampleclasses.NoShadowAppException;
 import com.openpojo.validation.rule.impl.sampleclasses.NoShadowAChildWithFieldShadowing;
 import com.openpojo.validation.rule.impl.sampleclasses.NoShadowAParentClassWithOneField;
 import com.openpojo.validation.rule.impl.sampleclasses.NoShadowChildOfChildOfSerializable;
@@ -154,6 +155,23 @@ public class NoFieldShadowingRuleTest {
   @Test
   public void aStaticFieldOverAStaticFieldOfAParentAndAnInstanceFieldOfAGrandparentShouldFail() {
     shouldFailNamingTheField(AChildOfAParentWithAStaticField.class, "shared");
+  }
+
+  @Test
+  public void anEnumFieldNamedNameIsNotShadowingThePrivateFieldOfEnum() {
+    validator.validate(PojoClassFactory.getPojoClass(Colour.class));
+  }
+
+  @Test
+  public void anExceptionFieldNamedCauseIsNotShadowingThePrivateFieldOfThrowable() {
+    validator.validate(PojoClassFactory.getPojoClass(NoShadowAppException.class));
+  }
+
+  private enum Colour {
+    RED("Red");
+    @SuppressWarnings("unused")
+    private final String name;
+    Colour(String name) { this.name = name; }
   }
 
   private void shouldFailNamingTheField(Class<?> child, String fieldName) {

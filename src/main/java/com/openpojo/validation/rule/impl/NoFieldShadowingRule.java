@@ -89,6 +89,15 @@ public class NoFieldShadowingRule implements Rule {
     return false;
   }
 
+  /**
+   * A private field of a class that ships with the JDK, such as Enum.name or Throwable.cause, cannot be renamed,
+   * so a field of the same name in a subclass is not reported.
+   */
+  private boolean isHiddenJdkField(final PojoField parentPojoField) {
+    Class<?> declaringClass = parentPojoField.getDeclaringPojoClass().getClazz();
+    return parentPojoField.isPrivate() && declaringClass.getClassLoader() == null;
+  }
+
   private boolean isSerializable(PojoField field, PojoClass pojoClass) {
     return field.getName().equals(SERIAL_VERSION_UID_FIELD_NAME)
         && Serializable.class.isAssignableFrom(pojoClass.getClazz())
@@ -97,7 +106,8 @@ public class NoFieldShadowingRule implements Rule {
 
   private boolean shadows(final PojoField field, final List<PojoField> parentPojoFields) {
     for (final PojoField parentPojoField : parentPojoFields) {
-      if (parentPojoField.getName().equals(field.getName()) && !(field.isStatic() && parentPojoField.isStatic())) {
+      if (parentPojoField.getName().equals(field.getName()) && !(field.isStatic() && parentPojoField.isStatic())
+          && !isHiddenJdkField(parentPojoField)) {
         return true;
       }
     }
