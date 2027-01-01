@@ -5,6 +5,15 @@ All notable changes to OpenPojo. Versions before 1.0.0 are listed on the
 
 ## Unreleased (1.1.0)
 
+### Behaviour changes
+
+- **Package scans return classes in name order** (#341). `PojoClassFactory.getPojoClasses` and
+  `getPojoClassesRecursively` now sort the classes they return by name, and sub-packages by package name, instead of
+  returning them in the order of a hash set. That order depended on the JDK version and on JVM flags, so the class a
+  `stopAtFirstViolation()` run named first could differ between CI and a developer's machine, and a full report listed
+  its classes in a different order on every JVM. The order is now `Ant Bee Cat Dog Eel Fox` for any package, on every
+  JVM.
+
 ## 1.0.0 (2026-12-30)
 
 1.0.0 keeps OpenPojo working on JDK 16 and later, where strong encapsulation and the coming final-field restrictions
