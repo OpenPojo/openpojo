@@ -20,6 +20,8 @@ package com.openpojo.validation.affirm;
 
 import java.lang.reflect.Array;
 
+import com.openpojo.log.utils.MessageFormatter;
+
 /**
  * @author oshoukry
  * @deprecated In a test, use your test framework's own assertions; in a rule or tester, report through
@@ -29,6 +31,10 @@ import java.lang.reflect.Array;
 public abstract class AbstractAffirmation implements Affirmation {
 
   public void affirmArrayEquals(String message, Object expected, Object actual) {
+    if (actual != null && !isArray(actual)) {
+      fail(MessageFormatter.format("{0} expected <{1}> but was <{2}>", message, expected, actual));
+    }
+
     Integer expectedLength = Array.getLength(expected);
     affirmEquals(message + " : Arrays are not the same length", expectedLength, actual == null ? null : Array.getLength(actual));
 
